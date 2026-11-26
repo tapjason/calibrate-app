@@ -110,6 +110,18 @@ a drift went from 4 answers in all, then from 20 in all (so halves of 10). A bui
 `drift_half_answers_`; the function still accepts their payloads, and never lets the
 weekday score or the drift they carry be cited, since the floor can't be checked.
 
+**Figures as the app shows them** (1.1.2, 2026-11-26). Every figure goes rounded as every
+screen rounds it (`asShown` in `src/ai/coachContext.ts`): the rating, each category's score
+and stated confidence, the weekday's score and each drift as whole numbers (`Math.round`),
+each `actual_rate` to two decimals, a whole percent (0.4762 is sent as 0.48). Each
+`direction` is still read on the unrounded figures, as the chart reads it. The function rounds
+every payload the same way before the model sees it and checks the answer against the same
+figures (`asShown` in `supabase/functions/coach/contract.ts`, applied in `index.ts` after
+`parseContext`), so builds up to 1.1.1, which send them unrounded, get whole numbers too once
+it is deployed; `coachLockstep.test.ts` pins the two roundings together. Until then the demo
+account's cards read "84.76%", "47.62%" and "71.43" where every screen says 85%, 48% and 71:
+the prompt says to copy each figure as given, and it was given unrounded.
+
 **Freetext rule:** prediction titles and reflections never reach the model: the context is
 numbers, built-in category ids and allowlisted keys, and the function refuses anything
 else. If a future feature needs free text, it is opt-in and minimized, and it needs its
@@ -153,7 +165,32 @@ count in `overall` and the weekday pattern, which name no category.
     cards: the app rounds the stored float (0.575 × 100 is 57.4999…, shown as 57), so a
     model that rounded half up to 58 was dropped. The cut is needed because a figure copied
     with all its decimals (73.33333333333333) holds seven digits in a run, which the
-    phone-number check drops (`src/ai/coachRounding.test.ts`).
+    phone-number check drops (`src/ai/coachRounding.test.ts`). **Since 1.1.2** the figures
+    arrive as the app shows them (§4), so a figure copied as given is the receipt's own number
+    and the decimals rule left the prompt (§7). A figure that is whole up to floating point (a
+    share of 0.57 is 56.99999999999999 as a percent) is matched as a whole number, so "56.6%"
+    beside it, a decimal the data doesn't hold, is dropped; until 1.1.2 it passed within half
+    a point. A build up to 1.1.1 checks the function's answer against its own unrounded
+    figures and keeps it: a whole number is `Math.round` of the figure there, and a rounded
+    evidence sits within `TOLERANCE_ABSOLUTE` of a score and `TOLERANCE_RATE` of a share
+    (`coachLockstep.test.ts`, "a build up to 1.1.1 keeps what the function keeps").
+  - **The label is the card's heading** (1.1.2). The panel heads each card with its
+    `category` ("Health", or "Overall"), and the demo account showed a "Health" card whose
+    words were about Mondays. A card labelled with a category is about it when its words
+    name it, a number written in them is its figure, or, with no number written, the
+    evidence is its figure and the words don't speak of the whole record. Otherwise, with
+    the words naming no category and every number written the whole record's or the
+    weekday's (or, none written, the words speaking of the whole record and the evidence
+    one of its figures), it is judged again, once, as an `overall` card; with the words
+    naming one other category and not the label, as that category's; and it is kept only if
+    it passes every rule there. Anything else (two other categories named, or no number and
+    an evidence the label doesn't own) is dropped. Its receipt then follows the label it
+    ends up with (`sourceFor`): "58 · score on your least calibrated day" under "Overall",
+    where a work score of 58 used to put "58 · your work score" under "Work". It is judged
+    under its own label first, so a card about Mondays under a category still under
+    `MIN_N_CATEGORY` is dropped at the gate (fail-closed). A card labelled `overall` whose
+    words are about one category keeps its label: "Overall" over a finance card is broader,
+    not contradictory. Both validators (`subjectOf`), in lockstep.
   - **What kind of number** (2026-11-19, widened in round 6). The words beside a number say
     what it is: "score" or "rating" for a 0–100 score, "points" for a drift, "answers" for a
     count, "said" or "stated" for the stated confidence (since round 7 also "think",
@@ -438,8 +475,9 @@ As built, the prompt is `SYSTEM_PROMPT` in `supabase/functions/coach/contract.ts
 (`index.ts` imports it): this sketch with a glossary of every field the context carries,
 the thresholds written in (`MIN_N_OVERALL` and `MIN_N_CATEGORY`, both 20, and
 `WEEKDAY_MIN_N` and `DRIFT_HALF_MIN_N`, both 20 since 2026-11-19), when a lean may be
-named, the rules about numbers (copied as digits with their decimals, never computed,
-rounded or spelled out), and the JSON shape spelled out. The lines added on 2026-11-19
+named, the rules about numbers (copied as digits exactly as given, never computed,
+rounded or spelled out; since 1.1.2 the figures arrive as the app shows them, below), and
+the JSON shape spelled out. The lines added on 2026-11-19
 (rounds 5, 6 and 7 of the security review), so the model writes what the validators (§5.1)
 let through:
 
@@ -468,7 +506,7 @@ let through:
   "higher" when positive, "slipped", "fell", "down" or "lower" when negative, and copied
   with its decimals;
 - (round 7, replacing round 6's "rounded to a whole number half up (82.5 is 83)", which
-  the app's own rounding contradicted, §5.1) every figure copied exactly as given, with
+  the app's own rounding contradicted, §5.1; itself replaced in 1.1.2, below) every figure copied exactly as given, with
   its decimals, never rounded ("82.5 stays 82.5, never 82 or 83"); in the message and
   suggestion at most two decimals, any after the second cut ("73.3333 is 73.33"), never
   to a whole number; an `actual_rate` written as a percent by moving its decimal point two
@@ -477,6 +515,18 @@ let through:
   with their decimals", where it used to allow rounding to a whole number or percent;
 - one category per sentence, with only that category's numbers in it, and (round 6) in a
   sentence that names a category, the whole record's rating called "your overall rating".
+
+1.1.2 (2026-11-26) replaced round 7's decimals rule, since the figures now arrive as the app
+shows them (§4): "Every figure is given as the app shows it: scores, ratings,
+mean_stated_confidence and drifts as whole numbers, actual_rate to two decimals. Copy each
+exactly as given; never round it, change it or add decimals to it. Write an actual_rate as a
+whole percent by moving its decimal point two places (0.48 is 48%, 0.07 is 7%). The evidence
+field is a figure exactly as in the data." The opening line says "copied exactly as given",
+and a drift is written "by its size, as given, without its minus sign ("slipped 6 points"
+for -6)". Nothing asks the model to round, then or now. It also added the heading: "Each
+insight is about one category, or "overall", and its "category" is shown as the card's
+heading: "overall" for a card about the weekday or the whole record, otherwise the category
+its message is about, named in the message." (§5.1, the label is the card's heading).
 
 Round 7's other rules (§5.1: the further "came true" verbs, negations before direction
 words, "think", "hope", "believe" and "imagine" read as what was said, "than that",

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
@@ -11,6 +12,15 @@ interface UsageStatsSwitchProps {
   noteOff?: string;
   /** The line's size: the Warm-up's `footnote`, or the sign-in screen's `subhead`. */
   size?: 'footnote' | 'subhead';
+  /**
+   * When the longer line holds the height, with two lines: `'always'` (the
+   * Warm-up), or `'onceShown'` (the sign-in screen), only once it has been
+   * shown while this is up. There the off line is four lines shorter, and
+   * arriving with usage stats off left a gap that size above "Privacy policy"
+   * (simulator run 2, 2026-11-22). Once the longer line has shown, turning
+   * them off keeps its space, so nothing moves up under the finger.
+   */
+  holdHeight?: 'always' | 'onceShown';
   /** The prefix of `-row` (the switch element), `-note` (the line shown) and `-switch`. */
   testID: string;
 }
@@ -28,14 +38,16 @@ interface UsageStatsSwitchProps {
  * trailing edge: centred on a block of several lines it lines up with none of
  * them (first device run, 2026-11-07).
  *
- * With a different line for each state, the longer one always holds the
- * line's height (drawn invisible while the other is said, and hidden from
- * VoiceOver), so flipping the switch moves nothing under it.
+ * With a different line for each state, the longer one holds the line's
+ * height (drawn invisible while the other is said, and hidden from
+ * VoiceOver), so flipping the switch moves nothing under it: always, or with
+ * `holdHeight="onceShown"` from when the longer line first shows (1.1.2).
  */
 export function UsageStatsSwitch({
   noteOn,
   noteOff = noteOn,
   size = 'footnote',
+  holdHeight = 'always',
   testID,
 }: UsageStatsSwitchProps) {
   // Whether they are on, as the one read of the setting says: off by default
@@ -47,7 +59,14 @@ export function UsageStatsSwitch({
 
   const lineStyle = size === 'subhead' ? styles.subhead : styles.footnote;
   // The longer of the two lines, which holds the height; null when they are one.
-  const reserve = noteOn === noteOff ? null : noteOn.length >= noteOff.length ? noteOn : noteOff;
+  const longer = noteOn === noteOff ? null : noteOn.length >= noteOff.length ? noteOn : noteOff;
+  const longerShown = longer === note;
+  // Whether the longer line has shown while this is up (derived in render,
+  // as React's docs set state from a change in props).
+  const [longerSeen, setLongerSeen] = useState(longerShown);
+  if (longerShown && !longerSeen) setLongerSeen(true);
+  // The line that holds the height, if any: null draws the line shown alone.
+  const reserve = holdHeight === 'always' || longerSeen ? longer : null;
   const reserveShown = reserve === note;
 
   return (

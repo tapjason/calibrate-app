@@ -763,3 +763,45 @@ describe('validateCoachOutput — a context from an older build', () => {
     expect(validateCoachOutput({ insights: [GOOD_INSIGHT], safe: true }, older).insights).toHaveLength(1);
   });
 });
+
+// 1.1.2: the demo account showed a card headed "Health" whose words were
+// about Mondays. The label is the card's heading (CoachPanel's categoryTitle),
+// and its receipt (coachReceipt) follows the label it ends up with.
+describe('validateCoachOutput — the label is the heading (1.1.2)', () => {
+  /** Finance past the gate, scoring 58, the same as the weakest weekday. */
+  const SAME: CoachContext = {
+    ...CONTEXT,
+    by_category: CONTEXT.by_category.map((c) =>
+      c.category === 'finance' ? { ...c, calibration_score: 58 } : c,
+    ),
+  };
+  const monday = (category: string) => ({
+    insights: [{ type: 'pattern', category, message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 }],
+    safe: true,
+  });
+
+  it('heads a card about Mondays "overall", with the weekday as its receipt', () => {
+    const [card] = validateCoachOutput(monday('finance'), CONTEXT).insights;
+    expect(card.category).toBe('overall');
+    expect(card.evidence_source).toEqual({ field: 'pattern', scope: 'overall', value: 58, kind: 'weakest_day_score' });
+  });
+
+  // Until 1.1.2 the receipt read "58 · your finance score" under "Finance",
+  // beside words about Mondays.
+  it('does so when the label’s own score is the same number', () => {
+    const [card] = validateCoachOutput(monday('finance'), SAME).insights;
+    expect(card.category).toBe('overall');
+    expect(card.evidence_source).toEqual({ field: 'pattern', scope: 'overall', value: 58, kind: 'weakest_day_score' });
+  });
+
+  it('leaves a card about its own category as it was', () => {
+    const [card] = validateCoachOutput({ insights: [GOOD_INSIGHT], safe: true }, CONTEXT).insights;
+    expect(card.category).toBe('finance');
+    expect(card.evidence_source).toEqual({ field: 'mean_stated_confidence', scope: 'finance', value: 80 });
+  });
+
+  it('returns the words as checked, under the new heading, and nothing else changed', () => {
+    const [card] = validateCoachOutput(monday('finance'), CONTEXT).insights;
+    expect(card).toMatchObject({ type: 'pattern', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 });
+  });
+});

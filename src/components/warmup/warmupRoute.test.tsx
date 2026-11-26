@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
+import { space } from '@/constants/theme';
 import { setDbForTests } from '@/db/client';
 import { createTestDb } from '@/db/testing';
 import { useAuthStore } from '@/store/authStore';
@@ -27,6 +29,27 @@ const QUESTIONS: readonly WarmupQuestion[] = [
 
 /** What `screen.toJSON()` holds: host elements and their text. */
 type JsonNode = { props?: { testID?: unknown }; children?: (JsonNode | string)[] | null };
+
+/** The testIDs of a host element's own children (not deeper), by its testID. */
+function childIds(parentId: string): string[] {
+  let found: string[] | null = null;
+  const walk = (node: JsonNode | JsonNode[] | string | null) => {
+    if (found !== null || node === null || typeof node === 'string') return;
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (node.props?.testID === parentId) {
+      found = (node.children ?? [])
+        .map((c) => (typeof c === 'string' ? null : c.props?.testID))
+        .filter((id): id is string => typeof id === 'string');
+      return;
+    }
+    (node.children ?? []).forEach(walk);
+  };
+  walk(screen.toJSON() as unknown as JsonNode | JsonNode[] | null);
+  return found ?? [];
+}
 
 /** Every testID on screen, in the order a reader (and VoiceOver) meets them. */
 function testIdsInOrder(): string[] {
@@ -91,6 +114,27 @@ describe('the Warm-up route: usage counts (D69 (b))', () => {
   });
 
   // The intro, and the line with it, are the first question's only.
+  // Simulator run 3 (2026-11-22): on an iPhone 17 the intro pushed the
+  // slider against the footer. The intro's spacing is tighter (1.1.2): the
+  // eyebrow 4 pt over its title, the usage line 8 pt under the body with no
+  // margin of its own, and the count 8 pt over its bar.
+  it('keeps the first question’s intro tight enough for the slider (1.1.2)', () => {
+    render(<WarmupScreen />);
+    expect(StyleSheet.flatten(screen.getByTestId('warmup-intro').props.style).gap).toBe(space.sm);
+    expect(StyleSheet.flatten(screen.getByTestId('warmup-intro-heading').props.style).gap).toBe(
+      space.xs,
+    );
+    // The usage row sits in the intro itself, spaced by its gap alone.
+    expect(childIds('warmup-intro')).toEqual([
+      'warmup-intro-heading',
+      'warmup-intro-body',
+      'warmup-usage-row',
+    ]);
+    const row = StyleSheet.flatten(screen.getByTestId('warmup-usage-row').props.style);
+    expect(row.marginTop ?? 0).toBe(0);
+    expect(StyleSheet.flatten(screen.getByTestId('warmup-progress').props.style).gap).toBe(space.sm);
+  });
+
   it('is not repeated on later questions', () => {
     useWarmupStore.setState({ index: 1, answers: [{ confidence: 70, correct: true }] });
     render(<WarmupScreen />);

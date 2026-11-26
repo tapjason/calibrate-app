@@ -24,13 +24,14 @@ import {
 } from '@/types';
 
 import {
+  asShown as serverAsShown,
   MAX_CATEGORIES as SERVER_MAX_CATEGORIES,
   MAX_PATTERNS as SERVER_MAX_PATTERNS,
   parseContext,
   validateOutput as serverValidate,
 } from '../../supabase/functions/coach/contract';
 
-import { buildCoachContext } from './coachContext';
+import { asShown as clientAsShown, buildCoachContext } from './coachContext';
 import { validateCoachOutput as clientValidate } from './coachValidate';
 
 // ---------------------------------------------------------------------------
@@ -197,6 +198,45 @@ const WORK_DOWN: CoachContext = {
 /** Finance came true 19 times in 33: a share with decimals that never end (0.5757…). */
 const RATE_19_33 = withCategory(CTX, 'finance', { resolved: 33, actual_rate: 19 / 33 });
 
+// --- 1.1.2 (the demo account's cards, 2026-11-22) ---
+/**
+ * The App Review demo account as a build up to 1.1.1 sends it: its cards
+ * read "84.76%", "47.62%" and "71.43" where every screen says 85%, 48% and
+ * 71. Finance leans over, health has no clear lean within 5 points, work
+ * scores 87.5 (shown as 88); Monday is the weakest day, from 24 answers.
+ */
+const DEMO_UNROUNDED: CoachContext = {
+  overall: { calibration_rating: 71.42857142857143, total_resolved: 153 },
+  by_category: [
+    { category: 'finance', resolved: 42, calibration_score: 71.43, mean_stated_confidence: 84.76190476190476, actual_rate: 0.47619047619047616, direction: 'overconfident' },
+    { category: 'health', resolved: 41, calibration_score: 84.6, mean_stated_confidence: 77.8, actual_rate: 0.7560975609756098, direction: 'calibrated' },
+    { category: 'work', resolved: 40, calibration_score: 87.5, mean_stated_confidence: 75.25, actual_rate: 0.7714, direction: 'calibrated' },
+  ],
+  patterns: [
+    { kind: 'weakest_day_of_week', value: 1 },
+    { kind: 'weakest_day_score', value: 57.61904761904762 },
+    { kind: 'weakest_day_answers', value: 24 },
+  ],
+};
+/** The same as 1.1.2 sends it, and as the function shows any build's: every figure as the app shows it. */
+const DEMO: CoachContext = {
+  overall: { calibration_rating: 71, total_resolved: 153 },
+  by_category: [
+    { category: 'finance', resolved: 42, calibration_score: 71, mean_stated_confidence: 85, actual_rate: 0.48, direction: 'overconfident' },
+    { category: 'health', resolved: 41, calibration_score: 85, mean_stated_confidence: 78, actual_rate: 0.76, direction: 'calibrated' },
+    { category: 'work', resolved: 40, calibration_score: 88, mean_stated_confidence: 75, actual_rate: 0.77, direction: 'calibrated' },
+  ],
+  patterns: [
+    { kind: 'weakest_day_of_week', value: 1 },
+    { kind: 'weakest_day_score', value: 58 },
+    { kind: 'weakest_day_answers', value: 24 },
+  ],
+};
+/** As DEMO, with work's score on the weekday's: one number, two figures. */
+const DEMO_WORK_58 = withCategory(DEMO, 'work', { calibration_score: 58 });
+/** As DEMO, finance's share 0.57, which is 56.99999999999999 as a percent. */
+const DEMO_RATE_57 = withCategory(DEMO, 'finance', { actual_rate: 0.57 });
+
 // ---------------------------------------------------------------------------
 // The fixtures
 // ---------------------------------------------------------------------------
@@ -205,6 +245,12 @@ interface Fixture {
   name: string;
   insight: unknown;
   context?: CoachContext;
+  /**
+   * The label it is kept under, when that isn't the one it came with: its
+   * words are about the weekday, the whole record or another category
+   * (1.1.2, the heading rule).
+   */
+  heading?: string;
 }
 
 const over = (message: string, extra: Record<string, unknown> = {}) => ({
@@ -781,6 +827,91 @@ const KEEP: Fixture[] = [
     name: 'R7.7 advice to raise the numbers is no trend',
     context: RICH,
     insight: { type: 'underconfidence', category: 'social', message: 'Social runs underconfident.', suggestion: 'Try increasing your social numbers a little.', evidence: 82 },
+  },
+
+  // --- 1.1.2: the figures as the app shows them (the demo account) ---
+  {
+    name: '1.1.2 the demo’s finance card in the whole numbers the screens show',
+    context: DEMO,
+    insight: { type: 'overconfidence', category: 'finance', message: 'Your finance calls run overconfident: you said 85% on average and 48% came true.', evidence: 85 },
+  },
+  {
+    name: '1.1.2 a share as the evidence, copied as given',
+    context: DEMO,
+    insight: { type: 'overconfidence', category: 'finance', message: 'Your finance calls run overconfident: 48% came true.', evidence: 0.48 },
+  },
+  {
+    name: '1.1.2 a share as the evidence, as its whole percent',
+    context: DEMO,
+    insight: { type: 'overconfidence', category: 'finance', message: 'Your finance calls run overconfident: 48% came true.', evidence: 48 },
+  },
+  {
+    name: '1.1.2 a finance score in whole points',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'finance', message: 'Finance scores 71.', evidence: 71 },
+  },
+  {
+    name: '1.1.2 a share whole only up to floating point (0.57), written as its whole percent',
+    context: DEMO_RATE_57,
+    insight: { type: 'overconfidence', category: 'finance', message: 'In finance, 57% came true.', evidence: 0.57 },
+  },
+
+  // --- 1.1.2: the label is the card's heading ---
+  {
+    name: '1.1.2 the demo’s "Health" card about Mondays, kept under "overall"',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'health', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+    heading: 'overall',
+  },
+  {
+    name: '1.1.2 a weekday card under a category with no number written, kept under "overall"',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'work', message: 'Your Monday answers have the lowest score of any day.', evidence: 58 },
+    heading: 'overall',
+  },
+  {
+    name: '1.1.2 a weekday card under a category whose score is the weekday’s too, kept under "overall"',
+    context: DEMO_WORK_58,
+    insight: { type: 'pattern', category: 'work', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+    heading: 'overall',
+  },
+  {
+    name: '1.1.2 the overall rating under a category, kept under "overall"',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'work', message: 'Your overall rating is 71.', evidence: 71 },
+    heading: 'overall',
+  },
+  {
+    name: '1.1.2 a count of the whole record under a category, kept under "overall"',
+    context: DEMO,
+    insight: { type: 'encouragement', category: 'health', message: 'You have 153 scored answers in total, keep logging.', evidence: 153 },
+    heading: 'overall',
+  },
+  {
+    name: '1.1.2 a card under one category whose words are about another, kept under that one',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'health', message: 'Finance scores 71.', evidence: 71 },
+    heading: 'finance',
+  },
+  {
+    name: '1.1.2 a category card that names its category and the weekday keeps its label',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'health', message: 'Health scores 85. Your Monday answers calibrate worst, at 58.', evidence: 85 },
+  },
+  {
+    name: '1.1.2 a category card whose number falls to its label keeps it',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'work', message: 'Your score here is 88.', evidence: 88 },
+  },
+  {
+    name: '1.1.2 a category card with no number written, its evidence its own, keeps its label',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'work', message: 'This category stands out.', evidence: 88 },
+  },
+  {
+    name: '1.1.2 "all your" in a category card with its own evidence keeps its label',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'work', message: 'All your answers here stand out.', evidence: 88 },
   },
 ];
 
@@ -1542,6 +1673,51 @@ const DROP: Fixture[] = [
     context: RICH,
     insight: { type: 'pattern', category: 'overall', message: 'Your rating has improved lately.', evidence: 72.4 },
   },
+
+  // --- 1.1.2: decimals the figures as shown don't hold ---
+  {
+    name: '1.1.2 the demo’s "84.76%" and "47.62%" against the figures as shown',
+    context: DEMO,
+    insight: { type: 'overconfidence', category: 'finance', message: 'Your finance calls run overconfident: you said 84.76% on average and 47.62% came true.', evidence: 85 },
+  },
+  {
+    name: '1.1.2 the demo’s "71.43" against a score shown as 71',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'finance', message: 'Finance scores 71.43.', evidence: 71 },
+  },
+  {
+    name: '1.1.2 an evidence with decimals the figure as shown doesn’t have',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'finance', message: 'Finance scores 71.', evidence: 71.43 },
+  },
+  {
+    name: '1.1.2 a decimal beside a share whole only up to floating point (0.57 is 56.99999…%; kept until 1.1.2)',
+    context: DEMO_RATE_57,
+    insight: { type: 'overconfidence', category: 'finance', message: 'In finance, 56.6% came true.', evidence: 0.57 },
+  },
+
+  // --- 1.1.2: the label is the card's heading ---
+  {
+    name: '1.1.2 a card under a category whose words name two others (kept until 1.1.2)',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'health', message: 'Finance scores 71. Work scores 88.', evidence: 71 },
+  },
+  {
+    name: '1.1.2 a card under a category with no number written, its evidence the whole record’s and no word for it (kept until 1.1.2)',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'work', message: 'This category stands out.', evidence: 71 },
+  },
+  {
+    name: '1.1.2 an overconfidence card about Mondays: under "overall" no lean can be named',
+    context: DEMO,
+    insight: { type: 'overconfidence', category: 'finance', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+  },
+  {
+    // Judged under its own label first: a thin one stops it at the gate,
+    // before its words could carry it to "overall" (fail-closed, §5.8).
+    name: '1.1.2 a card about Mondays under a category still under its gate',
+    insight: { type: 'pattern', category: 'health', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+  },
 ];
 
 /** What a validator kept, without the client's receipt annotation. */
@@ -1583,8 +1759,19 @@ describe('Coach lockstep — fixtures the server accepts as input', () => {
     ['HEALTH_SCORE_FAR', HEALTH_SCORE_FAR],
     ['WORK_DOWN', WORK_DOWN],
     ['RATE_19_33', RATE_19_33],
+    ['DEMO_UNROUNDED', DEMO_UNROUNDED],
+    ['DEMO', DEMO],
+    ['DEMO_WORK_58', DEMO_WORK_58],
+    ['DEMO_RATE_57', DEMO_RATE_57],
   ])('%s is a payload the function takes', (_name, context) => {
     expect(parseContext(context)).toEqual(context);
+  });
+
+  // 1.1.2: the function rounds every payload before the model sees it, the
+  // way this build rounds the context it sends (./coachContext.ts).
+  it('rounds the demo’s payload from a build up to 1.1.1 to the one 1.1.2 sends', () => {
+    expect(serverAsShown(DEMO_UNROUNDED)).toEqual(DEMO);
+    expect(clientAsShown(DEMO_UNROUNDED)).toEqual(DEMO);
   });
 });
 
@@ -1593,6 +1780,8 @@ describe('Coach lockstep — kept by both', () => {
     const { client, server } = runBoth([f.insight], f.context ?? CTX);
     expect(client).toHaveLength(1);
     expect(server).toEqual(client);
+    // Under the label it came with, unless its words carry another (1.1.2).
+    expect(client[0].category).toBe(f.heading ?? (f.insight as { category: string }).category);
   });
 });
 
@@ -1779,6 +1968,14 @@ describe('Coach compatibility — what this build sends', () => {
     expect(deployedParseContext(contextFor(predictions))).toBe(true);
   });
 
+  // 1.1.2: this build sends every figure as the app shows it, and the
+  // function's own rounding (asShown) then changes nothing.
+  it.each(HISTORIES)('%s: every figure as the app shows it, which the function leaves as it is', (_name, predictions) => {
+    const context = contextFor(predictions);
+    expect(serverAsShown(context)).toEqual(context);
+    expect(JSON.stringify(context)).not.toMatch(/\d\.\d{3}/);
+  });
+
   it('sends the weekday’s three and every drift with its halves’ count when all are past their gates, within the cap', () => {
     const context = contextFor(HISTORIES[3][1]);
     const kinds = context.patterns.map((p) => p.kind);
@@ -1862,5 +2059,72 @@ const OLDER_PAYLOADS: Array<[string, CoachContext]> = [
 describe('Coach compatibility — what older builds send', () => {
   it.each(OLDER_PAYLOADS)('%s: the new function takes it', (_name, context) => {
     expect(parseContext(context)).toEqual(context);
+  });
+
+  // 1.1.2: the function rounds what any build sends before the model sees it,
+  // the same way this build rounds what it sends.
+  it.each([...OLDER_PAYLOADS, ['the demo account up to 1.1.1', DEMO_UNROUNDED] as [string, CoachContext], ['CTX', CTX], ['HALVES', HALVES], ['RATING_HALF', RATING_HALF], ['FLOAT_EDGE', FLOAT_EDGE], ['RATE_19_33', RATE_19_33], ['WORK_DOWN', WORK_DOWN]])(
+    '%s: the function rounds it as this build does',
+    (_name, context) => {
+      expect(serverAsShown(context)).toEqual(clientAsShown(context));
+    },
+  );
+});
+
+/**
+ * A build up to 1.1.1 checks the function's answer against the unrounded
+ * figures it sent, while the function (from 1.1.2) checks it against the
+ * figures as shown, which is what the model was given. Every card written in
+ * those whole numbers must be kept on the phone too: a whole number is
+ * matched there as Math.round of its figure, and a rounded figure as the
+ * evidence sits within half a point of a score and 0.005 of a share. (This
+ * build's validator stands in for the one on those phones: it differs only
+ * in rules that drop more, the heading and the near-whole tolerance.)
+ */
+describe('Coach compatibility — a build up to 1.1.1 keeps what the function keeps', () => {
+  /** Finance at its score, its stated and its share, over the values on and around each half. */
+  const SCORES = [61.37, 61.5, 61.49, 82.5, 0.5, 99.5, 71.42857142857143, 84.76190476190476];
+  const STATED = [80, 77.5, 84.76190476190476, 60.5, 79.49];
+  const RATES = [0.575, 0.545, 0.125, 19 / 33, 10 / 21, 0.005, 0.7714, 0.55, 0.57];
+  const contexts: CoachContext[] = SCORES.flatMap((calibration_score) =>
+    STATED.flatMap((mean_stated_confidence) =>
+      RATES.map((actual_rate) =>
+        withCategory(DEMO_UNROUNDED, 'finance', { calibration_score, mean_stated_confidence, actual_rate }),
+      ),
+    ),
+  );
+
+  /** The cards a model writes from the figures it is shown. */
+  function cards(shown: CoachContext): unknown[] {
+    const f = shown.by_category.find((c) => c.category === 'finance')!;
+    const percent = Math.round(f.actual_rate * 100);
+    return [
+      { type: 'pattern', category: 'finance', message: `Finance scores ${f.calibration_score}.`, evidence: f.calibration_score },
+      { type: 'overconfidence', category: 'finance', message: `Your finance calls run overconfident: you said ${f.mean_stated_confidence}% on average and ${percent}% came true.`, evidence: f.mean_stated_confidence },
+      { type: 'overconfidence', category: 'finance', message: `In finance, ${percent}% came true.`, evidence: f.actual_rate },
+      { type: 'overconfidence', category: 'finance', message: `In finance, ${percent}% came true.`, evidence: percent },
+      { type: 'pattern', category: 'overall', message: `Your rating is ${shown.overall.calibration_rating} overall.`, evidence: shown.overall.calibration_rating },
+      { type: 'pattern', category: 'health', message: `Your Monday answers calibrate worst, at ${shown.patterns[1].value}.`, evidence: shown.patterns[1].value },
+    ];
+  }
+
+  it(`keeps on the phone every card the function keeps, over ${SCORES.length * STATED.length * RATES.length} contexts`, () => {
+    let checked = 0;
+    for (const context of contexts) {
+      // What the function shows the model; the app's rounding is the same.
+      const shown = clientAsShown(context);
+      expect(serverAsShown(context)).toEqual(shown);
+      for (const card of cards(shown)) {
+        // One card at a time: an answer keeps at most three.
+        const raw = { insights: [card], safe: true };
+        const server = kept(serverValidate(raw, shown) as unknown as { insights: Array<Record<string, unknown>> });
+        const phone = kept(clientValidate(raw, context) as unknown as { insights: Array<Record<string, unknown>> });
+        // Kept by the function (the Monday card under "overall"), and on the phone the same.
+        expect([card, context.by_category[0], server.length]).toEqual([card, context.by_category[0], 1]);
+        expect([card, context.by_category[0], phone]).toEqual([card, context.by_category[0], server]);
+        checked += 1;
+      }
+    }
+    expect(checked).toBe(contexts.length * 6);
   });
 });

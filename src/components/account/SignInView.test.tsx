@@ -583,11 +583,36 @@ describe('SignInView — what signing in sends', () => {
     }
   });
 
-  // The buttons under it stay put: the longer line, the one for on, holds the
-  // space in both states, unseen and unheard while the other is shown.
-  it('keeps the longer line’s space while off, so the buttons below don’t move', () => {
+  // Arriving with usage stats off, the off line takes only its own space: the
+  // on line's, held unseen, left a gap of four lines above "Privacy policy"
+  // (simulator run 2, 2026-11-22; fixed in 1.1.2).
+  it('leaves no gap when the screen opens with usage stats off', () => {
     useSettingsStore.setState({ analyticsEnabled: false });
     render(<SignInView onDone={jest.fn()} />);
+    expect(screen.queryByTestId('account-usage-spacer', { includeHiddenElements: true })).toBeNull();
+    const note = screen.getByTestId('account-usage-note');
+    expect(note).toHaveTextContent(USAGE_OFF_NOTE);
+    expect(StyleSheet.flatten(note.props.style).opacity).toBeUndefined();
+    expect(StyleSheet.flatten(note.props.style).position).toBeUndefined();
+
+    // Turned on, the longer line shows in the flow.
+    act(() => useSettingsStore.setState({ analyticsEnabled: true }));
+    expect(screen.queryByTestId('account-usage-spacer', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId('account-usage-note')).toHaveTextContent(USAGE_NOTE);
+  });
+
+  // The buttons under it stay put once the longer line has shown: turned off,
+  // its space is kept, unseen and unheard, so nothing moves up under the
+  // finger that flipped it.
+  it('keeps the longer line’s space once it has shown, so turning them off moves nothing up', () => {
+    render(<SignInView onDone={jest.fn()} />);
+    // On: the longer line, in the flow, nothing over it.
+    expect(screen.queryByTestId('account-usage-spacer', { includeHiddenElements: true })).toBeNull();
+    const shown = screen.getByTestId('account-usage-note');
+    expect(shown).toHaveTextContent(USAGE_NOTE);
+    expect(StyleSheet.flatten(shown.props.style).position).toBeUndefined();
+
+    act(() => useSettingsStore.setState({ analyticsEnabled: false }));
     expect(screen.queryByTestId('account-usage-spacer')).toBeNull();
     const spacer = screen.getByTestId('account-usage-spacer', { includeHiddenElements: true });
     expect(spacer).toHaveTextContent(USAGE_NOTE);
@@ -597,14 +622,29 @@ describe('SignInView — what signing in sends', () => {
       position: 'absolute',
       top: 0,
     });
+    expect(screen.getByTestId('account-usage-note')).toHaveTextContent(USAGE_OFF_NOTE);
 
-    // On, the same line is in the same place, now shown, and nothing sits over it.
+    // On again, the same line in the same place, shown, nothing over it.
     act(() => useSettingsStore.setState({ analyticsEnabled: true }));
     expect(screen.queryByTestId('account-usage-spacer', { includeHiddenElements: true })).toBeNull();
     const note = screen.getByTestId('account-usage-note');
     expect(note).toHaveTextContent(USAGE_NOTE);
     expect(StyleSheet.flatten(note.props.style).opacity).toBeUndefined();
     expect(StyleSheet.flatten(note.props.style).position).toBeUndefined();
+  });
+
+  // Opened off, then on and off again: from the first showing of the longer
+  // line its space is held, so the second off moves nothing either.
+  it('holds the space from the first time the longer line shows, when it opened off', () => {
+    useSettingsStore.setState({ analyticsEnabled: false });
+    render(<SignInView onDone={jest.fn()} />);
+    act(() => useSettingsStore.setState({ analyticsEnabled: true }));
+    act(() => useSettingsStore.setState({ analyticsEnabled: false }));
+    const spacer = screen.getByTestId('account-usage-spacer', { includeHiddenElements: true });
+    expect(spacer).toHaveTextContent(USAGE_NOTE);
+    expect(StyleSheet.flatten(screen.getByTestId('account-usage-note').props.style)).toMatchObject({
+      position: 'absolute',
+    });
   });
 
   it('opens the privacy policy', () => {

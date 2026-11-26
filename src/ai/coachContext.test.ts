@@ -1,4 +1,4 @@
-import { categoryDrift } from '@/engine/patterns';
+import { categoryDrift, classifyDirection } from '@/engine/patterns';
 import {
   MIN_N_CATEGORY,
   MIN_N_OVERALL,
@@ -7,7 +7,7 @@ import {
   type UserStat,
 } from '@/types';
 
-import { buildCoachContext } from './coachContext';
+import { asShown, buildCoachContext, shownRate, shownWhole } from './coachContext';
 
 const USER_STAT: UserStat = {
   user_id: 'u1',
@@ -219,7 +219,8 @@ describe('buildCoachContext', () => {
       expect.arrayContaining([{ kind: 'drift_half_answers_health', value: MIN_N_CATEGORY }]),
     );
     const drift = categoryDrift(withGap);
-    expect(ctx.patterns.find((p) => p.kind === 'drift_health')?.value).toBe(drift?.delta);
+    expect(drift).not.toBeNull();
+    expect(ctx.patterns.find((p) => p.kind === 'drift_health')?.value).toBe(shownWhole(drift?.delta ?? NaN));
 
     // Two without one: 39 split, a half of 19, and no drift sent.
     const twoGaps = list.map((p, i) => (i < 2 ? { ...p, resolved_at: null } : p));
@@ -229,6 +230,98 @@ describe('buildCoachContext', () => {
   it('never sends a pattern for a category the person added', () => {
     const ctx = buildCoachContext(USER_STAT, run(30, 15, { category: 'c-abcd1234' as Category }));
     expect(JSON.stringify(ctx)).not.toMatch(/c-abcd1234/);
+  });
+
+  // 1.1.2: the demo account's cards read "84.76%", "47.62%" and "71.43"
+  // where every screen says 85%, 48% and 71, because the prompt says to copy
+  // each figure as given and the context sent them unrounded.
+  describe('every figure as the app shows it (1.1.2)', () => {
+    /** 21 finance answers: 20 at 85% and one at 80% (84.76… on average), 10 happening (0.4761…). */
+    function demoFinance(): Prediction[] {
+      return Array.from({ length: 21 }, (_, i) =>
+        prediction({
+          category: 'finance',
+          confidence: i === 0 ? 80 : 85,
+          status: i < 10 ? 'resolved_yes' : 'resolved_no',
+          resolved_at: new Date(Date.UTC(2026, 7, 3 + i * 7)).toISOString(),
+        }),
+      );
+    }
+
+    it('sends the rating, each score and each stated confidence as whole numbers', () => {
+      const ctx = buildCoachContext({ ...USER_STAT, calibration_rating: 71.42857142857143 }, demoFinance());
+      expect(ctx.overall.calibration_rating).toBe(71);
+      const finance = ctx.by_category.find((c) => c.category === 'finance');
+      expect(finance?.mean_stated_confidence).toBe(85);
+      expect(Number.isInteger(finance?.calibration_score)).toBe(true);
+      expect(finance?.resolved).toBe(21);
+    });
+
+    it('sends each share of what happened to two decimals, the whole percent the card shows', () => {
+      const finance = buildCoachContext(USER_STAT, demoFinance()).by_category[0];
+      expect(finance.actual_rate).toBe(0.48);
+      expect(Math.round(finance.actual_rate * 100)).toBe(Math.round((10 / 21) * 100));
+    });
+
+    it('reads each lean on the unrounded figures, as the chart does', () => {
+      const finance = buildCoachContext(USER_STAT, demoFinance()).by_category[0];
+      expect(finance.direction).toBe(classifyDirection(1780 / 21, 10 / 21, 21));
+    });
+
+    it('sends the weekday’s score and every drift as whole numbers', () => {
+      const ctx = buildCoachContext(USER_STAT, [
+        ...Array.from({ length: 2 * MIN_N_CATEGORY }, (_, i) =>
+          prediction({
+            category: 'health',
+            confidence: 60 + (i % 7) * 5,
+            status: i % 3 === 0 ? 'resolved_no' : 'resolved_yes',
+            resolved_at: new Date(Date.UTC(2026, 7, 3 + i * 7)).toISOString(),
+          }),
+        ),
+      ]);
+      const kinds = ctx.patterns.map((p) => p.kind);
+      expect(kinds).toEqual(expect.arrayContaining(['weakest_day_score', 'drift_health']));
+      for (const p of ctx.patterns) expect(Number.isInteger(p.value)).toBe(true);
+    });
+
+    it('rounds as Math.round does, a share by its percent, and never sends "-0"', () => {
+      expect([shownWhole(82.5), shownWhole(-6.5), shownWhole(61.49)]).toEqual([83, -6, 61]);
+      expect(Object.is(shownWhole(-0.4), 0)).toBe(true);
+      // 0.575 × 100 is 57.49999999999999, shown as 57 (coachReceipt).
+      expect([shownRate(0.575), shownRate(0.125), shownRate(10 / 21), shownRate(1)]).toEqual([0.57, 0.13, 0.48, 1]);
+    });
+
+    it('adds nothing and changes nothing already shown: rounding twice is rounding once', () => {
+      const raw = {
+        overall: { calibration_rating: 71.43, total_resolved: 160 },
+        by_category: [
+          { category: 'health' as const, resolved: 41, calibration_score: 84.76, mean_stated_confidence: 77.5, actual_rate: 0.4762, direction: 'calibrated' as const },
+        ],
+        patterns: [
+          { kind: 'weakest_day_of_week', value: 1 },
+          { kind: 'weakest_day_score', value: 47.62 },
+          { kind: 'weakest_day_answers', value: 24 },
+          { kind: 'drift_health', value: -0.4 },
+          { kind: 'drift_half_answers_health', value: 20 },
+        ],
+      };
+      const shown = asShown(raw);
+      expect(shown).toEqual({
+        overall: { calibration_rating: 71, total_resolved: 160 },
+        by_category: [
+          { category: 'health', resolved: 41, calibration_score: 85, mean_stated_confidence: 78, actual_rate: 0.48, direction: 'calibrated' },
+        ],
+        patterns: [
+          { kind: 'weakest_day_of_week', value: 1 },
+          { kind: 'weakest_day_score', value: 48 },
+          { kind: 'weakest_day_answers', value: 24 },
+          { kind: 'drift_health', value: 0 },
+          { kind: 'drift_half_answers_health', value: 20 },
+        ],
+      });
+      expect(asShown(shown)).toEqual(shown);
+      expect(JSON.stringify(shown)).not.toMatch(/\d\.\d{3}|-0\b/);
+    });
   });
 
   it('handles a user with nothing resolved', () => {

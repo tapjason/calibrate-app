@@ -4,6 +4,7 @@
 // and the app's validator alike.
 
 import {
+  asShown,
   CATEGORIES,
   DRIFT_HALF_MIN_N,
   MAX_BODY_BYTES,
@@ -12,6 +13,8 @@ import {
   MIN_N_OVERALL,
   parseContext,
   readBodyCapped,
+  shownRate,
+  shownWhole,
   SYSTEM_PROMPT,
   userMessage,
   validateOutput,
@@ -175,6 +178,88 @@ describe('parseContext — what it refuses', () => {
 });
 
 // ---------------------------------------------------------------------------
+// asShown (1.1.2)
+// ---------------------------------------------------------------------------
+
+// The demo account's cards read "84.76%", "47.62%" and "71.43" where every
+// screen rounds: builds up to 1.1.1 send unrounded figures and the prompt
+// says to copy each as given. The function now shows the model every figure
+// as the app shows it, and checks the answer against the same.
+describe('asShown', () => {
+  /** What a build up to 1.1.1 sends: a rating, a mean, a share, a weekday score and a drift with decimals. */
+  const OLD: CoachContext = {
+    overall: { calibration_rating: 71.42857142857143, total_resolved: 160 },
+    by_category: [
+      { category: 'health', resolved: 42, calibration_score: 84.76190476190476, mean_stated_confidence: 77.5, actual_rate: 0.47619047619047616, direction: 'calibrated' },
+      { category: 'work', resolved: 40, calibration_score: 82.5, mean_stated_confidence: 70, actual_rate: 0.575, direction: 'calibrated' },
+    ],
+    patterns: [
+      { kind: 'weakest_day_of_week', value: 1 },
+      { kind: 'weakest_day_score', value: 47.61904761904762 },
+      { kind: 'weakest_day_answers', value: 24 },
+      { kind: 'drift_health', value: -6.5 },
+      { kind: 'drift_half_answers_health', value: 21 },
+      { kind: 'drift_work', value: -0.4 },
+      { kind: 'drift_half_answers_work', value: 20 },
+    ],
+  };
+
+  it('rounds every figure as the app shows it (Math.round; a share by its whole percent)', () => {
+    expect(asShown(OLD)).toEqual({
+      overall: { calibration_rating: 71, total_resolved: 160 },
+      by_category: [
+        { category: 'health', resolved: 42, calibration_score: 85, mean_stated_confidence: 78, actual_rate: 0.48, direction: 'calibrated' },
+        // 0.575 × 100 is 57.49999999999999, which the receipt shows as 57%.
+        { category: 'work', resolved: 40, calibration_score: 83, mean_stated_confidence: 70, actual_rate: 0.57, direction: 'calibrated' },
+      ],
+      patterns: [
+        { kind: 'weakest_day_of_week', value: 1 },
+        { kind: 'weakest_day_score', value: 48 },
+        { kind: 'weakest_day_answers', value: 24 },
+        { kind: 'drift_health', value: -6 },
+        { kind: 'drift_half_answers_health', value: 21 },
+        { kind: 'drift_work', value: 0 },
+        { kind: 'drift_half_answers_work', value: 20 },
+      ],
+    });
+  });
+
+  it('never sends "-0", and holds no figure with more than two decimals', () => {
+    const shown = asShown(OLD);
+    expect(Object.is(shown.patterns.find((p) => p.kind === 'drift_work')?.value, 0)).toBe(true);
+    expect(userMessage(shown)).not.toMatch(/\d\.\d{3}|-0\b/);
+  });
+
+  it('is what parseContext takes, unchanged, and rounding twice is rounding once', () => {
+    const shown = asShown(parseContext(OLD)!);
+    expect(parseContext(shown)).toEqual(shown);
+    expect(asShown(shown)).toEqual(shown);
+  });
+
+  it('adds no field and drops none', () => {
+    const shown = asShown(OLD);
+    expect(Object.keys(shown)).toEqual(Object.keys(OLD));
+    expect(shown.by_category.map((c) => Object.keys(c))).toEqual(OLD.by_category.map((c) => Object.keys(c)));
+    expect(shown.patterns.map((p) => p.kind)).toEqual(OLD.patterns.map((p) => p.kind));
+  });
+
+  it('rounds as Math.round, never "-0", a share by its percent', () => {
+    expect([shownWhole(82.5), shownWhole(-6.5), shownWhole(-7.5), shownWhole(99.5)]).toEqual([83, -6, -7, 100]);
+    expect(Object.is(shownWhole(-0.4), 0)).toBe(true);
+    expect([shownRate(0.575), shownRate(0.125), shownRate(0.005), shownRate(0), shownRate(1)]).toEqual([0.57, 0.13, 0.01, 0, 1]);
+  });
+
+  // What the demo account's cards said, against what the model is now shown.
+  it('drops the decimals the old figures carried, and keeps the whole numbers the screens show', () => {
+    const shown = asShown(OLD);
+    const card = (message: string, evidence: number) => ({ insights: [{ type: 'strength', category: 'health', message, evidence }], safe: true });
+    expect(validateOutput(card('Health scores 84.76.', 84.76), shown).insights).toEqual([]);
+    expect(validateOutput(card('Health scores 85.', 84.76), shown).insights).toEqual([]);
+    expect(validateOutput(card('Health scores 85.', 85), shown).insights).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // readBodyCapped (finding 11)
 // ---------------------------------------------------------------------------
 
@@ -332,28 +417,37 @@ describe('SYSTEM_PROMPT', () => {
     ['stated beside happened only where the app backs it', /mean_stated_confidence and its actual_rate in the same insight only in an\noverconfidence or underconfidence card, or when the two are less than 5 points apart/],
     ['no count of what came true', /Never say how many\npredictions happened, came true, were right or hit: the data has no such count/],
     ['a drift with its direction', /Write a drift with the way it went beside it[^]*"slipped", "fell", "down" or "lower" when it is negative/],
-    ['a drift copied with its decimals', /Copy a drift with its decimals/],
+    ['a drift written by its size, as given', /Write a drift by its size,\nas given, without its minus sign \("slipped 6 points" for -6\)/],
     ['"your overall rating" beside a named category', /that names a category, call the whole record's rating "your overall rating"/],
   ])('says %s', (_name, pattern) => {
     expect(SYSTEM_PROMPT).toMatch(pattern);
   });
 
-  // Round 7: the prompt asked for "half up (82.5 is 83)", but the app rounds
-  // the stored float (0.575 × 100 is 57.49999…, shown as 57), so a model that
-  // followed it was dropped. Every figure is now copied with its decimals,
-  // which the validators match within each figure's tolerance, cut after the
-  // second: a figure copied whole from the context (73.33333333333333) has
-  // seven digits in a run and reads as a phone number (src/ai/coachRounding.test.ts).
+  // Round 7 asked for every figure copied with its decimals, cut after the
+  // second, since the app rounds the stored float (0.575 × 100 is 57.49999…,
+  // shown as 57) and a model told "half up" was dropped. 1.1.2: the cards
+  // then read "84.76%" where every screen says 85%, so the figures now arrive
+  // as the app shows them (asShown) and are copied as given: no rounding is
+  // asked of the model either way.
   it.each([
-    ['numbers copied with their decimals', /copied as given with their decimals \(the rule on\ndecimals is below\)/],
-    ['every figure copied, never rounded', /- Copy every figure exactly as given, with its decimals; never round it \(82\.5 stays 82\.5, never\n82 or 83\)/],
-    ['at most two decimals in the words, never cut to a whole number', /In the message and suggestion, keep at most two decimals: cut any after the second\n\(73\.3333 is 73\.33\), never to a whole number/],
-    ['a rate as a percent with its decimals', /write an actual_rate as a percent by moving its\ndecimal point two places \(0\.575 is 57\.5%, 0\.5714 is 57\.14%\)/],
-    // A cut 0–1 rate as the evidence (0.5757… as 0.57) is outside the rate's
-    // tolerance (0.005) on both validators and the one on phones.
-    ['the evidence copied whole', /The evidence field is the figure\nexactly as in the data, every decimal kept/],
+    ['numbers copied exactly as given', /copied exactly as given \(the rule on numbers is\nbelow\)/],
+    ['the figures arrive as the app shows them', /- Every figure is given as the app shows it: scores, ratings, mean_stated_confidence and drifts\nas whole numbers, actual_rate to two decimals\./],
+    ['copied, never rounded or given decimals', /Copy each exactly as given; never round it,\nchange it or add decimals to it\./],
+    ['a rate as a whole percent', /Write an actual_rate as a whole percent by moving its decimal\npoint two places \(0\.48 is 48%, 0\.07 is 7%\)/],
+    ['the evidence copied as given', /The evidence field is a figure exactly as in the data\./],
   ])('says %s', (_name, pattern) => {
     expect(SYSTEM_PROMPT).toMatch(pattern);
+  });
+
+  it('no longer asks for decimals, or for a cut after the second', () => {
+    expect(SYSTEM_PROMPT).not.toMatch(/with (?:its|their) decimals|every decimal kept|at most two decimals|73\.33|57\.14/);
+  });
+
+  // 1.1.2: a "Health" card about Mondays on the demo account.
+  it('says the category is the card’s heading, and "overall" for the weekday', () => {
+    expect(SYSTEM_PROMPT).toMatch(
+      /its "category" is shown as the card's\nheading: "overall" for a card about the weekday or the whole record, otherwise the category\nits message is about, named in the message\./,
+    );
   });
 
   it('no longer asks for a figure rounded to a whole number', () => {

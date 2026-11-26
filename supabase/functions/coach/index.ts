@@ -35,7 +35,8 @@
 // drift_half_answers_<built-in> patterns builds from 2026-11-19 add (at most
 // 13 in all). A build that doesn't send a floor's count never gets that
 // figure cited: the weekday score without the day's count, a drift without
-// its halves' count.
+// its halves' count. From 1.1.2 the figures are rounded as the app shows them
+// (contract.ts, asShown) before the model sees them, whatever build sent them.
 //
 // Deploy:
 //   supabase functions deploy coach
@@ -63,6 +64,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.106.2';
 // tsconfig (TS5097), as in revenuecat-webhook. These modules are typechecked
 // through their Jest tests.
 import {
+  asShown,
   MAX_BODY_BYTES,
   parseContext,
   readBodyCapped,
@@ -180,8 +182,14 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Invalid JSON body' }, 400);
   }
 
-  const context = parseContext((parsedBody as { context?: unknown } | null)?.context);
-  if (!context) return json({ error: 'Invalid context payload' }, 400);
+  const parsedContext = parseContext((parsedBody as { context?: unknown } | null)?.context);
+  if (!parsedContext) return json({ error: 'Invalid context payload' }, 400);
+  // Every figure as the app shows it (1.1.2): what the model is shown and what
+  // its answer is checked against. Builds up to 1.1.1 send them unrounded, and
+  // the prompt says to copy each as given, so cards read "84.76%" where every
+  // screen says 85%. Builds from 1.1.2 send them rounded; for those it changes
+  // nothing.
+  const context = asShown(parsedContext);
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -293,7 +301,7 @@ Deno.serve(async (req: Request) => {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         // Delimited as data (§5.2). Everything inside is machine-generated
-        // by parseContext above — no user prose reaches this point.
+        // by parseContext and asShown above — no user prose reaches this point.
         { role: 'user', content: userMessage(context) },
       ],
     });

@@ -1517,8 +1517,10 @@ The You tab is a grouped inset list, as iOS Settings, Streaks and Todoist are: o
   not centred on the block. One `switch` element for VoiceOver, "Usage stats", its state
   and the line shown; the inner switch hidden from it. The line is `footnote` on the
   Warm-up and `subhead` on the sign-in screen, in `textSecondary`. Where the line differs by
-  state (the sign-in screen's on and off lines), the longer one always holds the height,
-  drawn invisible under the shorter, so flipping the switch moves nothing below it. It is
+  state (the sign-in screen's on and off lines), the longer one holds the height,
+  drawn invisible under the shorter, so flipping the switch moves nothing below it. On the
+  sign-in screen it holds the height only once it has shown there, so arriving with usage
+  stats off leaves no gap (1.1.2); turning them on there pushes the buttons down. It is
   the same setting as You's Usage stats row.
 - **Under the under-13 rule** (D70, 2026-11-19): the *Account* group of a guest is one
   static row, "Kept on this phone", in the rows' label style, with no chevron and nothing
@@ -1603,7 +1605,8 @@ sheet with the round ×:
 
 - **What you said, first:** "On Oct 4 you said **70%**", the category, the title in
   `title2`, then "Due in 3 days, with a reminder at 7:00 PM" (the date in §7.11's
-  words, "Due Oct 16 (Friday), …" beyond a week; or ", reminders off"; on the web
+  words, "Due Oct 16 (Friday), …" beyond a week; the reminder clause only once iOS has
+  allowed notifications, else the date alone, 1.1.2; or ", reminders off"; on the web
   build, which sends nothing, the date alone).
 - **Edit** (secondary capsule): the title, category and due date in place, with the
   Log form's fields and chips; **Save changes** as the one primary while editing,

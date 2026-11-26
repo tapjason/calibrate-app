@@ -176,6 +176,10 @@ export function PredictionDetails({
   const [categoryPending, setCategoryPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const remindersOn = useSettingsStore((s) => s.notificationsEnabled && s.remindersEnabled);
+  // Whether iOS will show it: the scheduler sets nothing without permission,
+  // so the reminder is promised only once it's granted (simulator run 4,
+  // 2026-11-22). Not read yet, or unreadable, counts as no, as on the paywall.
+  const permissionGranted = useSettingsStore((s) => s.notificationPermission === 'granted');
   // For D56's habit tip, only on a repeat (D62).
   const resolvedList = usePredictionStore((s) => s.resolved);
   // The person's own time since D38, not always "that evening".
@@ -421,12 +425,15 @@ export function PredictionDetails({
       <Text style={styles.due} testID="details-due">
         Due {dueOn}
         {/* The web build sends no notifications, so it promises none; a past
-            due day's reminder has been and gone. */}
+            due day's reminder has been and gone. With the switches on and no
+            permission from iOS (asked or not), the date alone. */}
         {Platform.OS === 'web' || daysLeft < 0
           ? ''
-          : remindersOn
-            ? `, with a reminder at ${reminderTimeLabel(reminderAt)}`
-            : ', reminders off'}
+          : !remindersOn
+            ? ', reminders off'
+            : permissionGranted
+              ? `, with a reminder at ${reminderTimeLabel(reminderAt)}`
+              : ''}
       </Text>
     </>
   );
@@ -583,7 +590,7 @@ export function PredictionDetails({
 
       {mode === 'early' && (
         <View style={styles.confirm} testID="details-early">
-          <Text style={styles.body} testID="details-early-text">
+          <Text style={[styles.body, styles.confirmText]} testID="details-early-text">
             {earlyText}
           </Text>
           <Button
@@ -600,7 +607,9 @@ export function PredictionDetails({
 
       {mode === 'delete' && (
         <View style={styles.confirm} testID="details-delete-confirm">
-          <Text style={styles.body} testID="details-delete-text">{deleteText}</Text>
+          <Text style={[styles.body, styles.confirmText]} testID="details-delete-text">
+            {deleteText}
+          </Text>
           {/* Outlined with a destructive label, never a filled primary (§7.20). */}
           <Button
             label={busy ? 'Deleting…' : 'Delete'}
@@ -642,6 +651,11 @@ const styles = StyleSheet.create({
   // xs they were about 4 px apart (blind playtest 2026-11-12, finding 10).
   actions: { gap: space.sm, marginTop: space.xl },
   confirm: { gap: space.sm, marginTop: space.xl },
+  // A confirmation's line sits 12 pt above the button it is about (the gap
+  // plus this), as Resolve's advice does over its button (D56): at 8 the
+  // early note crowded "Answer now" (simulator run 3, 2026-11-22). The
+  // button and the text button under it keep the gap alone.
+  confirmText: { marginBottom: space.xs },
   apart: { marginTop: space.lg },
   error: { ...type.subhead, color: colors.destructive },
   needs: { ...type.footnote, color: colors.textSecondary, marginTop: space.md },

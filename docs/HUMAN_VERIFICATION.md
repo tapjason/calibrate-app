@@ -1888,3 +1888,11 @@ the app, install build 17 from TestFlight) and don't open Plus before airplane m
       the button says "Try again, button", and a try that fails again says "Plans didn't
       load." If the plans show in airplane mode anyway, RevenueCat served them from its
       cache: report that, and the check passes on the second half.
+
+## 1.1.2 fixes (2026-11-26, `builder/1.1.2`; JS only, needs a new TestFlight build; Coach also needs the owner's redeploy)
+
+- **Warm-up question 1**, fresh install, iPhone 17: the slider and Next are fully above the footer without scrolling, with the usage line shown. (An iPhone SE-size screen still scrolls; picking an answer brings the slider into view.)
+- **An open prediction's details**, before allowing notifications: "Due in N days" with no reminder clause. After "Turn on reminders" grants it: "…, with a reminder at 7:00 PM". After turning notifications off in iOS Settings and coming back: the clause goes.
+- **"Answer it now"**: the note sits a short, even gap above "Answer now".
+- **Sign in**, usage stats off: no big empty gap under the usage line. Turning the switch off there moves nothing; on pushes the buttons down a little.
+- **Coach** (after `npx supabase functions deploy coach`), one request on the demo account on 1.1.1 and on 1.1.2: whole numbers only (no "84.76%"); a card about a weekday is headed "Overall", never a category.

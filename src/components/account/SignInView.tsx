@@ -179,13 +179,16 @@ export function SignInView({ onDone }: { onDone: () => void }) {
           and from sign-in they go up with the account: said here, before the account
           exists (guideline 5.1.1(ii); policy audit, 2026-11-14), with the
           switch beside it, as on the Warm-up's first screen (decision 9,
-          2026-11-19). The longer line holds the space, so a flip moves none
-          of the buttons below. */}
+          2026-11-19). Once the longer line has shown it holds the space, so
+          turning them off moves none of the buttons below; arriving with them
+          off, the off line takes only its own (1.1.2: it left a gap of four
+          lines on the simulator). */}
       <View style={styles.usage}>
         <UsageStatsSwitch
           noteOn={USAGE_NOTE}
           noteOff={USAGE_OFF_NOTE}
           size="subhead"
+          holdHeight="onceShown"
           testID="account-usage"
         />
       </View>

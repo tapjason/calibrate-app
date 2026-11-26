@@ -12,8 +12,9 @@
 import { coachReceipt } from '@/components/stats/coachReceipt';
 import type { CoachContext, CoachEvidenceSource } from '@/types';
 
-import { validateOutput as serverValidate } from '../../supabase/functions/coach/contract';
+import { asShown as serverAsShown, validateOutput as serverValidate } from '../../supabase/functions/coach/contract';
 
+import { asShown as clientAsShown } from './coachContext';
 import { validateCoachOutput as clientValidate } from './coachValidate';
 
 const BASE: CoachContext = {
@@ -157,5 +158,40 @@ describe.each(KINDS)('$name', (kind) => {
     const whole = kind.copied(kind.long);
     expect(whole.replace(/\D/g, '').length).toBeGreaterThanOrEqual(7);
     expect([whole, keeps(kind.context(kind.long), kind.insight(kind.long, whole))]).toEqual([whole, [0, 0]]);
+  });
+});
+
+// 1.1.2: the demo account's cards read "84.76%", "47.62%" and "71.43", since
+// the context sent each figure unrounded and the prompt says to copy it as
+// given. The context now carries each figure as the app shows it (asShown,
+// on the phone and, for every build, in the function), so the figure the
+// model copies is the receipt's own number, and the decimals round 7 kept
+// match nothing.
+const READ: Record<string, (c: CoachContext) => number> = {
+  'the rating': (c) => c.overall.calibration_rating,
+  'a category’s score': (c) => c.by_category[0].calibration_score,
+  'the stated confidence': (c) => c.by_category[0].mean_stated_confidence,
+  'the hit rate, as a percentage': (c) => c.by_category[0].actual_rate,
+  'the weekday score': (c) => c.patterns.find((p) => p.kind === 'weakest_day_score')!.value,
+  'a drift, written by its size with its direction': (c) => c.patterns.find((p) => p.kind === 'drift_finance')!.value,
+};
+
+describe.each(KINDS)('$name, as the app shows it (1.1.2)', (kind) => {
+  it.each([...kind.values, kind.long])('at %p, the figure sent is the receipt’s number, and copied as given it is kept', (value) => {
+    const shown = clientAsShown(kind.context(value));
+    expect(serverAsShown(kind.context(value))).toEqual(shown);
+    const sent = READ[kind.name](shown);
+    const receipt = Number(/\d+/.exec(coachReceipt(kind.source(sent))?.figure ?? '')?.[0]);
+    const copied = kind.copied(sent);
+    expect([value, copied]).toEqual([value, String(receipt)]);
+    expect([value, keeps(shown, kind.insight(sent, copied))]).toEqual([value, [1, 1]]);
+  });
+
+  it.each([...kind.values, kind.long])('at %p, the figure’s old decimals match nothing it is sent as', (value) => {
+    const written = cutTwo(kind.copied(value));
+    if (!written.includes('.')) return;
+    const shown = clientAsShown(kind.context(value));
+    const sent = READ[kind.name](shown);
+    expect([written, keeps(shown, kind.insight(sent, written))]).toEqual([written, [0, 0]]);
   });
 });

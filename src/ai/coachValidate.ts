@@ -29,6 +29,9 @@
 //     Encouragement cites counts only. A whole number written for a score,
 //     rating, percentage or drift is the app's own rounding (Math.round, as
 //     every screen shows it); only a number with decimals has a tolerance.
+//     Since 1.1.2 the context carries the figures as the app shows them
+//     (./coachContext.ts: whole numbers, shares to two decimals), so a
+//     decimal the data doesn't hold ("84.76%") matches nothing.
 //   - What a number is: the words beside it say ("score", "answers", "said",
 //     "happened"), and the figure it matches must be that kind: a count is
 //     never shown as a score, nor a hit rate as what was said, nor as the
@@ -63,6 +66,11 @@
 //     CLOSE_TO_SAID_POINTS, the chart's rule ("no gap between what you said
 //     and what happened" is that wording too, round 7); "no clear lean" for
 //     any `calibrated` one.
+//   - The label is the card's heading (1.1.2): a card labelled with a
+//     category whose words and numbers are about the weekday, the whole
+//     record or one other category is judged again under that label, once,
+//     and kept only if it passes there (subjectOf); one whose subject can't
+//     be told is dropped.
 //   - Words: no links, addresses, phone numbers, markup, invisible or unusual
 //     characters, spelled-out numbers, badge names (the old ones as badges:
 //     "a sharp drop" and "just getting started" are words; the medals, and
@@ -701,7 +709,12 @@ interface Figure {
 }
 
 function toleranceFor(value: number, kind: FigureKind): number {
-  if (Number.isInteger(value)) return TOLERANCE_EXACT;
+  // A whole number, or one that floating point alone keeps from being whole
+  // (a rate of 0.57 is 56.99999999999999 as a percent), has no rounding to
+  // absorb (1.1.2: the context carries the figures as the app shows them,
+  // ./coachContext.ts, so "56.6%" beside a rate of 0.57 is a decimal the
+  // data doesn't hold).
+  if (Math.abs(value - Math.round(value)) <= TOLERANCE_EPSILON) return TOLERANCE_EXACT;
   return kind === 'rate' ? TOLERANCE_RATE : TOLERANCE_ABSOLUTE;
 }
 
@@ -1402,6 +1415,33 @@ function sourceFor(
   return distinct.size === 1 ? [...distinct.values()][0] : undefined;
 }
 
+/**
+ * What a card labelled with a category is about, from its words and numbers
+ * (1.1.2). The label is the card's heading ("Health"), so a card about
+ * something else reads as a claim about that category: the demo account had
+ * a "Health" card about Mondays. The label itself when the words name it, a
+ * number written in them is its figure, or (no number written) the evidence
+ * is its figure and the words don't speak of the whole record; the one
+ * category the words name, when they name only one and not the label;
+ * 'overall' when they name none and every number written is the whole
+ * record's or the weekday's, or (none written) the words speak of the whole
+ * record and the evidence is one of its figures; else null, and the card is
+ * dropped. `bound` holds whose figure each number written was (bindingFor).
+ */
+function subjectOf(
+  label: string,
+  named: ReadonlySet<string>,
+  bound: ReadonlySet<string>,
+  evidenceHits: readonly Figure[],
+  scan: string,
+): string | null {
+  if (named.has(label) || bound.has(label)) return label;
+  if (named.size > 0) return named.size === 1 ? [...named][0] : null;
+  if (bound.size > 0) return 'overall';
+  if (OVERALL_WORDS.test(scan) && evidenceHits.some((f) => f.scope === 'overall')) return 'overall';
+  return evidenceHits.some((f) => f.scope === label) ? label : null;
+}
+
 // ---------------------------------------------------------------------------
 // One insight
 // ---------------------------------------------------------------------------
@@ -1417,11 +1457,17 @@ function cleanField(raw: string, max: number): string | null {
   return fieldIsClean(text) ? text : null;
 }
 
+/**
+ * One insight, or null when it is dropped. `relabelled` is set when it is
+ * judged again under the label its words carry (subjectOf), which happens
+ * at most once.
+ */
 function judgeInsight(
   raw: unknown,
   context: CoachContext,
   stats: Map<string, CategoryEntry>,
   figures: Figure[],
+  relabelled = false,
 ): CoachInsight | null {
   if (!isObject(raw)) return null;
 
@@ -1540,6 +1586,8 @@ function judgeInsight(
   evidenceHits.forEach(cite);
   /** The drifts a number in the words was checked as, with its direction. */
   const writtenDrifts = new Set<Figure>();
+  /** Whose figure each number in the words was: 'overall' or a category. */
+  const boundScopes = new Set<string>();
 
   // Every number in the words: the kind its words name, of the category its
   // clause or sentence names, as the app rounds it.
@@ -1567,6 +1615,7 @@ function judgeInsight(
       (f) => fits(f, token, allowed),
     );
     if (hits === null) return null;
+    boundScopes.add(bound);
     // A drift is written by its size, so the words say which way it went.
     const words = scan.slice(reach[0], reach[1]);
     const drift = hits.find((f) => f.role === 'drift');
@@ -1618,6 +1667,20 @@ function judgeInsight(
     if (s === undefined) return null;
     const backed = want !== null && s.direction === want;
     if (!backed && !closeToSaid(s.mean_stated_confidence, s.actual_rate * 100)) return null;
+  }
+
+  // The heading (1.1.2): a card labelled with a category is about it. One
+  // whose words are about something else is judged again, once, under the
+  // label they carry ('overall' for the weekday or the whole record, or the
+  // one category they name), and kept only if it passes every rule there;
+  // one whose subject can't be told is dropped. Its receipt is then the
+  // figure of the label it ends up with (sourceFor).
+  if (label !== null) {
+    const subject = subjectOf(label, named, boundScopes, evidenceHits, scan);
+    if (subject === null) return null;
+    if (subject !== label) {
+      return relabelled ? null : judgeInsight({ ...raw, category: subject }, context, stats, figures, true);
+    }
   }
 
   const insight: CoachInsight = {

@@ -1,9 +1,7 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { UsageStatsSwitch } from '@/components/settings/UsageStatsSwitch';
 import { APP_NAME } from '@/constants/app';
-import { space } from '@/constants/theme';
 import { useAgeStore } from '@/store/ageStore';
 import { useLockStore } from '@/store/lockStore';
 import { useSettingsStore, usageStatsStartOffHere } from '@/store/settingsStore';
@@ -72,13 +70,7 @@ export function UsageStatsNotice() {
   // Read once per launch, like the region it comes from.
   const noteOff = usageStatsStartOffHere() ? WARMUP_USAGE_OFF_NOTE : WARMUP_USAGE_NOTE;
 
-  return (
-    <View style={styles.wrap}>
-      <UsageStatsSwitch noteOn={WARMUP_USAGE_NOTE} noteOff={noteOff} testID="warmup-usage" />
-    </View>
-  );
+  // Spaced by the intro it sits in, 8 pt under the body: a margin of its own
+  // pushed the first question's slider against the footer (simulator run 3).
+  return <UsageStatsSwitch noteOn={WARMUP_USAGE_NOTE} noteOff={noteOff} testID="warmup-usage" />;
 }
-
-const styles = StyleSheet.create({
-  wrap: { marginTop: space.sm },
-});

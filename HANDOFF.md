@@ -1,5 +1,24 @@
 # Handoff
 
+**Now, 2026-11-26: `builder/1.1.2`, from `master` (3b1095d, 1.1.1 live), committed, not merged or pushed.**
+The owner: "Start with 1.1.2… try your best to go with best, educated judgement." His own list of wording
+fixes and first bugs hasn't arrived; this branch starts with the known small bugs. Both on Opus at xhigh.
+- **UI (mobile-ui):** an open prediction's details mention the 7 PM reminder only when iOS has allowed
+  notifications (`notificationPermission`); Warm-up question 1 fits above the footer at iPhone 17 size with
+  the usage line (tighter spacing, no copy change; 375x667 still scrolls, ~143 pt short); the "Answer it
+  now" note 12 pt above its button; the Sign in gap closed (`UsageStatsSwitch holdHeight="onceShown"`,
+  DESIGN_SYSTEM §7.21 updated; the main session's call). Web shots: `.tooling/web/2026-11-26-1.1.2/`.
+- **Coach (services):** figures rounded as the app shows them (`asShown`, app and server; the prompt's
+  copy-exactly rule kept, the decimals rule gone); a card whose words aren't about its category heading is
+  relabelled "overall" or the one category it names, or dropped (`subjectOf`, both validators). COACH_AGENT
+  §4, §5.1, §7. **His:** `npx supabase functions deploy coach` (contract.ts, index.ts; no secrets or
+  migrations); it also fixes 1.1.1 phones. Then one Coach request on the demo account. Not done: generic
+  advice lines (prompt-only, needs a live call).
+- **Waiting on him:** his wording and bug list for the rest of 1.1.2; #35 (Annual's free month) stays later.
+- Not on any device: HUMAN_VERIFICATION "1.1.2 fixes".
+
+---
+
 **Now, 2026-11-25: `master` holds 1.1.0's app code, merged and reviewed, not pushed.** The owner said
 "Merge and review the 3 stacked branches": `builder/phase1-fixes` (D78), `builder/removals` (D79) and
 `builder/badges` (D80) were fast-forwarded onto `master`, then reviewed in three rounds (code-reviewer,

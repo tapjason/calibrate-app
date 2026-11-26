@@ -8,7 +8,7 @@ import { track } from '@/analytics/track';
 import { UsageStatsNotice } from '@/components/warmup/UsageStatsNotice';
 import { WarmupQuiz } from '@/components/warmup/WarmupQuiz';
 import { WarmupVerdictScreen } from '@/components/warmup/WarmupVerdict';
-import { colors, type } from '@/constants/theme';
+import { colors, space, type } from '@/constants/theme';
 import { selectCurrentQuestion, useWarmupStore } from '@/store/warmupStore';
 
 /**
@@ -60,14 +60,20 @@ export default function WarmupScreen() {
           // Shown on the first question only: repeated on all ten it kept
           // Next below the fold on a 667pt phone.
           intro={
-            <View style={styles.intro}>
-              <Text style={styles.brand}>A 60-second warm-up</Text>
-              {/* What the app is for, before question 1, in plain words: "a
-                  geography quiz, not the family thing I searched for", and
-                  "too many 'know'" (blind playtest 2026-11-13c, finding 1). */}
-              <Text style={styles.title} accessibilityRole="header">
-                How sure are you, really?
-              </Text>
+            <View style={styles.intro} testID="warmup-intro">
+              {/* The eyebrow tight over its title, and the usage line 8 pt
+                  under the body: with the intro's old spacing the slider sat
+                  against the footer on an iPhone 17 (simulator run 3,
+                  2026-11-22). */}
+              <View style={styles.heading} testID="warmup-intro-heading">
+                <Text style={styles.brand}>A 60-second warm-up</Text>
+                {/* What the app is for, before question 1, in plain words: "a
+                    geography quiz, not the family thing I searched for", and
+                    "too many 'know'" (blind playtest 2026-11-13c, finding 1). */}
+                <Text style={styles.title} accessibilityRole="header">
+                  How sure are you, really?
+                </Text>
+              </View>
               <Text style={styles.body} testID="warmup-intro-body">
                 This app checks how sure you say you are against what really
                 happens. First, ten quick questions: pick an answer, then say how
@@ -92,7 +98,8 @@ export default function WarmupScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   wrap: { gap: 16, padding: 20, paddingBottom: 40 },
-  intro: { gap: 8 },
+  intro: { gap: space.sm },
+  heading: { gap: space.xs },
   brand: { ...type.eyebrow, color: colors.actionText, fontWeight: '700' },
   title: { ...type.title1, color: colors.textPrimary, fontWeight: '700' },
   body: { ...type.subhead, color: colors.textSecondary },

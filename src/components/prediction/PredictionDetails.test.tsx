@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { StrictMode } from 'react';
-import { AccessibilityInfo, AppState, Platform, ScrollView } from 'react-native';
+import { AccessibilityInfo, AppState, Platform, ScrollView, StyleSheet } from 'react-native';
 
 import { useScrollReveal } from '@/components/ui/useScrollReveal';
+import { space } from '@/constants/theme';
 import { setDbForTests } from '@/db/client';
 import {
   countPostponements,
@@ -53,7 +54,12 @@ beforeEach(async () => {
   useAuthStore.getState().reset();
   usePredictionStore.setState({ pending: [], resolved: [], streakCheckpoint: null, categoryOrigins: {} });
   useStatsStore.setState({ userStat: null, categoryStats: [], calibration: { rating: 0, buckets: [] } });
-  useSettingsStore.setState({ notificationsEnabled: true });
+  // iOS has granted the permission unless a test says otherwise (1.1.2).
+  useSettingsStore.setState({
+    notificationsEnabled: true,
+    remindersEnabled: true,
+    notificationPermission: 'granted',
+  });
   await useAuthStore.getState().initialize();
 });
 
@@ -102,6 +108,40 @@ describe('PredictionDetails (roadmap D25)', () => {
     await insertPrediction(open());
     renderDetails();
     await waitFor(() => expect(screen.getByTestId('details-due')).toHaveTextContent(/reminders off$/));
+  });
+
+  it('says reminders are off with the due-day switch off, whatever iOS allows', async () => {
+    useSettingsStore.setState({ remindersEnabled: false, notificationPermission: null });
+    await insertPrediction(open());
+    renderDetails();
+    await waitFor(() => expect(screen.getByTestId('details-due')).toHaveTextContent(/reminders off$/));
+  });
+
+  // Simulator run 4 (2026-11-22): "with a reminder at 7:00 PM" before iOS had
+  // been asked. The scheduler sets nothing without permission, so with the
+  // switches on and none granted (not asked yet, refused, or not read) the
+  // line gives the date alone, no new words.
+  it.each([
+    ['not asked yet', 'undetermined' as const],
+    ['refused', 'denied' as const],
+    ['not read', null],
+  ])('promises no reminder while iOS permission is %s', async (_what, permission) => {
+    useSettingsStore.setState({ notificationPermission: permission });
+    await insertPrediction(open());
+    renderDetails();
+    await waitFor(() => expect(screen.getByTestId('details')).toBeTruthy());
+    expect(screen.getByTestId('details-due')).toHaveTextContent(/^Due Oct\s16,\s2099 \(Friday\)$/);
+    expect(screen.getByTestId('details-due')).not.toHaveTextContent(/reminder/);
+  });
+
+  it('promises the reminder once iOS grants the permission while it is open', async () => {
+    useSettingsStore.setState({ notificationPermission: 'undetermined' });
+    await insertPrediction(open());
+    renderDetails();
+    await waitFor(() => expect(screen.getByTestId('details')).toBeTruthy());
+    expect(screen.getByTestId('details-due')).not.toHaveTextContent(/reminder/);
+    act(() => useSettingsStore.setState({ notificationPermission: 'granted' }));
+    expect(screen.getByTestId('details-due')).toHaveTextContent(/, with a reminder at 7:00\sPM$/);
   });
 
   it('edits the title and category, never the confidence', async () => {
@@ -989,6 +1029,11 @@ describe('PredictionDetails (roadmap D25)', () => {
     await waitFor(() => expect(screen.getByTestId('details-delete')).toBeTruthy());
     fireEvent.press(screen.getByTestId('details-delete'));
     expect(screen.getByTestId('details-delete-text')).toHaveTextContent(DELETE_DUE);
+    // Spaced over its button as the early note is (1.1.2).
+    expect(
+      StyleSheet.flatten(screen.getByTestId('details-delete-confirm').props.style).gap +
+        StyleSheet.flatten(screen.getByTestId('details-delete-text').props.style).marginBottom,
+    ).toBe(space.md);
     fireEvent.press(screen.getByTestId('details-delete-yes'));
     await waitFor(async () => expect(await getPrediction('p1')).toBeNull());
     expect(await listDeletions(USER)).toEqual([
@@ -1066,6 +1111,13 @@ describe('PredictionDetails (roadmap D25)', () => {
     );
     // Not logged today, so no same-day "Heads up".
     expect(screen.getByTestId('details-early')).not.toHaveTextContent(/Heads up/);
+    // 12 pt above its button, the gap and the line's own margin together, as
+    // Resolve's advice over its button (simulator run 3: it crowded it at 8).
+    const confirmGap = StyleSheet.flatten(screen.getByTestId('details-early').props.style).gap;
+    const textMargin = StyleSheet.flatten(
+      screen.getByTestId('details-early-text').props.style,
+    ).marginBottom;
+    expect(confirmGap + textMargin).toBe(space.md);
     expect(onAnswer).not.toHaveBeenCalled();
     fireEvent.press(screen.getByTestId('details-answer-now'));
     expect(onAnswer).toHaveBeenCalledWith('p1', { warned: false });

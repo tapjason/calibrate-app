@@ -195,27 +195,32 @@ export function WarmupQuiz({ intro, onSkip }: WarmupQuizProps = {}) {
           testID="warmup-quiz"
           onLayout={reveal.onParentLayout}
         >
-          {/* Said as part of the question heading below, so not twice. */}
-          <Text style={styles.progress} aria-hidden accessibilityElementsHidden>
-            Question {index + 1} of {total}
-          </Text>
-          {/* Segmented, one per question: answered, current, to come. */}
-          <View
-            style={styles.segments}
-            aria-hidden
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            {Array.from({ length: total }, (_, i) => (
-              <View
-                key={i}
-                style={[
-                  styles.segment,
-                  i < index && styles.segmentDone,
-                  i === index && styles.segmentCurrent,
-                ]}
-              />
-            ))}
+          {/* The count over its bar, one group 8 pt apart (1.1.2): at 16 they
+              read as two things, and the first question's slider sat against
+              the footer on an iPhone 17 (simulator run 3, 2026-11-22). */}
+          <View style={styles.progressGroup} testID="warmup-progress">
+            {/* Said as part of the question heading below, so not twice. */}
+            <Text style={styles.progress} aria-hidden accessibilityElementsHidden>
+              Question {index + 1} of {total}
+            </Text>
+            {/* Segmented, one per question: answered, current, to come. */}
+            <View
+              style={styles.segments}
+              aria-hidden
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              {Array.from({ length: total }, (_, i) => (
+                <View
+                  key={i}
+                  style={[
+                    styles.segment,
+                    i < index && styles.segmentDone,
+                    i === index && styles.segmentCurrent,
+                  ]}
+                />
+              ))}
+            </View>
           </View>
 
           <Text
@@ -292,6 +297,7 @@ const styles = StyleSheet.create({
   skip: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   skipText: { ...type.subhead, color: colors.actionText, fontWeight: '600' },
   wrap: { gap: 16 },
+  progressGroup: { gap: space.sm },
   progress: { ...type.footnote, color: colors.textSecondary, fontWeight: '600' },
   segments: { flexDirection: 'row', gap: 4 },
   segment: { backgroundColor: colors.hairline, borderRadius: 999, flex: 1, height: 6 },
