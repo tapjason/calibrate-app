@@ -12,7 +12,8 @@ fixes and first bugs hasn't arrived; this branch starts with the known small bug
   copy-exactly rule kept, the decimals rule gone); a card whose words aren't about its category heading is
   relabelled "overall" or the one category it names, or dropped (`subjectOf`, both validators). COACH_AGENT
   §4, §5.1, §7. **His:** `npx supabase functions deploy coach` (contract.ts, index.ts; no secrets or
-  migrations); it also fixes 1.1.1 phones. Then one Coach request on the demo account. Not done: generic
+  migrations); it also fixes 1.1.1 phones. **Redeployed by him 2026-11-26 from 7ee57b7; 401 without a
+  token.** His next: one Coach request on the demo account. Not done: generic
   advice lines (prompt-only, needs a live call).
 - **Waiting on him:** his wording and bug list for the rest of 1.1.2; #35 (Annual's free month) stays later.
 - Not on any device: HUMAN_VERIFICATION "1.1.2 fixes".
