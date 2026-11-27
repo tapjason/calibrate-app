@@ -86,14 +86,13 @@ no longer says "sharp" (D80). **The main session's suggestion, for the owner to 
 (152 of 170 with the first line.) His slogan above can take its place instead ("Learn
 when to trust your gut, category by category." is one way).
 
-**What's New in 1.1.2** [4000] (a draft, 2026-11-26; not entered anywhere; 1.1.1 is live)
+**What's New in 1.1.2** [4000] (the owner's paste for 1.1.2, 2026-11-27)
 
-> • Fairly Sure Plus can be bought now: Coach, Trends and extra card themes. (1.1.1 went
-> out without its plans.)
-> • The first warm-up question fits on the screen.
-> • A reminder on an open prediction is promised only when notifications are allowed.
-> • Tidier spacing on Sign in and "Answer it now".
-> • Coach cards show whole numbers and are headed by what they're about.
+> • Fairly Sure Plus is here: Coach, Trends and extra card themes. New subscribers get a free month on Annual.
+> • The first warm-up question now fits on the screen.
+> • Coach cards show whole numbers and clearer headings.
+> • An open prediction only mentions a reminder when notifications are on.
+> • Small spacing fixes on Sign in and "Answer it now".
 
 **What's New in 1.1.1** [4000] (a draft for the owner, 2026-11-25; not entered anywhere)
 
