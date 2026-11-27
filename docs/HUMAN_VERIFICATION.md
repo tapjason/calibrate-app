@@ -1896,3 +1896,9 @@ the app, install build 17 from TestFlight) and don't open Plus before airplane m
 - [ ] **"Answer it now"**: the note sits a short, even gap above "Answer now".
 - [ ] **Sign in**, usage stats off: no big empty gap under the usage line. Turning the switch off there moves nothing; on pushes the buttons down a little.
 - [ ] **Coach** (after `npx supabase functions deploy coach`), one request on the demo account on 1.1.1 and on 1.1.2: whole numbers only (no "84.76%"); a card about a weekday is headed "Overall", never a category.
+
+**Added for build 20 (2026-11-27).** The sign-in words quoted in D5, D6 and the Batch checks above are superseded by these.
+- [ ] **Warm-up intro page:** a fresh install opens on "A 60-second warm-up" / "How sure are you, really?" / "Ten quick questions. Pick an answer, then say how sure you are.", the usage line with its switch above **Start**, and "Skip for now". Start shows question 1 with nothing above "Question 1 of 10"; the slider and Next fit without scrolling. With VoiceOver, after Start it says "Question 1 of 10" once. Leave mid-quiz and come back: it opens on the question, not the intro.
+- [ ] **Sign in, shorter:** one sentence under the title ("Back up your predictions and notes, and use Coach."). Under the sign-in buttons and "New here?": "Usage stats" with the switch on its line and a small line under it ("Counts of which features you use, with numbers like the confidence you chose, never your words. They go with your account, including any already on this phone. Only used to improve Fairly Sure."; off: "Off. No usage counts are sent."). Flipping it moves nothing above it. VoiceOver reads one switch, "Usage stats".
+- [ ] **Sign in, keyboard:** tap Email, then Password: the field you type in is above the keyboard, and Email, Password and Sign in show together when they fit. Dragging down puts the keyboard away. Try with the password autofill bar showing.
+

@@ -35,6 +35,13 @@ deployed").
 | 40 | Open prediction promises "a reminder at 7:00 PM" before iOS allows notifications | Sim, 11-22 | **In 1.1.2** | |
 | 41 | "Answer it now" note sits too far above its button | Sim, 11-22 | **In 1.1.2** | |
 | 42 | Large empty gap on the Sign in sheet | Sim, 11-22 | **In 1.1.2** | |
+| 46 | Sign in has too much text: the back-up paragraph in one sentence | Owner, 11-27 | **In 1.1.2** (build 20) | "Back up your predictions and notes, and use Coach." |
+| 47 | Usage stats under the sign-in controls, shorter: a clear "Usage stats" title, small text on what it's for | Owner, 11-27 | **In 1.1.2** (build 20) | Stays on the Sign in screen (D71 (d)); words checked against the privacy policy. |
+| 48 | Sign in: the keyboard covers Email and Password while typing | Owner, 11-27 | **In 1.1.2** (build 20) | The focused field stays above the keyboard. |
+| 51 | A page before the Warm-up: too much text on the first screen | Owner, 11-27 | **In 1.1.2** (build 20) | An intro page (title, one line, the usage switch, Start), then the questions alone. Also fixes #39 on small phones. |
+| 49 | Coach more personalized, not a list of categories | Owner, 11-27 (and 11-22, #38) | Planned 1.1.3 | With #38: a prompt and validator pass, judged on live calls; server-side, so no build needed for the words. |
+| 50 | Coach insights as cleaner cards (Airbnb as a reference); the insight card or the shared You card can stand out from the minimalist app | Owner, 11-27 | Planned 1.2.0 | A design pass with the You redesign; he reviews a mock first. Needs a DESIGN_SYSTEM line (the brand has no hue, D33). |
+| 52 | A short survey at the start (how well you know yourself, what you want to improve), and Coach guiding by that focus | Owner, 11-27 ("an additional feature") | Open, needs /design | New data, a Coach context change (allowlisted keys, the server refuses anything else), privacy and under-13 questions. After 1.3.0 or with it. |
 | 8 | You: remove all the excessive text | Owner, 11-25 | Planned 1.2.0 | One line per row at most. Spec: `YOU_REDESIGN.md`. |
 | 9 | "See your week" and share card above the Plus ad | Owner, 11-25 | Planned 1.2.0 (You), 1.3.0 (Insights) | On You, in the profile summary above the Plus row; on Insights, moved up in 1.3.0 (his call, 11-25). |
 | 10 | Two buttons open the same Share sheet: condense | Owner, 11-25 | Planned 1.2.0 (You), 1.3.0 (Insights) | One "Share"; the week is its second slide (his call, 11-25). |
@@ -95,8 +102,8 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 
 ## Release plan
 
-1. **1.1.2 (now):** #7 (products attached), #36, #37, #39–#42. Ship soon so Plus can be bought.
-2. **1.1.3:** his next wording and bug notes, #38, #44.
+1. **1.1.2 (now, build 20):** #7 (products attached), #36, #37, #39–#42, #46–#48, #51. Ship soon so Plus can be bought.
+2. **1.1.3:** his next wording and bug notes, #38 with #49 (Coach's words), #44.
 3. **1.2.0, the You page:** #8, 9 (You), 10 (You), 13, 14, 15, 16, 25, 26, 27, 29, 31, 32, 34, 43. He reviews a
    clickable web mock first (his call, 11-25).
 4. **1.3.0, Insights for new users:** #2, #3 with #4, #9 and #10 on Insights.
@@ -104,6 +111,8 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 
 ## Change log
 
+- **2026-11-27 (evening):** his new notes #46–#52. #46–#48 and #51 go into 1.1.2 as build 20 (build 19 isn't
+  submitted for review); #49 to 1.1.3, #50 to 1.2.0, #52 needs a design pass.
 - **2026-11-27 (later):** #35 closed, verified on his phone: the trial shows for a new account once Media &
   Purchases is signed out. His screenshot showed Annual at $79.99 (a slip while resetting Lifetime's price);
   Annual goes back to $34.99 in App Store Connect before Add for Review.

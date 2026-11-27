@@ -110,6 +110,27 @@ describe('WarmupQuiz', () => {
     announce.mockRestore();
   });
 
+  // 1.1.2: opened from the intro's Start, whose button is gone, the first
+  // question is said too.
+  it('says the first question when asked to, opened from Start', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
+    render(<WarmupQuiz announceOnOpen />);
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith('Question 1 of 2. Which is longer?'),
+    );
+    expect(announce).toHaveBeenCalledTimes(1);
+    announce.mockRestore();
+  });
+
+  // Since 1.1.2 nothing sits above question 1 but the progress.
+  it('puts nothing above the progress on the first question', () => {
+    render(<WarmupQuiz />);
+    expect(screen.queryByTestId('warmup-intro')).toBeNull();
+    expect(screen.queryByTestId('warmup-usage-row')).toBeNull();
+    expect(screen.queryByText('How sure are you, really?')).toBeNull();
+  });
+
   // Playtests 2026-11-01 and 2026-11-03: at 375 × 667 the confidence control
   // sat below the fold on the first question. Picking an answer brings it in.
   describe('bringing the confidence control into view', () => {

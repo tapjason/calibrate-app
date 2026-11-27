@@ -70,7 +70,7 @@ export function UsageStatsNotice() {
   // Read once per launch, like the region it comes from.
   const noteOff = usageStatsStartOffHere() ? WARMUP_USAGE_OFF_NOTE : WARMUP_USAGE_NOTE;
 
-  // Spaced by the intro it sits in, 8 pt under the body: a margin of its own
-  // pushed the first question's slider against the footer (simulator run 3).
+  // No margin of its own: the page it sits on spaces it (`WarmupIntro`, at
+  // the page's foot over Start since 1.1.2).
   return <UsageStatsSwitch noteOn={WARMUP_USAGE_NOTE} noteOff={noteOff} testID="warmup-usage" />;
 }

@@ -1,8 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Platform, StyleSheet } from 'react-native';
 
-import { WARMUP_USAGE_NOTE } from '@/components/warmup/UsageStatsNotice';
-import { colors } from '@/constants/theme';
+import { colors, type } from '@/constants/theme';
 import { countUnsyncedEvents, enqueueEvent } from '@/db/analytics';
 import { setDbForTests } from '@/db/client';
 import { createTestDb } from '@/db/testing';
@@ -50,6 +49,26 @@ beforeEach(() => {
     signInWithApple,
   });
 });
+
+/** What `screen.toJSON()` holds: host elements and their text. */
+type JsonNode = { props?: { testID?: unknown }; children?: (JsonNode | string)[] | null };
+
+/** Every testID on screen, in the order a reader (and VoiceOver) meets them. */
+function testIdsInOrder(): string[] {
+  const ids: string[] = [];
+  const walk = (node: JsonNode | JsonNode[] | string | null) => {
+    if (node === null || typeof node === 'string') return;
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    const id = node.props?.testID;
+    if (typeof id === 'string') ids.push(id);
+    (node.children ?? []).forEach(walk);
+  };
+  walk(screen.toJSON() as unknown as JsonNode | JsonNode[] | null);
+  return ids;
+}
 
 function fill(email: string, password: string) {
   fireEvent.changeText(screen.getByTestId('account-email'), email);
@@ -476,45 +495,78 @@ describe('SignInView — what signing in sends', () => {
   // In act: the switch on screen follows the store, and the screen is still up here.
   afterEach(() => act(() => useSettingsStore.setState({ analyticsEnabled: true })));
 
-  it('says usage counts go with the account, and how to turn them off', () => {
+  // The owner, 2026-11-27: "Usage stats" as the clear title, and one small
+  // line on what it's for.
+  it('titles it Usage stats, with one small line under it', () => {
     render(<SignInView onDone={jest.fn()} />);
-    expect(screen.getByTestId('account-usage-note')).toHaveTextContent(
-      'Once you’re signed in, a record of which features you use, including what’s already on this phone, is sent with your account, to see how the app is used: numbers, yes/no values and fixed labels such as which screen, never the words of your predictions or notes. You can turn this off here or in You, under Usage stats.',
-    );
-  });
-
-  // Review 2026-11-19 (UK and Apple rules): the purpose is said where the
-  // choice is made, in the Warm-up line's own words for it, so the two agree.
-  it('says what the counts are for, in the Warm-up line’s words', () => {
-    const purpose = 'to see how the app is used';
-    expect(WARMUP_USAGE_NOTE).toContain(purpose);
-    expect(USAGE_NOTE).toContain(`is sent with your account, ${purpose}: numbers`);
-    render(<SignInView onDone={jest.fn()} />);
-    expect(screen.getByTestId('account-usage-note')).toHaveTextContent(new RegExp(purpose));
-  });
-
-  // Policy audit F7 (2026-11-18): the paywall's and the share events carry a
-  // fixed label (which screen, which card; src/analytics/events.ts), so
-  // "numbers and yes/no values" alone wasn't true.
-  it('names the fixed labels the counts carry, and no words of your own', () => {
-    render(<SignInView onDone={jest.fn()} />);
+    expect(screen.getByTestId('account-usage-title')).toHaveTextContent('Usage stats');
     const note = screen.getByTestId('account-usage-note');
-    expect(note).toHaveTextContent(/fixed labels such as which screen/);
-    expect(note).toHaveTextContent(/never the words of your predictions or notes/);
-    expect(note).not.toHaveTextContent(/numbers and yes\/no values,/);
+    expect(note).toHaveTextContent(
+      'Counts of which features you use, with numbers like the confidence you chose, never your words. They go with your account, including any already on this phone. Only used to improve Fairly Sure.',
+    );
+    expect(StyleSheet.flatten(note.props.style)).toMatchObject({
+      fontSize: type.footnote.fontSize,
+      color: colors.textSecondary,
+    });
+  });
+
+  // What the privacy policy (§2.3) says this screen says, and what the
+  // reviews asked of it, each still in the shorter line (1.1.2).
+  it('still says they go with the account, what is on the phone too, and what for', () => {
+    // Before the account exists (guideline 5.1.1(ii); policy audit
+    // 2026-11-14), queued ones included (policy §2.3), never "anonymous".
+    expect(USAGE_NOTE).toContain('They go with your account, including any already on this phone.');
+    expect(USAGE_NOTE).not.toMatch(/anonymous/i);
+    // More than counts (policy re-audit N2, 2026-11-19), and none of their
+    // words (policy audit F7, 2026-11-18).
+    expect(USAGE_NOTE).toContain('with numbers like the confidence you chose');
+    expect(USAGE_NOTE).toContain('never your words');
+    // The purpose, where the choice is made (review 2026-11-19).
+    expect(USAGE_NOTE).toMatch(/Only used to improve Fairly Sure\.$/);
   });
 
   // Decision 9 (2026-11-19): the state and a switch, always, as on the
   // Warm-up's first screen.
-  it('says they are off, and how to turn them on, once they are off', () => {
+  it('says they are off, once they are off', () => {
     useSettingsStore.setState({ analyticsEnabled: false });
     render(<SignInView onDone={jest.fn()} />);
     expect(screen.getByTestId('account-usage-note')).toHaveTextContent(
-      'Usage stats are off, so no record of which features you use is sent. You can turn them on here or in You, under Usage stats.',
+      'Off. No usage counts are sent.',
     );
     expect(screen.getByTestId('account-usage-row').props.accessibilityState).toMatchObject({
       checked: false,
     });
+  });
+
+  // The owner, 2026-11-27: under the sign-in controls. Flipping it can't move
+  // a button, since none is under it; only the Privacy policy link is.
+  it('sits under everything that signs in, over the Privacy policy link', () => {
+    const original = Platform.OS;
+    Platform.OS = 'ios';
+    try {
+      render(<SignInView onDone={jest.fn()} />);
+      const ids = testIdsInOrder();
+      const at = (id: string) => {
+        const i = ids.indexOf(id);
+        expect(i).toBeGreaterThanOrEqual(0);
+        return i;
+      };
+      const usage = at('account-usage-row');
+      expect(at('account-apple')).toBeLessThan(usage);
+      expect(at('account-email')).toBeLessThan(usage);
+      expect(at('account-password')).toBeLessThan(usage);
+      expect(at('account-submit')).toBeLessThan(usage);
+      expect(usage).toBeLessThan(at('account-privacy-link'));
+    } finally {
+      Platform.OS = original;
+    }
+  });
+
+  it('opens with one sentence on what an account is for', () => {
+    render(<SignInView onDone={jest.fn()} />);
+    expect(screen.getByTestId('account-lede')).toHaveTextContent(
+      'Back up your predictions and notes, and use Coach.',
+    );
   });
 
   it('is one switch named Usage stats, with the line shown as its hint, in both states', () => {
@@ -524,6 +576,10 @@ describe('SignInView — what signing in sends', () => {
     expect(row.props.accessibilityLabel).toBe('Usage stats');
     expect(row.props.accessibilityHint).toBe(USAGE_NOTE);
     expect(row.props.accessibilityState).toMatchObject({ checked: true });
+    // The title is the row's own text, inside the one element, not a second
+    // stop for VoiceOver.
+    expect(within(row).getByTestId('account-usage-title')).toBeTruthy();
+    expect(screen.getByTestId('account-usage-title').props.accessibilityRole).toBeUndefined();
     // The inner switch is hidden from assistive tech.
     expect(screen.queryByTestId('account-usage-switch')).toBeNull();
     expect(screen.getByTestId('account-usage-switch', { includeHiddenElements: true })).toBeTruthy();
@@ -681,9 +737,7 @@ describe('SignInView — usage stats on a phone in Canada', () => {
     expect(row.props.accessibilityState).toMatchObject({ checked: false });
     expect(screen.getByTestId('account-usage-switch', { includeHiddenElements: true }).props.value).toBe(false);
     expect(screen.getByTestId('account-usage-note')).toHaveTextContent(USAGE_OFF_NOTE);
-    expect(USAGE_OFF_NOTE).toBe(
-      'Usage stats are off, so no record of which features you use is sent. You can turn them on here or in You, under Usage stats.',
-    );
+    expect(USAGE_OFF_NOTE).toBe('Off. No usage counts are sent.');
     expect(USAGE_OFF_NOTE).not.toMatch(/you turned/i);
   });
 

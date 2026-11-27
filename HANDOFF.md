@@ -21,7 +21,15 @@ fixes and first bugs hasn't arrived; this branch starts with the known small bug
   1.1.2's submission. Hold any campaign until a real App Store download shows prices.
 - **The owner's notes, one living list:** `docs/design/OWNER_NOTES.md` (every note, its status and release;
   updated with every review and release). 1.1.2 ships what's built; his next notes go to 1.1.3.
-- **Production build 1.1.2 (19)** (`a2926d64`, from 5af361e on `master`; the owner ran the command,
+- **Build 20 for 1.1.2 (2026-11-27), the owner's notes #46–#48 and #51** (he held Add for Review on build 19):
+  the Warm-up opens on its own intro page (`WarmupIntro`; the questions alone after Start; `warmup_started`
+  still fires once at the route's mount; the usage line is stamped on the intro); Sign in is one sentence, Usage
+  stats a titled row under the sign-in controls (the on line kept the two facts the policy needs: the numbers,
+  and that counts go with the account), and the focused field stays above the keyboard
+  (`automaticallyAdjustKeyboardInsets`, `useKeyboardReveal`). Both `mobile-ui` on Opus at xhigh. Web shots:
+  `.tooling/web/2026-11-27-1.1.2b/`. Not on a device: HUMAN_VERIFICATION "Added for build 20". #49, #50, #52 are
+  in OWNER_NOTES for later releases. #35 closed (verified by him on build 19).
+- **Production build 1.1.2 (19)** (superseded by build 20) (`a2926d64`, from 5af361e on `master`; the owner ran the command,
   2026-11-26): https://expo.dev/accounts/tapjason/projects/calibrate/builds/a2926d64-2a9a-4d5f-8241-486d2b1ad36c
   Uploaded to App Store Connect by him (submission 8f9381f6, 2026-11-26). **His next:** the checklist below
   on TestFlight build 19, then Add for Review with all four products selected; then `submitted-1.1.2` on 5af361e.

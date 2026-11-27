@@ -89,7 +89,8 @@ when to trust your gut, category by category." is one way).
 **What's New in 1.1.2** [4000] (the owner's paste for 1.1.2, 2026-11-27)
 
 > • Fairly Sure Plus is here: Coach, Trends and extra card themes. New subscribers get a free month on Annual.
-> • The first warm-up question now fits on the screen.
+> • The warm-up opens on a short intro, and every question fits on the screen.
+> • Sign in is shorter, and the keyboard no longer covers what you type.
 > • Coach cards show whole numbers and clearer headings.
 > • An open prediction only mentions a reminder when notifications are on.
 > • Small spacing fixes on Sign in and "Answer it now".

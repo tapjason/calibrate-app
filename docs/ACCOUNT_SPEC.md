@@ -99,17 +99,29 @@ from `AuthOutcome.error`. On `{ ok: true }` it goes back; `authStore`'s
 `onAuthStateChange` migrates guest data (only on a sign-in the person started, §2),
 reloads the stores and starts a sync.
 
-**The usage line and its switch** (D71 (d), 2026-11-19): above the buttons, the screen
-says what signing in sends besides the predictions, with the Usage stats switch beside it,
-the same setting as You's (`UsageStatsSwitch`, shared with the Warm-up's first screen). On:
-"Once you’re signed in, a record of which features you use, including what’s already on
-this phone, is sent with your account, to see how the app is used: numbers, yes/no values
-and fixed labels such as which screen, never the words of your predictions or notes. You
-can turn this off here or in You, under Usage stats." (`USAGE_NOTE`; "to see how the app
-is used" since the D70/D71 review, the purpose the Warm-up's line already named). Off: "Usage stats are off, so no record of
-which features you use is sent. You can turn them on here or in You, under Usage stats."
-(`USAGE_OFF_NOTE`). Until then the line showed only while usage stats were on, with no
+**The screen's words** (1.1.2, the owner, 2026-11-27: too much text): under the title, one
+sentence, "Back up your predictions and notes, and use Coach." It used to add that everything
+on the phone moves into the account, notes included, so another phone can restore it, and
+that we don't read or share it; §2 here and the privacy policy's §2.2 still say so.
+
+**The usage line and its switch** (D71 (d), 2026-11-19; moved and shortened in 1.1.2):
+under everything that signs in, over the Privacy policy link, the screen says what signing
+in sends besides the predictions: "Usage stats" as a title with its switch, the same
+setting as You's (`UsageStatsSwitch`, shared with the Warm-up's first screen), and one
+small line under it. On: "Counts of which features you use, with numbers like the
+confidence you chose, never your words. They go with your account, including any already
+on this phone. Only used to improve Fairly Sure." (`USAGE_NOTE`). Each clause is one the
+privacy policy (§2.3) says this screen says or a review asked for: linked to the account
+before it exists (guideline 5.1.1(ii)), what's queued on the phone included, more than
+counts (policy re-audit N2) and what they're for. Off: "Off. No usage counts are sent."
+(`USAGE_OFF_NOTE`). Until D71 (d) the line showed only while usage stats were on, with no
 switch.
+
+**The keyboard** (1.1.2): the screen's scroll view moves clear of it, as Log, Edit and
+Resolve do (`automaticallyAdjustKeyboardInsets`: room under the form, and the focused
+field's caret above the keyboard), and once it's up `useKeyboardReveal` scrolls on, no
+further than needed, so Email, Password and the Sign in button show together, with no
+motion under Reduce Motion. A drag down puts the keyboard away.
 
 **Under the under-13 rule (D70)** the account route never mounts `SignInView`, whatever
 opened it (a deep link included). A guest sees "No account on this phone", "Because of the

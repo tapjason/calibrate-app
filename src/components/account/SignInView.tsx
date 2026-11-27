@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { chosenProps } from '@/components/ui/chosen';
 import { TextButton } from '@/components/ui/TextButton';
 import { TextField } from '@/components/ui/TextField';
-import { GOOGLE_SIGN_IN_ENABLED, PRIVACY_POLICY_URL } from '@/constants/app';
+import type { KeyboardReveal } from '@/components/ui/useKeyboardReveal';
+import { APP_NAME, GOOGLE_SIGN_IN_ENABLED, PRIVACY_POLICY_URL } from '@/constants/app';
 import { colors, elevation, radius, space, type } from '@/constants/theme';
 import { useAuthStore } from '@/store/authStore';
 
@@ -30,18 +31,27 @@ const MODES: ReadonlyArray<{ key: Mode; label: string }> = [
 const MODE_MAX_SCALE = 1.6;
 
 /**
- * What signing in sends besides the predictions, in You's own words for it,
- * while Usage stats is on. The switch is beside it (decision 9, 2026-11-19).
- * What the counts are for is said where the choice is made (review
- * 2026-11-19), in the Warm-up line's own words for it ("to see how the app is
- * used", `WARMUP_USAGE_NOTE`), so the two agree.
+ * What signing in sends besides the predictions, under the Usage stats title,
+ * while it is on (decision 9, 2026-11-19; one short line since 1.1.2, the
+ * owner: "Usage stats" as the clear title, small text on what it's for). Each
+ * part is something the privacy policy (§2.3) says this screen says, or a
+ * review asked for:
+ * - more than counts: numbers such as the confidence chosen go too (policy
+ *   re-audit N2, 2026-11-19, which found "counts of which features get used"
+ *   undersold them), never the words of a prediction or note;
+ * - they go with the account, including what is already queued on this
+ *   phone (guideline 5.1.1(ii), policy audit 2026-11-14: said before the
+ *   account exists; never "anonymous", since signed in they are linked);
+ * - what they're for, said where the choice is made (review 2026-11-19).
  */
-export const USAGE_NOTE =
-  'Once you’re signed in, a record of which features you use, including what’s already on this phone, is sent with your account, to see how the app is used: numbers, yes/no values and fixed labels such as which screen, never the words of your predictions or notes. You can turn this off here or in You, under Usage stats.';
+export const USAGE_NOTE = `Counts of which features you use, with numbers like the confidence you chose, never your words. They go with your account, including any already on this phone. Only used to improve ${APP_NAME}.`;
 
-/** The same line while Usage stats is off. */
-export const USAGE_OFF_NOTE =
-  'Usage stats are off, so no record of which features you use is sent. You can turn them on here or in You, under Usage stats.';
+/**
+ * The same line while Usage stats is off. True for someone who never chose,
+ * as on a phone set to Canada, where they start off: it says they are off,
+ * not that the person turned them off.
+ */
+export const USAGE_OFF_NOTE = 'Off. No usage counts are sent.';
 
 /**
  * While Create account is hidden (D69 (c)), the line under the email form
@@ -82,12 +92,27 @@ export function newHereLine(apple: boolean, google: boolean): string | null {
  * (step 192; iOS only, and only while GOOGLE_SIGN_IN_ENABLED is on), Apple's
  * first.
  *
+ * The lede is one sentence, and Usage stats, its title, switch and one line,
+ * sits under everything that signs in, over the Privacy policy link (the
+ * owner, 2026-11-27: the screen had too much text before its buttons). It
+ * stays on this screen, where counts become tied to an account (D71 (d)).
+ *
  * On success this only calls `onDone`. The session reaches the app through
  * authStore's onAuthStateChange, which moves the guest's predictions into the
  * account, reloads the stores and starts the first sync. Doing any of that
  * here would do it twice.
  */
-export function SignInView({ onDone }: { onDone: () => void }) {
+export function SignInView({
+  onDone,
+  keyboardReveal,
+}: {
+  onDone: () => void;
+  /**
+   * The screen's scroll view's keyboard reveal, which keeps the email form,
+   * its button included, above the keyboard while a field has focus (1.1.2).
+   */
+  keyboardReveal?: KeyboardReveal;
+}) {
   const pending = useAuthStore((s) => s.pending);
   const signInWithEmail = useAuthStore((s) => s.signInWithEmail);
   const signUpWithEmail = useAuthStore((s) => s.signUpWithEmail);
@@ -164,30 +189,89 @@ export function SignInView({ onDone }: { onDone: () => void }) {
     : newHereLine(Platform.OS === 'ios', GOOGLE_SIGN_IN_ENABLED && Platform.OS === 'ios');
 
   return (
-    <View style={styles.wrap}>
+    <View style={styles.wrap} onLayout={keyboardReveal?.onContainerLayout}>
       <Text accessibilityRole="header" style={styles.title}>
         {mode === 'signIn' ? 'Sign in' : 'Create an account'}
       </Text>
-      <Text style={styles.lede}>
-        Back up your predictions and use Coach. Everything already on this phone
-        moves into your account, notes included, so another phone can restore it.
-        We don't read or share it.
+      <Text style={styles.lede} testID="account-lede">
+        Back up your predictions and notes, and use Coach.
       </Text>
+
+      <AppleSignInButton onPress={() => void onApple()} disabled={pending} />
+      <GoogleSignInButton onPress={() => void onGoogle()} disabled={pending} />
+
+      {EMAIL_SIGN_UP_ENABLED && <ModeSwitch mode={mode} onChoose={chooseMode} />}
+
+      {/* The email form and its button: the block kept above the keyboard
+          while either field has focus (1.1.2: the keyboard covered the
+          field being typed in). */}
+      <View style={styles.form} onLayout={keyboardReveal?.onTargetLayout}>
+        <TextField
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          onFocus={keyboardReveal?.onFieldFocus}
+          onBlur={keyboardReveal?.onFieldBlur}
+          testID="account-email"
+        />
+        <TextField
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
+          onFocus={keyboardReveal?.onFieldFocus}
+          onBlur={keyboardReveal?.onFieldBlur}
+          testID="account-password"
+        >
+          {mode === 'signUp' && <PasswordChecklist password={password} />}
+        </TextField>
+
+        {error && (
+          <Text style={styles.error} testID="account-error" accessibilityRole="alert">
+            {error}
+          </Text>
+        )}
+        {notice && (
+          <Text style={styles.notice} testID="account-notice">
+            {notice}
+          </Text>
+        )}
+
+        <Button
+          label={
+            pending ? 'One moment…' : mode === 'signIn' ? 'Sign in' : 'Create account'
+          }
+          disabled={pending}
+          onPress={() => void onSubmit()}
+          testID="account-submit"
+        />
+      </View>
+      {newHere && (
+        <Text style={styles.newHere} testID="account-new-here">
+          {newHere}
+        </Text>
+      )}
+
       {/* Usage stats are on unless the person turned them off (on a phone
           whose region is Canada, off until they turn them on: owner,
           2026-11-19; USAGE_OFF_NOTE reads true for someone who never chose),
-          and from sign-in they go up with the account: said here, before the account
-          exists (guideline 5.1.1(ii); policy audit, 2026-11-14), with the
-          switch beside it, as on the Warm-up's first screen (decision 9,
-          2026-11-19). Once the longer line has shown it holds the space, so
-          turning them off moves none of the buttons below; arriving with them
-          off, the off line takes only its own (1.1.2: it left a gap of four
-          lines on the simulator). */}
+          and from sign-in they go up with the account: said here, before the
+          account exists (guideline 5.1.1(ii); policy audit, 2026-11-14), with
+          the switch on its title's line (decision 9, 2026-11-19). Under the
+          buttons since 1.1.2, so a flip can't move them. Once the longer line
+          has shown it holds the space, so turning them off moves nothing up
+          under the finger; arriving with them off, the off line takes only
+          its own. */}
       <View style={styles.usage}>
         <UsageStatsSwitch
           noteOn={USAGE_NOTE}
           noteOff={USAGE_OFF_NOTE}
-          size="subhead"
+          titled
           holdHeight="onceShown"
           testID="account-usage"
         />
@@ -203,57 +287,6 @@ export function SignInView({ onDone }: { onDone: () => void }) {
           }}
           testID="account-privacy-link"
         />
-      )}
-
-      <AppleSignInButton onPress={() => void onApple()} disabled={pending} />
-      <GoogleSignInButton onPress={() => void onGoogle()} disabled={pending} />
-
-      {EMAIL_SIGN_UP_ENABLED && <ModeSwitch mode={mode} onChoose={chooseMode} />}
-
-      <TextField
-        label="Email"
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoComplete="email"
-        testID="account-email"
-      />
-      <TextField
-        label="Password"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        autoCapitalize="none"
-        autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
-        testID="account-password"
-      >
-        {mode === 'signUp' && <PasswordChecklist password={password} />}
-      </TextField>
-
-      {error && (
-        <Text style={styles.error} testID="account-error" accessibilityRole="alert">
-          {error}
-        </Text>
-      )}
-      {notice && (
-        <Text style={styles.notice} testID="account-notice">
-          {notice}
-        </Text>
-      )}
-
-      <Button
-        label={
-          pending ? 'One moment…' : mode === 'signIn' ? 'Sign in' : 'Create account'
-        }
-        disabled={pending}
-        onPress={() => void onSubmit()}
-        testID="account-submit"
-      />
-      {newHere && (
-        <Text style={styles.newHere} testID="account-new-here">
-          {newHere}
-        </Text>
       )}
     </View>
   );
@@ -301,8 +334,10 @@ const styles = StyleSheet.create({
   wrap: { gap: space.md, padding: space.xxl },
   title: { ...type.title2, color: colors.textPrimary },
   lede: { ...type.subhead, color: colors.textSecondary, marginBottom: space.sm },
-  // The usage line and its switch, spaced as the lede above it.
-  usage: { marginBottom: space.sm },
+  // The email form and its button, spaced as the screen is.
+  form: { gap: space.md },
+  // Usage stats, set apart from the sign-in controls above it.
+  usage: { marginTop: space.lg },
   modes: {
     backgroundColor: colors.surfaceSunken,
     borderRadius: radius.pill,

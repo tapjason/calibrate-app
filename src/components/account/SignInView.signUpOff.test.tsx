@@ -101,7 +101,8 @@ describe('SignInView — Create account hidden (D69 (c))', () => {
   });
 
   // VoiceOver's order: the two buttons, the form, its button, then the line
-  // that points back up to the buttons.
+  // that points back up to the buttons; then Usage stats and the Privacy
+  // policy link, under everything that signs in (the owner, 2026-11-27).
   it('keeps a sensible reading order', () => {
     render(<SignInView onDone={jest.fn()} />);
     const ids = testIdsInOrder();
@@ -116,7 +117,9 @@ describe('SignInView — Create account hidden (D69 (c))', () => {
     expect(at('account-email')).toBeLessThan(at('account-password'));
     expect(at('account-password')).toBeLessThan(at('account-submit'));
     expect(at('account-submit')).toBeLessThan(at('account-new-here'));
-    expect(ids[ids.length - 1]).toBe('account-new-here');
+    expect(at('account-new-here')).toBeLessThan(at('account-usage-row'));
+    expect(at('account-usage-row')).toBeLessThan(at('account-privacy-link'));
+    expect(ids[ids.length - 1]).toBe('account-privacy-link');
   });
 
   it('still signs in by email, and never signs up', async () => {

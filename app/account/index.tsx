@@ -11,6 +11,7 @@ import {
   LOCAL_ONLY_FROZEN_FOOTER,
 } from '@/components/age/localOnlyCopy';
 import { CloseButton } from '@/components/ui/CloseButton';
+import { useKeyboardReveal } from '@/components/ui/useKeyboardReveal';
 import { colors, space } from '@/constants/theme';
 import { useAgeStore } from '@/store/ageStore';
 import { useAuthStore } from '@/store/authStore';
@@ -27,6 +28,8 @@ export default function AccountScreen() {
   // same test as You's account group. Routes draw only once auth has
   // initialised (the root layout's gate), so this is never 'loading' here.
   const signedIn = useAuthStore((s) => s.status === 'authenticated');
+  // Keeps the email form above the keyboard while it's typed in (1.1.2).
+  const keyboardReveal = useKeyboardReveal();
   // Reachable from Settings and the Coach panel, both of which leave a back
   // stack; the fallback covers a cold deep link.
   const close = () =>
@@ -52,8 +55,20 @@ export default function AccountScreen() {
       <View style={styles.top}>
         <CloseButton onPress={close} testID="account-close" />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled">
-        <SignInView onDone={close} />
+      {/* Moves clear of the keyboard, as Log, Edit and Resolve do: the
+          inset makes room under the form and brings the focused field above
+          the keyboard, and the reveal scrolls on until the Sign in button
+          shows too (1.1.2: the keyboard covered the field being typed in). */}
+      <ScrollView
+        ref={keyboardReveal.scrollRef}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
+        onScroll={keyboardReveal.onScroll}
+        scrollEventThrottle={16}
+        testID="account-scroll"
+      >
+        <SignInView onDone={close} keyboardReveal={keyboardReveal} />
       </ScrollView>
     </SafeAreaView>
   );

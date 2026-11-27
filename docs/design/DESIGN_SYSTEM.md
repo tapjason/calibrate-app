@@ -1373,6 +1373,20 @@ your own predictions." (Today says the 20), the one-number note, and the chart's
 caption note ("The read above takes all ten together…"). The quiz before it pins **Next** under the
 scrolling question, with **Skip for now** as a text button (step 117). It opens at its top (step 72).
 
+- **The intro is a page of its own** (1.1.2, the owner, 2026-11-27: "way too much text for
+  first screen"; `WarmupIntro`). Until then the eyebrow, title, a paragraph, the usage line
+  and question 1 shared one screen, and at 375 × 667 the slider sat under the fold. Now the
+  first page holds the eyebrow "A 60-second warm-up", the title "How sure are you, really?"
+  (`title1`, the page's one heading for VoiceOver), one line in `body` secondary, "Ten quick
+  questions. Pick an answer, then say how sure you are.", the block centred a little above
+  the middle of the space the usage line leaves; the usage line and its switch (§7.21) at
+  the page's foot, over **Start** and **Skip for now** in the quiz's pinned bar
+  (`WarmupFooter`). The questions follow with nothing above the progress, and the slider and
+  Next show without scrolling on all ten at 375 × 667. VoiceOver hears question 1 after Start,
+  as it hears each one after Next. A quiz reopened part-way, or on question 1 with a pick
+  kept, opens on its question, never the intro. `warmup_started` still fires when the route
+  opens, now on the intro: someone who leaves there is who the funnel is about.
+
 - **A lean only beyond luck** (step 104). Ten answers move accuracy in steps of 10
   points, and the ±5 rule used elsewhere called a lean on 47–73% of perfectly
   calibrated people. The engine names one only outside the central 80% of
@@ -1512,16 +1526,19 @@ The You tab is a grouped inset list, as iOS Settings, Streaks and Todoist are: o
   offered can't be switched off (logging needs one), and a built-in's own word
   stays free for it while it's renamed.
 - **The usage line and its switch** (`UsageStatsSwitch`, shared by the Warm-up's first
-  screen, D69 (b), and the sign-in screen, D71 (d), so the two can't drift): the line on
-  the leading side and the iOS switch at the trailing edge, set on the line's first line,
-  not centred on the block. One `switch` element for VoiceOver, "Usage stats", its state
-  and the line shown; the inner switch hidden from it. The line is `footnote` on the
-  Warm-up and `subhead` on the sign-in screen, in `textSecondary`. Where the line differs by
-  state (the sign-in screen's on and off lines), the longer one holds the height,
-  drawn invisible under the shorter, so flipping the switch moves nothing below it. On the
-  sign-in screen it holds the height only once it has shown there, so arriving with usage
-  stats off leaves no gap (1.1.2); turning them on there pushes the buttons down. It is
-  the same setting as You's Usage stats row.
+  screen, D69 (b), and the sign-in screen, D71 (d), so the two can't drift). On the
+  Warm-up, the line on the leading side and the iOS switch at the trailing edge, set on the
+  line's first line, not centred on the block. On the sign-in screen (`titled`, 1.1.2, the
+  owner: a clear title, small text on what it's for), You's switch row without its card:
+  "Usage stats" in the rows' label style with the switch on its line, and the line under
+  both. One `switch` element for VoiceOver, "Usage stats", its state and the line shown;
+  the inner switch hidden from it. The line is `footnote` in `textSecondary` on both.
+  Where the line differs by state (the sign-in screen's on and off lines), the longer one
+  holds the height, drawn invisible under the shorter, so flipping the switch moves nothing
+  below it; on the sign-in screen only once it has shown there, so arriving with usage
+  stats off leaves no gap. The sign-in screen sets it under everything that signs in,
+  over the Privacy policy link (1.1.2), so a flip moves no button. It is the same setting
+  as You's Usage stats row.
 - **Under the under-13 rule** (D70, 2026-11-19): the *Account* group of a guest is one
   static row, "Kept on this phone", in the rows' label style, with no chevron and nothing
   to tap, and a two-paragraph footer: "Because of the age range this iPhone shares with Fairly

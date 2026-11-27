@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
 import { ChoiceList } from '@/components/ui/ChoiceList';
 import { ConfidenceControl, TWO_CHOICE_HINT } from '@/components/ui/ConfidenceControl';
 import { usePinnedFooter } from '@/components/ui/usePinnedFooter';
@@ -13,6 +12,8 @@ import {
   selectCurrentQuestion,
   useWarmupStore,
 } from '@/store/warmupStore';
+
+import { WarmupFooter } from './WarmupFooter';
 
 /**
  * Shown on the first questions only (roadmap D60 (g)), after the two-choice
@@ -32,19 +33,22 @@ const WARMUP_TAP_TIP_QUESTIONS = 3;
  * on the result screen instead.
  */
 interface WarmupQuizProps {
-  /** Shown above the first question only (the route's intro). */
-  intro?: ReactNode;
   /** The way out, under Next. Omitted, there's none. */
   onSkip?: () => void;
+  /**
+   * Say the question it opens on, as Next does for the ones after: opened
+   * from the intro's Start, the button VoiceOver was on is gone (1.1.2).
+   */
+  announceOnOpen?: boolean;
 }
 
 /*
- * Next is pinned under the scrolling question (2026-10-09): two blind testers
- * had to scroll to find it on the first question, at 375 × 667 and 320 × 568,
- * and on the later ones the scroll they'd kept hid the progress bar. Each
- * question opens at its top.
+ * Next is pinned under the scrolling question (2026-10-09, `WarmupFooter`).
+ * Each question opens at its top: a scroll kept from the last one hid the
+ * progress bar. Nothing sits above the progress, since the intro is a page of
+ * its own (`WarmupIntro`, 1.1.2).
  */
-export function WarmupQuiz({ intro, onSkip }: WarmupQuizProps = {}) {
+export function WarmupQuiz({ onSkip, announceOnOpen = false }: WarmupQuizProps = {}) {
   const question = useWarmupStore(selectCurrentQuestion);
   const index = useWarmupStore((s) => s.index);
   const total = useWarmupStore((s) => s.questions.length);
@@ -77,11 +81,11 @@ export function WarmupQuiz({ intro, onSkip }: WarmupQuizProps = {}) {
     [],
   );
 
-  // On the first question at 375 × 667 the intro pushes the confidence control
-  // below the fold, and two blind playtests (2026-11-01, 2026-11-03) found it
-  // only by scrolling. Once an answer is picked, bring the control into view if
-  // it's out of sight, no further than needed, without motion under Reduce
-  // Motion. Positions are kept from layout and scroll events, not measured
+  // At large text sizes, or on the first question at 375 × 667 while an intro
+  // sat above it (until 1.1.2), the confidence control can be below the fold,
+  // and two blind playtests (2026-11-01, 2026-11-03) found it only by
+  // scrolling. Once an answer is picked, bring the control into view if it's
+  // out of sight, no further than needed, without motion under Reduce Motion. Positions are kept from layout and scroll events, not measured
   // (useScrollReveal). The block sits inside the quiz's wrap, hence nested.
   const reveal = useScrollReveal({ nested: true });
   // The ScrollView is keyed by question, so each one opens at the top: forget
@@ -111,8 +115,9 @@ export function WarmupQuiz({ intro, onSkip }: WarmupQuizProps = {}) {
   };
 
   // Next swaps the question in place while focus stays on the button, so a
-  // screen reader would never hear the new one (roadmap step 44). Say it.
-  const firstQuestion = useRef(true);
+  // screen reader would never hear the new one (roadmap step 44). Say it. The
+  // first one only when asked: opened from Start, whose button is gone.
+  const firstQuestion = useRef(!announceOnOpen);
   useEffect(() => {
     if (firstQuestion.current) {
       firstQuestion.current = false;
@@ -150,32 +155,15 @@ export function WarmupQuiz({ intro, onSkip }: WarmupQuizProps = {}) {
   // Pinned under the question unless that would take over a quarter of the
   // screen (large text on a small phone): then it ends the scroll.
   const footer = (
-    <View style={[styles.footer, !pinned && styles.footerInline]} onLayout={onFooterLayout}>
-      <View style={styles.footerButtons}>
-        <Button
-          label={index + 1 === total ? 'See my result' : 'Next'}
-          testID="warmup-next"
-          disabled={selected === null || confidence === null || submitting}
-          onPress={onNext}
-        />
-        {/* An escape hatch, because this route replaces the stack: without it
-            the only way out is answering all ten. A text button, so it doesn't
-            compete with Next (DESIGN_SYSTEM §7.20). */}
-        {onSkip && (
-          <Pressable
-            onPress={onSkip}
-            accessibilityRole="button"
-            // Not upward: Skip's reach went into Next (blind playtest
-            // 2026-11-12, finding 10).
-            hitSlop={{ top: 0, bottom: 8, left: 8, right: 8 }}
-            style={styles.skip}
-            testID="warmup-skip"
-          >
-            <Text style={styles.skipText}>Skip for now</Text>
-          </Pressable>
-        )}
-      </View>
-    </View>
+    <WarmupFooter
+      label={index + 1 === total ? 'See my result' : 'Next'}
+      testID="warmup-next"
+      disabled={selected === null || confidence === null || submitting}
+      onPress={onNext}
+      onSkip={onSkip}
+      pinned={pinned}
+      onLayout={onFooterLayout}
+    />
   );
 
   return (
@@ -189,7 +177,6 @@ export function WarmupQuiz({ intro, onSkip }: WarmupQuizProps = {}) {
         onScrollBeginDrag={reveal.onScrollBeginDrag}
         scrollEventThrottle={32}
       >
-        {index === 0 && intro}
         <View
           style={styles.wrap}
           testID="warmup-quiz"
@@ -280,22 +267,8 @@ export function WarmupQuiz({ intro, onSkip }: WarmupQuizProps = {}) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  // The padding WarmupFooter reaches out through when it ends the scroll.
   scroll: { gap: 16, padding: 20, paddingBottom: space.lg },
-  footer: {
-    backgroundColor: colors.canvas,
-    borderTopColor: colors.hairline,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingBottom: space.sm,
-    paddingHorizontal: 20,
-    paddingTop: space.md,
-  },
-  // In the scroll: the same width as pinned (out through the scroll's
-  // padding), so its height, which decides where it goes, doesn't change.
-  // Next and Skip touched (blind playtest 2026-11-12, finding 10).
-  footerButtons: { gap: space.sm },
-  footerInline: { marginHorizontal: -20, marginBottom: -space.lg },
-  skip: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
-  skipText: { ...type.subhead, color: colors.actionText, fontWeight: '600' },
   wrap: { gap: 16 },
   progressGroup: { gap: space.sm },
   progress: { ...type.footnote, color: colors.textSecondary, fontWeight: '600' },

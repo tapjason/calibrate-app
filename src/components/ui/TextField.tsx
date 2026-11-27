@@ -38,6 +38,9 @@ interface TextFieldProps {
   autoFocus?: boolean;
   /** Return submits (one-line fields only): its key reads Done. */
   onSubmit?: () => void;
+  /** The field took focus, or let it go (the sign-in form's keyboard reveal). */
+  onFocus?: () => void;
+  onBlur?: () => void;
   /**
    * A line under the input, inside the field's spacing so it reads as the
    * field's own (Log's past outcomes, roadmap D32).
@@ -61,6 +64,8 @@ export function TextField({
   autoComplete,
   autoFocus,
   onSubmit,
+  onFocus,
+  onBlur,
   children,
 }: TextFieldProps) {
   const input = useRef<TextInput>(null);
@@ -106,6 +111,8 @@ export function TextField({
         onSubmitEditing={grows ? () => {} : onSubmit}
         returnKeyType={grows || onSubmit ? 'done' : undefined}
         autoFocus={autoFocus}
+        onFocus={onFocus}
+        onBlur={onBlur}
         scrollEnabled={grows ? false : undefined}
         onLayout={sized ? fit : undefined}
         // react-native-web's textarea starts at two rows; one, like the

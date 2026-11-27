@@ -335,8 +335,8 @@ relay address — the app treats it as any other email).
 - Users can turn it off: You → "Usage stats" (default on; off until chosen on a phone set
   to Canada, D72 (b)), on that Warm-up
   screen, and on the sign-in screen, where the line says what goes up with the
-  account and, while off, "Usage stats are off, so no record of which features you
-  use is sent. You can turn them on here or in You, under Usage stats." (D71 (d),
+  account, including what's already on the phone, and, while off, "Off. No usage
+  counts are sent." (D71 (d), shortened in 1.1.2; `USAGE_NOTE` and
   `USAGE_OFF_NOTE`; both screens share `UsageStatsSwitch`, one setting,
   `analyticsEnabled`). Renamed from "Anonymous usage stats" on 2026-10-04: the events are
   linked to the account, so "anonymous" contradicted this sheet.
