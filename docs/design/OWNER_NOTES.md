@@ -28,7 +28,6 @@ deployed").
 | # | Note | Source | Status | What's left |
 |---|---|---|---|---|
 | 7 | Plus window shows no prices for a new user | Owner, 11-25; Store, 11-26 | **In 1.1.2** (Owner) | 1.1.1 went live with the products "Developer Rejected" (the Remove from Review for build 18 took them out). Attach the group, Monthly, Annual and `calibrate_plus_lifetime_once` to 1.1.2's submission. Done when a real App Store download shows three prices. Gate for the campaign. |
-| 35 | Annual's free month isn't clear on the paywall | Owner, 11-26 | Open | The button reads "Start 1 month free, then $34.99 a year" only when the store says the account can take the trial. Check on a **brand-new sandbox tester** first: if it shows, no code change. **11-27 (platform check):** the SDK (react-native-purchases 10.9.0, StoreKit 2) answers eligible/ineligible from Apple directly; "unknown" only on an error. On TestFlight the Sandbox Apple Account is used only after signing out of Settings → Media & Purchases; otherwise the phone's own Apple Account buys. Offers are per country and can take an hour to reach sandbox. The rule (trial only on "eligible") stays. His checks: which account the purchase sheet names; the offer's countries and start date. |
 | 36 | Coach figures to two decimals ("84.76%") | Owner, 11-22 | **In 1.1.2** | Rounded in app and server; server deployed 11-26 (fixes 1.1.1 too). Check: one Coach request on the demo account. |
 | 37 | Coach card headed by a category whose words are about a weekday | Owner, 11-22 | **In 1.1.2** | Relabelled "Overall" or dropped; deployed 11-26. Same check as #36. |
 | 38 | Coach advice lines are generic ("Consider adjusting your confidence in finance…") | Owner, 11-22 ("slightly more personalized") | Open | A prompt change; needs live calls to judge. |
@@ -89,6 +88,7 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 | 24 | Practice: remove, or keep as Trivia (and its reminder) | 1.1.1 | Sim only | D79: Trivia; its reminder gone |
 | 28 | "+" only on the Today tab | 1.1.1 | Sim only | D79 |
 | 30 | "Hide the words" is redundant | 1.1.1 | Sim only | D79: removed |
+| 35 | Annual's free month isn't clear on the paywall | — (no code change) | **Verified on his iPhone, build 19, 2026-11-27** | Not a bug: a new account sees the "1 month free" badge, "after 1 month free", "No free trial" on Monthly, "How the free trial works" and "Start 1 month free, then …". His earlier accounts had already subscribed; on TestFlight the Sandbox Apple Account is used only after signing out of Settings → Media & Purchases. |
 | 33 | Default to 11:59 PM | 1.1.1 | Not reachable on a fresh build | D80: "due today by 11:59 PM"; the reminder stays 7 PM (his OK) |
 
 ---
@@ -96,7 +96,7 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 ## Release plan
 
 1. **1.1.2 (now):** #7 (products attached), #36, #37, #39–#42. Ship soon so Plus can be bought.
-2. **1.1.3:** his next wording and bug notes, #35 if the sandbox check shows a real gap, #38, #44.
+2. **1.1.3:** his next wording and bug notes, #38, #44.
 3. **1.2.0, the You page:** #8, 9 (You), 10 (You), 13, 14, 15, 16, 25, 26, 27, 29, 31, 32, 34, 43. He reviews a
    clickable web mock first (his call, 11-25).
 4. **1.3.0, Insights for new users:** #2, #3 with #4, #9 and #10 on Insights.
@@ -104,6 +104,9 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 
 ## Change log
 
+- **2026-11-27 (later):** #35 closed, verified on his phone: the trial shows for a new account once Media &
+  Purchases is signed out. His screenshot showed Annual at $79.99 (a slip while resetting Lifetime's price);
+  Annual goes back to $34.99 in App Store Connect before Add for Review.
 - **2026-11-27:** #35 investigated on build 19 (his screenshot: no trial badge on a new account); platform check
   recorded in its row. Lifetime showed $59.99; he is setting it back to $79.99 in App Store Connect.
 - **2026-11-26:** became the living list (was `OWNER_UI_NOTES_2026-11.md`). He re-sent #1–#34: each re-checked
