@@ -21,6 +21,9 @@ fixes and first bugs hasn't arrived; this branch starts with the known small bug
   1.1.2's submission. Hold any campaign until a real App Store download shows prices.
 - **The owner's notes, one living list:** `docs/design/OWNER_NOTES.md` (every note, its status and release;
   updated with every review and release). 1.1.2 ships what's built; his next notes go to 1.1.3.
+- **Production build 1.1.2 (19)** (`a2926d64`, from 5af361e on `master`; the owner ran the command,
+  2026-11-26): https://expo.dev/accounts/tapjason/projects/calibrate/builds/a2926d64-2a9a-4d5f-8241-486d2b1ad36c
+  **His:** `eas submit --id a2926d64-2a9a-4d5f-8241-486d2b1ad36c --non-interactive`; then the steps below.
 - **1.1.2 release prep (2026-11-26):** app.json 1.1.2, listing What's New and §3 (Sonnet). Release audit
   (`release-auditor`, Opus): **GO** for the build; `check.sh --release` exit 0 (5,715 tests; doctor 20/20; no
   drift; bundle 7.23 MB); JS only since `submitted-1.1.1`; coach v20 and webhook v16 match the repo.
