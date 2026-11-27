@@ -1,0 +1,111 @@
+# The owner's notes: the living list
+
+**One list for every note the owner sends** (UI, wording, bugs, store), kept current with every review
+and release now that the app is live. Read it before planning any release. Started 2026-11-25 from his
+first list (#1–#34); turned into this living list 2026-11-26 at his request ("document it in a moving,
+constantly updated list since we will likely have multiple reviews and changes now that the app is
+deployed").
+
+**How it's kept**
+- Every note gets the next number and keeps it forever. Rows are never deleted: a note that is
+  dropped reads *Won't do* with his reason. When he re-sends a note already here, it gets no new
+  number; the change log says it was re-checked.
+- **Status:** *Open* (not planned yet) · *Planned x.y.z* · *In x.y.z* (built on the branch, not shipped) ·
+  *Shipped x.y.z* (in a version on the App Store) · *Verified* (seen on his iPhone) · *Owner* (his
+  action, no code) · *Won't do*.
+- **Source:** *Owner* (his words) · *Sim* (a simulator pass) · *Review* (an owner-called review) ·
+  *Store* (App Store Connect / RevenueCat).
+- The main session updates this file with every release, every review and every new note, and adds a
+  line to the change log at the bottom. HANDOFF.md points here; it doesn't repeat the list.
+- Phone checks live in `docs/HUMAN_VERIFICATION.md`; a row turns *Verified* only when he reports it.
+
+**Live on the App Store: 1.1.1 (build 18), 2026-11-26.** On the branch: `builder/1.1.2`.
+
+---
+
+## Open and planned
+
+| # | Note | Source | Status | What's left |
+|---|---|---|---|---|
+| 7 | Plus window shows no prices for a new user | Owner, 11-25; Store, 11-26 | **In 1.1.2** (Owner) | 1.1.1 went live with the products "Developer Rejected" (the Remove from Review for build 18 took them out). Attach the group, Monthly, Annual and `calibrate_plus_lifetime_once` to 1.1.2's submission. Done when a real App Store download shows three prices. Gate for the campaign. |
+| 35 | Annual's free month isn't clear on the paywall | Owner, 11-26 | Open | The button reads "Start 1 month free, then $34.99 a year" only when the store says the account can take the trial. Check on a **brand-new sandbox tester** first: if it shows, no code change. |
+| 36 | Coach figures to two decimals ("84.76%") | Owner, 11-22 | **In 1.1.2** | Rounded in app and server; server deployed 11-26 (fixes 1.1.1 too). Check: one Coach request on the demo account. |
+| 37 | Coach card headed by a category whose words are about a weekday | Owner, 11-22 | **In 1.1.2** | Relabelled "Overall" or dropped; deployed 11-26. Same check as #36. |
+| 38 | Coach advice lines are generic ("Consider adjusting your confidence in finance…") | Owner, 11-22 ("slightly more personalized") | Open | A prompt change; needs live calls to judge. |
+| 39 | Warm-up question 1: slider under the footer until scrolled | Sim, 11-22 | **In 1.1.2** | Fits at iPhone 17 size. An iPhone SE-size screen still scrolls (~143 pt; only copy cuts would fix it). |
+| 40 | Open prediction promises "a reminder at 7:00 PM" before iOS allows notifications | Sim, 11-22 | **In 1.1.2** | |
+| 41 | "Answer it now" note sits too far above its button | Sim, 11-22 | **In 1.1.2** | |
+| 42 | Large empty gap on the Sign in sheet | Sim, 11-22 | **In 1.1.2** | |
+| 8 | You: remove all the excessive text | Owner, 11-25 | Planned 1.2.0 | One line per row at most. Spec: `YOU_REDESIGN.md`. |
+| 9 | "See your week" and share card above the Plus ad | Owner, 11-25 | Planned 1.2.0 (You), 1.3.0 (Insights) | On You, in the profile summary above the Plus row; on Insights, moved up in 1.3.0 (his call, 11-25). |
+| 10 | Two buttons open the same Share sheet: condense | Owner, 11-25 | Planned 1.2.0 (You), 1.3.0 (Insights) | One "Share"; the week is its second slide (his call, 11-25). |
+| 13 | Sign in / sign out at the bottom | Owner, 11-25 | Planned 1.2.0 | The Account section, last. |
+| 14 | You: a profile summary, then options and settings | Owner, 11-25 | Planned 1.2.0 | The profile summary card. |
+| 15 | Buttons for dark and light mode | Owner, 11-25 | Planned 1.2.0 | Appearance: System / Light / Dark (needs a stored override). |
+| 16 | So much text in settings | Owner, 11-25 | Planned 1.2.0 | As #8. |
+| 25 | All Plus settings in their own place (Coach switch) | Owner, 11-25 | Planned 1.2.0 | The Plus row's page: Coach, Manage subscription, Restore. |
+| 26 | Analytics into a different setting | Owner, 11-25 | Planned 1.2.0 | Usage stats under Advanced (his call, 11-25). |
+| 27 | Advanced settings | Owner, 11-25 | Planned 1.2.0 | Advanced: Export predictions (CSV), Usage stats. |
+| 29 | Categories somewhere more intuitive | Owner, 11-25 | Planned 1.2.0 | A Settings row on You; revisit with #21. |
+| 31 | "Lock with Face ID" into a Privacy section | Owner, 11-25 | Planned 1.2.0 | Privacy: Face ID, Lock after. |
+| 32 | Group settings like WhatsApp (visuals, privacy, account) | Owner, 11-25 | Planned 1.2.0 | The whole redesign. |
+| 34 | Time-based things (digest, reminder) into Notifications | Owner, 11-25 | Planned 1.2.0 | The Notifications page. |
+| 43 | Largest text sizes: Today's header clips, words break mid-word | Sim, 11-22 and 11-25 | Planned 1.2.0 | He called it an extreme edge case (11-22); fixed with the redesign. |
+| 2 | Insights as a card is too much for a new user | Owner, 11-25 | Planned 1.3.0 | Progress bar and one line until 20 scored answers; chart and categories after. |
+| 3 | Axes on the calibration curve instead of words | Owner, 11-25 | Planned 1.3.0 | "What you said" (x), "What happened" (y). |
+| 4 | The dots don't make sense at a glance | Owner, 11-25 | Planned 1.3.0 | With #3. |
+| 5 | Insights: less, or move under You? | Owner, 11-25 | Open, after 1.3.0 | A tab decision (D3), once #2–#4 slim Insights. |
+| 21 | Categories replace Insights for now? | Owner, 11-25 | Open, with #5 | |
+| 44 | Coach can still say "highest tier", "next tier", "medalist", "trophy" | Review, 11-25 | Open | A validator pass; not blocking. |
+| 11b | Subtitle and promotional text to the new slogan | Owner, 11-25 | Owner | Paste at the next submission ("Learn when to trust your gut"; promo line 2, e.g. "Gold in health, Bronze with money?"). |
+| 45 | Retake the six App Store screenshots | Owner, 11-26 | Owner, paused | Paused by him until the wording fixes and first bugs are in; before the campaign. |
+
+**Won't do (for now)**
+
+| # | Note | Why |
+|---|---|---|
+| 17 | Add a due date for today | His call, 11-25: an answer on the day it's logged isn't scored (D41), so a due-today prediction couldn't count. |
+
+---
+
+## Shipped
+
+"Verified" means he has seen it on his iPhone. Simulator pass 2 (11-25) saw every 1.1.1 item it could
+reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase 1 fixes", "Removals",
+"Medals and 11:59", "Paywall Try again".
+
+| # | Note | Shipped | Verified | What it became |
+|---|---|---|---|---|
+| 1 | Due dates clearer (tomorrow, in N days) | 1.1.1 | Sim only | D78: "due tomorrow", "due in 3 days", "due Nov 21 (Friday)" |
+| 6 | More generic badge names | 1.1.1 | Sim only | D80: Bronze, Silver, Gold, Platinum; "sharp" gone from the app's text |
+| 7a | "Try again" when plans don't load | 1.1.1 | Live on the App Store (seen 11-26, products missing) | "Plans didn't load." over "Try again" |
+| 11 | Rework the slogan | 1.1.1 | Sim only | Card footers and the Warm-up card: "Learn when to trust your gut" (D80). Store copy is #11b. |
+| 12 | Delete "Got a friend's card?" | 1.1.1 | Sim only | D79 |
+| 18 | Custom date shouldn't need a second tap for the calendar | 1.1.1 | Sim only | D78: "Pick a date" opens it at once. Edit on an already-custom date opens folded, a tap away, so "Save changes" stays on the sheet (review 11-25). |
+| 19 | "Add and choose it" more concise | 1.1.1 | Sim only | "Add" |
+| 20 | Fix the emoji for a new category | 1.1.1 | Sim only | D78 |
+| 22 | "Pick a date" should open at once | 1.1.1 | Sim only | With #18 |
+| 23 | Remove "Show the words in reminders" | 1.1.1 | Sim only | D79: reminders never show words |
+| 24 | Practice: remove, or keep as Trivia (and its reminder) | 1.1.1 | Sim only | D79: Trivia; its reminder gone |
+| 28 | "+" only on the Today tab | 1.1.1 | Sim only | D79 |
+| 30 | "Hide the words" is redundant | 1.1.1 | Sim only | D79: removed |
+| 33 | Default to 11:59 PM | 1.1.1 | Not reachable on a fresh build | D80: "due today by 11:59 PM"; the reminder stays 7 PM (his OK) |
+
+---
+
+## Release plan
+
+1. **1.1.2 (now):** #7 (products attached), #36, #37, #39–#42. Ship soon so Plus can be bought.
+2. **1.1.3:** his next wording and bug notes, #35 if the sandbox check shows a real gap, #38, #44.
+3. **1.2.0, the You page:** #8, 9 (You), 10 (You), 13, 14, 15, 16, 25, 26, 27, 29, 31, 32, 34, 43. He reviews a
+   clickable web mock first (his call, 11-25).
+4. **1.3.0, Insights for new users:** #2, #3 with #4, #9 and #10 on Insights.
+5. **Then the tab question:** #5, #21.
+
+## Change log
+
+- **2026-11-26:** became the living list (was `OWNER_UI_NOTES_2026-11.md`). He re-sent #1–#34: each re-checked
+  against the code (removed strings absent, medal names, 11:59, due words, slogan, Try again, Trivia
+  present). Added #36–#45 from his earlier Coach notes, simulator findings and today's store finding;
+  #7 reopened (products developer-rejected on 1.1.1). 1.1.1 is live.
+- **2026-11-25:** first list, #1–#34, with his answers; #35 added 11-26.

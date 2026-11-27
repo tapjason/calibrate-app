@@ -1,13 +1,13 @@
 # Fairly Sure — App Store Listing
 
 **As of:** 2026-11-25 · The source for the App Store Connect record's fields, drafted from
-`CLAUDE.md` and the code, and read against `master` for 1.1.1 (the review of 2026-11-25,
+`CLAUDE.md` and the code, and read against `master` for 1.1.2 (the review of 2026-11-25,
 after D79 and D80), not against build 7. Before that, the release gate of 2026-11-20 read it
 against production build 1.0.0 (7) (commit `590ab75`): its policy audit rewrote the review
 notes' opening (§4) and its release audit counted every field. Earlier revisions: the
 age-rating answers and review notes from the policy audits of 2026-11-14 and 2026-11-15, the
 security and policy review of 2026-11-18, and the under-13 rule (D70) and its review on
-2026-11-19. Every feature claimed below is in `master` for 1.1.1, the under-13 rule
+2026-11-19. Every feature claimed below is in `master` for 1.1.2, the under-13 rule
 included; ✨ Refine is cut and appears nowhere.
 The limits in brackets are Apple's, and every field was counted against them.
 
@@ -85,6 +85,15 @@ no longer says "sharp" (D80). **The main session's suggestion, for the owner to 
 
 (152 of 170 with the first line.) His slogan above can take its place instead ("Learn
 when to trust your gut, category by category." is one way).
+
+**What's New in 1.1.2** [4000] (a draft, 2026-11-26; not entered anywhere; 1.1.1 is live)
+
+> • Fairly Sure Plus can be bought now: Coach, Trends and extra card themes. (1.1.1 went
+> out without its plans.)
+> • The first warm-up question fits on the screen.
+> • A reminder on an open prediction is promised only when notifications are allowed.
+> • Tidier spacing on Sign in and "Answer it now".
+> • Coach cards show whole numbers and are headed by what they're about.
 
 **What's New in 1.1.1** [4000] (a draft for the owner, 2026-11-25; not entered anywhere)
 
@@ -238,6 +247,8 @@ to both. That privacy URL is `docs/PRIVACY_POLICY.md` on GitHub Pages
 | `calibrate_plus_annual` | Fairly Sure Plus Annual | Coach, trends and card themes |
 | `calibrate_plus_lifetime_once` | Fairly Sure Plus Lifetime | Every Plus feature, one payment, forever |
 
+The group, Monthly, Annual and `calibrate_plus_lifetime_once` are submitted with 1.1.2, their first submission (1.1.1 went out without them).
+
 Lifetime is a **Non-Consumable**, outside the subscription group. Its id is
 `calibrate_plus_lifetime_once` because `calibrate_plus_lifetime` was created as a
 Non-Renewing Subscription by mistake, and Apple can neither change a product's type nor
@@ -252,7 +263,7 @@ at level 2 (same features, so this only orders upgrades and downgrades).
 
 ## 4. App Review notes
 
-Paste-ready for 1.1.1 (3,972 of Apple's 4,000 characters; 3,998 bytes as UTF-8, also under 4,000;
+Paste-ready for 1.1.2 (3,930 of Apple's 4,000 characters; 3,956 bytes as UTF-8, counted by script 2026-11-26, the block between the fences, line breaks included; the 1.1.1 notes were 3,972, and the 1.1.0 changes are dropped from the "New in" line since 1.1.1 is live;
 counted by script 2026-11-25, the block between the fences, line breaks included). Since build
 7's notes: + is on Today only, a "New in 1.1.1" line (Guideline 2.3.1(a)) that also names
 what 1.1.1 removes ("Hide the words", the practice reminder, "Got a friend's card?"; the
@@ -268,7 +279,7 @@ required"), never in these notes and never in the repo.
 ```text
 Fairly Sure works fully without an account. To try the core loop on a fresh install: log a prediction with + on Today, then tap it and choose Answer it now. A new prediction is due tomorrow at the earliest, and an answer given the day it was logged is kept but not scored, by design. The demo account shows a scored record.
 
-New in 1.1.1: badges read Bronze to Platinum; reminders show only the date and confidence, no words or answer buttons; practice is now Trivia, with no reminder; "Hide the words" and "Got a friend's card?" are gone; "Lock after" (below); first Plus subscriptions.
+New in 1.1.2: the first Plus subscriptions (the group, Monthly, Annual and Lifetime are submitted with this version; 1.1.1 went out without them), the first Warm-up question fits on screen, Coach cards show whole numbers.
 
 Fairly Sure Plus: before signing in, open You → Fairly Sure Plus and buy any plan with your sandbox account (Annual offers new subscribers a free month; Restore purchases is on the same screen). The demo account already has Plus, so while signed in to it that screen says "You're on Fairly Sure Plus" instead of the plans.
 

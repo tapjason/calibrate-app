@@ -19,7 +19,16 @@ fixes and first bugs hasn't arrived; this branch starts with the known small bug
   "Developer Rejected" (the Remove from Review for build 18 took them out, and they weren't re-attached), so
   the live paywall says "Plans didn't load." First products must ride a new version: attach all of them to
   1.1.2's submission. Hold any campaign until a real App Store download shows prices.
-- **Waiting on him:** his wording and bug list for the rest of 1.1.2; #35 (Annual's free month) stays later.
+- **The owner's notes, one living list:** `docs/design/OWNER_NOTES.md` (every note, its status and release;
+  updated with every review and release). 1.1.2 ships what's built; his next notes go to 1.1.3.
+- **1.1.2 release prep (2026-11-26):** app.json 1.1.2, listing What's New and §3 (Sonnet). Release audit
+  (`release-auditor`, Opus): **GO** for the build; `check.sh --release` exit 0 (5,715 tests; doctor 20/20; no
+  drift; bundle 7.23 MB); JS only since `submitted-1.1.1`; coach v20 and webhook v16 match the repo.
+  **His, before Add for Review:** RevenueCat's current offering's Lifetime package holds
+  `calibrate_plus_lifetime_once`; the group, Monthly, Annual (intro offer: 1 month free) and Lifetime Ready to
+  Submit and selected on the 1.1.2 version page; a sandbox purchase of Lifetime and Annual on build 19 (no
+  purchase has ever been checked on a device); promo line 2 still says "Sharp"; screenshots predate D78–D80
+  (2.3.3 risk); re-seed the demo account; cold-start baseline.
 - Not on any device: HUMAN_VERIFICATION "1.1.2 fixes".
 
 ---
@@ -102,7 +111,7 @@ exit 0: 254 suites, 5,548 tests. Nothing on a device.
   passes, judged by his words. Open for him: whether the Warm-up card's tagline ("How well do you know what
   you know?") also becomes "Learn when to trust your gut". **His:** delete sessions 01a215c6 and 01a215ec.
 - **The owner's full UI list** (2026-11-25), each note with its status and the release it goes in:
-  `docs/design/OWNER_UI_NOTES_2026-11.md`. The You page redesign for 1.2.0: `docs/design/YOU_REDESIGN.md`.
+  `docs/design/OWNER_NOTES.md`. The You page redesign for 1.2.0: `docs/design/YOU_REDESIGN.md`.
 - **"WhatsApp-like categories" answered (2026-11-25):** all settings (notifications, privacy, Coach and the
   rest) contained in grouped categories on You, which the approved You page redesign does; it stays 1.2.0,
   reviewed by him before any of it is committed. Still open: what "due date centralized" means.

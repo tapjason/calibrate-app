@@ -2,7 +2,7 @@
 
 **Status:** approved as a draft by the owner on 2026-11-25 ("The profile summary looks really good, and all
 the refined pages look good as well"), queued for 1.2.0. He reviews the built page before any of it is
-committed. Covers his notes #8, 9, 13–16, 25–27, 29, 31, 32 and 34 (`OWNER_UI_NOTES_2026-11.md`). Modelled on
+committed. Covers his notes #8, 9, 13–16, 25–27, 29, 31, 32 and 34 (`OWNER_NOTES.md`). Modelled on
 WhatsApp's settings: a profile on top, then one row per category, each opening its own page.
 
 ## Profile summary (the top card)
