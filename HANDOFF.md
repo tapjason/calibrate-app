@@ -29,6 +29,12 @@ fixes and first bugs hasn't arrived; this branch starts with the known small bug
   (`automaticallyAdjustKeyboardInsets`, `useKeyboardReveal`). Both `mobile-ui` on Opus at xhigh. Web shots:
   `.tooling/web/2026-11-27-1.1.2b/`. Not on a device: HUMAN_VERIFICATION "Added for build 20". #49, #50, #52 are
   in OWNER_NOTES for later releases. #35 closed (verified by him on build 19).
+- **Production build 1.1.2 (20)** (`be0b4f75`, from b8ae3d2 on `master`; the owner ran the command,
+  2026-11-27): https://expo.dev/accounts/tapjason/projects/calibrate/builds/be0b4f75-9ece-47ba-8bc1-9cb9384b1594
+  Uploaded to App Store Connect by him (submission d4ee3111, 2026-11-27).
+  **His next:** on TestFlight build 20 the checks in HUMAN_VERIFICATION "1.1.2 fixes"
+  and "Added for build 20"; then Add for Review with build 20 and all four products selected (Annual at $34.99);
+  then `submitted-1.1.2` on b8ae3d2.
 - **Production build 1.1.2 (19)** (superseded by build 20) (`a2926d64`, from 5af361e on `master`; the owner ran the command,
   2026-11-26): https://expo.dev/accounts/tapjason/projects/calibrate/builds/a2926d64-2a9a-4d5f-8241-486d2b1ad36c
   Uploaded to App Store Connect by him (submission 8f9381f6, 2026-11-26). **His next:** the checklist below

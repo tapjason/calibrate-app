@@ -111,6 +111,8 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 
 ## Change log
 
+- **2026-11-27 (night):** build 20 for 1.1.2 built from b8ae3d2 and uploaded to App Store Connect by him
+  (submission d4ee3111). Next: his TestFlight checks on build 20, then Add for Review with all four products.
 - **2026-11-27 (evening):** his new notes #46–#52. #46–#48 and #51 go into 1.1.2 as build 20 (build 19 isn't
   submitted for review); #49 to 1.1.3, #50 to 1.2.0, #52 needs a design pass.
 - **2026-11-27 (later):** #35 closed, verified on his phone: the trial shows for a new account once Media &
