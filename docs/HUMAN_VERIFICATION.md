@@ -1902,3 +1902,13 @@ the app, install build 17 from TestFlight) and don't open Plus before airplane m
 - [x] **Sign in, shorter:** one sentence under the title ("Back up your predictions and notes, and use Coach."). Under the sign-in buttons and "New here?": "Usage stats" with the switch on its line and a small line under it ("Counts of which features you use, with numbers like the confidence you chose, never your words. They go with your account, including any already on this phone. Only used to improve Fairly Sure."; off: "Off. No usage counts are sent."). Flipping it moves nothing above it. VoiceOver reads one switch, "Usage stats".
 - [x] **Sign in, keyboard:** tap Email, then Password: the field you type in is above the keyboard, and Email, Password and Sign in show together when they fit. Dragging down puts the keyboard away. Try with the password autofill bar showing.
 
+## 1.1.3 (2026-11-28, `builder/1.1.3`; JS only, needs a new TestFlight build)
+
+Checks above that name "Answer now", "Not yet" or the early confirmation on the details sheet are superseded by these.
+- [ ] **Answer it now, one step:** open a prediction due in a few days, tap "Answer it now": Yes / No opens at once, with "It’s due in 3 days. Know already? Go ahead." above "Did it happen?". The × closes it and nothing is answered.
+- [ ] **Answer it now, logged today:** the same on one logged today: "Heads up: an answer today won’t be scored, because you logged it today. Tomorrow it will." (plus "For something you do every day, log the next one the evening before." when the same words were answered before). Never both lines.
+- [ ] **A due prediction:** opens Yes / No with no line above the question, as before.
+- [ ] **You → Notifications, iOS not asked yet** (a fresh install, skip Today's reminder ask): under the switch, "Reminders can’t reach you until you allow them." with "Allow reminders". Turn the switch off and on: iOS's alert shows. After Allow, the line goes, and an open prediction's details show the reminder clause.
+- [ ] **You → Notifications, off in iOS Settings:** under the switch, "Notifications are off for Fairly Sure in iOS Settings." with "Open Settings", which opens the app's page. Turning the switch off hides the line. Nothing sits at the bottom of the box.
+- [ ] VoiceOver reaches the early line before Yes and No; the line holds at the largest text size.
+

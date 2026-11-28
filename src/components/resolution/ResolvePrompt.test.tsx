@@ -1287,18 +1287,39 @@ describe('ResolvePrompt — the same-day rule said once (roadmap D56)', () => {
       .findAll((n: Drawn) => typeof n.type === 'string' && ids.includes(n.props.testID as string))
       .map((n: Drawn) => n.props.testID as string);
 
-  it('skips the note before Yes and No only when Answer it now just said it', async () => {
+  // 1.1.3 (the owner's note #55): Answer it now's confirmation is gone, so
+  // Resolve says it whatever opened it, in D76's words, and never beside the
+  // early line.
+  it('says the note before Yes and No, and not the early line, though it isn’t due yet', async () => {
     await insertPrediction(samplePending({ created_at: today(), due_date: tomorrowNoon() }));
-    const first = render(<ResolvePrompt predictionId="p1" sameDayWarned />);
-    await waitFor(() => expect(screen.getByTestId('resolve-yes')).toBeTruthy());
-    expect(screen.queryByTestId('resolve-same-day')).toBeNull();
-    first.unmount();
-
     render(<ResolvePrompt predictionId="p1" />);
     await waitFor(() => expect(screen.getByTestId('resolve-yes')).toBeTruthy());
-    // Answer it now's words (D76).
     expect(screen.getByTestId('resolve-same-day')).toHaveTextContent(
-      "Heads up: an answer today won’t be scored, because you logged it today. Tomorrow it will.",
+      /^Heads up: an answer today won’t be scored, because you logged it today\. Tomorrow it will\.$/,
+    );
+    // A one-off: no habit tip (D62).
+    expect(screen.getByTestId('resolve-same-day')).not.toHaveTextContent(/evening before/);
+    expect(screen.queryByTestId('resolve-early')).toBeNull();
+    // Before the question, in reading order (VoiceOver reaches it first).
+    expect(order('resolve-same-day', 'resolve-yes', 'resolve-no')).toEqual([
+      'resolve-same-day',
+      'resolve-yes',
+      'resolve-no',
+    ]);
+  });
+
+  // What the confirmation said on a repeat (D62), kept on Resolve's note.
+  it('adds the habit tip when the same words were answered before', async () => {
+    await insertPrediction(samplePending({ created_at: today(), due_date: tomorrowNoon() }));
+    usePredictionStore.setState({
+      resolved: [
+        samplePending({ id: 'old', status: 'resolved_yes', resolved_at: '2026-05-02T18:00:00.000Z' }),
+      ],
+    });
+    render(<ResolvePrompt predictionId="p1" />);
+    await waitFor(() => expect(screen.getByTestId('resolve-yes')).toBeTruthy());
+    expect(screen.getByTestId('resolve-same-day')).toHaveTextContent(
+      "Heads up: an answer today won’t be scored, because you logged it today. Tomorrow it will. For something you do every day, log the next one the evening before.",
     );
   });
 
@@ -1306,7 +1327,7 @@ describe('ResolvePrompt — the same-day rule said once (roadmap D56)', () => {
     'after %s, puts the advice and "Log it again" with its date together, the same either way',
     async (button) => {
       await insertPrediction(samplePending({ created_at: today(), due_date: tomorrowNoon() }));
-      render(<ResolvePrompt predictionId="p1" onPredictAgain={jest.fn()} sameDayWarned />);
+      render(<ResolvePrompt predictionId="p1" onPredictAgain={jest.fn()} />);
       await waitFor(() => expect(screen.getByTestId(button)).toBeTruthy());
       fireEvent.press(screen.getByTestId(button));
       await waitFor(() =>
@@ -1340,16 +1361,113 @@ describe('ResolvePrompt — the same-day rule said once (roadmap D56)', () => {
     await insertPrediction(
       samplePending({ title_edited_at: today(), due_date: tomorrowNoon() }),
     );
+    // A repeat, but the reworded note never carries the habit tip.
+    usePredictionStore.setState({
+      resolved: [
+        samplePending({ id: 'old', status: 'resolved_no', resolved_at: '2026-05-02T18:00:00.000Z' }),
+      ],
+    });
     render(<ResolvePrompt predictionId="p1" onPredictAgain={jest.fn()} />);
     await waitFor(() => expect(screen.getByTestId('resolve-yes')).toBeTruthy());
     expect(screen.getByTestId('resolve-same-day')).toHaveTextContent(
-      "Heads up: an answer today won’t be scored, because you reworded it today. Tomorrow it will.",
+      /^Heads up: an answer today won’t be scored, because you reworded it today\. Tomorrow it will\.$/,
     );
+    expect(screen.queryByTestId('resolve-early')).toBeNull();
     fireEvent.press(screen.getByTestId('resolve-yes'));
     await waitFor(() =>
       expect(screen.getByTestId('resolve-bucket-line')).toHaveTextContent(SAME_DAY_REWORDED_LINE),
     );
     expect(SAME_DAY_REWORDED_LINE).toBe('Saved, but not scored, since you reworded it today.');
+  });
+});
+
+// 1.1.3 (the owner's note #55): Answer it now opens Resolve at once, so
+// Resolve says it's early itself, once, above Yes and No.
+describe('ResolvePrompt — an open prediction not due yet', () => {
+  const inDays = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    d.setHours(12, 0, 0, 0);
+    return d.toISOString();
+  };
+  type Drawn = { type: unknown; props: Record<string, unknown> };
+  const order = (...ids: string[]) =>
+    screen.UNSAFE_root
+      .findAll((n: Drawn) => typeof n.type === 'string' && ids.includes(n.props.testID as string))
+      .map((n: Drawn) => n.props.testID as string);
+
+  it('says it is early, in the due line’s words, before the question', async () => {
+    await insertPrediction(samplePending({ due_date: inDays(3) }));
+    render(<ResolvePrompt predictionId="p1" />);
+    await waitFor(() => expect(screen.getByTestId('resolve-yes')).toBeTruthy());
+    expect(screen.getByTestId('resolve-early')).toHaveTextContent(
+      /^It’s due in\s3\sdays\. Know already\? Go ahead\.$/,
+    );
+    expect(screen.queryByTestId('resolve-same-day')).toBeNull();
+    // Once, and in reading order before Yes and No.
+    expect(screen.getAllByText(/Know already\?/)).toHaveLength(1);
+    expect(order('resolve-early', 'resolve-yes', 'resolve-no')).toEqual([
+      'resolve-early',
+      'resolve-yes',
+      'resolve-no',
+    ]);
+    // Read as plain text: VoiceOver reaches it as it reads down.
+    expect(screen.getByText(/Know already\?/).props.accessibilityElementsHidden).toBeFalsy();
+  });
+
+  it('names tomorrow, and a date further out with its weekday', async () => {
+    await insertPrediction(samplePending({ due_date: inDays(1) }));
+    const first = render(<ResolvePrompt predictionId="p1" />);
+    await waitFor(() =>
+      expect(screen.getByTestId('resolve-early')).toHaveTextContent(
+        'It’s due tomorrow. Know already? Go ahead.',
+      ),
+    );
+    first.unmount();
+
+    setDbForTests(await createTestDb());
+    await useAuthStore.getState().initialize();
+    await insertPrediction(samplePending({ due_date: '2099-10-16T12:00:00.000Z' }));
+    render(<ResolvePrompt predictionId="p1" />);
+    await waitFor(() =>
+      expect(screen.getByTestId('resolve-early')).toHaveTextContent(
+        /^It’s due Oct\s16,\s2099 \(Friday\)\. Know already\? Go ahead\.$/,
+      ),
+    );
+  });
+
+  it('says nothing before the question once it is due, or past due', async () => {
+    await insertPrediction(samplePending({ due_date: inDays(0) }));
+    const first = render(<ResolvePrompt predictionId="p1" />);
+    await waitFor(() => expect(screen.getByTestId('resolve-yes')).toBeTruthy());
+    expect(screen.queryByTestId('resolve-early')).toBeNull();
+    expect(screen.queryByTestId('resolve-same-day')).toBeNull();
+    first.unmount();
+
+    setDbForTests(await createTestDb());
+    await useAuthStore.getState().initialize();
+    await insertPrediction(samplePending()); // due 2026-06-01, long past
+    render(<ResolvePrompt predictionId="p1" />);
+    await waitFor(() => expect(screen.getByTestId('resolve-yes')).toBeTruthy());
+    expect(screen.queryByTestId('resolve-early')).toBeNull();
+    expect(screen.queryByTestId('resolve-same-day')).toBeNull();
+  });
+
+  it('answers early like any other, Yes and No the same, and the line goes with the question', async () => {
+    for (const button of ['resolve-yes', 'resolve-no']) {
+      setDbForTests(await createTestDb());
+      await useAuthStore.getState().initialize();
+      await insertPrediction(samplePending({ due_date: inDays(3) }));
+      const view = render(<ResolvePrompt predictionId="p1" />);
+      await waitFor(() => expect(screen.getByTestId(button)).toBeEnabled());
+      fireEvent.press(screen.getByTestId(button));
+      await waitFor(() => expect(screen.getByTestId('resolve-recorded')).toBeTruthy());
+      expect(screen.queryByTestId('resolve-early')).toBeNull();
+      expect((await getPrediction('p1'))?.status).toBe(
+        button === 'resolve-yes' ? 'resolved_yes' : 'resolved_no',
+      );
+      view.unmount();
+    }
   });
 });
 

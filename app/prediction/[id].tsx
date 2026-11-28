@@ -7,7 +7,6 @@ import { PredictionDetails } from '@/components/prediction/PredictionDetails';
 import { useEditDraftGuard } from '@/components/prediction/useLogDraftGuard';
 import { SheetCloseBar } from '@/components/ui/SheetCloseBar';
 import { useScrollReveal } from '@/components/ui/useScrollReveal';
-import { warnedKey } from '@/components/resolution/sameDayWarned';
 import { useRenumberStore } from '@/store/renumberStore';
 
 /**
@@ -54,17 +53,10 @@ export default function PredictionScreen() {
         <PredictionDetails
           predictionId={typeof id === 'string' ? id : ''}
           onClose={close}
-          // One sheet at a time (HIG): Resolve takes this one's place. After
-          // the same-day warning, today's date rides along so Resolve doesn't
-          // repeat it, and only today (roadmap D56): a reloaded or restored
-          // link on a later day shows Resolve's note again.
-          onAnswer={(pid, opts) =>
-            router.replace(
-              (opts?.warned
-                ? `/resolve/${pid}?warned=${warnedKey()}`
-                : `/resolve/${pid}`) as never,
-            )
-          }
+          // One sheet at a time (HIG): Resolve takes this one's place, at
+          // once, due or not (1.1.3, the owner's note #55). Resolve says it's
+          // early, or that an answer today isn't scored, itself.
+          onAnswer={(pid) => router.replace(`/resolve/${pid}` as never)}
           // "Log it again" from an answered one (roadmap D56): Log takes this
           // sheet's place, as from Resolve.
           onPredictAgain={(p) => router.replace(`/log?again=${encodeURIComponent(p.id)}` as never)}

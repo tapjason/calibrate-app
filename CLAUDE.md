@@ -261,13 +261,14 @@ thing due tomorrow and answered tomorrow still counts.
 
 **Said once, with what to do** (decided 2026-11-10, D56; blind playtest
 2026-11-10, run 2: a daily walk was "not scored" three times per tick). Before a
-same-day answer the rule is said once, on "Answer it now": "Heads up: an answer today
-won’t be scored, because you logged it today. Tomorrow it will. For something you do every
-day, log the next one the evening before." (that last sentence only when the same words
-were answered before, D62: it reached a one-off maths test; the words D76's). Resolve's
-own note says the same first two sentences (`sameDayHeadsUp`), no longer that the streak
-is kept (D76; How scoring works says it); it isn't repeated when Resolve opens from
-there, and only while the answer would still be same-day; every other route keeps it.
+same-day answer the rule is said once, on Resolve, above Yes and No (1.1.3, the owner,
+2026-11-28; until then "Answer it now" said it on a confirmation of its own, and Resolve
+didn't repeat it): "Heads up: an answer today won’t be scored, because you logged it today.
+Tomorrow it will. For something you do every day, log the next one the evening before."
+(that last sentence only when the same words were answered before, D62: it reached a
+one-off maths test; the words D76's; `beforeAnswerNote`). Whatever route opened Resolve,
+and only while the answer would still be same-day; it doesn't say that the streak is kept
+(D76; How scoring works says it).
 After the answer: "Saved, but not scored, since you logged it today." beside "Log it
 again" (D76). A prediction reworded that day (D45) says it was reworded, not logged.
 
@@ -433,8 +434,9 @@ reflection. Calibration data is worthless without resolution.
 
 **An open prediction** (D25): tapping one that isn't due yet opens its details — what you
 said and when, the due date, **Edit** (title, category and due date; never the confidence,
-which is the record) and **Delete** — with **Answer it now** below, which first says it's
-early (`docs/design/DESIGN_SYSTEM.md` §7.23) and then opens Resolve; an early answer counts
+which is the record) and **Delete** — with **Answer it now** below, which opens Resolve, where one
+line says it's early ("It’s due in 3 days. Know already? Go ahead.", `docs/design/DESIGN_SYSTEM.md`
+§7.23; one step fewer since 1.1.3, the owner, 2026-11-28); an early answer counts
 like any other, except on the day it was logged (D41). A prediction that is due opens
 Resolve directly. A delete is synced as a deletion (a local tombstone pushed to Supabase),
 so it doesn't come back on the next pull; another signed-in device keeps its copy until it
@@ -728,7 +730,8 @@ Nothing that produces a shareable artifact is ever paywalled.
 - **Trial ending** — 10:00 local two days before a free trial renews, with the
   renewal date and the store's price, and no offer (D16). Cancelled when the trial is
   cancelled or over, or notifications are off.
-All three follow the Notifications switch. Under it (D31), **Due-day reminders** and
+All three follow the Notifications switch. Turning it on in You asks iOS when it hasn't been
+asked; once iOS has said no, a line under the switch opens iOS Settings (1.1.3, the owner, 2026-11-28). Under it (D31), **Due-day reminders** and
 **Weekly digest** each have their own switch, on by default; the reminders have a time (`dueReminderTime`) and the digest a day and
 time (`digestDay`, `digestTime`), each under its switch (D38). The trial-ending reminder
 follows the main switch alone.

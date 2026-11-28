@@ -26,7 +26,7 @@ import {
   type,
 } from '@/constants/theme';
 import {
-  answerNowIsSameDay,
+  answeredBefore,
   rewordedLater,
   openRepeatOf,
   skipAnswerBy,
@@ -45,8 +45,8 @@ import {
 } from '@/types';
 import { categoryLabel, categoryTitle, useCategoryStore } from '@/store/categoryStore';
 
+import { beforeAnswerNote } from './beforeAnswer';
 import { MilestoneCard, milestoneCopy } from './MilestoneCard';
-import { sameDayHeadsUp } from './sameDayWarned';
 import { StreakCheckpointCard } from './StreakCheckpointCard';
 
 interface ResolvePromptProps {
@@ -97,12 +97,6 @@ interface ResolvePromptProps {
    * The screen opens on the acknowledgement and does not record again.
    */
   recordedAnswer?: 'resolved_yes' | 'resolved_no';
-  /**
-   * Answer it now's confirmation said, today, that an answer today isn't
-   * scored (roadmap D56): the note before Yes and No isn't repeated. Only
-   * that route sets it; every other way here keeps the note.
-   */
-  sameDayWarned?: boolean;
 }
 
 /**
@@ -364,7 +358,6 @@ export function ResolvePrompt({
   onRatingExplained,
   onPredictAgain,
   recordedAnswer,
-  sameDayWarned = false,
 }: ResolvePromptProps) {
   useCategoryStore((s) => s.defs); // re-render on a rename (roadmap D39)
   // An open prediction with the same words: "Logged again" instead of a
@@ -375,6 +368,11 @@ export function ResolvePrompt({
   const streakShown = useSettingsStore((s) => s.streakShown);
   const [reflectionOpen, setReflectionOpen] = useState(!reflectionCollapsed);
   const [prediction, setPrediction] = useState<Prediction | null>(null);
+  // The same words answered before: the same-day note's habit tip (D62). The
+  // answer alone, so an answer landing in the list redraws nothing.
+  const repeat = usePredictionStore(
+    (s) => prediction !== null && answeredBefore(prediction, s.resolved),
+  );
   const [reflection, setReflection] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -904,6 +902,10 @@ export function ResolvePrompt({
     );
   }
 
+  // One line before the answer, or none: that it's early, or that an answer
+  // today isn't scored (1.1.3; it was Answer it now's confirmation).
+  const note = beforeAnswerNote(prediction, repeat);
+
   return (
     <View style={styles.wrap}>
       {/* The stated confidence comes first, before the outcome is asked for:
@@ -933,11 +935,17 @@ export function ResolvePrompt({
       {error && <Text style={styles.error}>{error}</Text>}
 
       {/* Said before the answer, not only after it (roadmap D41): finding
-          out once Yes is tapped read as a trick (blind playtest 2026-11-04). */}
-      {/* Not when Answer it now's confirmation said it a moment ago (D56). */}
-      {answerNowIsSameDay(prediction) && !sameDayWarned && (
-        <Text style={styles.sameDayNote} testID="resolve-same-day">
-          {sameDayHeadsUp(rewordedLater(prediction))}
+          out once Yes is tapped read as a trick (blind playtest 2026-11-04).
+          Whatever opened Resolve: since 1.1.3 nothing says it before here
+          (the owner's note #55). Early, the line says so instead; two
+          testers once reached Yes/No a week early with no date in view. In
+          reading order before the question, so VoiceOver reaches it first. */}
+      {note && (
+        <Text
+          style={styles.beforeNote}
+          testID={note.kind === 'same-day' ? 'resolve-same-day' : 'resolve-early'}
+        >
+          {note.text}
         </Text>
       )}
 
@@ -1061,7 +1069,7 @@ const styles = StyleSheet.create({
   skip: { alignItems: 'center', marginTop: space.lg, minHeight: 44, paddingVertical: space.sm },
   skipText: { ...type.subhead, color: colors.actionText, fontWeight: '600' },
   skipNote: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs },
-  sameDayNote: { ...type.footnote, color: colors.textSecondary, marginBottom: space.md },
+  beforeNote: { ...type.footnote, color: colors.textSecondary, marginBottom: space.md },
   recordedRow: {
     alignItems: 'center',
     flexDirection: 'row',

@@ -44,11 +44,7 @@ import {
   type LockMethod,
   type LockSupport,
 } from '@/lock/appLock';
-import {
-  askForReminders,
-  reminderPermission,
-  type ReminderPermission,
-} from '@/notifications/permission';
+import { askForReminders } from '@/notifications/permission';
 import { reminderTimeLabel } from '@/notifications/copy';
 import { useAgeStore } from '@/store/ageStore';
 import { useAuthStore } from '@/store/authStore';
@@ -189,13 +185,25 @@ export function SettingsView({
           label="Notifications"
           description={`Everything ${APP_NAME} sends. Each kind has its own choice below.`}
           value={notificationsEnabled}
-          onValueChange={(v) => void setNotificationsEnabled(v)}
+          onValueChange={(v) => {
+            void setNotificationsEnabled(v);
+            // On, while iOS hasn't been asked: the switch asks it then (1.1.3,
+            // the owner's note #54: he expected it to). Off never asks, and
+            // after a no iOS won't show the alert again; the line under the
+            // switch points to Settings instead. Read now, not at render.
+            if (v && useSettingsStore.getState().notificationPermission === 'undetermined') {
+              void askForReminders();
+            }
+          }}
           testID="toggle-notifications"
         />
         {/* One switch each under the main one (roadmap D31): a tester wanted
             the reminders without the digest. Shown while the main one is on. */}
         {notificationsEnabled && (
           <>
+            {/* What the switch can't say on its own, right under it (1.1.3):
+                at the foot of the group it read as a second setting. */}
+            <NotificationPermissionRow />
             <ToggleRow
               label="Due-day reminders"
               // The time only while it's on: off, a time read as still coming
@@ -253,7 +261,6 @@ export function SettingsView({
             )}
           </>
         )}
-        <NotificationPermissionRow />
       </Group>
 
       {/* Under the under-13 rule the whole group goes (D70): none of AI
@@ -675,55 +682,44 @@ function AboutGroup({ onOpenScoring }: { onOpenScoring?: () => void }) {
   );
 }
 
+/** Under the Notifications switch while iOS hasn't been asked (1.1.3). Exported for tests. */
+export const PERMISSION_ASK_LINE = 'Reminders can’t reach you until you allow them.';
+/** The same after iOS was told no (1.1.3). Exported for tests. */
+export const PERMISSION_DENIED_LINE = `Notifications are off for ${APP_NAME} in iOS Settings.`;
+
 /**
- * What the Notifications toggle can't say on its own (roadmap step 38): iOS
- * hasn't been asked yet, or has been told no. The app asks in context, so a
- * user who skipped Home's prompt can still allow reminders here, and one who
- * refused gets a way to the iOS setting. Rechecked on return to the app, so
- * a change made in iOS Settings shows at once. Nothing on web or once allowed.
+ * What the Notifications switch can't say on its own (roadmap step 38; under
+ * it since 1.1.3, the owner's note #54): iOS hasn't been asked yet, or has
+ * been told no. A user who skipped Today's prompt can still allow reminders
+ * here, and one who refused gets a way to the iOS setting. Shown by its
+ * parent only while the switch is on.
+ *
+ * Reads the phone's permission from settingsStore, the one copy every screen
+ * reads (the details' reminder clause, the paywall's trial line): it is read
+ * at launch, on every return to the app, so a change made in iOS Settings
+ * shows at once, and after every ask (`askForReminders`). Unknown, as on web,
+ * or allowed: nothing.
  */
 function NotificationPermissionRow() {
-  const [permission, setPermission] = useState<ReminderPermission | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    const refresh = async () => {
-      const current = await reminderPermission();
-      if (live) setPermission(current);
-    };
-    void refresh();
-    const sub = AppState.addEventListener('change', (next) => {
-      if (next === 'active') void refresh();
-    });
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
-
+  const permission = useSettingsStore((s) => s.notificationPermission);
   if (permission !== 'undetermined' && permission !== 'denied') return null;
-  const asked = permission === 'denied';
+  const denied = permission === 'denied';
   return (
     <View style={styles.permission} testID="settings-notification-permission">
-      <Text style={styles.rowDescription}>
-        {asked
-          ? `Notifications are off for ${APP_NAME} in iOS Settings, so reminders can’t reach you.`
-          : 'iOS hasn’t been asked yet, so reminders can’t reach you.'}
+      <Text style={styles.rowDescription} testID="settings-notification-permission-text">
+        {denied ? PERMISSION_DENIED_LINE : PERMISSION_ASK_LINE}
       </Text>
       <Pressable
         accessibilityRole="button"
         hitSlop={8}
         style={styles.permissionAction}
         onPress={() => {
-          if (asked) {
-            void Linking.openSettings();
-            return;
-          }
-          void (async () => setPermission(await askForReminders()))();
+          if (denied) void Linking.openSettings();
+          else void askForReminders();
         }}
         testID="settings-notification-permission-action"
       >
-        <Text style={styles.rowLabelAction}>{asked ? 'Open Settings' : 'Allow reminders'}</Text>
+        <Text style={styles.rowLabelAction}>{denied ? 'Open Settings' : 'Allow reminders'}</Text>
       </Pressable>
     </View>
   );

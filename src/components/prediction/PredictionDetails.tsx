@@ -8,7 +8,6 @@ import { CategoryChips } from '@/components/prediction/CategoryChips';
 import { datePresets, DueDateChips } from '@/components/prediction/DueDateChips';
 import { daysUntilDue } from '@/components/prediction/dueGroups';
 import { stillNeeded } from '@/components/prediction/stillNeeded';
-import { sameDayHeadsUp } from '@/components/resolution/sameDayWarned';
 import { Button } from '@/components/ui/Button';
 import { haptics } from '@/components/ui/haptics';
 import { CategoryIcon } from '@/components/ui/Icon';
@@ -18,8 +17,6 @@ import { useLocalDay } from '@/components/ui/useLocalDay';
 import type { ScrollReveal } from '@/components/ui/useScrollReveal';
 import { colors, FONT_FAMILY, space, tabularNums, type } from '@/constants/theme';
 import {
-  answeredBefore,
-  answerNowIsSameDay,
   canRenumber,
   categoryChangeCountedIfAnswered,
   categoryChangeIsCounted,
@@ -46,11 +43,11 @@ interface PredictionDetailsProps {
   /** Close the sheet: after a delete, or from the ×. */
   onClose: () => void;
   /**
-   * Answer it now: the route opens Resolve in this sheet's place. `warned`
-   * when the confirmation just said an answer today isn't scored, so Resolve
-   * doesn't say it again (roadmap D56).
+   * Answer it now: the route opens Resolve in this sheet's place, due or not
+   * (1.1.3, the owner's note #55). Resolve says it's early, or that an answer
+   * today isn't scored, itself.
    */
-  onAnswer: (id: string, opts?: { warned: boolean }) => void;
+  onAnswer: (id: string) => void;
   /** "Log it again" from an answered prediction (roadmap D56). */
   onPredictAgain?: (prediction: Prediction) => void;
   /**
@@ -70,7 +67,7 @@ interface PredictionDetailsProps {
   dateReveal?: ScrollReveal;
 }
 
-type Mode = 'view' | 'edit' | 'delete' | 'early';
+type Mode = 'view' | 'edit' | 'delete';
 
 const shortDate = (iso: string) =>
   localDate(new Date(iso), { weekday: 'short', month: 'short', day: 'numeric' });
@@ -145,10 +142,10 @@ export const EDIT_NUMBER_FIX =
 /**
  * An open prediction that isn't due yet (roadmap D25, DESIGN_SYSTEM §7.23):
  * what you said and when, the due date, then Edit (title, category and due
- * date, never the confidence: it's the record), Answer it now (early, after
- * one line that says so) and Delete (after a confirmation). Two blind
- * testers tapped a prediction due next week, landed on Yes/No with no due
- * date on screen, and had no way to fix a typo.
+ * date, never the confidence: it's the record), Answer it now (straight to
+ * Resolve, which says it's early, 1.1.3) and Delete (after a confirmation).
+ * Two blind testers tapped a prediction due next week, landed on Yes/No with
+ * no due date on screen, and had no way to fix a typo.
  *
  * The id arrives untrusted (a URL); predictionStore.getById applies the
  * owner filter, as Resolve's does.
@@ -180,8 +177,6 @@ export function PredictionDetails({
   // so the reminder is promised only once it's granted (simulator run 4,
   // 2026-11-22). Not read yet, or unreadable, counts as no, as on the paywall.
   const permissionGranted = useSettingsStore((s) => s.notificationPermission === 'granted');
-  // For D56's habit tip, only on a repeat (D62).
-  const resolvedList = usePredictionStore((s) => s.resolved);
   // The person's own time since D38, not always "that evening".
   const reminderAt = useSettingsStore((s) => s.dueReminderTime);
 
@@ -344,33 +339,17 @@ export function PredictionDetails({
   };
 
   // An edit can move the due date to today (the picker's earliest day), and a
-  // deep link can open a due one here: then the answer isn't early, so it
-  // goes straight to Resolve, and the date reads "today".
+  // deep link can open a due one here: then the date reads "today". Answer it
+  // now opens Resolve either way (1.1.3, the owner's note #55); Resolve says
+  // when it's early, and when an answer today isn't scored (D41, D56).
   const daysLeft = daysUntilDue(prediction, new Date());
-  const due = daysLeft <= 0;
   // Reworded since it was logged (D45): it counts as made then.
   // Only when the words changed on a later day than it was logged: on the
   // day itself it counts as made today either way (step 181).
   const reworded = rewordedLater(prediction);
-  // Said once, here, with what to do (roadmap D56): a daily walk logged in
-  // the morning was "not scored" three times per tick (blind playtest
-  // 2026-11-10, run 2). Resolve doesn't repeat it when opened from here.
-  const sameDayNow = answerNowIsSameDay(prediction);
   // "in 3 days", "tomorrow", "Nov 21 (Friday)" (the owner, 2026-11-24);
   // "today by 11:59 PM" on its day (D80).
   const dueOn = dueDay(new Date(prediction.due_date)).text;
-  // In D76's words (the voice pass, 2026-11-23), the date as the owner's
-  // (2026-11-24): "It's due in 3 days." The same-day note is Resolve's too
-  // (`sameDayHeadsUp`), which it skips when opened from here.
-  const earlyText = !sameDayNow
-    ? `It’s due ${dueOn}. Know already? Go ahead.`
-    : reworded
-      ? sameDayHeadsUp(true)
-      : `${sameDayHeadsUp(false)}${
-          answeredBefore(prediction, resolvedList)
-            ? ' For something you do every day, log the next one the evening before.'
-            : ''
-        }`;
   // A delete is counted on any day after the day it was logged (owner
   // decision 2026-11-19, review round 7; from the eve until then, D61): with
   // "Answer it now" an outcome can be known on any day. A rewording doesn't
@@ -386,12 +365,6 @@ export function PredictionDetails({
     : canRenumber(prediction, deleteNow)
       ? 'Delete this prediction? It’s due, so Insights will count it as deleted. This can’t be undone.'
       : 'Delete this prediction? You logged it before today, so Insights will count it as deleted. This can’t be undone.';
-  const answerEarly = () => {
-    setMode('early');
-    // The warning appears in place of the button; a screen reader hears it
-    // (blind playtest 2026-11-04, second round, run 2).
-    AccessibilityInfo.announceForAccessibility(earlyText);
-  };
 
   const header = (
     <>
@@ -570,9 +543,12 @@ export function PredictionDetails({
       {mode === 'view' && (
         <View style={styles.actions}>
           <Button label="Edit" variant="secondary" onPress={startEditing} testID="details-edit-button" />
+          {/* Straight to Resolve (1.1.3): the step between, "Answer now" or
+              "Not yet", was one too many (the owner's note #55). This sheet
+              already shows the due date, and Resolve says it's early. */}
           <TextButton
             label="Answer it now"
-            onPress={() => (due ? onAnswer(prediction.id) : answerEarly())}
+            onPress={() => onAnswer(prediction.id)}
             testID="details-answer"
           />
           {/* Set apart from "Answer it now", which sat 6pt above it (blind
@@ -585,23 +561,6 @@ export function PredictionDetails({
               testID="details-delete"
             />
           </View>
-        </View>
-      )}
-
-      {mode === 'early' && (
-        <View style={styles.confirm} testID="details-early">
-          <Text style={[styles.body, styles.confirmText]} testID="details-early-text">
-            {earlyText}
-          </Text>
-          <Button
-            label="Answer now"
-            onPress={() => onAnswer(prediction.id, { warned: sameDayNow })}
-            // The warning above, on the button too: a swipe can skip the text
-            // (playtest 2026-11-08b, finding 29).
-            accessibilityHint={earlyText}
-            testID="details-answer-now"
-          />
-          <TextButton label="Not yet" onPress={() => setMode('view')} testID="details-not-yet" />
         </View>
       )}
 
@@ -653,8 +612,8 @@ const styles = StyleSheet.create({
   confirm: { gap: space.sm, marginTop: space.xl },
   // A confirmation's line sits 12 pt above the button it is about (the gap
   // plus this), as Resolve's advice does over its button (D56): at 8 the
-  // early note crowded "Answer now" (simulator run 3, 2026-11-22). The
-  // button and the text button under it keep the gap alone.
+  // early note, gone since 1.1.3, crowded its button (simulator run 3,
+  // 2026-11-22). The button and the text button under it keep the gap alone.
   confirmText: { marginBottom: space.xs },
   apart: { marginTop: space.lg },
   error: { ...type.subhead, color: colors.destructive },

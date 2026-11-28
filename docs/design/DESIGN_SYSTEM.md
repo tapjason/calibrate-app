@@ -980,9 +980,16 @@ The most frequent meaningful moment in the app. Fast, neutral, honest, in that o
   was one tap from "Can't tell", which parked a miss.
 - Presented as a medium-detent sheet (§7.7). "Already answered" and "not found" states
   follow §7.8.
-- **Opened from a prediction that isn't due yet**, it goes through the details sheet
-  first (§7.23): Resolve is for the evening it comes due, and two testers landed on
-  Yes/No a week early with no due date on screen.
+- **Opened from a prediction that isn't due yet** (1.1.3, the owner, 2026-11-28; his
+  note #55): Resolve says so itself, in one line above the question, "It's due in 3
+  days. Know already? Go ahead." (D76; the date in §7.11's words, "It's due tomorrow.",
+  "It's due Nov 21 (Friday).", `beforeAnswerNote`), whatever route opened it, and only
+  while the open prediction's due day hasn't come. A tap on a card not yet due still
+  opens the details sheet first (§7.23), which shows the due date: two testers once
+  landed on Yes/No a week early with no due date on screen. Its **Answer it now** opens
+  Resolve directly; the confirmation in between ("Answer now" / "Not yet") was a step
+  too many. On the day it was logged the same-day note below takes the line's place,
+  never both. A due prediction gets neither line.
 - **A skip can be taken back** (roadmap step 39): a "Can't tell, not scored" card in History opens
   Resolve with "You marked this as can't tell" and a secondary **Answer it now**,
   which shows the question and writes nothing until Yes or No (then un-skips and
@@ -1010,11 +1017,15 @@ The most frequent meaningful moment in the app. Fast, neutral, honest, in that o
   sits right under it, above Done: a tester tapped Done under the old line and
   retyped his walk (blind playtest 2026-11-10, run 2). The same after Yes and No.
 - **The note before Yes and No** for a same-day answer ("Heads up: an answer today won't
-  count, because you logged it today. Tomorrow it will.", `sameDayHeadsUp`: Answer it
-  now's words too since D76, which dropped its word of the streak) isn't repeated when Resolve opens from Answer it now's
-  confirmation, which said it a moment before (D56): the route carries that day's key
-  (`?warned=2026-11-10`, `sameDayWarned`), and every other route, and any later day,
-  shows the note.
+  be scored, because you logged it today. Tomorrow it will.", `sameDayHeadsUp`; "…because
+  you reworded it today…" after a rewording, D45) shows whatever route opened Resolve,
+  while an answer now would still be same-day, a Can't tell being answered included.
+  When the same words were answered before (D62) it adds what to do (D56): "For something
+  you do every day, log the next one the evening before." (never after a rewording). In
+  reading order before the question, so VoiceOver reaches it first. Until 1.1.3 Answer it
+  now's confirmation said all of it and Resolve skipped its note when opened from there
+  (`?warned=`); with the confirmation gone (the owner, 2026-11-28), the note carries the
+  advice, so nothing the person was told is lost.
 - **A run** (three or more ready; roadmap step 18): Today's primary **Answer all N**
   opens the same sheet with "2 of 5" and a thin `action` progress bar above one prompt
   at a time. After an answer the finishing button reads **Next** (**Finish** on the
@@ -1283,8 +1294,9 @@ the same thing, no instructions, title-style titles without ending punctuation.
   Weekly digest is on in You, else "Nothing else.", the review of 2026-11-23), with a secondary **Turn on reminders** (which shows the alert) and
   **Not now**. The first "Not now" holds the card until 06:00 the next morning, so a
   Day-0 refusal doesn't cost the first prediction's Day-1 reminder; from the second,
-  a week (D19, step 108). You's Notifications group adds **Allow
-  reminders** while iOS hasn't been asked and **Open Settings** after a refusal.
+  a week (D19, step 108). In You, turning the Notifications switch on while iOS hasn't
+  been asked shows the alert (1.1.3), and the line under the switch offers **Allow
+  reminders** while iOS hasn't been asked and **Open Settings** after a refusal (§7.21).
 - One reminder per prediction; no follow-ups.
 - **No practice reminder** (removed 2026-11-25, the owner; step 89 built it): the daily
   trivia sends nothing. The launch takes back any an older build left scheduled
@@ -1492,8 +1504,19 @@ The You tab is a grouped inset list, as iOS Settings, Streaks and Todoist are: o
   143: "Reminder time" beside the native compact time picker; the digest's seven day
   chips, Sun to Sat, and "Digest time"), and each switch's line says when ("On the day
   each prediction comes due, at 7:00 PM. Each shows your number and the day you made it,
-  never its words.", "How many are open, never their words, Sunday at 6:00 PM."); the
-  "Allow reminders" / "Open Settings" row while iOS says no. **Show the words in
+  never its words.", "How many are open, never their words, Sunday at 6:00 PM."). **The
+  main switch asks iOS** (1.1.3, the owner, 2026-11-28, his note #54: he expected it to):
+  turned on while iOS hasn't been asked, it shows iOS's alert at once, through the same
+  ask as **Allow reminders**; turned off it never asks, and after a refusal nothing more
+  happens on the flip (iOS won't show the alert twice). **The permission line** sits
+  directly under the main switch, above Due-day reminders, and only while the switch is
+  on (at the foot of the group it read as a second setting): "Reminders can’t reach you
+  until you allow them." with **Allow reminders** while iOS hasn't been asked, "Notifications
+  are off for Fairly Sure in iOS Settings." with **Open Settings** after a refusal,
+  nothing once allowed or on the web build. It reads the permission settingsStore holds
+  (read at launch, on every return to the app and after every ask), the copy the
+  details' reminder clause (§7.23) and the paywall's trial line read, so once iOS answers
+  all of them agree at once. **Show the words in
   reminders** (D60) and the practice reminder were removed, 2026-11-25) · **AI Refine** (hidden while `REFINE_ENABLED` is false), *Coach
   (AI)* and *Usage stats* (switches, the whole group gone under the under-13 rule, below;
   without Plus, Coach's line starts "Plus only.",
@@ -1639,13 +1662,16 @@ sheet with the round ×:
   was logged (new words don't move that day), and "Delete this prediction? It’s due, so
   Insights will count it as deleted. This can’t be undone." on the day it was logged once
   it is already due (`canRenumber` tells the two apart, on one clock).
-- **Answer it now** (text button, `actionText`): opens Resolve after one line, "It's due
-  in 3 days. Know already? Go ahead." (D76; "It's not due until Fri, Oct 16." until the
-  owner's wording for a day, 2026-11-24, §7.11) with
-  **Answer now** and **Not yet**. Early answers count like any other. **On the day it
-  was logged** the line says the rule once, with what to do (D56, step 169; D76's
-  words): "Heads up: an answer today won’t be scored, because you logged it today. Tomorrow
-  it will. For something you do every day, log the next one the evening before." ("…
+- **Answer it now** (text button, `actionText`): opens Resolve directly, due or not (1.1.3,
+  the owner, 2026-11-28, his note #55: the confirmation in between, with **Answer now**
+  and **Not yet**, was a step too many). This sheet already shows the due date, and
+  Resolve carries the one line itself, above the question (§7.10): "It's due in 3 days.
+  Know already? Go ahead." (D76; the date in §7.11's words, the owner, 2026-11-24).
+  Early answers count like any other. **On the day it was logged** Resolve's same-day
+  note takes that line's place, never both, and says the rule with what to do (D56, step
+  169; D76's words): "Heads up: an answer today won’t be scored, because you logged it
+  today. Tomorrow it will. For something you do every day, log the next one the evening
+  before." (the last sentence only when the same words were answered before, D62; "…
   because you reworded it today…" after a rewording, without the advice).
 - A prediction that's due skips this sheet and opens Resolve, as before: the evening
   run stays two taps.

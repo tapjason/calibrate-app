@@ -1051,76 +1051,40 @@ describe('PredictionDetails (roadmap D25)', () => {
     expect(await getPrediction('p1')).not.toBeNull();
   });
 
-  // Roadmap D41: logged today, an answer today isn't scored; it says so first.
-  it('warns that an answer the day it was logged is not scored', async () => {
-    await insertPrediction(open({ created_at: new Date().toISOString() }));
+  // 1.1.3 (the owner's note #55): Answer it now opens Resolve at once; the
+  // step between, "Answer now" / "Not yet", is gone. Resolve says it's early
+  // (ResolvePrompt.test.tsx, "an open prediction not due yet").
+  it('opens Resolve at once though it isn’t due yet', async () => {
+    await insertPrediction(open());
+    const onAnswer = jest.fn();
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
-    renderDetails();
-    await waitFor(() => expect(screen.getByTestId('details-answer')).toBeTruthy());
+    renderDetails({ onAnswer });
+    await waitFor(() => expect(screen.getByTestId('details-answer')).toBeEnabled());
+
+    // Only what the press says (an earlier test's spy can still hold calls).
+    announce.mockClear();
     fireEvent.press(screen.getByTestId('details-answer'));
-    // Roadmap D56: said once, here, and without the early line beside it, in
-    // D76's words.
-    expect(screen.getByTestId('details-early-text')).toHaveTextContent(
-      "Heads up: an answer today won’t be scored, because you logged it today. Tomorrow it will.",
-    );
-    expect(screen.getByTestId('details-early')).not.toHaveTextContent(/Go ahead/);
-    // The habit tip only on a repeat (D62): this one is a one-off.
-    expect(screen.getByTestId('details-early')).not.toHaveTextContent(/evening before/);
-    // Said aloud too: it appears in place of the button (playtest 2026-11-04b, run 2).
-    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/Tomorrow it will\.$/));
+    expect(onAnswer).toHaveBeenCalledTimes(1);
+    // The id alone: nothing rides along for Resolve to skip its line by.
+    expect(onAnswer).toHaveBeenCalledWith('p1');
+    expect(onAnswer.mock.calls[0]).toHaveLength(1);
+    // Nothing in this sheet's place: no line, no second button.
+    expect(screen.queryByText(/Know already\?/)).toBeNull();
+    expect(screen.queryByText('Answer now')).toBeNull();
+    expect(screen.queryByText('Not yet')).toBeNull();
+    expect(announce).not.toHaveBeenCalled();
     announce.mockRestore();
   });
 
-  it('gives the habit tip when the same words were answered before (D62)', async () => {
-    await insertPrediction(open({ created_at: new Date().toISOString() }));
-    usePredictionStore.setState({
-      resolved: [
-        open({ id: 'old', status: 'resolved_yes', resolved_at: '2026-10-05T18:00:00.000Z' }),
-      ],
-    });
-    renderDetails();
-    await waitFor(() => expect(screen.getByTestId('details-answer')).toBeTruthy());
-    fireEvent.press(screen.getByTestId('details-answer'));
-    expect(screen.getByTestId('details-early-text')).toHaveTextContent(
-      "Heads up: an answer today won’t be scored, because you logged it today. Tomorrow it will. For something you do every day, log the next one the evening before.",
-    );
-  });
-
-  // Roadmap D56: Resolve doesn't repeat the warning when opened from here.
-  it('tells Resolve the warning was given, only when it was', async () => {
+  // D41, D56: on the day it was logged Resolve's own note says the rule.
+  it('opens Resolve at once on the day it was logged, with no note of its own', async () => {
     await insertPrediction(open({ created_at: new Date().toISOString() }));
     const onAnswer = jest.fn();
     renderDetails({ onAnswer });
-    await waitFor(() => expect(screen.getByTestId('details-answer')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('details-answer')).toBeEnabled());
     fireEvent.press(screen.getByTestId('details-answer'));
-    fireEvent.press(screen.getByTestId('details-answer-now'));
-    expect(onAnswer).toHaveBeenCalledWith('p1', { warned: true });
-  });
-
-  it('says it is early before answering, then hands over to Resolve', async () => {
-    await insertPrediction(open());
-    const onAnswer = jest.fn();
-    renderDetails({ onAnswer });
-    await waitFor(() => expect(screen.getByTestId('details-answer')).toBeTruthy());
-
-    fireEvent.press(screen.getByTestId('details-answer'));
-    // D76's line, the date in the owner's words (2026-11-24): "It’s due
-    // Oct 16, 2099 (Friday). Know already? Go ahead."
-    expect(screen.getByTestId('details-early-text')).toHaveTextContent(
-      /^It’s due Oct\s16,\s2099 \(Friday\)\. Know already\? Go ahead\.$/,
-    );
-    // Not logged today, so no same-day "Heads up".
-    expect(screen.getByTestId('details-early')).not.toHaveTextContent(/Heads up/);
-    // 12 pt above its button, the gap and the line's own margin together, as
-    // Resolve's advice over its button (simulator run 3: it crowded it at 8).
-    const confirmGap = StyleSheet.flatten(screen.getByTestId('details-early').props.style).gap;
-    const textMargin = StyleSheet.flatten(
-      screen.getByTestId('details-early-text').props.style,
-    ).marginBottom;
-    expect(confirmGap + textMargin).toBe(space.md);
-    expect(onAnswer).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByTestId('details-answer-now'));
-    expect(onAnswer).toHaveBeenCalledWith('p1', { warned: false });
+    expect(onAnswer).toHaveBeenCalledWith('p1');
+    expect(screen.queryByText(/Heads up/)).toBeNull();
   });
 
   it('goes straight to Resolve once it is due, as after an edit to today', async () => {
@@ -1132,7 +1096,6 @@ describe('PredictionDetails (roadmap D25)', () => {
     await waitFor(() => expect(screen.getByTestId('details-due')).toHaveTextContent(/^Due today/));
 
     fireEvent.press(screen.getByTestId('details-answer'));
-    expect(screen.queryByTestId('details-early')).toBeNull();
     expect(onAnswer).toHaveBeenCalledWith('p1');
   });
 
@@ -1418,17 +1381,6 @@ describe('PredictionDetails, D56 edges (code review 2026-11-10)', () => {
     expect(screen.getByTestId('answered-logged-again')).toHaveTextContent(
       'Logged again, ready to answer.',
     );
-  });
-
-  it('says the words changed today, without the evening advice, for a reworded one', async () => {
-    await insertPrediction(open({ title_edited_at: new Date().toISOString() }));
-    renderDetails();
-    await waitFor(() => expect(screen.getByTestId('details-answer')).toBeTruthy());
-    fireEvent.press(screen.getByTestId('details-answer'));
-    expect(screen.getByTestId('details-early-text')).toHaveTextContent(
-      "Heads up: an answer today won’t be scored, because you reworded it today. Tomorrow it will.",
-    );
-    expect(screen.getByTestId('details-early')).not.toHaveTextContent(/evening before/);
   });
 });
 

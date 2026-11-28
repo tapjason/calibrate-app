@@ -1,6 +1,20 @@
 # Handoff
 
-**Now, 2026-11-26: `builder/1.1.2`, from `master` (3b1095d, 1.1.1 live), committed, not merged or pushed.**
+**Now, 2026-11-28: `builder/1.1.3`, from `master` (9aae79b), committed, not merged or pushed.** 1.1.2 (build 20)
+is on TestFlight, his checks done (Warm-up intro, Sign in, the paywall's prices and free month); **his next: Add for
+Review** with build 20 and all four products, then `submitted-1.1.2` on b8ae3d2. `master` stays at 1.1.2 until it is
+approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at xhigh; web shots
+`.tooling/web/2026-11-28-1.1.3/`; nothing on a device; app.json still 1.1.2):
+- **#55, answering early in one step** (his "a good change"): "Answer it now" opens Resolve directly; Resolve says the
+  one line above Yes and No on every route (`beforeAnswerNote`, `src/components/resolution/beforeAnswer.ts`: early, or
+  the same-day heads-up with the habit tip on a repeat, never both). `?warned=` and `sameDayWarned` are gone.
+- **#54, You → Notifications:** the switch asks iOS when turned on while it hasn't been asked; the permission line sits
+  straight under the switch, in plainer words, only while the switch is on; it reads `notificationPermission` from
+  settingsStore, as the details' reminder clause does.
+- **Still for 1.1.3:** #38 with #49 (Coach's words, server prompt), #44, his next notes. UI_ROADMAP's D56 row and
+  BUILT_LOG step 169 still describe the old confirmation (history).
+
+**Before, 2026-11-26: `builder/1.1.2`, from `master` (3b1095d, 1.1.1 live), committed, not merged or pushed.**
 The owner: "Start with 1.1.2… try your best to go with best, educated judgement." His own list of wording
 fixes and first bugs hasn't arrived; this branch starts with the known small bugs. Both on Opus at xhigh.
 - **UI (mobile-ui):** an open prediction's details mention the 7 PM reminder only when iOS has allowed
