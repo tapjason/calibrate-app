@@ -30,7 +30,7 @@ deployed").
 | 7 | Plus window shows no prices for a new user | Owner, 11-25; Store, 11-26 | **In 1.1.2** (Owner) | 1.1.1 went live with the products "Developer Rejected" (the Remove from Review for build 18 took them out). Attach the group, Monthly, Annual and `calibrate_plus_lifetime_once` to 1.1.2's submission. Done when a real App Store download shows three prices. Gate for the campaign. |
 | 36 | Coach figures to two decimals ("84.76%") | Owner, 11-22 | **In 1.1.2** | Rounded in app and server; server deployed 11-26 (fixes 1.1.1 too). Check: one Coach request on the demo account. |
 | 37 | Coach card headed by a category whose words are about a weekday | Owner, 11-22 | **In 1.1.2** | Relabelled "Overall" or dropped; deployed 11-26. Same check as #36. |
-| 38 | Coach advice lines are generic ("Consider adjusting your confidence in finance…") | Owner, 11-22 ("slightly more personalized") | Open | A prompt change; needs live calls to judge. |
+| 38 | Coach advice lines are generic ("Consider adjusting your confidence in finance…") | Owner, 11-22 ("slightly more personalized") | **In 1.1.3** (built; needs his deploy and a live call) | A suggestion says what number to try next time, in the category's own figures ("…try a number closer to 48%"), or is left out; both validators strip a generic one and keep the card. |
 | 39 | Warm-up question 1: slider under the footer until scrolled | Sim, 11-22 | **Verified on his iPhone, build 20, 2026-11-28** | Fits at iPhone 17 size. An iPhone SE-size screen still scrolls (~143 pt; only copy cuts would fix it). |
 | 40 | Open prediction promises "a reminder at 7:00 PM" before iOS allows notifications | Sim, 11-22 | **In 1.1.2** | |
 | 41 | "Answer it now" note sits too far above its button | Sim, 11-22 | **In 1.1.2** | |
@@ -39,7 +39,7 @@ deployed").
 | 47 | Usage stats under the sign-in controls, shorter: a clear "Usage stats" title, small text on what it's for | Owner, 11-27 | **Verified on his iPhone, build 20, 2026-11-28** | Stays on the Sign in screen (D71 (d)); words checked against the privacy policy. |
 | 48 | Sign in: the keyboard covers Email and Password while typing | Owner, 11-27 | **Verified on his iPhone, build 20, 2026-11-28** | The focused field stays above the keyboard. |
 | 51 | A page before the Warm-up: too much text on the first screen | Owner, 11-27 | **Verified on his iPhone, build 20, 2026-11-28** | An intro page (title, one line, the usage switch, Start), then the questions alone. Also fixes #39 on small phones. |
-| 49 | Coach more personalized, not a list of categories | Owner, 11-27 (and 11-22, #38) | Planned 1.1.3 | With #38: a prompt and validator pass, judged on live calls; server-side, so no build needed for the words. |
+| 49 | Coach more personalized, not a list of categories | Owner, 11-27 (and 11-22, #38) | **In 1.1.3** (built; needs his deploy and a live call) | The prompt now leads with the most telling thing (the category furthest off first), at most one card per category, said to "you" in your own numbers. The ceiling: the Coach sees category scores and a few patterns; more personal cards need new context fields (per-range figures, counts), planned with #50 in 1.2.0. |
 | 50 | Coach insights as cleaner cards (Airbnb as a reference); the insight card or the shared You card can stand out from the minimalist app | Owner, 11-27 | Planned 1.2.0 | A design pass with the You redesign; he reviews a mock first. Needs a DESIGN_SYSTEM line (the brand has no hue, D33). |
 | 52 | A short survey at the start (how well you know yourself, what you want to improve), and Coach guiding by that focus | Owner, 11-27 ("an additional feature") | Open, needs /design | New data, a Coach context change (allowlisted keys, the server refuses anything else), privacy and under-13 questions. After 1.3.0 or with it. |
 | 53 | Warm-up: carry the confidence from one question to the next; are ten questions needed; is it worth having as the introduction | Owner, 11-28 (build 20) | Carry-over: **Won't do** (the main session's call). Count: Open, decide from data | Each number has to be the person's own for that question (D13, D77): a carried number anchors the next one and lets ten taps of Next make a verdict about a preset. Fewer than ten almost never names a lean. Decide the count from the started and finished counts once real installs arrive (/live-review). |
@@ -66,7 +66,7 @@ deployed").
 | 4 | The dots don't make sense at a glance | Owner, 11-25 | Planned 1.3.0 | With #3. |
 | 5 | Insights: less, or move under You? | Owner, 11-25 | Open, after 1.3.0 | A tab decision (D3), once #2–#4 slim Insights. |
 | 21 | Categories replace Insights for now? | Owner, 11-25 | Open, with #5 | |
-| 44 | Coach can still say "highest tier", "next tier", "medalist", "trophy" | Review, 11-25 | Open | A validator pass; not blocking. |
+| 44 | Coach can still say "highest tier", "next tier", "medalist", "trophy" | Review, 11-25 | **In 1.1.3** (built; server side live on his deploy) | Both validators drop tier, rank, medalist, trophy, podium, leaderboard, "level up", "next level". |
 | 11b | Subtitle and promotional text to the new slogan | Owner, 11-25 | Owner | Paste at the next submission ("Learn when to trust your gut"; promo line 2, e.g. "Gold in health, Bronze with money?"). |
 | 45 | Retake the six App Store screenshots | Owner, 11-26 | Owner, paused | Paused by him until the wording fixes and first bugs are in; before the campaign. |
 
@@ -115,6 +115,8 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 
 ## Change log
 
+- **2026-11-28 (evening):** 1.1.2 (build 20) added for review by him; `submitted-1.1.2` on b8ae3d2. 1.1.3 continues:
+  #38 with #49 and #44 (Coach's words) built; his deploy and a live call judge them.
 - **2026-11-28 (later):** build 20's paywall verified by him (prices and the free month, after deleting the test
   customer in RevenueCat). #54 and #55 built on `builder/1.1.3`.
 - **2026-11-28:** his checks on TestFlight build 20: the Warm-up intro, resume and fit (#39, #51) and Sign in's words,

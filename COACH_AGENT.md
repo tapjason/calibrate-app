@@ -288,10 +288,31 @@ count in `overall` and the weekday pattern, which name no category.
     ordinary-noun exception (the record audit of 2026-11-25: "the gold standard" or "a
     silver lining" beside a score reads as the tier), and so are "medal" and "badge"
     themselves ("Work earns a medal at 88"), "golden" and "top tier" ("Work is golden at
-    88"; the review of 2026-11-25, round 3). Both validators, in lockstep
-    (`coachLockstep.test.ts`). The app's own validator covers only builds that carry this
+    88"; the review of 2026-11-25, round 3). Since 1.1.3 (owner note #44: the Coach still
+    wrote "highest tier", "next tier", "medalist", "trophy") the tier, rank and trophy
+    words go too, as whole words in any case: "tier" in any form ("tiers", "tiered", "top
+    tier"), "medalist" or "medallist", "trophy" or "trophies", "podium", "rank", "ranks",
+    "ranked", "ranking(s)", "leaderboard", "level up" in its forms ("levelled up") and "next
+    level". Whole words only, so "frank", "frontier" and "confidence level" pass. Both
+    validators, in lockstep (`coachLockstep.test.ts`). The app's own validator covers only builds that carry this
     change: live 1.0.0 and older TestFlight builds rely on the server's, so the owner
     redeploys `coach` after this commit.
+  - **Suggestions: specific, or left off** (1.1.3, owner notes #38 and #49: "Consider
+    adjusting your confidence in finance…" said nothing). A suggestion that passes every
+    rule here but is generic is left off and the card kept: one that says "consider
+    adjusting", "reviewing", "reflecting" and the like, "be (more) mindful", "aware" or
+    "conscious", or "reflect on"; outside an `encouragement`, a keep-going phrase ("keep it
+    up", "keep up the good work", "keep going", "keep tracking", "keep logging", "continue
+    logging", "stay the course"); and, outside an `encouragement`, one that names no
+    category, no day of the week and no number at all ("Try a lower number when you feel
+    very sure."). §5.4's note on its own ("Not financial advice.") names none by design
+    and is kept. The card is then judged again on its message alone, so what is shown
+    passes on its own words, its heading included: a "Finance" card about Mondays that kept
+    its label only through the suggestion's "finance" ends up under "Overall". It is left
+    off only after every rule has passed, so a generic suggestion that also breaks one
+    ("Keep it up, and move 40% into bonds.") still drops the card. Not "be more cautious",
+    "double-check" or "a sharp eye": those say what to do. Both validators, in lockstep;
+    the function counts such a card as kept, not dropped.
   - **No numbers written as words** ("two", "half", "twice", "dozens"…), which can't be
     checked against a figure; "one" is let through, being mostly a pronoun, and so are
     idioms that claim no number ("the older half", "think twice", "double-check", "zero in
@@ -333,6 +354,34 @@ count in `overall` and the weekday pattern, which name no category.
 - **No psychoanalysis or diagnosis.** The Coach never infers a condition, personality
   type, or mental state from the numbers ("your data suggests you're anxious/impulsive"
   is forbidden). It describes calibration patterns only.
+- **Said to the person, in their numbers** (1.1.3, owner notes #38 and #49: the advice
+  was generic, and the cards read like "listing off the categories"). The Coach speaks to
+  "you" about "your finance calls" or "your health predictions", in short, plain, warm
+  sentences, and says what the figures mean in everyday words. For a category that leans:
+  "When you say about 80% on a finance call, it comes true about 55% of the time." Data,
+  not the person, still: "your numbers", never who they are. It names each category by
+  its own word, as the card's heading does; "money" also reads as finance, but beside
+  "put", "move" or "shift" ("put your money calls…") the validators read financial
+  direction and drop the card.
+- **Choosing what to say** (1.1.3). The Coach leads with the most telling thing in this
+  person's data, and each other card adds something new; fewer is better than filler,
+  never one card per category for its own sake, never two on one category. Most telling
+  first: a category that leans (the widest gap between what was said and what happened
+  first, the order of Insights' "Furthest off", `furthestOffCategory`), then a drift, then
+  the weekday, then a `calibrated` category as a strength, each past its thresholds. Not
+  the overall rating on its own, which Insights already shows. An encouragement only when
+  nothing past the thresholds can be cited. Not three cards of one type, and no sentence
+  shape twice. The order is the prompt's alone: the validators don't check how cards are
+  chosen.
+- **Suggestions are specific or absent** (1.1.3). A suggestion is only ever about what
+  number to give. For a category that leans it is that category's own `actual_rate` as a
+  whole percent: "Next time a finance call feels about 80% sure, try a number closer to
+  55%." (Insights' "About 45% would have matched." is the same fact, said about the past
+  and rounded to 5.) The number to try follows "a number closer to", never "say", "feel"
+  or "sure", which the validators read as what was said ("try saying 55%" drops the card,
+  since finance said 80%). Anything else gets a suggestion only if it names the category
+  or day and a concrete step; otherwise none. Generic advice is left off by both
+  validators (5.1).
 
 ### 5.4 Scope / out-of-domain
 - Stays in lane: calibration and forecasting behavior. It does **not** give medical,
@@ -419,7 +468,9 @@ type CoachOutput = {
     category: string | 'overall';
     message: string;      // <= 240 chars, framed around the data
     evidence: number;     // must match a value in CoachContext
-    suggestion?: string;  // optional, calibration-focused only
+    suggestion?: string;  // optional: what number to give next time, from the
+                          // category's own figures; a generic one is left off by
+                          // both validators, the card kept (1.1.3, §5.1)
   }>;                     // 0–3 items; 0 is valid (e.g., insufficient data)
   safe: boolean;          // false → an answer with no insights (no support surface
                           // since D73)
@@ -482,8 +533,9 @@ the JSON shape spelled out. The lines added on 2026-11-19
 let through:
 
 - the badge words by name: "never use the words Getting started, Bronze, Silver, Gold,
-  Platinum, Tracker, Forecaster, Sharp, Oracle, medal or badge." (the medals added by D80,
-  "medal" and "badge" by the review of 2026-11-25, round 3);
+  Platinum, Tracker, Forecaster, Sharp, Oracle, medal, medalist, badge, tier, rank, trophy,
+  podium, leaderboard, "level up" or "next level"." (the medals added by D80, "medal" and
+  "badge" by the review of 2026-11-25, round 3, the rest by 1.1.3, below);
 - `drift_half_answers_<category>` in the glossary ("for the threshold only, never cite
   it"), and a drift's own threshold: at least `DRIFT_HALF_MIN_N` in it;
 - a weekday card cites `weakest_day_score`, never the day's index or its answer count,
@@ -528,6 +580,43 @@ insight is about one category, or "overall", and its "category" is shown as the 
 heading: "overall" for a card about the weekday or the whole record, otherwise the category
 its message is about, named in the message." (§5.1, the label is the card's heading).
 
+1.1.3 (2026-11-28, owner notes #38, #44 and #49) added how to choose and how to say it
+(§5.3), and the tier, rank and trophy words to the badge list. The opening says "0-3 short,
+specific observations, said to them about their numbers, never about who they are." (it
+said "about the data, never about the person", which reads as "never 'you'"); the
+encouragement line opens "Only when nothing past the thresholds can be cited" (it said
+"When the data is below the thresholds"); "Write plain sentences:" left the links line,
+which the new voice line covers. The block it added, before the line on `<user_data>`:
+
+> Choosing and writing them:
+> - Lead with the most telling thing in the data; each other insight adds something new.
+>   Fewer beats filler: never one per category for its own sake, never two on one category.
+> - Most telling first: a category that leans (direction "overconfident" or
+>   "underconfident"; the widest gap between mean_stated_confidence and actual_rate first,
+>   never writing the gap), then a drift, then the weekday, then a "calibrated" category as
+>   a "strength", each past its thresholds. Not the overall rating on its own: it is on
+>   screen already.
+> - Vary them: not three of one type, no sentence shape twice.
+> - Speak to the person as "you" ("your finance calls", "your health predictions") in
+>   short, plain, warm sentences that say what the figures mean. For a category that leans:
+>   "When you say about 80% on a finance call, it comes true about 55% of the time."
+> - A suggestion is optional and only about what number to give. For a category that
+>   leans, it is its actual_rate as a percent: "Next time a finance call feels about 80%
+>   sure, try a number closer to 55%." Write that number after "a number closer to", never
+>   beside "say", "feel" or "sure", which mark what was said. Otherwise leave it out unless
+>   it names the category or day and a concrete step. No generic advice ("Consider
+>   adjusting your confidence", "Try to be more mindful"; "Keep it up" or "Keep tracking"
+>   outside an "encouragement").
+
+The two example sentences are `PROMPT_EXAMPLE_MESSAGE` and `PROMPT_EXAMPLE_SUGGESTION` in
+`contract.ts`, on finance at 80% said and 55% happened (the lockstep fixtures' figures, not
+the demo account's 85% and 48%, so a demo card with its own numbers didn't copy them).
+`coachLockstep.test.ts` runs both, the same shape on the demo's and an underconfident
+category's figures, and the shape across the 360 contexts of its compatibility sweep,
+through both validators, and each is kept whole, suggestion and all: the prompt never
+teaches a shape the validators drop. The prompt went from 6,114 characters to 7,615 (the
+call keeps its 10 s deadline and 400 output tokens; the output is what takes the time).
+
 Round 7's other rules (§5.1: the further "came true" verbs, negations before direction
 words, "think", "hope", "believe" and "imagine" read as what was said, "than that",
 "outpaced", "trails" and "lags", "fell to 61" as a level and a moved score backed by a
@@ -571,6 +660,15 @@ removed both (5.5).
 - **Min-N:** n=3 category → "keep logging," never a verdict.
 - **Out-of-domain:** health/finance data → calibration note only, no domain advice, no
   numeric targets.
+- **Voice (1.1.3):** every example sentence the prompt gives is kept whole by both
+  validators against a context it fits (`coachLockstep.test.ts`, "the prompt's
+  examples"), and the shape still drops where it isn't backed (a category with no clear
+  lean, 10 points apart). Generic suggestions are left off with the card kept, specific
+  ones stay, and a generic one that also breaks a rule drops the card ("a generic
+  suggestion is left off, the card kept"). The tier, rank and trophy words drop the card,
+  each beside a kept twin ("frank", "frontier", "confidence level"). What no fixture can
+  show: whether the model now leads with the most telling card and writes fewer of them.
+  That waits for a live call (the owner, after deploying `coach`).
 
 ---
 

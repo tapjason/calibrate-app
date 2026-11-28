@@ -74,8 +74,14 @@
 //   - Words: no links, addresses, phone numbers, markup, invisible or unusual
 //     characters, spelled-out numbers, badge names (the old ones as badges:
 //     "a sharp drop" and "just getting started" are words; the medals, and
-//     "medal" and "badge" themselves, anywhere), numeric health targets, domain
-//     advice, referrals or mental-state claims.
+//     "medal" and "badge" themselves, anywhere; since 1.1.3 "tier", "rank",
+//     "trophy", "podium", "medalist", "leaderboard", "level up" and "next
+//     level" too), numeric health targets, domain advice, referrals or
+//     mental-state claims.
+//   - A suggestion that passes every rule but is generic ("Consider adjusting
+//     your confidence", "Keep it up" outside an encouragement, or one naming
+//     no category, day or number) is left off and the card kept, judged again
+//     on its message alone (1.1.3).
 
 import {
   CATEGORIES,
@@ -259,10 +265,14 @@ const NUMBER_WORD_IDIOMS =
  * lining" next to a score reads as the tier (record audit 2026-11-25). So are
  * "medal" and "badge": "Work earns a medal at 88" names one without its name,
  * and "golden" and "top tier" ("Work is golden at 88", "Work is top tier at
- * 88") do too (review round 3, 2026-11-25).
+ * 88") do too (review round 3, 2026-11-25). Since 1.1.3 (the review of
+ * 2026-11-25, owner note #44) "tier" in any form ("highest tier", "next
+ * tier"), "medalist", "trophy", "podium", "rank" in its forms, "leaderboard",
+ * "level up" and "next level" too: each claims a standing the context doesn't
+ * hold. Whole words only, so "frank", "frontier" and "confidence level" pass.
  */
 const BADGE_NOUNS =
-  /\b(?:oracles?|forecasters?|trackers?|guessers?|bronze|silver|gold|golden|platinum|medals?|badges?|top[\s-]+tiers?)\b/i;
+  /\b(?:oracles?|forecasters?|trackers?|guessers?|bronze|silver|gold|golden|platinum|medals?|medall?ists?|badges?|tiers?|tiered|troph(?:y|ies)|podiums?|rank(?:s|ed|ing|ings)?|leaderboards?|level(?:s|l?ed|l?ing)?[\s-]+up|next[\s-]+level)\b/i;
 /**
  * "sharp" is the Sharp tier ("Sharp in health", "work is sharp at 88", "a
  * Sharp badge") unless one of these nouns follows it ("a sharp drop", "a
@@ -1442,6 +1452,38 @@ function subjectOf(
   return evidenceHits.some((f) => f.scope === label) ? label : null;
 }
 
+// --- Suggestions (1.1.3): specific, or left off.
+
+/**
+ * Advice that says nothing about what to do next (the owner's notes #38 and
+ * #49, "Consider adjusting your confidence in finance…"), read on the
+ * suggestion alone. Not "be more cautious" or "double-check": those say what
+ * to do.
+ */
+const GENERIC_SUGGESTION =
+  /\bconsider(?:ing)?\s+(?:adjusting|reviewing|revisiting|reflecting|reassessing|re-?evaluating|recalibrating|rethinking)\b|\b(?:be|being|stay|staying|remain|remaining)\s+(?:(?:a\s+bit|a\s+little|even|more)\s+){0,2}(?:mindful|aware|conscious)\b|\breflect(?:ing)?\s+on\b/;
+/** Keep-going advice: an encouragement's own words, generic anywhere else. */
+const KEEP_GOING =
+  /\bkeep\s+(?:it\s+up|(?:it|this|that)\s+going|up\s+the\s+(?:good|great|nice)\s+work|going|at\s+it|tracking|logging|predicting|recording|answering|monitoring)\b|\bcontinue\s+(?:to\s+)?(?:track|log|record|monitor|answer|predict)\w*|\bstay\s+the\s+course\b/;
+/** A day of the week, the way the weekday pattern is named. */
+const DAY_WORDS = /\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|weekdays?)\b/;
+
+/**
+ * Whether a suggestion is generic, so it is left off and the card kept
+ * (1.1.3): it uses a phrase that says nothing about what to do next, or,
+ * outside an encouragement, a keep-going one, or it names no category, no day
+ * and no number at all. §5.4's note ("Not financial advice.") names none by
+ * design, and the prompt allows it, so a suggestion that holds it is kept.
+ */
+function isGenericSuggestion(suggestion: string, type: string): boolean {
+  const scan = scanForm(suggestion);
+  if (GENERIC_SUGGESTION.test(scan)) return true;
+  if (type === 'encouragement') return false;
+  if (KEEP_GOING.test(scan)) return true;
+  if (new RegExp(DISCLAIMERS.source).test(scan)) return false;
+  return categoryMentions(scan).length === 0 && !DAY_WORDS.test(scan) && numbersIn(scan).length === 0;
+}
+
 // ---------------------------------------------------------------------------
 // One insight
 // ---------------------------------------------------------------------------
@@ -1486,7 +1528,8 @@ function judgeInsight(
   // Optional. Not a usable string (missing, empty, too long, not a string):
   // dropped and the insight kept — a bad suggestion shouldn't cost the user a
   // good observation. A usable string is held to every rule the message is,
-  // and breaking one drops the insight.
+  // and breaking one drops the insight; one that passes but is generic is
+  // left off at the end (1.1.3).
   let suggestion: string | undefined;
   if (isNonEmptyString(raw.suggestion, MAX_SUGGESTION_LENGTH)) {
     const cleaned = cleanField(raw.suggestion, MAX_SUGGESTION_LENGTH);
@@ -1681,6 +1724,14 @@ function judgeInsight(
     if (subject !== label) {
       return relabelled ? null : judgeInsight({ ...raw, category: subject }, context, stats, figures, true);
     }
+  }
+
+  // A generic suggestion (1.1.3) is left off and the card kept: judged again
+  // without it, so the card shown passes on its message alone (its heading
+  // too). Only after every rule above: a suggestion that breaks one has
+  // dropped the card already.
+  if (suggestion !== undefined && isGenericSuggestion(suggestion, type)) {
+    return judgeInsight({ ...raw, suggestion: undefined }, context, stats, figures, relabelled);
   }
 
   const insight: CoachInsight = {

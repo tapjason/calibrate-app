@@ -12,6 +12,8 @@ import {
   MIN_N_CATEGORY,
   MIN_N_OVERALL,
   parseContext,
+  PROMPT_EXAMPLE_MESSAGE,
+  PROMPT_EXAMPLE_SUGGESTION,
   readBodyCapped,
   shownRate,
   shownWhole,
@@ -406,7 +408,11 @@ describe('SYSTEM_PROMPT', () => {
     ['a comparison only in an over/under card', /only in an overconfidence or underconfidence card/],
     ['each number with its word', /"answers" for a count[^]*Never call a count a score/],
     ['one category a sentence', /Name one category per sentence/],
-    ['no badge words', /never use the words\s+Getting started, Bronze, Silver, Gold, Platinum, Tracker, Forecaster, Sharp, Oracle, medal or badge\./],
+    // 1.1.3 (owner note #44): the tier, rank and trophy words too.
+    [
+      'no badge, tier or rank words',
+      /never use the words\s+Getting started, Bronze, Silver, Gold, Platinum, Tracker, Forecaster, Sharp, Oracle, medal, medalist,\s+badge, tier, rank, trophy, podium, leaderboard, "level up" or "next level"\./,
+    ],
   ])('says %s', (_name, pattern) => {
     expect(SYSTEM_PROMPT).toMatch(pattern);
   });
@@ -456,6 +462,45 @@ describe('SYSTEM_PROMPT', () => {
 
   it('allows §5.4’s professional-advice note', () => {
     expect(SYSTEM_PROMPT).toMatch(/"not a\s+substitute for professional advice" note is fine/);
+  });
+
+  // 1.1.3 (owner notes #38, #49): what to say, in whose words. That both
+  // validators keep the two example sentences is pinned in
+  // src/ai/coachLockstep.test.ts ("the prompt's examples").
+  it.each([
+    ['said to the person, never about who they are', /said to them about their numbers, never about who they are/],
+    ['the most telling thing first, each other one new', /Lead with the most telling thing in the data; each other insight adds something new/],
+    ['fewer beats filler, never one per category', /beats filler: never one per category for its own sake, never two on one category/],
+    [
+      'what is most telling, in order',
+      /a category that leans[^]*widest gap between mean_stated_confidence and actual_rate first, never writing the gap\), then a\s+drift, then the weekday, then a "calibrated" category as a "strength", each past its thresholds/,
+    ],
+    ['not the rating on its own', /Not the overall rating on its own: it is on screen already/],
+    ['vary them', /not three of one type, no sentence shape twice/],
+    ['speak to "you" in plain words', /Speak to the person as "you" \("your finance calls", "your health predictions"\)/],
+    ['a suggestion only about what number to give', /A suggestion is optional and only about what number to give/],
+    ['a lean’s suggestion from its own actual_rate', /For a category that leans, it is\s+its actual_rate as a percent/],
+    // A number beside "say", "feel" or "sure" reads as what was said, so
+    // "try saying 55%" would drop the whole card (pinned in coachLockstep).
+    ['the number to try after "a number closer to"', /Write that number after "a number closer to", never beside "say", "feel" or "sure"/],
+    ['otherwise none', /Otherwise leave it out unless it names the category or day and a concrete step/],
+    [
+      'no generic advice',
+      /No generic\s+advice \("Consider adjusting your confidence", "Try to be more mindful"; "Keep it up"\s+or "Keep\s+tracking" outside an "encouragement"\)/,
+    ],
+    ['encouragement only when nothing else can be cited', /Only when nothing past the thresholds can be cited, return an "encouragement"/],
+  ])('says %s', (_name, pattern) => {
+    expect(SYSTEM_PROMPT).toMatch(pattern);
+  });
+
+  it('teaches the two example sentences, word for word', () => {
+    expect(SYSTEM_PROMPT).toContain(`"${PROMPT_EXAMPLE_MESSAGE}"`);
+    expect(SYSTEM_PROMPT).toContain(`"${PROMPT_EXAMPLE_SUGGESTION}"`);
+  });
+
+  it('no longer says observations are never about the person, which read as never "you"', () => {
+    expect(SYSTEM_PROMPT).not.toMatch(/observations about the data, never about the person/);
+    expect(SYSTEM_PROMPT).not.toMatch(/When the data is below the thresholds, return an "encouragement"/);
   });
 });
 

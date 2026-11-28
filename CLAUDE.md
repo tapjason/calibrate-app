@@ -968,7 +968,7 @@ section, the opening of How scoring works → Badges) one line says what they ar
 go Bronze, Silver, Gold, Platinum. Bronze comes with 20 scored answers; Silver and up say
 how far you can trust your gut in that category." (Bronze is earned by count alone, the
 review of 2026-11-25.) The word "sharp" appears nowhere in the app, and the Coach drops
-the medal words wherever they appear, "medal" and "badge" too. Chips stay grey for Getting
+the medal words wherever they appear, "medal" and "badge" too, and "tier", "rank" and "trophy" since 1.1.3. Chips stay grey for Getting
 started, Bronze and Silver, gold for Gold, and ink for Platinum, the strongest; no bronze,
 orange, blue or green (DESIGN_SYSTEM §7.4).
 

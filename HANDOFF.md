@@ -1,8 +1,8 @@
 # Handoff
 
 **Now, 2026-11-28: `builder/1.1.3`, from `master` (9aae79b), committed, not merged or pushed.** 1.1.2 (build 20)
-is on TestFlight, his checks done (Warm-up intro, Sign in, the paywall's prices and free month); **his next: Add for
-Review** with build 20 and all four products, then `submitted-1.1.2` on b8ae3d2. `master` stays at 1.1.2 until it is
+was added for review by him 2026-11-28 with build 20 (his checks done: Warm-up intro, Sign in, the paywall's prices
+and free month); tagged `submitted-1.1.2` on b8ae3d2 (local, not pushed). **Waiting on Apple.** `master` stays at 1.1.2 until it is
 approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at xhigh; web shots
 `.tooling/web/2026-11-28-1.1.3/`; nothing on a device; app.json still 1.1.2):
 - **#55, answering early in one step** (his "a good change"): "Answer it now" opens Resolve directly; Resolve says the
@@ -11,7 +11,14 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
 - **#54, You → Notifications:** the switch asks iOS when turned on while it hasn't been asked; the permission line sits
   straight under the switch, in plainer words, only while the switch is on; it reads `notificationPermission` from
   settingsStore, as the details' reminder clause does.
-- **Still for 1.1.3:** #38 with #49 (Coach's words, server prompt), #44, his next notes. UI_ROADMAP's D56 row and
+- **#38, #49, #44, Coach's words** (`services` on Opus at xhigh): SYSTEM_PROMPT gains "Choosing and writing them" (the
+  most telling first, by the widest said/happened gap as Insights' "Furthest off"; at most one card per category; "you";
+  a suggestion only as "try a number closer to <actual_rate>%"); both validators strip a generic suggestion and keep the
+  card, and drop tier/rank/medalist/trophy/podium/leaderboard/"level up"/"next level". Context unchanged. COACH_AGENT
+  §5.1, §5.3, §6, §7, §9. **His:** `npx supabase functions deploy coach --yes` from this branch, then one Coach request
+  on the demo account (HUMAN_VERIFICATION "1.1.3"); undo by redeploying from `master`. **No live call has judged the
+  words.** More personal cards need new context fields (per-range figures, per-category counts): with #50 in 1.2.0.
+- **Still for 1.1.3:** his next notes; then release prep (app.json 1.1.3, What's New), the release audit and the build. UI_ROADMAP's D56 row and
   BUILT_LOG step 169 still describe the old confirmation (history).
 
 **Before, 2026-11-26: `builder/1.1.2`, from `master` (3b1095d, 1.1.1 live), committed, not merged or pushed.**
