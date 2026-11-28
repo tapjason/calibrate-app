@@ -15,7 +15,7 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   most telling first, by the widest said/happened gap as Insights' "Furthest off"; at most one card per category; "you";
   a suggestion only as "try a number closer to <actual_rate>%"); both validators strip a generic suggestion and keep the
   card, and drop tier/rank/medalist/trophy/podium/leaderboard/"level up"/"next level". Context unchanged. COACH_AGENT
-  §5.1, §5.3, §6, §7, §9. **His:** `npx supabase functions deploy coach --yes` from this branch, then one Coach request
+  §5.1, §5.3, §6, §7, §9. **Deployed by him 2026-11-28 from 7e9582f.** His next: one Coach request
   on the demo account (HUMAN_VERIFICATION "1.1.3"); undo by redeploying from `master`. **No live call has judged the
   words.** More personal cards need new context fields (per-range figures, per-category counts): with #50 in 1.2.0.
 - **Still for 1.1.3:** his next notes; then release prep (app.json 1.1.3, What's New), the release audit and the build. UI_ROADMAP's D56 row and

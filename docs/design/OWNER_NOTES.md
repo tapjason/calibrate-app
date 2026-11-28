@@ -116,7 +116,7 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 ## Change log
 
 - **2026-11-28 (evening):** 1.1.2 (build 20) added for review by him; `submitted-1.1.2` on b8ae3d2. 1.1.3 continues:
-  #38 with #49 and #44 (Coach's words) built; his deploy and a live call judge them.
+  #38 with #49 and #44 (Coach's words) built; deployed by him 11-28 (from 7e9582f); a live call on the demo account judges them.
 - **2026-11-28 (later):** build 20's paywall verified by him (prices and the free month, after deleting the test
   customer in RevenueCat). #54 and #55 built on `builder/1.1.3`.
 - **2026-11-28:** his checks on TestFlight build 20: the Warm-up intro, resume and fit (#39, #51) and Sign in's words,
