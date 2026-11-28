@@ -31,17 +31,21 @@ deployed").
 | 36 | Coach figures to two decimals ("84.76%") | Owner, 11-22 | **In 1.1.2** | Rounded in app and server; server deployed 11-26 (fixes 1.1.1 too). Check: one Coach request on the demo account. |
 | 37 | Coach card headed by a category whose words are about a weekday | Owner, 11-22 | **In 1.1.2** | Relabelled "Overall" or dropped; deployed 11-26. Same check as #36. |
 | 38 | Coach advice lines are generic ("Consider adjusting your confidence in finance…") | Owner, 11-22 ("slightly more personalized") | Open | A prompt change; needs live calls to judge. |
-| 39 | Warm-up question 1: slider under the footer until scrolled | Sim, 11-22 | **In 1.1.2** | Fits at iPhone 17 size. An iPhone SE-size screen still scrolls (~143 pt; only copy cuts would fix it). |
+| 39 | Warm-up question 1: slider under the footer until scrolled | Sim, 11-22 | **Verified on his iPhone, build 20, 2026-11-28** | Fits at iPhone 17 size. An iPhone SE-size screen still scrolls (~143 pt; only copy cuts would fix it). |
 | 40 | Open prediction promises "a reminder at 7:00 PM" before iOS allows notifications | Sim, 11-22 | **In 1.1.2** | |
 | 41 | "Answer it now" note sits too far above its button | Sim, 11-22 | **In 1.1.2** | |
 | 42 | Large empty gap on the Sign in sheet | Sim, 11-22 | **In 1.1.2** | |
-| 46 | Sign in has too much text: the back-up paragraph in one sentence | Owner, 11-27 | **In 1.1.2** (build 20) | "Back up your predictions and notes, and use Coach." |
-| 47 | Usage stats under the sign-in controls, shorter: a clear "Usage stats" title, small text on what it's for | Owner, 11-27 | **In 1.1.2** (build 20) | Stays on the Sign in screen (D71 (d)); words checked against the privacy policy. |
-| 48 | Sign in: the keyboard covers Email and Password while typing | Owner, 11-27 | **In 1.1.2** (build 20) | The focused field stays above the keyboard. |
-| 51 | A page before the Warm-up: too much text on the first screen | Owner, 11-27 | **In 1.1.2** (build 20) | An intro page (title, one line, the usage switch, Start), then the questions alone. Also fixes #39 on small phones. |
+| 46 | Sign in has too much text: the back-up paragraph in one sentence | Owner, 11-27 | **Verified on his iPhone, build 20, 2026-11-28** | "Back up your predictions and notes, and use Coach." |
+| 47 | Usage stats under the sign-in controls, shorter: a clear "Usage stats" title, small text on what it's for | Owner, 11-27 | **Verified on his iPhone, build 20, 2026-11-28** | Stays on the Sign in screen (D71 (d)); words checked against the privacy policy. |
+| 48 | Sign in: the keyboard covers Email and Password while typing | Owner, 11-27 | **Verified on his iPhone, build 20, 2026-11-28** | The focused field stays above the keyboard. |
+| 51 | A page before the Warm-up: too much text on the first screen | Owner, 11-27 | **Verified on his iPhone, build 20, 2026-11-28** | An intro page (title, one line, the usage switch, Start), then the questions alone. Also fixes #39 on small phones. |
 | 49 | Coach more personalized, not a list of categories | Owner, 11-27 (and 11-22, #38) | Planned 1.1.3 | With #38: a prompt and validator pass, judged on live calls; server-side, so no build needed for the words. |
 | 50 | Coach insights as cleaner cards (Airbnb as a reference); the insight card or the shared You card can stand out from the minimalist app | Owner, 11-27 | Planned 1.2.0 | A design pass with the You redesign; he reviews a mock first. Needs a DESIGN_SYSTEM line (the brand has no hue, D33). |
 | 52 | A short survey at the start (how well you know yourself, what you want to improve), and Coach guiding by that focus | Owner, 11-27 ("an additional feature") | Open, needs /design | New data, a Coach context change (allowlisted keys, the server refuses anything else), privacy and under-13 questions. After 1.3.0 or with it. |
+| 53 | Warm-up: carry the confidence from one question to the next; are ten questions needed; is it worth having as the introduction | Owner, 11-28 (build 20) | Carry-over: **Won't do** (the main session's call). Count: Open, decide from data | Each number has to be the person's own for that question (D13, D77): a carried number anchors the next one and lets ten taps of Next make a verdict about a preset. Fewer than ten almost never names a lean. Decide the count from the started and finished counts once real installs arrive (/live-review). |
+| 54 | You → Notifications reads as a duplicate: the switch, and a text line with a link at the bottom of the box under Weekly digest | Owner, 11-28 (build 20) | Planned 1.1.3 | The bottom line shows only while iOS itself blocks notifications ("…off for Fairly Sure in iOS Settings… Open Settings"). Move it straight under the Notifications switch so the two read as one. |
+| 55 | Answering an open prediction early takes too many steps: "Answer it now", then "Answer now", then Resolve | Owner, 11-28 (build 20) | Planned 1.1.3 | The main session's call: "Answer it now" opens Resolve directly, and Resolve carries the one line ("It's due in 3 days. Know already? Go ahead." or the same-day heads-up). The details sheet already shows the due date, which was the reason for the extra step (§7.23). Changes D25/D56's flow; DESIGN_SYSTEM §7.10 and §7.23 to update. |
+| 56 | Plus stays active on TestFlight after signing out of Media &amp; Purchases, Erase and a reinstall | Owner, 11-28 (build 20) | Not a bug (expected) | The purchase belongs to the Apple account that bought it and the store keeps reporting it; Erase keeps the Plus mirror (D71 (a)) and a reinstall restores it, as for a real customer. TestFlight subscriptions renew daily up to 6 times, then lapse; Lifetime stays until the Sandbox account's purchase history is cleared in App Store Connect. |
 | 8 | You: remove all the excessive text | Owner, 11-25 | Planned 1.2.0 | One line per row at most. Spec: `YOU_REDESIGN.md`. |
 | 9 | "See your week" and share card above the Plus ad | Owner, 11-25 | Planned 1.2.0 (You), 1.3.0 (Insights) | On You, in the profile summary above the Plus row; on Insights, moved up in 1.3.0 (his call, 11-25). |
 | 10 | Two buttons open the same Share sheet: condense | Owner, 11-25 | Planned 1.2.0 (You), 1.3.0 (Insights) | One "Share"; the week is its second slide (his call, 11-25). |
@@ -103,7 +107,7 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 ## Release plan
 
 1. **1.1.2 (now, build 20):** #7 (products attached), #36, #37, #39–#42, #46–#48, #51. Ship soon so Plus can be bought.
-2. **1.1.3:** his next wording and bug notes, #38 with #49 (Coach's words), #44.
+2. **1.1.3:** #54 (You's notifications line), #55 (answering early in one step), #38 with #49 (Coach's words), #44, his next notes.
 3. **1.2.0, the You page:** #8, 9 (You), 10 (You), 13, 14, 15, 16, 25, 26, 27, 29, 31, 32, 34, 43. He reviews a
    clickable web mock first (his call, 11-25).
 4. **1.3.0, Insights for new users:** #2, #3 with #4, #9 and #10 on Insights.
@@ -111,6 +115,9 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 
 ## Change log
 
+- **2026-11-28:** his checks on TestFlight build 20: the Warm-up intro, resume and fit (#39, #51) and Sign in's words,
+  usage row and keyboard (#46–#48) verified. New notes #53–#56: #54 and #55 to 1.1.3, #53's carry-over not done
+  (the count waits for data), #56 expected behaviour.
 - **2026-11-27 (night):** build 20 for 1.1.2 built from b8ae3d2 and uploaded to App Store Connect by him
   (submission d4ee3111). Next: his TestFlight checks on build 20, then Add for Review with all four products.
 - **2026-11-27 (evening):** his new notes #46–#52. #46–#48 and #51 go into 1.1.2 as build 20 (build 19 isn't
