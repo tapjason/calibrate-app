@@ -36,7 +36,7 @@ describe('coachReceipt', () => {
   it('names the weekday rather than its index', () => {
     expect(
       coachReceipt({ field: 'pattern', scope: 'overall', value: 1, kind: 'weakest_day_of_week' }),
-    ).toEqual({ figure: 'Monday', label: 'your least calibrated day' });
+    ).toEqual({ figure: 'Monday', label: 'your trickiest day' });
   });
 
   it('signs a drift', () => {

@@ -185,7 +185,7 @@ count in `overall` and the weekday pattern, which name no category.
     naming one other category and not the label, as that category's; and it is kept only if
     it passes every rule there. Anything else (two other categories named, or no number and
     an evidence the label doesn't own) is dropped. Its receipt then follows the label it
-    ends up with (`sourceFor`): "58 · score on your least calibrated day" under "Overall",
+    ends up with (`sourceFor`): "58 · score on your trickiest day" under "Overall",
     where a work score of 58 used to put "58 · your work score" under "Work". It is judged
     under its own label first, so a card about Mondays under a category still under
     `MIN_N_CATEGORY` is dropped at the gate (fail-closed). A card labelled `overall` whose

@@ -59,10 +59,10 @@ function patternReceipt(
 ): CoachReceipt | null {
   if (kind === 'weakest_day_of_week') {
     const day = DAYS[value];
-    return day ? { figure: day, label: 'your least calibrated day' } : null;
+    return day ? { figure: day, label: 'your trickiest day' } : null;
   }
   if (kind === 'weakest_day_score') {
-    return { figure: String(Math.round(value)), label: 'score on your least calibrated day' };
+    return { figure: String(Math.round(value)), label: 'score on your trickiest day' };
   }
   const drift = kind?.match(/^drift_(\w+)$/);
   if (drift) {
