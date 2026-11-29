@@ -18,7 +18,7 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   §5.1, §5.3, §6, §7, §9. **Deployed by him 2026-11-28 from 7e9582f; his live call (2026-11-29, build 20) showed
   the order and voice working and three defects, fixed here:** a suggestion must be a whole sentence (stripped
   otherwise), field words ("actual rate", "threshold", "the data"…) drop the card, plainer strength and weekday shapes.
-  **His next: redeploy `coach` from this branch, then a second request
+  **Redeployed by him 2026-11-29 from 0d8c0e6. His next: a second request
   on the demo account (HUMAN_VERIFICATION "1.1.3"); undo by redeploying from `master`. **No live call has judged the
   words.** More personal cards need new context fields (per-range figures, per-category counts): with #50 in 1.2.0.
 - **Still for 1.1.3:** his next notes; then release prep (app.json 1.1.3, What's New), the release audit and the build.
