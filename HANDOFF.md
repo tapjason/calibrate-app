@@ -15,14 +15,21 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   most telling first, by the widest said/happened gap as Insights' "Furthest off"; at most one card per category; "you";
   a suggestion only as "try a number closer to <actual_rate>%"); both validators strip a generic suggestion and keep the
   card, and drop tier/rank/medalist/trophy/podium/leaderboard/"level up"/"next level". Context unchanged. COACH_AGENT
-  §5.1, §5.3, §6, §7, §9. **Deployed by him 2026-11-28 from 7e9582f.** His next: one Coach request
+  §5.1, §5.3, §6, §7, §9. **Deployed by him 2026-11-28 from 7e9582f; his live call (2026-11-29, build 20) showed
+  the order and voice working and three defects, fixed here:** a suggestion must be a whole sentence (stripped
+  otherwise), field words ("actual rate", "threshold", "the data"…) drop the card, plainer strength and weekday shapes.
+  **His next: redeploy `coach` from this branch, then a second request
   on the demo account (HUMAN_VERIFICATION "1.1.3"); undo by redeploying from `master`. **No live call has judged the
   words.** More personal cards need new context fields (per-range figures, per-category counts): with #50 in 1.2.0.
 - **Still for 1.1.3:** his next notes; then release prep (app.json 1.1.3, What's New), the release audit and the build.
   **A gate on its release (the owner, 2026-11-29): the new App Store screenshots (#45) go on the 1.1.3 version page
   before Add for Review, so the campaign can start once it is live.**
-- **Started for 1.2.0 (2026-11-29):** the You page's clickable mock (`.tooling/mocks/you-1.2.0/`, not committed, for
-  his review) and a `design-analyst` pass on the Coach's context, its cards (#50) and the survey (#52): **in**,
+- **Started for 1.2.0 (2026-11-29):** the You page's clickable mock, **built** (`.tooling/mocks/you-1.2.0/index.html`,
+  one self-contained file, gitignored; `inventory.md` beside it maps all 78 rows and lines of today's You to their new
+  home; `mobile-ui` on Opus at xhigh), **waiting for his review**. Open before building: Appearance reverses D7 and
+  DESIGN_SYSTEM §2.4 (needs a D number, a stored setting and a platform check on `Appearance.setColorScheme`); the short
+  Usage stats line drops facts the policy needs; the footer's build number needs a native module (drop it); the
+  under-13 footers and the dev-only test-data row need homes and a `design-analyst` pass on the Coach's context, its cards (#50) and the survey (#52): **in**,
   `docs/design/research/coach-next-2026-11.md`, proposals D81–D83 (not decided; his call). Its flag for now: the Coach's
   drift and weakest-weekday cards may be mostly luck at their floor of 20 (unreproduced; a server-only gate would fix it). UI_ROADMAP's D56 row and
   BUILT_LOG step 169 still describe the old confirmation (history).

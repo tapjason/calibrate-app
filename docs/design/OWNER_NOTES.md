@@ -116,6 +116,10 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 
 ## Change log
 
+- **2026-11-29 (evening):** his live Coach call on the demo account (build 20): #49's order and voice worked (finance
+  first, in its own numbers); three defects fixed in the prompt and both validators (a suggestion that was a phrase,
+  "actual rate" on the health card, "calibrate worst" on the weekday card). Needs his redeploy and a second call. The
+  You mock is built and waits for his review.
 - **2026-11-29 (later):** the design pass on the Coach's numbers, its cards and the survey is in (`research/coach-next-2026-11.md`); proposals
   D81–D83 recorded on #49, #50, #52 for his call. Nothing from it goes into 1.1.3.
 - **2026-11-29:** #45 is now a gate on 1.1.3's release (his call): new screenshots with its submission, then the

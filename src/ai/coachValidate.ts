@@ -78,10 +78,14 @@
 //     "trophy", "podium", "medalist", "leaderboard", "level up" and "next
 //     level" too), numeric health targets, domain advice, referrals or
 //     mental-state claims.
-//   - A suggestion that passes every rule but is generic ("Consider adjusting
-//     your confidence", "Keep it up" outside an encouragement, or one naming
-//     no category, day or number) is left off and the card kept, judged again
-//     on its message alone (1.1.3).
+//   - No field names in plain words ("actual rate", "mean stated confidence",
+//     "total resolved", "direction", "provisional", "threshold", "evidence",
+//     "the data"), 1.1.3; a field's key is dropped already by its underscore.
+//   - A suggestion that passes every rule but isn't a whole sentence ("a
+//     number closer to 48%") or is generic ("Consider adjusting your
+//     confidence", "Keep it up" outside an encouragement, or one naming no
+//     category, day or number) is left off and the card kept, judged again on
+//     its message alone (1.1.3).
 
 import {
   CATEGORIES,
@@ -680,8 +684,17 @@ function fieldIsClean(text: string): boolean {
   return true;
 }
 
+/**
+ * The data's own words (1.1.3, the owner's live call of 2026-11-29: "an
+ * actual rate of 65%"): a field's name in plain words. A field written as
+ * its key (actual_rate) is dropped already, by its underscore.
+ */
+const FIELD_WORDS =
+  /\b(?:actual[\s-]+(?:hit[\s-]+)?rates?|mean[\s-]+(?:stated[\s-]+)?confidence|stated[\s-]+confidence[\s-]+mean|mean[\s-]+stated|total[\s-]+resolved|provisional(?:ly)?|thresholds?|evidence|direction)\b|\b(?:the|your|this)\s+data\b|\bdata\s+(?:shows?|says|suggests?|indicates?|points)\b/;
+
 /** Whether the words (message and suggestion together) break a rule about content. */
 function wordsBreakARule(text: string, scan: string): boolean {
+  if (FIELD_WORDS.test(scan)) return true;
   if (LINK_PATTERNS.some((p) => p.test(scan))) return true;
   if (PHONE_NUMBER.test(text)) return true;
   if (NUMBER_WORDS.test(scan.replace(NUMBER_WORD_IDIOMS, ' '))) return true;
@@ -1484,6 +1497,33 @@ function isGenericSuggestion(suggestion: string, type: string): boolean {
   return categoryMentions(scan).length === 0 && !DAY_WORDS.test(scan) && numbersIn(scan).length === 0;
 }
 
+/** The fewest words a whole-sentence suggestion holds: "Keep it up." */
+const SENTENCE_MIN_WORDS = 3;
+/**
+ * A verb, as a whole sentence holds one (1.1.3, the owner's live call of
+ * 2026-11-29, whose suggestion read "a number closer to 48%"): the verbs
+ * advice is built on, with their regular endings, the common irregular forms
+ * and the auxiliaries. Read on the lowercased text.
+ */
+const SENTENCE_VERB = new RegExp(
+  String.raw`\b(?:(?:try|say|give|pick|choose|log|use|aim|set|go|start|keep|think|shade|lower|raise|bring|check|ask|take|look|note|notice|remember|make|stay|answer|write|rate|nudge|trim|ease|lean|test|add|record|compare|wait|see|let|treat|mark|plan|pause|spend|stop|hold|consider|reflect|continue|watch|move|shift|drop|cut|put|save|stick|slow|leave|skip|split|reach|land|come|get|tell|work|unlock|count|lift|push|pull|bump|scale|dial|tone|round|settle|match|fit|follow|track|predict|guess|call|bet|weigh|focus|review|revisit|adjust|reduce|increase|decrease|apply|change|update|feel|expect|want|need|help|show|read|trust|doubt|question|label|list|name|flag|file|build|sit|stand|act|play|run|step|head|turn|hit|beat|miss|swap|switch|replace|temper|soften|tighten|loosen|widen|narrow|rein|dip|shave|knock|jot|gauge|judge|estimate|figure|picture|imagine|assume|believe|hope|decide|commit|practi[cs]e|repeat|return)(?:s|es|ed|d|ing)?|tries|tried|said|gave|given|took|taken|kept|made|thought|felt|went|gone|came|got|gotten|told|held|left|saw|seen|chose|chosen|wrote|written|brought|found|stuck|spent|led|meant|rose|fell|ran|sat|stood|knew|known|began|begun|is|are|was|were|be|been|being|am|has|have|had|do|does|did|can|could|will|would|should|might|may|must|shall|cannot|it's|that's|there's|here's|what's|you're|you'll|you'd|you've|we're|let's|isn't|aren't|wasn't|weren't|don't|doesn't|didn't|won't|can't|wouldn't|shouldn't|couldn't|hasn't|haven't)\b`,
+);
+
+/**
+ * Whether a suggestion is a whole sentence, so it can be shown (1.1.3): it
+ * opens on a capital letter or a digit, ends on ".", "!" or "?", and holds at
+ * least SENTENCE_MIN_WORDS words and a verb, or §5.4's note ("Not financial
+ * advice."). A phrase ("a number closer to 48%", "A number closer to 48%.")
+ * is left off and the card kept, as a generic suggestion is.
+ */
+function isWholeSentence(suggestion: string): boolean {
+  const text = casedForm(suggestion).trim();
+  if (!/^["'“(]*[A-Z0-9]/.test(text) || !/[.!?]["'”)]*$/.test(text)) return false;
+  const scan = text.toLowerCase();
+  if ((scan.match(WORD) ?? []).length < SENTENCE_MIN_WORDS) return false;
+  return SENTENCE_VERB.test(scan) || new RegExp(DISCLAIMERS.source).test(scan);
+}
+
 // ---------------------------------------------------------------------------
 // One insight
 // ---------------------------------------------------------------------------
@@ -1528,8 +1568,8 @@ function judgeInsight(
   // Optional. Not a usable string (missing, empty, too long, not a string):
   // dropped and the insight kept — a bad suggestion shouldn't cost the user a
   // good observation. A usable string is held to every rule the message is,
-  // and breaking one drops the insight; one that passes but is generic is
-  // left off at the end (1.1.3).
+  // and breaking one drops the insight; one that passes but isn't a whole
+  // sentence, or is generic, is left off at the end (1.1.3).
   let suggestion: string | undefined;
   if (isNonEmptyString(raw.suggestion, MAX_SUGGESTION_LENGTH)) {
     const cleaned = cleanField(raw.suggestion, MAX_SUGGESTION_LENGTH);
@@ -1726,11 +1766,11 @@ function judgeInsight(
     }
   }
 
-  // A generic suggestion (1.1.3) is left off and the card kept: judged again
-  // without it, so the card shown passes on its message alone (its heading
-  // too). Only after every rule above: a suggestion that breaks one has
-  // dropped the card already.
-  if (suggestion !== undefined && isGenericSuggestion(suggestion, type)) {
+  // A suggestion that isn't a whole sentence, or is generic (1.1.3), is left
+  // off and the card kept: judged again without it, so the card shown passes
+  // on its message alone (its heading too). Only after every rule above: a
+  // suggestion that breaks one has dropped the card already.
+  if (suggestion !== undefined && (!isWholeSentence(suggestion) || isGenericSuggestion(suggestion, type))) {
     return judgeInsight({ ...raw, suggestion: undefined }, context, stats, figures, relabelled);
   }
 

@@ -313,6 +313,28 @@ count in `overall` and the weekday pattern, which name no category.
     ("Keep it up, and move 40% into bonds.") still drops the card. Not "be more cautious",
     "double-check" or "a sharp eye": those say what to do. Both validators, in lockstep;
     the function counts such a card as kept, not dropped.
+  - **A suggestion is a whole sentence** (1.1.3, the owner's live call of 2026-11-29 on the
+    demo account: the suggestion read "a number closer to 48%", the phrase the prompt had
+    quoted on its own). One that isn't is left off the same way, the card kept: it must
+    open on a capital letter or a digit (after any opening quote), end on ".", "!" or "?",
+    and hold at least 3 words (`SENTENCE_MIN_WORDS`, "Keep it up.") and a verb
+    (`SENTENCE_VERB`: the verbs advice is built on with their regular endings, the common
+    irregular forms and the auxiliaries), or §5.4's note ("Not financial advice."). Left
+    off: "a number closer to 48%", "A number closer to 48%.", "Closer to 48%.", "Try a
+    number closer to 48%" (no full stop), "About 48% next time.". It leaves off none of the
+    suggestions the fixtures kept before. What it can't catch: a phrase whose noun is
+    also a verb ("A lower number.").
+  - **No field names in plain words** (1.1.3, the same call: "well calibrated with a score
+    of 94 and an actual rate of 65%"). Both validators drop the card that writes "actual
+    rate" (or "actual hit rate"), "mean stated confidence", "mean confidence", "stated
+    confidence mean", "total resolved", "provisional", "threshold", "evidence",
+    "direction", "the data", "your data" or "data shows/says/suggests". A field's key
+    ("actual_rate") was dropped already, by its underscore (markup). None of the fixtures
+    kept before writes any of them. "Hit rate" is banned by the prompt only: it is in
+    `BASE`, the line most lockstep fixtures are built on, and the validators dropping it
+    would fail 62 tests for a word the prompt now steers away from. "Calibrate worst",
+    "stated confidence" and "resolved" as a noun are the prompt's too ("calibrate worst"
+    is in 18 fixtures).
   - **No numbers written as words** ("two", "half", "twice", "dozens"…), which can't be
     checked against a figure; "one" is let through, being mostly a pronoun, and so are
     idioms that claim no number ("the older half", "think twice", "double-check", "zero in
@@ -358,11 +380,20 @@ count in `overall` and the weekday pattern, which name no category.
   was generic, and the cards read like "listing off the categories"). The Coach speaks to
   "you" about "your finance calls" or "your health predictions", in short, plain, warm
   sentences, and says what the figures mean in everyday words. For a category that leans:
-  "When you say about 80% on a finance call, it comes true about 55% of the time." Data,
-  not the person, still: "your numbers", never who they are. It names each category by
-  its own word, as the card's heading does; "money" also reads as finance, but beside
-  "put", "move" or "shift" ("put your money calls…") the validators read financial
-  direction and drop the card.
+  "When you say about 80% on a finance call, it comes true about 55% of the time." For a
+  strength, what was said beside what came true, in the person's terms, only where the two
+  are less than 5 points apart: "On health you said about 74%, and about 72% came true.
+  That's a close match." (the live call of 2026-11-29 paired a score with a bare rate, "a
+  score of 94 and an actual rate of 65%", which means nothing on its own). For the
+  weekday, plainly and without a verdict: "Mondays are your trickiest day: those answers
+  score 58." (it read "Your Tuesday answers calibrate worst with a score of 71."). Plain
+  words, never the data's: not "actual rate", "hit rate", "mean stated confidence",
+  "total resolved", "direction", "provisional", "threshold", "evidence", "the data",
+  "calibrate worst" or "least calibrated", nor "resolved" as a noun (5.1 has which of these
+  the validators drop). Data, not the person, still: "your numbers", never who they are.
+  It names each category by its own word, as the card's heading does; "money" also reads
+  as finance, but beside "put", "move" or "shift" ("put your money calls…") the validators
+  read financial direction and drop the card.
 - **Choosing what to say** (1.1.3). The Coach leads with the most telling thing in this
   person's data, and each other card adds something new; fewer is better than filler,
   never one card per category for its own sake, never two on one category. Most telling
@@ -374,14 +405,16 @@ count in `overall` and the weekday pattern, which name no category.
   shape twice. The order is the prompt's alone: the validators don't check how cards are
   chosen.
 - **Suggestions are specific or absent** (1.1.3). A suggestion is only ever about what
-  number to give. For a category that leans it is that category's own `actual_rate` as a
-  whole percent: "Next time a finance call feels about 80% sure, try a number closer to
-  55%." (Insights' "About 45% would have matched." is the same fact, said about the past
-  and rounded to 5.) The number to try follows "a number closer to", never "say", "feel"
-  or "sure", which the validators read as what was said ("try saying 55%" drops the card,
-  since finance said 80%). Anything else gets a suggestion only if it names the category
-  or day and a concrete step; otherwise none. Generic advice is left off by both
-  validators (5.1).
+  number to give, and always one or two whole sentences. For a category that leans it
+  gives that category's own `actual_rate` as a whole percent: "Next time a finance call
+  feels about 80% sure, try a number closer to 55%." (Insights' "About 45% would have
+  matched." is the same fact, said about the past and rounded to 5.) Never "say", "feel"
+  or "sure" right before the number to try, which the validators read as what was said
+  ("try saying 55%" drops the card, since finance said 80%). Anything else gets a
+  suggestion only if it names the category or day and a concrete step; otherwise none.
+  A phrase or generic advice is left off by both validators (5.1). Until the live call
+  of 2026-11-29 the prompt quoted the phrase on its own ("Write that number after "a
+  number closer to""), and the model answered with that phrase alone.
 
 ### 5.4 Scope / out-of-domain
 - Stays in lane: calibration and forecasting behavior. It does **not** give medical,
@@ -617,6 +650,42 @@ through both validators, and each is kept whole, suggestion and all: the prompt 
 teaches a shape the validators drop. The prompt went from 6,114 characters to 7,615 (the
 call keeps its 10 s deadline and 400 output tokens; the output is what takes the time).
 
+**After the owner's live call (2026-11-29, demo account, build 20, `coach` from `7e9582f`).**
+Three cards: finance first in the new shape with the demo's own 85% and 48%, then the
+weekday, then health; three types, whole numbers, no tier word, no generic suggestion. Three
+defects, each fixed in the prompt and, where it can be checked, in both validators (§5.1):
+the finance card's suggestion was the bare phrase "a number closer to 48%"; the health card
+read "well calibrated with a score of 94 and an actual rate of 65%"; the weekday card read
+"Your Tuesday answers calibrate worst with a score of 71.". The prompt's changes:
+
+- the suggestion lines now read "A suggestion is optional, only about what number to give,
+  and always one or two whole sentences, never a phrase. For a category that leans, it
+  gives its actual_rate as a percent: "Next time a finance call feels about 80% sure, try a
+  number closer to 55%." Never put "say", "feel" or "sure" right before the number to try:
+  they mark what was said." (the line it replaces, 'Write that number after "a number closer
+  to", never beside "say", "feel" or "sure", which mark what was said.', quoted the phrase
+  the model returned), and the JSON shape's suggestion reads "optional, one whole sentence"
+  (it read "optional, calibration-focused");
+- a strength example after the lean one: 'For a "strength" less than 5 points apart: "On
+  health you said about 74%, and about 72% came true. That's a close match."';
+- the weekday line names the day with an example, 'names the day in words: "Mondays are
+  your trickiest day: those answers score 58."' (it gave "your Monday answers"), and the
+  glossary calls the weekday "the weekday whose answers score lowest" (it said "calibrate
+  worst", the words the card copied);
+- a line after "Put the word for what each number is…": 'Plain words, never the data's:
+  never write "actual rate", "hit rate", "mean stated confidence", "total resolved",
+  "direction", "provisional", "threshold", "evidence", "the data", "calibrate worst" or
+  "least calibrated", nor "resolved" as a noun.';
+- "Thresholds. Never cite a figure below its threshold." (it said "Figures below them are
+  provisional: never cite them.", the one place the prompt itself used a word the
+  validators now drop).
+
+The new examples are `PROMPT_EXAMPLE_STRENGTH` and `PROMPT_EXAMPLE_WEEKDAY`, on figures none
+of the demo account's (health there is 67% said and 65% happened; the weakest day scores 71),
+so a demo card with its own numbers didn't copy them. Each is kept whole by both validators
+on a context it fits, and so is the same shape on the demo's own figures. The prompt went to
+8,039 characters.
+
 Round 7's other rules (§5.1: the further "came true" verbs, negations before direction
 words, "think", "hope", "believe" and "imagine" read as what was said, "than that",
 "outpaced", "trails" and "lags", "fell to 61" as a level and a moved score backed by a
@@ -666,7 +735,12 @@ removed both (5.5).
   lean, 10 points apart). Generic suggestions are left off with the card kept, specific
   ones stay, and a generic one that also breaks a rule drops the card ("a generic
   suggestion is left off, the card kept"). The tier, rank and trophy words drop the card,
-  each beside a kept twin ("frank", "frontier", "confidence level"). What no fixture can
+  each beside a kept twin ("frank", "frontier", "confidence level"). After the live call
+  of 2026-11-29: its three cards are a fixture as one answer (the first kept without its
+  phrase, the second as it was, the third dropped), every phrase-not-sentence suggestion
+  is left off with the card kept, the field words drop the card beside plain-word twins,
+  and the strength and weekday examples are kept whole, the strength shape dropping where
+  said and happened are 10 points apart. What no fixture can
   show: whether the model now leads with the most telling card and writes fewer of them.
   That waits for a live call (the owner, after deploying `coach`).
 

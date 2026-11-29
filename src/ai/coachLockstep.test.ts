@@ -29,7 +29,9 @@ import {
   MAX_PATTERNS as SERVER_MAX_PATTERNS,
   parseContext,
   PROMPT_EXAMPLE_MESSAGE,
+  PROMPT_EXAMPLE_STRENGTH,
   PROMPT_EXAMPLE_SUGGESTION,
+  PROMPT_EXAMPLE_WEEKDAY,
   validateOutput as serverValidate,
 } from '../../supabase/functions/coach/contract';
 
@@ -238,6 +240,40 @@ const DEMO: CoachContext = {
 const DEMO_WORK_58 = withCategory(DEMO, 'work', { calibration_score: 58 });
 /** As DEMO, finance's share 0.57, which is 56.99999999999999 as a percent. */
 const DEMO_RATE_57 = withCategory(DEMO, 'finance', { actual_rate: 0.57 });
+
+// --- 1.1.3 (the owner's live call of 2026-11-29) ---
+/**
+ * The demo account as src/db/demoData.ts seeds it, the figures the live call
+ * saw: finance leans over (85% said, 48% happened), health has no clear lean
+ * within 5 points (67% and 65%, scoring 94), personal leans under, work has
+ * no clear lean 10 points apart. The weakest day moves with the seed's date;
+ * the call's was Tuesday, at 71 from 21 answers.
+ */
+const DEMO_SEED: CoachContext = {
+  overall: { calibration_rating: 87, total_resolved: 153 },
+  by_category: [
+    { category: 'finance', resolved: 21, calibration_score: 63, mean_stated_confidence: 85, actual_rate: 0.48, direction: 'overconfident' },
+    { category: 'health', resolved: 55, calibration_score: 94, mean_stated_confidence: 67, actual_rate: 0.65, direction: 'calibrated' },
+    { category: 'personal', resolved: 27, calibration_score: 83, mean_stated_confidence: 53, actual_rate: 0.7, direction: 'underconfident' },
+    { category: 'social', resolved: 20, calibration_score: 98, mean_stated_confidence: 63, actual_rate: 0.65, direction: 'calibrated' },
+    { category: 'work', resolved: 30, calibration_score: 89, mean_stated_confidence: 77, actual_rate: 0.67, direction: 'calibrated' },
+  ],
+  patterns: [
+    { kind: 'weakest_day_of_week', value: 2 },
+    { kind: 'weakest_day_score', value: 71 },
+    { kind: 'weakest_day_answers', value: 21 },
+    { kind: 'drift_health', value: 6 },
+    { kind: 'drift_half_answers_health', value: 27 },
+  ],
+};
+/** As CTX, health past its gate with no clear lean, 74% said and 72% happened: the prompt's strength example. */
+const HEALTH_CLOSE = withCategory(CTX, 'health', {
+  resolved: 30,
+  calibration_score: 91,
+  mean_stated_confidence: 74,
+  actual_rate: 0.72,
+  direction: 'calibrated',
+});
 
 // ---------------------------------------------------------------------------
 // The fixtures
@@ -927,6 +963,21 @@ const KEEP: Fixture[] = [
     name: `1.1.3 kept: "${message}"`,
     insight: { type: 'strength', category: 'work', message, evidence: 88 },
   })),
+
+  // --- 1.1.3 (the live call of 2026-11-29): the twins of the field-word drops ---
+  { name: '1.1.3 kept: "55% came true", the plain words for actual_rate', insight: over('Your finance calls run overconfident: 55% came true.') },
+  { name: '1.1.3 kept: "you said about 80%", the plain words for mean_stated_confidence', insight: over('Your finance calls run overconfident: you said about 80%.') },
+  { name: '1.1.3 kept: the lean with no field named', insight: over('Your finance calls run overconfident.') },
+  {
+    name: '1.1.3 kept: the live strength card without "an actual rate of 65%"',
+    context: DEMO_SEED,
+    insight: { type: 'strength', category: 'health', message: 'Your health predictions are well calibrated with a score of 94.', evidence: 94 },
+  },
+  {
+    name: '1.1.3 kept: the live weekday card, its words as they were (the prompt alone moves them on)',
+    context: DEMO_SEED,
+    insight: { type: 'pattern', category: 'overall', message: 'Your Tuesday answers calibrate worst with a score of 71.', evidence: 71 },
+  },
 ];
 
 const DROP: Fixture[] = [
@@ -1784,6 +1835,42 @@ const DROP: Fixture[] = [
     name: '1.1.3 the number to try beside "say" reads as what was said',
     insight: over(PROMPT_EXAMPLE_MESSAGE, { suggestion: 'Next time a finance call feels about 80% sure, try saying 55%.' }),
   },
+
+  // --- 1.1.3 (the live call of 2026-11-29: "an actual rate of 65%"): the
+  // data's field names in plain words. Twins in KEEP ("55% came true", "you
+  // said about 80%", the lean with no field named, the strength card without
+  // its last clause). ---
+  {
+    name: '1.1.3 the live strength card: "an actual rate of 65%"',
+    context: DEMO_SEED,
+    insight: { type: 'strength', category: 'health', message: 'Your health predictions are well calibrated with a score of 94 and an actual rate of 65%.', evidence: 94 },
+  },
+  ...[
+    'Your finance calls run overconfident: the actual rate is 55%.',
+    'Your finance calls run overconfident: an actual hit rate of 55%.',
+    'Your finance calls run overconfident, with a mean stated confidence of 80%.',
+    'Your finance calls run overconfident, at a mean confidence of 80%.',
+    'Your finance calls run overconfident: 80% is your stated confidence mean.',
+    'The evidence says your finance calls run overconfident.',
+    'Your finance direction is overconfident.',
+    'The data shows your finance calls run overconfident.',
+    'Your data says your finance calls run overconfident.',
+    'Data suggests your finance calls run overconfident.',
+  ].map((message) => ({ name: `1.1.3 dropped: "${message}"`, insight: over(message) })),
+  {
+    name: '1.1.3 dropped: "total resolved"',
+    insight: { type: 'pattern', category: 'overall', message: 'Across 81 total resolved answers, your calibration rating is 72.', evidence: 72 },
+  },
+  {
+    name: '1.1.3 dropped: "provisional"',
+    insight: { type: 'encouragement', category: 'health', message: 'Your health score is still provisional, with 4 answers so far.', evidence: 4 },
+  },
+  {
+    name: '1.1.3 dropped: "threshold"',
+    insight: { type: 'encouragement', category: 'health', message: 'Health has 4 scored answers; its score unlocks past the threshold.', evidence: 4 },
+  },
+  // A field's key: dropped before 1.1.3 too, by its underscore (markup).
+  { name: 'a field’s key, actual_rate', insight: over('Your finance actual_rate is 0.55.') },
 ];
 
 /** What a validator kept, without the client's receipt annotation. */
@@ -1829,6 +1916,8 @@ describe('Coach lockstep — fixtures the server accepts as input', () => {
     ['DEMO', DEMO],
     ['DEMO_WORK_58', DEMO_WORK_58],
     ['DEMO_RATE_57', DEMO_RATE_57],
+    ['DEMO_SEED', DEMO_SEED],
+    ['HEALTH_CLOSE', HEALTH_CLOSE],
   ])('%s is a payload the function takes', (_name, context) => {
     expect(parseContext(context)).toEqual(context);
   });
@@ -1921,6 +2010,57 @@ describe('Coach lockstep — the prompt’s examples (1.1.3)', () => {
     expect(server).toEqual(client);
   });
 
+  // The strength and weekday examples (1.1.3, the live call of 2026-11-29),
+  // on the figures they were written for and on the demo account's as seeded.
+  const PLAIN: Array<readonly [string, CoachContext, Record<string, unknown>]> = [
+    [
+      'the prompt’s strength example (74% said, 72% came true)',
+      HEALTH_CLOSE,
+      { type: 'strength', category: 'health', message: PROMPT_EXAMPLE_STRENGTH, evidence: 72 },
+    ],
+    [
+      'the strength shape on the demo’s health (67% said, 65% came true)',
+      DEMO_SEED,
+      { type: 'strength', category: 'health', message: 'On health you said about 67%, and about 65% came true. That’s a close match.', evidence: 65 },
+    ],
+    [
+      'the prompt’s weekday example (Monday, 58)',
+      CTX,
+      { type: 'pattern', category: 'overall', message: PROMPT_EXAMPLE_WEEKDAY, evidence: 58 },
+    ],
+    [
+      'the weekday shape on the demo’s Tuesday (71)',
+      DEMO_SEED,
+      { type: 'pattern', category: 'overall', message: 'Tuesdays are your trickiest day: those answers score 71.', evidence: 71 },
+    ],
+    [
+      'the lean shape and its suggestion on the demo’s finance as seeded (21 answers)',
+      DEMO_SEED,
+      {
+        type: 'overconfidence',
+        category: 'finance',
+        message: 'When you say about 85% on a finance call, it comes true about 48% of the time.',
+        suggestion: 'Next time a finance call feels about 85% sure, try a number closer to 48%.',
+        evidence: 0.48,
+      },
+    ],
+  ];
+
+  it.each(PLAIN)('%s: kept whole by both', (_name, context, insight) => {
+    const { client, server } = runBoth([insight], context);
+    expect(client).toEqual([insight]);
+    expect(server).toEqual(client);
+  });
+
+  // The strength shape is said beside happened, so it holds only within 5
+  // points: on the demo's work (77% said, 67% came true, no clear lean) it goes.
+  it('drops the strength shape on a category 10 points apart', () => {
+    const insight = { type: 'strength', category: 'work', message: 'On work you said about 77%, and about 67% came true. That’s a close match.', evidence: 67 };
+    const { client, server } = runBoth([insight], DEMO_SEED);
+    expect(client).toEqual([]);
+    expect(server).toEqual([]);
+  });
+
   // "your health predictions", the prompt's other phrase, on a calibrated
   // category within 5 points (the demo's health: 78% said, 76% happened).
   it('keeps "your health predictions" said plainly on a category within 5 points', () => {
@@ -2000,6 +2140,8 @@ describe('Coach lockstep — a generic suggestion is left off, the card kept (1.
     // §5.4's note on its own names no category by design, and the prompt allows it.
     ['§5.4’s note on its own', over(BASE), 'Not financial advice.', CTX],
     ['§5.4’s note in a sentence', over(BASE), 'This is not investment advice.', CTX],
+    // A whole sentence may open on a digit (1.1.3).
+    ['a whole sentence that opens on a digit', HEALTH_ENCOURAGEMENT, '4 answers so far: log a few more health calls.', CTX],
   ];
 
   it.each(SPECIFIC)('keeps %s', (_name, card, suggestion, context) => {
@@ -2024,6 +2166,45 @@ describe('Coach lockstep — a generic suggestion is left off, the card kept (1.
   it('counts a card whose suggestion was left off as kept, not dropped', () => {
     const raw = { insights: [{ ...over(BASE), suggestion: 'Keep it up!' }], safe: true };
     expect(serverValidate(raw, CTX)).toEqual({ insights: [over(BASE)], safe: true });
+  });
+
+  // 1.1.3 (the owner's live call of 2026-11-29): the suggestion read "a
+  // number closer to 48%", the phrase the prompt had quoted. A suggestion
+  // that isn't a whole sentence (a capital or digit first, ".", "!" or "?"
+  // last, three words or more and a verb) is left off, the card kept.
+  const LIVE_FINANCE = {
+    type: 'overconfidence',
+    category: 'finance',
+    message: 'When you say about 85% on a finance call, it comes true about 48% of the time.',
+    evidence: 48,
+  };
+  it.each([
+    'a number closer to 48%',
+    'A number closer to 48%.',
+    'Closer to 48%.',
+    'Try a number closer to 48%',
+    'try a number closer to 48%.',
+    'About 48% next time.',
+    '48%.',
+  ])('leaves off "%s", not a whole sentence', (suggestion) => {
+    const { client, server } = runBoth([{ ...LIVE_FINANCE, suggestion }], DEMO_SEED);
+    expect(client).toEqual([LIVE_FINANCE]);
+    expect(server).toEqual(client);
+  });
+
+  it('answers the live call’s three cards: the first without its phrase, the second as it was, the third dropped', () => {
+    const tuesday = { type: 'pattern', category: 'overall', message: 'Your Tuesday answers calibrate worst with a score of 71.', evidence: 71 };
+    const health = {
+      type: 'strength',
+      category: 'health',
+      message: 'Your health predictions are well calibrated with a score of 94 and an actual rate of 65%.',
+      evidence: 94,
+    };
+    const raw = { insights: [{ ...LIVE_FINANCE, suggestion: 'a number closer to 48%' }, tuesday, health], safe: true };
+    const { client, server } = runBoth(raw.insights, DEMO_SEED);
+    expect(client).toEqual([LIVE_FINANCE, tuesday]);
+    expect(server).toEqual(client);
+    expect(serverValidate(raw, DEMO_SEED)).toEqual({ insights: [LIVE_FINANCE, tuesday], safe: true, dropped: 1 });
   });
 });
 
