@@ -22,7 +22,9 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   **A gate on its release (the owner, 2026-11-29): the new App Store screenshots (#45) go on the 1.1.3 version page
   before Add for Review, so the campaign can start once it is live.**
 - **Started for 1.2.0 (2026-11-29):** the You page's clickable mock (`.tooling/mocks/you-1.2.0/`, not committed, for
-  his review) and a `design-analyst` pass on the Coach's context, its cards (#50) and the survey (#52). UI_ROADMAP's D56 row and
+  his review) and a `design-analyst` pass on the Coach's context, its cards (#50) and the survey (#52): **in**,
+  `docs/design/research/coach-next-2026-11.md`, proposals D81–D83 (not decided; his call). Its flag for now: the Coach's
+  drift and weakest-weekday cards may be mostly luck at their floor of 20 (unreproduced; a server-only gate would fix it). UI_ROADMAP's D56 row and
   BUILT_LOG step 169 still describe the old confirmation (history).
 
 **Before, 2026-11-26: `builder/1.1.2`, from `master` (3b1095d, 1.1.1 live), committed, not merged or pushed.**
