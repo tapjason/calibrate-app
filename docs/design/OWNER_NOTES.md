@@ -68,7 +68,7 @@ deployed").
 | 21 | Categories replace Insights for now? | Owner, 11-25 | Open, with #5 | |
 | 44 | Coach can still say "highest tier", "next tier", "medalist", "trophy" | Review, 11-25 | **In 1.1.3** (built; server side live on his deploy) | Both validators drop tier, rank, medalist, trophy, podium, leaderboard, "level up", "next level". |
 | 11b | Subtitle and promotional text to the new slogan | Owner, 11-25 | Owner | Paste at the next submission ("Learn when to trust your gut"; promo line 2, e.g. "Gold in health, Bronze with money?"). |
-| 45 | Retake the six App Store screenshots | Owner, 11-26 | Owner, paused | Paused by him until the wording fixes and first bugs are in; before the campaign. |
+| 45 | Retake the six App Store screenshots | Owner, 11-26; "before releasing 1.1.3, so we can start the campaign" (11-29) | **Owner, a gate on 1.1.3's release** | The current set is from 11-21 (no Warm-up intro, the old Sign in, the old badge names). Screenshots can only be changed while a version is being prepared, so the new set goes on the 1.1.3 version page before Add for Review. The campaign starts once 1.1.3 is live with them and a real download shows prices. Shot list: `APP_STORE_LISTING.md` §5. |
 
 **Won't do (for now)**
 
@@ -108,6 +108,7 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 
 1. **1.1.2 (now, build 20):** #7 (products attached), #36, #37, #39–#42, #46–#48, #51. Ship soon so Plus can be bought.
 2. **1.1.3:** #54 (You's notifications line), #55 (answering early in one step), #38 with #49 (Coach's words), #44, his next notes.
+   **Gate: the new App Store screenshots (#45) go in with its submission; the campaign starts after it is live.**
 3. **1.2.0, the You page:** #8, 9 (You), 10 (You), 13, 14, 15, 16, 25, 26, 27, 29, 31, 32, 34, 43. He reviews a
    clickable web mock first (his call, 11-25).
 4. **1.3.0, Insights for new users:** #2, #3 with #4, #9 and #10 on Insights.
@@ -115,6 +116,9 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 
 ## Change log
 
+- **2026-11-29:** #45 is now a gate on 1.1.3's release (his call): new screenshots with its submission, then the
+  campaign. Started for 1.2.0: the You page's clickable mock, and a design pass on the Coach's context, its cards (#50)
+  and the survey (#52).
 - **2026-11-28 (evening):** 1.1.2 (build 20) added for review by him; `submitted-1.1.2` on b8ae3d2. 1.1.3 continues:
   #38 with #49 and #44 (Coach's words) built; deployed by him 11-28 (from 7e9582f); a live call on the demo account judges them.
 - **2026-11-28 (later):** build 20's paywall verified by him (prices and the free month, after deleting the test
