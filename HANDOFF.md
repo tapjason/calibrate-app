@@ -23,7 +23,8 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   card twice (personal: 53% said, 70% happened, 27 scored on the demo, verified against `buildCoachContext`), so
   SYSTEM_PROMPT now gives every leaning category its card, widest gap first, before any drift, weekday or strength card
   (`services` on Opus at xhigh; prompt only, 8,039 → 8,214 characters; the live call's cards are a lockstep fixture;
-  COACH_AGENT §5.3, §7, §9). **Needs his third deploy** (`npx supabase functions deploy coach --yes`) **and a call:**
+  COACH_AGENT §5.3, §7, §9). **Deployed 2026-11-30 from ee7baad (the function's code as at 31b8814), run by the main session on the owner's
+  sent command; needs his third call:**
   expect finance, then personal. Undo by redeploying from 0d8c0e6. D81 (a) checked against the engine the same day: on
   the demo the weekday's 71 and health's +6 drift are both inside luck; a server-only gate can only be a lookup table
   (about 45/√(half count) points for a drift), the exact one is a shuffle on the phone; dropping the weekday card is the
@@ -49,7 +50,7 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   is the version). Its flags, all for Add for Review: 1.1.2 still in review (a fix there must be merged in and built
   again); migrations 010–012 have no entry in the remote history though SHIP_READINESS says they were applied by SQL
   Editor on 2026-11-20 and `supabase/README.md` still says "Not applied yet" (his read-only checks, then `migration
-  repair`; predates 1.1.3); promo text line 2 still "Sharp"; the coach prompt at 31b8814 not deployed; re-seed the demo
+  repair`; predates 1.1.3); promo text line 2 still "Sharp"; the coach prompt at 31b8814 (deployed since, 2026-11-30); re-seed the demo
   account. The listing's header, "New in 1.1.3" line and Coach line are corrected.
 - **Still for 1.1.3:** the build (his confirmation of the command), his device checks, the
   screenshots; release prep (app.json 1.1.3, What's New), the release audit and the build.
