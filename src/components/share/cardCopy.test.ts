@@ -12,6 +12,7 @@ import {
   shareText,
   SQUARES_KEY,
   STRIP_KEY,
+  STRIP_KEY_LINES,
   stripSummary,
 } from './cardCopy';
 
@@ -200,11 +201,19 @@ describe('shareText', () => {
     const thin = (low: number) => ({ ...bucket(low, 'overconfident'), total_resolved: 8 });
     expect(shareText(card(81), [thin(60), thin(80)])).not.toContain(SQUARES_KEY);
     expect(shareText(card(null), [bucket(80, 'overconfident')])).not.toContain(SQUARES_KEY);
-    expect(STRIP_KEY.replace(/ /g, ' ')).toBe(
-      '○ no clear lean · ▲ too cautious · ▼ too sure · • under 10 answers · – none',
-    );
+    // Two lines on purpose (1.1.3): the leans over the rest, so no line ends
+    // on a separator and none opens on the under-10 dot (the owner's iPhone).
+    const spaced = (line: string) => line.replace(/\u00A0/g, ' ');
+    expect(STRIP_KEY_LINES.map(spaced)).toEqual([
+      '○ no clear lean · ▲ too cautious · ▼ too sure',
+      '• under 10 answers · – none',
+    ]);
+    expect(STRIP_KEY).toBe(STRIP_KEY_LINES.join('\n'));
+    expect(STRIP_KEY_LINES.some((line) => /·\s*$|^\s*·/.test(line))).toBe(false);
     // Each entry held whole: only the separators break.
-    expect(STRIP_KEY.split(' · ').every((e) => !e.includes(' '))).toBe(true);
+    expect(
+      STRIP_KEY_LINES.every((line) => line.split(' · ').every((e) => !e.includes(' '))),
+    ).toBe(true);
   });
 
   // Roadmap D58: a range under 10 answers shows no lean, here as on the card.

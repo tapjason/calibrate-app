@@ -701,8 +701,9 @@ dynamic tokens the face drew empty in the app.
   with no axes (5-bucket strip between "0%" and "100%", each range marked by shape as
   well as colour: a ring on the line, ▲ came true more often than said, ▼ less, a dash
   for an empty range and a small dot in the theme's `muted` for one under 10 answers,
-  which shows no lean (D58); a one-line key under it since D59, "○ no clear lean ·
-  ▲ too cautious · ▼ too sure · • under 10 answers · – none"; the strip waits until some range has 10, as
+  which shows no lean (D58); a key under it since D59, on two set lines since 1.1.3 so no separator ends a line,
+  "○ no clear lean · ▲ too cautious · ▼ too sure" over "• under 10 answers · – none"; a Post card whose content must
+  shrink is laid out at the smaller size, never scaled as a picture, which went soft on iOS (1.1.3, `cardFit.ts`); the strip waits until some range has 10, as
   it waits for the rating; D47, step 158; VoiceOver hears it inside the
   card's one label, with no lean word for a range under 10), legible at thumbnail size → footer: the
   app's name over the hook, "Fairly Sure" / "Learn when to trust your gut" (the owner's

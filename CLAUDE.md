@@ -236,8 +236,8 @@ than 10 scored answers (`MIN_N_BAND`) gets no lean word and no lean mark either,
 its chart dot is grey (the Warm-up's too, whose ranges rarely reach 10; the caption
 says what a grey dot is, one tap away under "How to read this chart" since D76), its mark on the share card a small neutral dot and its
 square in the text share ⬜. The card's strip and the squares wait until some range
-has 10. Each carries a one-line key in the strip's words (D59, 2026-11-12, reversing
-D58's no-key): "Low to high: 🟩 no clear lean · 🟧 too sure · 🟦 too cautious · ⬜ under
+has 10. Each carries a key in the strip's words (D59, 2026-11-12, reversing
+D58's no-key; the strip's on two set lines since 1.1.3): "Low to high: 🟩 no clear lean · 🟧 too sure · 🟦 too cautious · ⬜ under
 10 answers" under the squares, "○ no clear lean · ▲ too cautious · ▼ too sure · • under
 10 answers · – none" under the strip.
 

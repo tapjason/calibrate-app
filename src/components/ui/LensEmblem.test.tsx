@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import Svg from 'react-native-svg';
 
 import { palettes } from '@/constants/theme';
 
@@ -62,5 +63,25 @@ describe('LensEmblem', () => {
 
     rerender(<LensEmblem tier="tracker" progress={null} />);
     expect(screen.queryByTestId('lens-tracker-progress', hidden)).toBeNull();
+  });
+});
+
+// 1.1.3: a share card shrunk to fit its canvas shows the emblem smaller as
+// vectors, never under a transform, which iOS fills by resampling a bitmap.
+describe('LensEmblem displaySize', () => {
+  it('draws at its size and shows at the display size, through a viewBox', () => {
+    render(<LensEmblem tier="sharp" size={88} displaySize={66} />);
+    expect(screen.getByTestId('lens-sharp', hidden).props.style).toEqual({ width: 66, height: 66 });
+    const svg = screen.UNSAFE_getByType(Svg);
+    expect(svg.props.width).toBe(66);
+    expect(svg.props.height).toBe(66);
+    expect(svg.props.viewBox).toBe('0 0 88 88');
+  });
+
+  it('draws at its size with no viewBox when shown at it', () => {
+    render(<LensEmblem tier="sharp" size={88} />);
+    const svg = screen.UNSAFE_getByType(Svg);
+    expect(svg.props.width).toBe(88);
+    expect(svg.props.viewBox).toBeUndefined();
   });
 });

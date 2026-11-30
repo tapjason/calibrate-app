@@ -11,6 +11,14 @@ interface LensEmblemProps {
   /** Rendered edge length in points. 28 in lists, 64 as a header, 120 for a tier-up. */
   size?: number;
   /**
+   * Shown at this edge length instead, the drawing at `size` scaled as
+   * vectors (a viewBox), so its strokes keep their proportions. A share card
+   * shrunk to fit its canvas lays out at its final size rather than under a
+   * transform, which iOS fills by resampling the drawn bitmap: the Post card's
+   * text and emblem went soft (1.1.3, the owner's iPhone).
+   */
+  displaySize?: number;
+  /**
    * Not yet earned: draw the tier as a blueprint — outline only, faint — with
    * a solid stroke tracing the outline as far as the user has come (0–1).
    * `null` draws the blueprint with no progress stroke (a score gate, where
@@ -106,6 +114,7 @@ const APP_LOOKS = looksFor(colors);
 export function LensEmblem({
   tier,
   size = 28,
+  displaySize,
   progress,
   inkColor,
   progressColor,
@@ -132,6 +141,7 @@ export function LensEmblem({
 
   const ink = inkColor ?? look.outline;
   const gradientId = `lens-gradient-${size}`;
+  const shown = displaySize ?? size;
 
   // Concentric rings inside the face: 1 for Bronze up to 4 for Platinum.
   const rings = Array.from({ length: blueprint ? 0 : look.rings }, (_, i) => {
@@ -164,9 +174,13 @@ export function LensEmblem({
       aria-hidden
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ width: size, height: size }}
+      style={{ width: shown, height: shown }}
     >
-      <Svg width={size} height={size}>
+      <Svg
+        width={shown}
+        height={shown}
+        viewBox={shown === size ? undefined : `0 0 ${size} ${size}`}
+      >
         {look.fill === 'gradient' && !blueprint && (
           <Defs>
             <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">

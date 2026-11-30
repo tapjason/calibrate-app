@@ -222,20 +222,22 @@ const EMPTY_SQUARE = '⬜';
 const BAND_LOWS = [0, 20, 40, 60, 80] as const;
 
 /**
- * The card strip's key, one line under it (step 173; D58 had left the strip
- * without one, reversed by the owner on 2026-11-12). ▲ came true more often
- * than said, so too cautious; ▼ too sure. No-break spaces inside each entry,
- * so a wrap at the card's width never splits one (code review 2026-11-12).
+ * The card strip's key, under it (step 173; D58 had left the strip without
+ * one, reversed by the owner on 2026-11-12). ▲ came true more often than
+ * said, so too cautious; ▼ too sure. Two lines on purpose, the three leans
+ * over the rest (1.1.3): left to wrap at the card's width, the first line
+ * ended on a separator and the second opened on the under-10 dot, which read
+ * as two stray dots (the owner's iPhone). Line one fits the card's width up
+ * to its 1.2× text cap. No-break spaces inside each entry, so no wrap splits
+ * one (code review 2026-11-12).
  */
-export const STRIP_KEY = [
-  '○ no clear lean',
-  '▲ too cautious',
-  '▼ too sure',
-  '• under 10 answers',
-  '– none',
-]
-  .map((entry) => entry.replace(/ /g, '\u00A0'))
-  .join(' · ');
+export const STRIP_KEY_LINES = [
+  ['○ no clear lean', '▲ too cautious', '▼ too sure'],
+  ['• under 10 answers', '– none'],
+].map((line) => line.map((entry) => entry.replace(/ /g, '\u00A0')).join(' · '));
+
+/** The key as the card sets it: its two lines, one under the other. */
+export const STRIP_KEY = STRIP_KEY_LINES.join('\n');
 
 /**
  * What the squares mean, under them (step 173): to a red-green colour-blind
