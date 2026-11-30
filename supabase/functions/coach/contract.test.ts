@@ -474,12 +474,22 @@ describe('SYSTEM_PROMPT', () => {
     ['said to the person, never about who they are', /said to them about their numbers, never about who they are/],
     ['the most telling thing first, each other one new', /Lead with the most telling thing in the data; each other insight adds something new/],
     ['fewer beats filler, never one per category', /beats filler: never one per category for its own sake, never two on one category/],
+    // The owner's second live call (2026-11-30): two cards, finance and the
+    // weekday, while personal leaned too. Every category that leans gets its
+    // card first; the drift, the weekday and a strength only while a slot is left.
     [
-      'what is most telling, in order',
-      /a category that leans[^]*widest gap between mean_stated_confidence and actual_rate first, never writing the gap\), then a\s+drift, then the weekday, then a "calibrated" category as a "strength", each past its thresholds/,
+      'every category that leans first, widest gap first',
+      /every category that leans \(direction "overconfident" or "underconfident"\)\s+and is past its threshold gets its own card, the widest gap between mean_stated_confidence and\s+actual_rate first \(never writing the gap\), before any drift, weekday or strength\./,
+    ],
+    [
+      'the rest only while a slot is left, in order',
+      /Only while a\s+slot is left: a drift, then the weekday, then a "calibrated" category as a "strength", each past\s+its thresholds/,
     ],
     ['not the rating on its own', /Not the overall rating on its own: it is on screen already/],
-    ['vary them', /not three of one type, no sentence shape twice/],
+    [
+      'vary them, a second lean said another way',
+      /no sentence shape twice \(say a second lean another way\), and not three of one type\s+unless three categories lean/,
+    ],
     ['speak to "you" in plain words', /Speak to the person as "you" \("your finance calls", "your health predictions"\)/],
     ['a suggestion only about what number to give', /A suggestion is optional, only about what number to give/],
     ['a lean’s suggestion from its own actual_rate', /For a category that leans, it gives its actual_rate as a percent/],
@@ -520,6 +530,14 @@ describe('SYSTEM_PROMPT', () => {
     expect(SYSTEM_PROMPT).not.toContain('"a number closer to"');
     expect(SYSTEM_PROMPT).not.toMatch(/whose answers calibrate worst|"your Monday answers"/);
     expect(SYSTEM_PROMPT).not.toMatch(/provisional:/);
+  });
+
+  // 2026-11-30: "a category that leans …, then a drift, then the weekday" read
+  // as one lean card and then the patterns, so the weekday took personal's place.
+  it('no longer ranks one leaning category against the drift and the weekday', () => {
+    expect(SYSTEM_PROMPT).not.toMatch(/Most telling first: a category that leans/);
+    expect(SYSTEM_PROMPT).not.toMatch(/never writing the gap\), then a\s+drift/);
+    expect(SYSTEM_PROMPT).not.toMatch(/not three of one type, no sentence shape twice\./);
   });
 
   it('no longer says observations are never about the person, which read as never "you"', () => {

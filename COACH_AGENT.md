@@ -397,13 +397,17 @@ count in `overall` and the weekday pattern, which name no category.
 - **Choosing what to say** (1.1.3). The Coach leads with the most telling thing in this
   person's data, and each other card adds something new; fewer is better than filler,
   never one card per category for its own sake, never two on one category. Most telling
-  first: a category that leans (the widest gap between what was said and what happened
-  first, the order of Insights' "Furthest off", `furthestOffCategory`), then a drift, then
-  the weekday, then a `calibrated` category as a strength, each past its thresholds. Not
-  the overall rating on its own, which Insights already shows. An encouragement only when
-  nothing past the thresholds can be cited. Not three cards of one type, and no sentence
-  shape twice. The order is the prompt's alone: the validators don't check how cards are
-  chosen.
+  first: **every** category that leans and is past its threshold gets its own card, the
+  widest gap between what was said and what happened first (the order of Insights'
+  "Furthest off", `furthestOffCategory`), before any drift, weekday or strength. Only while
+  a slot is left: a drift, then the weekday, then a `calibrated` category as a strength,
+  each past its thresholds. Not the overall rating on its own, which Insights already
+  shows. An encouragement only when nothing past the thresholds can be cited. No sentence
+  shape twice, so a second lean is said another way, and not three cards of one type
+  unless three categories lean. The order is the prompt's alone: the validators don't
+  check how cards are chosen. (Until the owner's second live call, 2026-11-30, the rule
+  read "a category that leans …, then a drift, then the weekday", and on the demo account
+  the weekday took the second card twice while personal leaned too; §7.)
 - **Suggestions are specific or absent** (1.1.3). A suggestion is only ever about what
   number to give, and always one or two whole sentences. For a category that leans it
   gives that category's own `actual_rate` as a whole percent: "Next time a finance call
@@ -686,6 +690,32 @@ so a demo card with its own numbers didn't copy them. Each is kept whole by both
 on a context it fits, and so is the same shape on the demo's own figures. The prompt went to
 8,039 characters.
 
+**After the owner's second live call (2026-11-30, demo account, `coach` from `0d8c0e6`).**
+Two cards, both well formed and kept whole by both validators: finance ("When you say about
+85% on a finance call, it comes true about 48% of the time.", with "Next time a finance call
+feels about 85%, try a number closer to 48%.") and the weekday ("Tuesdays are your trickiest
+day: those answers score 71."). The wording fixes held. The miss, twice in a row: the second
+card went to the weekday while the context the app builds for the demo data marks personal
+`underconfident` too (53% said, 70% happened, 27 scored answers, score 83; 28, 71% and 82 on
+his account), by the one lean rule (D35: the luck band at 27 answers and 53% is 41–67%).
+The order line read as one leaning category and then the patterns, and "no sentence shape
+twice" left the second lean with no shape the prompt had shown. Prompt only; the validators
+already keep a second lean in the prompt's shape and in others. The two lines now read:
+
+> - Most telling first: every category that leans (direction "overconfident" or
+>   "underconfident") and is past its threshold gets its own card, the widest gap between
+>   mean_stated_confidence and actual_rate first (never writing the gap), before any drift,
+>   weekday or strength. Only while a slot is left: a drift, then the weekday, then a
+>   "calibrated" category as a "strength", each past its thresholds. Not the overall rating
+>   on its own: it is on screen already.
+> - Vary them: no sentence shape twice (say a second lean another way), and not three of one
+>   type unless three categories lean.
+
+The prompt went to 8,214 characters. On the demo data the third card, if the model writes
+one, is now health's drift (+6, halves of 27), then the weekday; both are inside what luck
+gives on those answers (D81 (a) in `docs/design/research/coach-next-2026-11.md` is the
+owner's call on gating them).
+
 Round 7's other rules (§5.1: the further "came true" verbs, negations before direction
 words, "think", "hope", "believe" and "imagine" read as what was said, "than that",
 "outpaced", "trails" and "lags", "fell to 61" as a level and a moved score backed by a
@@ -740,8 +770,11 @@ removed both (5.5).
   phrase, the second as it was, the third dropped), every phrase-not-sentence suggestion
   is left off with the card kept, the field words drop the card beside plain-word twins,
   and the strength and weekday examples are kept whole, the strength shape dropping where
-  said and happened are 10 points apart. What no fixture can
-  show: whether the model now leads with the most telling card and writes fewer of them.
+  said and happened are 10 points apart. After the second live call (2026-11-30): its two
+  cards are kept whole as one answer, each with the receipt the call showed, and personal's
+  card on the demo's figures is kept whole in the prompt's shape and in three others, as is
+  the answer the new order asks for (finance, personal, then one more). What no fixture can
+  show: whether the model now gives every leaning category its card before the patterns.
   That waits for a live call (the owner, after deploying `coach`).
 
 ---

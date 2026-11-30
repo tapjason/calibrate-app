@@ -2208,6 +2208,89 @@ describe('Coach lockstep — a generic suggestion is left off, the card kept (1.
   });
 });
 
+// The owner's second live call (2026-11-30, demo account, `coach` from
+// 0d8c0e6): two cards, both well formed, kept whole by both validators. Its
+// one miss was the choice, which no validator checks: the weekday took the
+// second card while personal leans too (DEMO_SEED: 53% said, 70% happened,
+// underconfident by the one lean rule at 27 answers; 28 and 71% on his
+// account). The prompt now gives every category that leans its card first,
+// a second lean said another way, so personal's card is pinned here in the
+// prompt's shape and in others: the new rule never asks for a card the
+// validators drop.
+describe('Coach lockstep — the second live call (2026-11-30)', () => {
+  const FINANCE = {
+    type: 'overconfidence',
+    category: 'finance',
+    message: 'When you say about 85% on a finance call, it comes true about 48% of the time.',
+    suggestion: 'Next time a finance call feels about 85%, try a number closer to 48%.',
+    evidence: 48,
+  };
+  const TUESDAY = { type: 'pattern', category: 'overall', message: 'Tuesdays are your trickiest day: those answers score 71.', evidence: 71 };
+
+  it('keeps its two cards whole, in order, on both sides', () => {
+    const raw = { insights: [FINANCE, TUESDAY], safe: true };
+    const { client, server } = runBoth(raw.insights, DEMO_SEED);
+    expect(client).toEqual([FINANCE, TUESDAY]);
+    expect(server).toEqual(client);
+    expect(serverValidate(raw, DEMO_SEED)).toEqual({ insights: [FINANCE, TUESDAY], safe: true });
+  });
+
+  // The receipts the call showed: "48% came true in finance" and the day's 71.
+  it('gives each card the receipt the call showed', () => {
+    const out = clientValidate({ insights: [FINANCE, TUESDAY], safe: true }, DEMO_SEED);
+    expect(out.insights.map((i) => i.evidence_source)).toEqual([
+      { field: 'actual_rate', scope: 'finance', value: 0.48 },
+      { field: 'pattern', scope: 'overall', value: 71, kind: 'weakest_day_score' },
+    ]);
+  });
+
+  const PERSONAL: Array<[string, Record<string, unknown>]> = [
+    [
+      'the prompt’s shape, with its suggestion',
+      {
+        type: 'underconfidence',
+        category: 'personal',
+        message: 'When you say about 53% on a personal call, it comes true about 70% of the time.',
+        suggestion: 'Next time a personal call feels about 53%, try a number closer to 70%.',
+        evidence: 70,
+      },
+    ],
+    [
+      'said another way, the rate first',
+      { type: 'underconfidence', category: 'personal', message: 'Your personal calls come true about 70% of the time, more often than the 53% you say.', evidence: 0.7 },
+    ],
+    [
+      'said another way, the other way round',
+      {
+        type: 'underconfidence',
+        category: 'personal',
+        message: 'Personal is the other way round: you say about 53%, and about 70% come true.',
+        suggestion: 'For personal calls, try a number closer to 70%.',
+        evidence: 70,
+      },
+    ],
+    [
+      'said another way, "yet"',
+      { type: 'underconfidence', category: 'personal', message: 'On personal calls you say about 53%, yet about 70% come true.', evidence: 70 },
+    ],
+  ];
+
+  it.each(PERSONAL)('keeps personal’s card %s, whole', (_name, insight) => {
+    const { client, server } = runBoth([insight], DEMO_SEED);
+    expect(client).toEqual([insight]);
+    expect(server).toEqual(client);
+  });
+
+  // What the prompt now asks for on the demo: both leans first, the widest
+  // gap first (finance 37 points, personal 17), then one while a slot is left.
+  it('keeps the answer the new order asks for: finance, personal, then the weekday', () => {
+    const answer = [FINANCE, PERSONAL[1]![1], TUESDAY];
+    const { client, server } = runBoth(answer, DEMO_SEED);
+    expect(client).toEqual(answer);
+    expect(server).toEqual(client);
+  });
+});
+
 describe('Coach lockstep — whole responses', () => {
   it('keeps at most three insights', () => {
     const { client, server } = runBoth(Array(6).fill(over(BASE)), CTX);
