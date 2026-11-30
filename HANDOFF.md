@@ -38,7 +38,14 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   line are drafted in APP_STORE_LISTING.
 - **The You mock, 2026-11-30:** the owner likes it; Categories is being rebuilt iOS-style (OWNER_NOTES #59) and a
   fresh `design-analyst` review found six corrections (`YOU_REDESIGN.md`, "Review, 2026-11-30"), going into the mock.
-- **Still for 1.1.3:** the release audit, the build (his confirmation of the command), his device checks, the
+- **Release audit, 2026-11-30 (`release-auditor` on Opus at xhigh): READY to build** from f59b361's code (check.sh
+  --release exit 0, expo-doctor 20/20, no drift, bundle 7.24 MB, +0.1%; the only config change since `submitted-1.1.2`
+  is the version). Its flags, all for Add for Review: 1.1.2 still in review (a fix there must be merged in and built
+  again); migrations 010–012 have no entry in the remote history though SHIP_READINESS says they were applied by SQL
+  Editor on 2026-11-20 and `supabase/README.md` still says "Not applied yet" (his read-only checks, then `migration
+  repair`; predates 1.1.3); promo text line 2 still "Sharp"; the coach prompt at 31b8814 not deployed; re-seed the demo
+  account. The listing's header, "New in 1.1.3" line and Coach line are corrected.
+- **Still for 1.1.3:** the build (his confirmation of the command), his device checks, the
   screenshots; release prep (app.json 1.1.3, What's New), the release audit and the build.
   **A gate on its release (the owner, 2026-11-29): the new App Store screenshots (#45) go on the 1.1.3 version page
   before Add for Review, so the campaign can start once it is live.**

@@ -1,7 +1,9 @@
 # Fairly Sure — App Store Listing
 
-**As of:** 2026-11-25 · The source for the App Store Connect record's fields, drafted from
-`CLAUDE.md` and the code, and read against `master` for 1.1.2 (the review of 2026-11-25,
+**As of:** 2026-11-30 · The source for the App Store Connect record's fields, drafted from
+`CLAUDE.md` and the code. What's New and the review notes' "New in" line were read against
+`builder/1.1.3` at f59b361 by the release audit of 2026-11-30 (1.1.3, ready to build); the rest was
+read against `master` for 1.1.2 (the review of 2026-11-25,
 after D79 and D80), not against build 7. Before that, the release gate of 2026-11-20 read it
 against production build 1.0.0 (7) (commit `590ab75`): its policy audit rewrote the review
 notes' opening (§4) and its release audit counted every field. Earlier revisions: the
@@ -90,7 +92,7 @@ when to trust your gut, category by category." is one way).
 
 > • Answer early in one step: "Answer it now" goes straight to Yes or No.
 > • Turning Notifications on in You now asks your iPhone to allow them. If they're off in iOS Settings, a link takes you there.
-> • Coach starts with the category that's furthest off, in your own numbers, and suggests a number to try next time.
+> • Coach starts with the category that's furthest off, in your own numbers, and can suggest a number to try next time.
 > • The Post share card is sharper, and its key is easier to read.
 
 **What's New in 1.1.2** [4000] (the owner's paste for 1.1.2, 2026-11-27)
@@ -270,7 +272,7 @@ at level 2 (same features, so this only orders upgrades and downgrades).
 
 ## 4. App Review notes
 
-Paste-ready for 1.1.3 (only the "New in" line changed from 1.1.2's, 2026-11-30: 3,916 characters; 1.1.2's were 3,930 of Apple's 4,000 characters; 3,956 bytes as UTF-8, counted by script 2026-11-26, the block between the fences, line breaks included; the 1.1.1 notes were 3,972, and the 1.1.0 changes are dropped from the "New in" line since 1.1.1 is live;
+Paste-ready for 1.1.3 (only the "New in" line changed from 1.1.2's, 2026-11-30: 3,959 characters, 3,985 bytes; 1.1.2's were 3,930 of Apple's 4,000 characters; 3,956 bytes as UTF-8, counted by script 2026-11-26, the block between the fences, line breaks included; the 1.1.1 notes were 3,972, and the 1.1.0 changes are dropped from the "New in" line since 1.1.1 is live;
 counted by script 2026-11-25, the block between the fences, line breaks included). Since build
 7's notes: + is on Today only, a "New in 1.1.1" line (Guideline 2.3.1(a)) that also names
 what 1.1.1 removes ("Hide the words", the practice reminder, "Got a friend's card?"; the
@@ -286,7 +288,7 @@ required"), never in these notes and never in the repo.
 ```text
 Fairly Sure works fully without an account. To try the core loop on a fresh install: log a prediction with + on Today, then tap it and choose Answer it now. A new prediction is due tomorrow at the earliest, and an answer given the day it was logged is kept but not scored, by design. The demo account shows a scored record.
 
-New in 1.1.3: "Answer it now" opens the Yes / No screen directly, with one line saying it is early; turning Notifications on in You asks iOS for permission; clearer Coach wording; a sharper Post share card.
+New in 1.1.3: "Answer it now" opens the Yes / No screen directly, with one line above it (it is early, or, the day it was logged, not scored); turning Notifications on in You asks iOS for permission; clearer Coach wording; a sharper Post share card.
 
 Fairly Sure Plus: before signing in, open You → Fairly Sure Plus and buy any plan with your sandbox account (Annual offers new subscribers a free month; Restore purchases is on the same screen). The demo account already has Plus, so while signed in to it that screen says "You're on Fairly Sure Plus" instead of the plans.
 
