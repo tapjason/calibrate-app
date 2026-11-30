@@ -1,10 +1,10 @@
 # Handoff
 
-**Now, 2026-11-28: `builder/1.1.3`, from `master` (9aae79b), committed, not merged or pushed.** 1.1.2 (build 20)
+**Now, 2026-11-30: `builder/1.1.3`, from `master` (9aae79b), committed, not merged or pushed.** 1.1.2 (build 20)
 was added for review by him 2026-11-28 with build 20 (his checks done: Warm-up intro, Sign in, the paywall's prices
 and free month); tagged `submitted-1.1.2` on b8ae3d2 (local, not pushed). **Waiting on Apple.** `master` stays at 1.1.2 until it is
 approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at xhigh; web shots
-`.tooling/web/2026-11-28-1.1.3/`; nothing on a device; app.json still 1.1.2):
+`.tooling/web/2026-11-28-1.1.3/`; nothing on a device):
 - **#55, answering early in one step** (his "a good change"): "Answer it now" opens Resolve directly; Resolve says the
   one line above Yes and No on every route (`beforeAnswerNote`, `src/components/resolution/beforeAnswer.ts`: early, or
   the same-day heads-up with the habit tip on a repeat, never both). `?warned=` and `sameDayWarned` are gone.
@@ -18,10 +18,28 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   §5.1, §5.3, §6, §7, §9. **Deployed by him 2026-11-28 from 7e9582f; his live call (2026-11-29, build 20) showed
   the order and voice working and three defects, fixed here:** a suggestion must be a whole sentence (stripped
   otherwise), field words ("actual rate", "threshold", "the data"…) drop the card, plainer strength and weekday shapes.
-  **Redeployed by him 2026-11-29 from 0d8c0e6. His next: a second request
-  on the demo account (HUMAN_VERIFICATION "1.1.3"); undo by redeploying from `master`. **No live call has judged the
-  words.** More personal cards need new context fields (per-range figures, per-category counts): with #50 in 1.2.0.
-- **Still for 1.1.3:** his next notes; then release prep (app.json 1.1.3, What's New), the release audit and the build.
+  **Redeployed by him 2026-11-29 from 0d8c0e6; his second live call (2026-11-30, build 20) shows the words right**
+  (a whole-sentence suggestion, the plain Tuesday line, two cards). Still open: personal was skipped for the weekday
+  card twice (personal: 53% said, 70% happened, 27 scored on the demo, verified against `buildCoachContext`), so
+  SYSTEM_PROMPT now gives every leaning category its card, widest gap first, before any drift, weekday or strength card
+  (`services` on Opus at xhigh; prompt only, 8,039 → 8,214 characters; the live call's cards are a lockstep fixture;
+  COACH_AGENT §5.3, §7, §9). **Needs his third deploy** (`npx supabase functions deploy coach --yes`) **and a call:**
+  expect finance, then personal. Undo by redeploying from 0d8c0e6. D81 (a) checked against the engine the same day: on
+  the demo the weekday's 71 and health's +6 drift are both inside luck; a server-only gate can only be a lookup table
+  (about 45/√(half count) points for a drift), the exact one is a shuffle on the phone; dropping the weekday card is the
+  simple option. His call. More personal cards need new context fields (per-range figures, per-category counts): with #50 in 1.2.0.
+- **Build 20 round, 2026-11-30:** his five bundled checks pass (HUMAN_VERIFICATION, "1.1.3" top note). His Share
+  screenshots showed the Post (3:4) card soft and the strip's key wrapping badly (OWNER_NOTES #57, #58), **fixed**
+  (`mobile-ui` on Opus at xhigh): content that must shrink is laid out at the smaller size (`cardFit.ts`,
+  `IdentityCardContent.tsx`, a hidden full-size copy measures it; `LensEmblem` `displaySize`), never transformed; the
+  key is two set lines (`STRIP_KEY_LINES`); Story unchanged. Web shots `.tooling/web/2026-11-30-1.1.3-share/`. Not on
+  a device: crisp on screen and in the PNG, the hidden copy invisible. Left alone: `ScaledCanvas`'s preview scale (0.93
+  at 375, 1.11 on a Pro Max; on screen only). **app.json is 1.1.3.** What's New and the review notes' "New in 1.1.3"
+  line are drafted in APP_STORE_LISTING.
+- **The You mock, 2026-11-30:** the owner likes it; Categories is being rebuilt iOS-style (OWNER_NOTES #59) and a
+  fresh `design-analyst` review found six corrections (`YOU_REDESIGN.md`, "Review, 2026-11-30"), going into the mock.
+- **Still for 1.1.3:** the release audit, the build (his confirmation of the command), his device checks, the
+  screenshots; release prep (app.json 1.1.3, What's New), the release audit and the build.
   **A gate on its release (the owner, 2026-11-29): the new App Store screenshots (#45) go on the 1.1.3 version page
   before Add for Review, so the campaign can start once it is live.**
 - **Started for 1.2.0 (2026-11-29):** the You page's clickable mock, **built** (`.tooling/mocks/you-1.2.0/index.html`,

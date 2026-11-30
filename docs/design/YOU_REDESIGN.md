@@ -54,3 +54,27 @@ reminder already went in D79). Explanations move into each row's page, one line 
 ## Before building
 A `/design` pass to turn this into a D number, a check that every setting on today's You has a home, and a
 clickable web mock for the owner's review (his call, 2026-11-25), not committed, before any real build.
+
+## Review, 2026-11-30 (the owner's call: "one more refinement and review pass"; `design-analyst` on Fable at high, read-only, not anchored on the mock's own inventory)
+
+The owner on the mock: "I really like the new look." The structure holds and nothing is paywalled that shouldn't be.
+
+**Corrected in the mock before anything is built:**
+1. A row's value must be true in every state: Privacy reads "Lock off" or the phone's own method (never "Off", never a hard-coded "Face ID"); Notifications reads "Not allowed yet" until iOS has been asked (note #40's rule).
+2. The Plus row has no "Try free": the app shows only the trial the store reports.
+3. The Plus page has a state per entitlement source: the trial line, no "Manage subscription" for lifetime, and that Coach needs a sign-in for a guest subscriber.
+4. Usage stats keeps its consent facts: Sign in's shorter, policy-checked line (#47), by sign-in state.
+5. The under-13 text stays whole (`localOnlyCopy.ts`).
+6. The Coach switch keeps its third-party-AI disclosure wherever it lives, free users included; strings elsewhere that say "in You" must name the new page when built (`paywallCopy.ts`, `CoachPanel.tsx`, `scoringCopy.ts`, `UsageStatsNotice.tsx`, `AppLockGate.tsx`, `localOnlyCopy.ts`).
+Also: "Signed in with Apple" once per page; the summary's other states (several top badges, no streak, rated with no badge); Categories' count leaves out hidden ones.
+
+**Categories, iOS-like (the owner, 2026-11-30):** Edit in the title bar, a page per category for its name and icon, swipe left, no Rename button. It must not lose: hide is not delete (nothing deletes a category today, D39), the last shown one can't be hidden, built-ins go back to their own name, the duplicate and length rules, D40's icon choices, hidden ones staying restorable, a non-swipe route for every swipe action.
+
+**For the owner (the review's recommendations):**
+- Appearance System / Light / Dark: Apple advises against an app's own setting; keep it since he asked, System first and the default, as D84.
+- Fewer pages: Usage stats into Privacy and Export onto the root, dropping Advanced (his call of 11-25 put both under Advanced).
+- The streak switch under Appearance won't be guessed; a better home.
+- Category swipe: Hide; a real Delete only for an added category with no predictions, as its own decision.
+- Coach's switch and disclosure in Insights' Coach panel, where feedback is asked for.
+
+**Before the build brief:** `platform-api-checker` on a native stack inside one tab, `Appearance.setColorScheme`, and opening Manage subscriptions; `policy-auditor` on the short usage line, the Coach disclosure's place and the privacy policy two taps deep.

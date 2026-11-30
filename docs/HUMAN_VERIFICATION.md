@@ -1357,10 +1357,10 @@ native modules.
 
 ### D2. Sandbox purchase — the Layer 5 billing gate
 - [ ] Sign in with the sandbox tester account (the iPhone's Settings → App Store).
-- [ ] Buy the annual plan. The screen says **"1 month free, then $34.99"** and
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) Buy the annual plan. The screen says **"1 month free, then $34.99"** and
       Apple's own confirmation sheet agrees. If the two disagree, Apple is
       right and the offer is misconfigured.
-- [ ] `isPlus` flips: the Coach upsell on Insights is replaced by the Coach panel,
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) `isPlus` flips: the Coach upsell on Insights is replaced by the Coach panel,
       and You's Plus row shows "Active".
 - [ ] **While the trial is running, `source` reads `trial`** — not `annual`.
       The client maps RevenueCat's `periodType` (TRIAL/INTRO) ahead of the
@@ -1375,10 +1375,10 @@ native modules.
       App Store subscription settings before the compressed trial ends, let it
       expire, and confirm the app drops to free rather than converting. This is
       the promise the paywall makes — it should be tested once, not assumed.
-- [ ] Force-quit and relaunch **in airplane mode**: still Plus. (This is the
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) Force-quit and relaunch **in airplane mode**: still Plus. (This is the
       local mirror doing its job.)
 - [ ] Delete and reinstall the app → reads as **free**.
-- [ ] "Restore purchases" on the paywall restores Plus.
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) "Restore purchases" on the paywall restores Plus.
 - [ ] Buy monthly with a second sandbox account; confirm `source` reads
       `monthly` and not `annual` (You's Plus row or the dev console).
 - [ ] Cancel the sandbox subscription and let it lapse (sandbox subscriptions
@@ -1387,9 +1387,9 @@ native modules.
 
 ### D3. Coach end-to-end as a real subscriber
 Only possible after D2 and B3 (the webhook is what tells the server you paid).
-- [ ] Turn Coach (AI) on in You; tap "Get feedback"; insights render with the
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) Turn Coach (AI) on in You; tap "Get feedback"; insights render with the
       AI label.
-- [ ] Every number in an insight matches a number on Insights.
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) Every number in an insight matches a number on Insights.
 
 ### D4. Age assurance (iOS 26, a dev build that includes the entitlement)
 Needs a signed-in Apple Account. The entitlement is
@@ -1788,17 +1788,17 @@ counts to these. Guests' rows are counts, not people: a reinstall counts twice.
 
 ## Phase 1 fixes (D78, 2026-11-24, `builder/phase1-fixes`; needs a new TestFlight build)
 
-- [ ] **Category emoji whole:** add a category typed "⚽ Football". On Log's chips, Today and History
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) **Category emoji whole:** add a category typed "⚽ Football". On Log's chips, Today and History
       rows, the details sheet, You → Categories and the icon editor, the whole ball shows, about the
       size of the built-in symbols, not touching the label.
-- [ ] **Pick a date opens the calendar:** one tap on "Pick a date" (Log, and Edit on an open
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) **Pick a date opens the calendar:** one tap on "Pick a date" (Log, and Edit on an open
       prediction) shows the full month calendar in the form, scrolled into view with its arrows.
       In Edit, "Save changes" is in view too, with the calendar open, without another scroll
       (simulator 2026-11-25).
       Light and dark: the selected day uses the ink accent and reads clearly. On the narrowest
       phone the calendar doesn't run off the screen. A vertical drag starting on the calendar
       still scrolls the form.
-- [ ] **Due dates in words:** cards read "due today / tomorrow / in 3 days", beyond 7 days
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) **Due dates in words:** cards read "due today / tomorrow / in 3 days", beyond 7 days
       "due Dec 20 (Sunday)"; answered rows "answered yesterday / 3 days ago". Save reads
       "Save, due in 3 days". VoiceOver says the same words.
 - [ ] **"Add":** "+ New category" → the button under the field reads "Add" and chooses the new one.
@@ -1812,9 +1812,9 @@ Needs a new build; check on the iPhone after updating from an older build.
 - [ ] **Older practice reminders never fire:** with a practice reminder an older build scheduled, update and open the app once; no practice reminder arrives at its time on any day.
 - [ ] **A reminder already delivered keeps its buttons:** one delivered by the older build and still in Notification Center: Happened records the answer and opens the resolved state; with the app lock on, it opens the question and records nothing.
 - [ ] **You is shorter:** no "Hide the words", no "Show the words in reminders", no practice reminder choice. The app lock, Due-day reminders and Weekly digest switches work as before.
-- [ ] **Trivia, by that name:** Today's row reads "While you wait: today's trivia"; the sheet, its results, its closing line ("Trivia is just for fun. It doesn't touch your rating, badges or streak.") and You say Trivia, never Practice.
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) **Trivia, by that name:** Today's row reads "While you wait: today's trivia"; the sheet, its results, its closing line ("Trivia is just for fun. It doesn't touch your rating, badges or streak.") and You say Trivia, never Practice.
 - [ ] **Share:** no "Got a friend's card?" on either card.
-- [ ] **The "+":** only on Today's title bar; Insights and History have none, and Log still opens from Today.
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) **The "+":** only on Today's title bar; Insights and History have none, and Log still opens from Today.
 
 
 ## Medals and 11:59 (D80, 2026-11-25, `builder/badges`)
@@ -1832,20 +1832,20 @@ health, Silver in work and Bronze in finance; Platinum needs the dev celebration
       the emblem shows a face (ink to gold, four rings, gold bezel), not just an outline. On
       the Platinum chip (black in light, near-white in dark) the emblem's face shows
       clearly, never vanishing into the chip.
-- [ ] **Identity line:** Today reads "Gold in health" with "Bronze in finance" beneath (demo
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) **Identity line:** Today reads "Gold in health" with "Bronze in finance" beneath (demo
       data); tapping it opens How scoring works at Badges, whose first line is the one above.
-- [ ] **Share card:** the identity card says "Gold in health · Bronze in finance" in the
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) **Share card:** the identity card says "Gold in health · Bronze in finance" in the
       image and in Share as text; the footer under "Fairly Sure" reads "Learn when to trust
       your gut", on one line, on every theme. The weekly and yearly recaps' footers read the
       same. The word "sharp" appears nowhere.
 - [ ] **Warm-up card:** the Warm-up card's footer reads "Learn when to trust your gut".
-- [ ] **Due today:** an open prediction due today reads "due today by 11:59 PM" on its card
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) **Due today:** an open prediction due today reads "due today by 11:59 PM" on its card
       (Today and History) and "Due today by 11:59 PM, with a reminder at 7:00 PM" on its
       details; with 24-Hour Time on (Settings → General → Date & Time), "by 23:59". On a
       375-pt phone the card's line fits beside the category or moves under it whole, and
       never splits "11:59 PM". VoiceOver says "due today by 11:59 PM". An answered one
       still reads "answered today", and one due yesterday "due yesterday".
-- [ ] **Edit, a picked date folded** (review 2026-11-25): open a prediction whose due date is
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) **Edit, a picked date folded** (review 2026-11-25): open a prediction whose due date is
       none of Tomorrow, In a week or In a month (e.g. one due in 10 days) → Edit. "Pick a
       date" is chosen, the line under the chips reads "Due …" with the date, no month grid
       shows, and "Save changes" is in view on the sheet without scrolling. Tap "Pick a date":
@@ -1892,7 +1892,7 @@ the app, install build 17 from TestFlight) and don't open Plus before airplane m
 ## 1.1.2 fixes (2026-11-26, `builder/1.1.2`; JS only, needs a new TestFlight build; Coach also needs the owner's redeploy)
 
 - [ ] **Warm-up question 1**, fresh install, iPhone 17: the slider and Next are fully above the footer without scrolling, with the usage line shown. (An iPhone SE-size screen still scrolls; picking an answer brings the slider into view.)
-- [ ] **An open prediction's details**, before allowing notifications: "Due in N days" with no reminder clause. After "Turn on reminders" grants it: "…, with a reminder at 7:00 PM". After turning notifications off in iOS Settings and coming back: the clause goes.
+- [x] (his iPhone, build 20, 2026-11-30, bundled round) **An open prediction's details**, before allowing notifications: "Due in N days" with no reminder clause. After "Turn on reminders" grants it: "…, with a reminder at 7:00 PM". After turning notifications off in iOS Settings and coming back: the clause goes.
 - [ ] **"Answer it now"**: the note sits a short, even gap above "Answer now".
 - [ ] **Sign in**, usage stats off: no big empty gap under the usage line. Turning the switch off there moves nothing; on pushes the buttons down a little.
 - [ ] **Coach** (after `npx supabase functions deploy coach`), one request on the demo account on 1.1.1 and on 1.1.2: whole numbers only (no "84.76%"); a card about a weekday is headed "Overall", never a category.
@@ -1904,6 +1904,8 @@ the app, install build 17 from TestFlight) and don't open Plus before airplane m
 
 ## 1.1.3 (2026-11-28, `builder/1.1.3`; JS only, needs a new TestFlight build)
 
+**Build 20 round, 2026-11-30 (the owner: "The checks seem to pass on my end").** Five bundled checks on TestFlight build 20: buying Plus (annual with the free month, Coach panel and Trends, airplane-mode relaunch, Restore), the Coach's second call, reminders (the details' clause, the reminder's words, tap opens the question), medals, share and wording, and Log and Edit. Ticked above and below with that date. From his Share screenshots, two things found and being fixed in 1.1.3: the Post (3:4) card looks soft on the phone where Story is crisp, and the strip's key wraps with a separator left at the end of its first line. The 1.1.3 items below still need a 1.1.3 build.
+
 Checks above that name "Answer now", "Not yet" or the early confirmation on the details sheet are superseded by these.
 - [ ] **Answer it now, one step:** open a prediction due in a few days, tap "Answer it now": Yes / No opens at once, with "It’s due in 3 days. Know already? Go ahead." above "Did it happen?". The × closes it and nothing is answered.
 - [ ] **Answer it now, logged today:** the same on one logged today: "Heads up: an answer today won’t be scored, because you logged it today. Tomorrow it will." (plus "For something you do every day, log the next one the evening before." when the same words were answered before). Never both lines.
@@ -1911,5 +1913,5 @@ Checks above that name "Answer now", "Not yet" or the early confirmation on the 
 - [ ] **You → Notifications, iOS not asked yet** (a fresh install, skip Today's reminder ask): under the switch, "Reminders can’t reach you until you allow them." with "Allow reminders". Turn the switch off and on: iOS's alert shows. After Allow, the line goes, and an open prediction's details show the reminder clause.
 - [ ] **You → Notifications, off in iOS Settings:** under the switch, "Notifications are off for Fairly Sure in iOS Settings." with "Open Settings", which opens the app's page. Turning the switch off hides the line. Nothing sits at the bottom of the box.
 - [ ] VoiceOver reaches the early line before Yes and No; the line holds at the largest text size.
-- [ ] **Coach's words, second live call** (the first, 2026-11-28 on build 20: finance first in its own figures, three kinds of card, whole numbers, no tier words; but the suggestion was a phrase, "a number closer to 48%", the health card said "an actual rate of 65%", and the weekday card "calibrate worst"; fixed and redeployed). Look for: the finance suggestion is a whole sentence ("Next time a finance call feels about 85% sure, try a number closer to 48%.") or absent; a health card reads like "On health you said about 67%, and about 65% came true…"; a weekday card reads like "Tuesdays are your trickiest day: those answers score 71."; whether a card about personal (leans under on the demo) appears before the weekday. Original check: one request on the demo account: the first card is about the category furthest off (finance on the demo), in its own figures ("When you say about 85% on a finance call, it comes true about 48% of the time."); its suggestion names a number to try ("…try a number closer to 48%") or there is none; no three cards built the same way, none that only restates the rating; no "tier", "rank", "trophy" or medal words. If the panel says it couldn't back anything with your numbers, every card was dropped: report it.
+- [x] (his iPhone, build 20, 2026-11-30, screenshot: two cards. Finance 48%, "When you say about 85% on a finance call, it comes true about 48% of the time." / "Next time a finance call feels about 85%, try a number closer to 48%."; Overall 71, "Tuesdays are your trickiest day: those answers score 71." No health card this time. Still open: personal was skipped for the weekday card again; the ordering rule is being tightened, server-only) **Coach's words, second live call** (the first, 2026-11-28 on build 20: finance first in its own figures, three kinds of card, whole numbers, no tier words; but the suggestion was a phrase, "a number closer to 48%", the health card said "an actual rate of 65%", and the weekday card "calibrate worst"; fixed and redeployed). Look for: the finance suggestion is a whole sentence ("Next time a finance call feels about 85% sure, try a number closer to 48%.") or absent; a health card reads like "On health you said about 67%, and about 65% came true…"; a weekday card reads like "Tuesdays are your trickiest day: those answers score 71."; whether a card about personal (leans under on the demo) appears before the weekday. Original check: one request on the demo account: the first card is about the category furthest off (finance on the demo), in its own figures ("When you say about 85% on a finance call, it comes true about 48% of the time."); its suggestion names a number to try ("…try a number closer to 48%") or there is none; no three cards built the same way, none that only restates the rating; no "tier", "rank", "trophy" or medal words. If the panel says it couldn't back anything with your numbers, every card was dropped: report it.
 
