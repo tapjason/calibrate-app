@@ -37,7 +37,13 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   at 375, 1.11 on a Pro Max; on screen only). **app.json is 1.1.3.** What's New and the review notes' "New in 1.1.3"
   line are drafted in APP_STORE_LISTING.
 - **The You mock, 2026-11-30:** the owner likes it; Categories is being rebuilt iOS-style (OWNER_NOTES #59) and a
-  fresh `design-analyst` review found six corrections (`YOU_REDESIGN.md`, "Review, 2026-11-30"), going into the mock.
+  fresh `design-analyst` review found six corrections (`YOU_REDESIGN.md`, "Review, 2026-11-30"), **all applied to the
+  mock** the same day (71 scripted checks pass; shots at 402 in `shots/`): row values true in every state, no "Try
+  free", a Plus page per entitlement source, the usage line with its consent facts (new wording, needs a policy check
+  before building), the under-13 text whole, one "Signed in with Apple". Categories: Edit, a page per category, swipe
+  (Hide; Delete only for an added category with nothing filed, new behaviour, his call); no reorder. `inventory.md`
+  lists the strings elsewhere that say "in You" (one more than the review found, `CoachPanel.tsx:201`). **Waiting for
+  his second look and his calls** (page count, the streak switch's home, Delete's reach, Appearance as D84).
 - **Release audit, 2026-11-30 (`release-auditor` on Opus at xhigh): READY to build** from f59b361's code (check.sh
   --release exit 0, expo-doctor 20/20, no drift, bundle 7.24 MB, +0.1%; the only config change since `submitted-1.1.2`
   is the version). Its flags, all for Add for Review: 1.1.2 still in review (a fix there must be merged in and built

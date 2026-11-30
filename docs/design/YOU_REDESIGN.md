@@ -59,7 +59,7 @@ clickable web mock for the owner's review (his call, 2026-11-25), not committed,
 
 The owner on the mock: "I really like the new look." The structure holds and nothing is paywalled that shouldn't be.
 
-**Corrected in the mock before anything is built:**
+**Corrected in the mock before anything is built (applied 2026-11-30):**
 1. A row's value must be true in every state: Privacy reads "Lock off" or the phone's own method (never "Off", never a hard-coded "Face ID"); Notifications reads "Not allowed yet" until iOS has been asked (note #40's rule).
 2. The Plus row has no "Try free": the app shows only the trial the store reports.
 3. The Plus page has a state per entitlement source: the trial line, no "Manage subscription" for lifetime, and that Coach needs a sign-in for a guest subscriber.
