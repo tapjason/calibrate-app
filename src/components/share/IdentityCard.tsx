@@ -7,8 +7,8 @@ import { CARD_MAX_SCALE, FONT_FAMILY } from '@/constants/theme';
 import type { BucketStat, ShareCard } from '@/types';
 
 import { identityCardSummary, showsRanges } from './cardCopy';
-import { contentFit, FIT_WRAP_SLACK } from './cardFit';
-import { IdentityCardContent } from './IdentityCardContent';
+import { contentFit, FIT_WRAP_SLACK, typeFit } from './cardFit';
+import { IdentityCardContent, STRIP_TYPE } from './IdentityCardContent';
 import { CARD_CANVAS_WIDTH, CARD_RADIUS } from './ScaledCanvas';
 
 interface IdentityCardProps {
@@ -78,12 +78,17 @@ export const IdentityCard = forwardRef<View, IdentityCardProps>(function Identit
   // its own layout.
   const [room, setRoom] = useState({ height: 0, width: 0 });
   const [natural, setNatural] = useState(0);
-  const fit = format ? contentFit(room.height, natural) : 1;
+  // The strip's key stops shrinking at 11 pt (code review 2026-12-01), so it
+  // is taller than the fit alone makes it: the fit leaves it that height.
+  const [keyHeight, setKeyHeight] = useState(0);
+  const floored = showStrip ? { height: keyHeight, minFit: typeFit(STRIP_TYPE, 0) } : undefined;
+  const fit = format ? contentFit(room.height, natural, floored) : 1;
   const onRoom = (e: LayoutChangeEvent) => {
     const { height, width } = e.nativeEvent.layout;
     setRoom({ height, width: width ?? 0 });
   };
   const onNatural = (e: LayoutChangeEvent) => setNatural(e.nativeEvent.layout.height);
+  const onKey = (e: LayoutChangeEvent) => setKeyHeight(e.nativeEvent.layout.height);
   const content = {
     card,
     theme,
@@ -124,6 +129,7 @@ export const IdentityCard = forwardRef<View, IdentityCardProps>(function Identit
           // 2026-11-08, finding 15) and its full-size line breaks: its width
           // shrinks with everything else.
           style={fit < 1 && room.width > 0 && { width: room.width * fit + FIT_WRAP_SLACK }}
+          fullWidth={fit < 1 ? room.width : undefined}
         />
         {format && (
           <IdentityCardContent
@@ -132,6 +138,7 @@ export const IdentityCard = forwardRef<View, IdentityCardProps>(function Identit
             measuring
             style={styles.measure}
             onLayout={onNatural}
+            onKeyLayout={onKey}
           />
         )}
       </View>

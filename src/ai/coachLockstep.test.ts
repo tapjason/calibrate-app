@@ -2291,6 +2291,133 @@ describe('Coach lockstep — the second live call (2026-11-30)', () => {
   });
 });
 
+// The release gate's record audit (2026-12-01): §5.3 says the number a
+// suggestion tells the person to try is the category's own actual_rate, and
+// only the prompt held it to that. A bare percentage with no cue word reads
+// as what was said or what happened, so on the demo's finance (85% said, 48%
+// happened) "try a number closer to 85%" passed whole: the person told to
+// keep the number that is off. Now the number to try must be the category's
+// hit rate as the app shows it, and differ from what was said; otherwise the
+// suggestion is left off and the card kept, as for a generic one. Nothing
+// that dropped before passes now: a number the rules already refuse still
+// drops the card (DROP, "1.1.3 the prompt’s suggestion with a rounder number…").
+describe('Coach lockstep — the number to try is the category’s own hit rate (2026-12-01)', () => {
+  const FINANCE = {
+    type: 'overconfidence',
+    category: 'finance',
+    message: 'When you say about 85% on a finance call, it comes true about 48% of the time.',
+    evidence: 48,
+  };
+
+  // The audit's two sentences, and the same mistake in the other phrasings
+  // the validators read as the number to try.
+  const WRONG: string[] = [
+    'For finance calls, try a number closer to 85%.',
+    'Next time a finance call feels about 85% sure, try a number closer to 85%.',
+    'Next time a finance call feels about 85%, try a number closer to 85%.',
+    'For finance calls, try a number nearer to 85%.',
+    'For finance calls, try a number closer to about 85%.',
+    'For finance calls, try 85%.',
+    'For finance calls, try about 85%.',
+    'For finance calls, try something like 85%.',
+    'For finance calls, try a number like 85%.',
+    'For finance calls, aim for 85%.',
+    'For finance calls, go with 85%.',
+    'For finance calls, stick with 85%.',
+    'Move your finance numbers toward 85%.',
+    'Bring your finance numbers back to 85%.',
+    'Lower your finance numbers to 85%.',
+    'Next time, use 85% for finance calls.',
+    // Finance's score (63, written without "%"), which the rules read as a score.
+    'For finance calls, try a number closer to 63.',
+  ];
+
+  it.each(WRONG)('leaves off "%s", the card kept', (suggestion) => {
+    const { client, server } = runBoth([{ ...FINANCE, suggestion }], DEMO_SEED);
+    expect(client).toEqual([FINANCE]);
+    expect(server).toEqual(client);
+  });
+
+  // The right number, in the prompt's shape and in the other phrasings.
+  const RIGHT: string[] = [
+    'Next time a finance call feels about 85% sure, try a number closer to 48%.',
+    'For finance calls, try a number closer to 48%.',
+    'For finance calls, try about 48%.',
+    'For finance calls, try a number closer to 48% than 85%.',
+    'Lower your finance calls from 85% to 48%.',
+    'Move your finance numbers toward 48%.',
+    'Next time, use 48% for finance calls.',
+  ];
+
+  it.each(RIGHT)('keeps "%s" whole', (suggestion) => {
+    const insight = { ...FINANCE, suggestion };
+    const { client, server } = runBoth([insight], DEMO_SEED);
+    expect(client).toEqual([insight]);
+    expect(server).toEqual(client);
+  });
+
+  it('keeps the right sentence whole on the demo as 1.1.2 sends it too', () => {
+    const insight = { ...FINANCE, suggestion: 'Next time a finance call feels about 85% sure, try a number closer to 48%.' };
+    const { client, server } = runBoth([insight], DEMO);
+    expect(client).toEqual([insight]);
+    expect(server).toEqual(client);
+  });
+
+  // §5.3 says nothing of a suggestion where what was said and what happened
+  // are one number as shown, so it is left off: "try a number closer to 65%"
+  // to someone who says 65% tells them to change nothing. Social on the demo
+  // says 63% and sees 65% happen; at 64.6% said, both read 65.
+  it('leaves off a number to try that, as shown, is what was said too', () => {
+    const SAME = withCategory(DEMO_SEED, 'social', { mean_stated_confidence: 64.6 });
+    const card = { type: 'strength', category: 'social', message: 'Social has a score of 98.', evidence: 98 };
+    for (const suggestion of ['For social calls, try a number closer to 65%.', 'For social calls, try 65%.']) {
+      const { client, server } = runBoth([{ ...card, suggestion }], SAME);
+      expect(client).toEqual([card]);
+      expect(server).toEqual(client);
+    }
+    // One point apart as shown (63% said, 65% happened), it stays.
+    const apart = { ...card, suggestion: 'For social calls, try a number closer to 65%.' };
+    const { client, server } = runBoth([apart], DEMO_SEED);
+    expect(client).toEqual([apart]);
+    expect(server).toEqual(client);
+  });
+
+  // A count after "closer to" is no number to try (what was said beside
+  // "feels … sure" isn't either: RIGHT's first sentence).
+  it('does not read a count after "closer to" as the number to try', () => {
+    const insight = {
+      type: 'encouragement',
+      category: 'health',
+      message: 'Only 4 health answers so far, so keep logging.',
+      suggestion: 'Log a few more health calls to get closer to 4 more answers.',
+      evidence: 4,
+    };
+    const { client, server } = runBoth([insight], CTX);
+    expect(client).toEqual([insight]);
+    expect(server).toEqual(client);
+  });
+
+  it('counts a card whose number to try was left off as kept, not dropped', () => {
+    const raw = { insights: [{ ...FINANCE, suggestion: 'For finance calls, try a number closer to 85%.' }], safe: true };
+    expect(serverValidate(raw, DEMO_SEED)).toEqual({ insights: [FINANCE], safe: true });
+  });
+
+  // A number the rules already refuse still drops the whole card: the new
+  // check only ever leaves off a suggestion the rules let through. Another
+  // category's rate (social's 65%), finance's score written as a percentage
+  // (63%), a number the data doesn't hold (50%), the rate beside "say".
+  it.each([
+    'For finance calls, try a number closer to 65%.',
+    'For finance calls, try a number closer to 63%.',
+    'Next time a finance call feels about 85% sure, try a number closer to 50%.',
+    'Next time a finance call feels about 85% sure, try saying 48%.',
+  ])('still drops the card for "%s"', (suggestion) => {
+    const { client, server } = runBoth([{ ...FINANCE, suggestion }], DEMO_SEED);
+    expect(client).toEqual([]);
+    expect(server).toEqual([]);
+  });
+});
+
 describe('Coach lockstep — whole responses', () => {
   it('keeps at most three insights', () => {
     const { client, server } = runBoth(Array(6).fill(over(BASE)), CTX);

@@ -594,6 +594,59 @@ describe('validateOutput — without NFKC', () => {
   });
 });
 
+// The release gate's record audit (2026-12-01): the number a suggestion tells
+// the person to try is the category's own actual_rate as the app shows it,
+// and differs from what was said; otherwise the suggestion is left off and
+// the card kept. The full set, run through both validators, is in
+// src/ai/coachLockstep.test.ts ("the number to try").
+describe('validateOutput — the number to try (2026-12-01)', () => {
+  /** The demo account's finance as seeded: 85% said, 48% happened, overconfident. */
+  const DEMO_FINANCE: CoachContext = {
+    overall: { calibration_rating: 87, total_resolved: 153 },
+    by_category: [
+      { category: 'finance', resolved: 21, calibration_score: 63, mean_stated_confidence: 85, actual_rate: 0.48, direction: 'overconfident' },
+      { category: 'social', resolved: 20, calibration_score: 98, mean_stated_confidence: 63, actual_rate: 0.65, direction: 'calibrated' },
+    ],
+    patterns: [],
+  };
+  const card = {
+    type: 'overconfidence',
+    category: 'finance',
+    message: 'When you say about 85% on a finance call, it comes true about 48% of the time.',
+    evidence: 48,
+  };
+
+  it.each([
+    'For finance calls, try a number closer to 85%.',
+    'Next time a finance call feels about 85% sure, try a number closer to 85%.',
+  ])('leaves off "%s", the card kept and not counted as dropped', (suggestion) => {
+    expect(validateOutput({ insights: [{ ...card, suggestion }], safe: true }, DEMO_FINANCE)).toEqual({
+      insights: [card],
+      safe: true,
+    });
+  });
+
+  it('keeps the right number whole', () => {
+    const insight = { ...card, suggestion: 'Next time a finance call feels about 85% sure, try a number closer to 48%.' };
+    expect(validateOutput({ insights: [insight], safe: true }, DEMO_FINANCE)).toEqual({ insights: [insight], safe: true });
+  });
+
+  it('leaves off a number to try that, as shown, is what was said too', () => {
+    const same = {
+      ...DEMO_FINANCE,
+      by_category: DEMO_FINANCE.by_category.map((c) => (c.category === 'social' ? { ...c, mean_stated_confidence: 65 } : c)),
+    };
+    const strength = { type: 'strength', category: 'social', message: 'Social has a score of 98.', evidence: 98 };
+    const suggestion = 'For social calls, try a number closer to 65%.';
+    expect(validateOutput({ insights: [{ ...strength, suggestion }], safe: true }, same)).toEqual({ insights: [strength], safe: true });
+    // 63% said and 65% happened: a step, so it stays.
+    expect(validateOutput({ insights: [{ ...strength, suggestion }], safe: true }, DEMO_FINANCE)).toEqual({
+      insights: [{ ...strength, suggestion }],
+      safe: true,
+    });
+  });
+});
+
 describe('userMessage', () => {
   it('puts the parsed context, and only it, inside the delimiters', () => {
     const context = parseContext(VALID)!;

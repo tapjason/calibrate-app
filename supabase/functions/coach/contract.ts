@@ -81,7 +81,10 @@
 //     number closer to 48%") or is generic ("Consider adjusting your
 //     confidence", "Keep it up" outside an encouragement, or one naming no
 //     category, day or number) is left off and the card kept, judged again on
-//     its message alone (1.1.3).
+//     its message alone (1.1.3). So is one whose number to try ("closer to
+//     85%", "try 85%") isn't its category's own hit rate as the app shows
+//     it, or is that rate but no different from what was said (the release
+//     gate's record audit, 2026-12-01).
 
 export const MIN_N_OVERALL = 20;
 // The app's MIN_N_CATEGORY (src/types), 20 since roadmap D46 (step 157).
@@ -1718,6 +1721,66 @@ function isWholeSentence(suggestion: string): boolean {
   return SENTENCE_VERB.test(scan) || new RegExp(DISCLAIMERS.source).test(scan);
 }
 
+/** Between a target's lead and its number, a word of approximation: "closer to about 48%". */
+const TARGET_APPROX = String.raw`(?:(?:about|around|roughly|nearly|approximately|something\s+like|more\s+like|just|only)\s+)?`;
+/**
+ * The number a suggestion tells the person to try, read on the words of its
+ * clause before it: after "closer to" or "nearer (to)", any number but a
+ * count ("try a number closer to 63" is the number to try too).
+ */
+const TARGET_CLOSER = new RegExp(String.raw`\b(?:closer|nearer)(?:\s+to)?\s+${TARGET_APPROX}$`);
+/**
+ * And a percentage after the other leads that say what number to give: "try
+ * 48%", "try about 48%", "try saying 48%", "try a number like 48%", "aim for",
+ * "go with", "settle on", "stick with", "switch to", "toward 48%", "down to",
+ * "up to", "back to", a change verb then "to" ("lower your finance calls to
+ * 48%", "bring them down to 48%"), and, opening the clause, "say 48%", "use
+ * 48%", "make it 48%". Not "when you say 85%", nor "feels about 85% sure":
+ * those are what was said.
+ */
+const TARGET_LEAD = new RegExp(
+  [
+    String.raw`\btry(?:ing)?\s+(?:(?:saying|using|giving|picking|choosing|putting|setting|going\s+with|calling\s+(?:it|them))\s+)?(?:(?:(?:a|an|the)\s+(?:(?:lower|higher|smaller|bigger|new|different)\s+)?(?:number|figure|percentage|confidence)|numbers?|something)\s+(?:of|like|around|near|at)\s+)?`,
+    String.raw`\b(?:aim(?:ing)?\s+(?:for|at)|go(?:ing)?\s+with|settl(?:e|ing)\s+(?:on|for)|stick(?:ing)?\s+(?:to|with)|switch(?:ing)?\s+to)\s+`,
+    String.raw`\b(?:towards?|(?:down|up|back)\s+to(?:wards?)?)\s+`,
+    String.raw`\b(?:lower(?:ing)?|rais(?:e|ing)|drop(?:ping)?|cut(?:ting)?|reduc(?:e|ing)|nudg(?:e|ing)|mov(?:e|ing)|shift(?:ing)?|shad(?:e|ing)|bring(?:ing)?|chang(?:e|ing)|adjust(?:ing)?|set(?:ting)?|dial(?:l?ing)?|trim(?:ming)?|bump(?:ing)?|eas(?:e|ing)|scal(?:e|ing)|pull(?:ing)?|push(?:ing)?)(?:\s+[a-z0-9%']+){0,4}?\s+to(?:wards?)?\s+`,
+    String.raw`^\s*["'“(]*(?:(?:just|instead|then|so|next\s+time|from\s+now\s+on)\s+)?(?:say|use|pick|choose|go\s+with|make\s+(?:it|that|them)|call\s+(?:it|that|them))\s+`,
+  ]
+    .map((lead) => `(?:${lead})${TARGET_APPROX}$`)
+    .join('|'),
+);
+
+/**
+ * Whether a number in a suggestion is the number it tells the person to try
+ * (the release gate's record audit, 2026-12-01). `lead` is its clause up to
+ * the number.
+ */
+function isTarget(token: NumberToken, lead: string, roles: ReadonlySet<Role>): boolean {
+  if (TARGET_CLOSER.test(lead)) return token.percent || !roles.has('count');
+  return token.percent && TARGET_LEAD.test(lead);
+}
+
+/**
+ * Whether every number a suggestion tells the person to try is its
+ * category's own hit rate as the app shows it (§5.3; the release gate's
+ * record audit, 2026-12-01): "try a number closer to 48%" where finance came
+ * true 48% of the time, never the 85% finance said, which the words around a
+ * bare percentage let through as what was said. A rate no different, as
+ * shown, from what was said tells the person nothing to change, so it fails
+ * too. Fails closed: a number whose category has no figures is no rate.
+ */
+function triesItsOwnRate(
+  targets: ReadonlyArray<{ value: number; scope: string }>,
+  stats: ReadonlyMap<string, CategoryEntry>,
+): boolean {
+  return targets.every(({ value, scope }) => {
+    const s = stats.get(scope);
+    if (s === undefined) return false;
+    const happened = Math.round(s.actual_rate * 100);
+    return value === happened && happened !== Math.round(s.mean_stated_confidence);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Output: one insight
 // ---------------------------------------------------------------------------
@@ -1864,6 +1927,10 @@ function judgeInsight(
   const writtenDrifts = new Set<Figure>();
   /** Whose figure each number in the words was: 'overall' or a category. */
   const boundScopes = new Set<string>();
+  /** The numbers the suggestion tells the person to try, with whose figure each is. */
+  const targets: Array<{ value: number; scope: string }> = [];
+  /** Where the suggestion starts in the scan form (the line break is a clause break). */
+  const suggestionFrom = message.length + 1;
 
   // Every number in the words: the kind its words name, of the category its
   // clause or sentence names, as the app rounds it.
@@ -1892,6 +1959,11 @@ function judgeInsight(
     );
     if (hits === null) return null;
     boundScopes.add(bound);
+    // The number to try (2026-12-01), checked with the suggestion's other
+    // rules at the end: it may be what was said as far as the rules above go.
+    if (suggestion !== undefined && token.start >= suggestionFrom && isTarget(token, scan.slice(clause[0], token.start), roles)) {
+      targets.push({ value: token.value, scope: bound });
+    }
     // A drift is written by its size, so the words say which way it went.
     const words = scan.slice(reach[0], reach[1]);
     const drift = hits.find((f) => f.role === 'drift');
@@ -1958,11 +2030,15 @@ function judgeInsight(
     }
   }
 
-  // A suggestion that isn't a whole sentence, or is generic (1.1.3), is left
-  // off and the card kept: judged again without it, so the card shown passes
-  // on its message alone (its heading too). Only after every rule above: a
-  // suggestion that breaks one has dropped the card already.
-  if (suggestion !== undefined && (!isWholeSentence(suggestion) || isGenericSuggestion(suggestion, type))) {
+  // A suggestion that isn't a whole sentence, or is generic (1.1.3), or
+  // whose number to try isn't its category's own hit rate (2026-12-01), is
+  // left off and the card kept: judged again without it, so the card shown
+  // passes on its message alone (its heading too). Only after every rule
+  // above: a suggestion that breaks one has dropped the card already.
+  if (
+    suggestion !== undefined &&
+    (!isWholeSentence(suggestion) || isGenericSuggestion(suggestion, type) || !triesItsOwnRate(targets, stats))
+  ) {
     return judgeInsight({ ...raw, suggestion: undefined }, context, stats, figures, relabelled);
   }
 

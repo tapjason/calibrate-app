@@ -16,7 +16,7 @@ import { MIN_N_BAND, type BucketStat, type Direction, type ShareCard } from '@/t
 import { categoryTitle } from '@/store/categoryStore';
 
 import { hiddenLine, shareLines, shareSubline, STRIP_KEY } from './cardCopy';
-import { scaleSizes } from './cardFit';
+import { FIT_WRAP_SLACK, scaleSizes, typeFit } from './cardFit';
 
 interface IdentityCardContentProps {
   card: ShareCard;
@@ -34,6 +34,14 @@ interface IdentityCardContentProps {
    */
   fit: number;
   /**
+   * The content's width at full size (the room's), once it is shrunk: the
+   * strip's key, stopped at 11 pt, takes that width at its own factor, so it
+   * keeps its two set lines however far the rest shrinks.
+   */
+  fullWidth?: number;
+  /** The strip key's laid-out size, for the measuring copy: its height at full size. */
+  onKeyLayout?: (e: LayoutChangeEvent) => void;
+  /**
    * The unseen copy, at full size, that measures how tall the content is.
    * Hidden from screen readers and without test ids, so tests and tools find
    * the one card that shows.
@@ -44,6 +52,18 @@ interface IdentityCardContentProps {
 }
 
 const BAND_LOWS = [0, 20, 40, 60, 80] as const;
+
+/**
+ * The strip's ends and key, at full size. The smallest type on the card, so
+ * the first a shrink takes under 11 pt: they stop there (`typeFit`), and
+ * IdentityCard's fit makes room for the key's floored height. (The 13 pt
+ * lines, the chips' among them, aren't floored: a chip at its floor would be
+ * wider than the fit allows and could wrap the row.)
+ */
+export const STRIP_TYPE = 12;
+
+/** The styles whose type stops at 11 pt when the content shrinks. */
+const FLOORED = ['stripEnd', 'stripKey'] as const;
 
 /** The chips' emblem edge, beside each category's name. */
 const CHIP_EMBLEM = 18;
@@ -71,11 +91,21 @@ export function IdentityCardContent({
   showStrip,
   heroSize,
   fit,
+  fullWidth,
+  onKeyLayout,
   measuring = false,
   style,
   onLayout,
 }: IdentityCardContentProps) {
-  const s = useMemo(() => scaleSizes(BASE, fit), [fit]);
+  const s = useMemo(() => scaleSizes(BASE, fit, FLOORED), [fit]);
+  // Stopped at 11 pt, the key is wider than the fit gives the rest: it takes
+  // the full width at its own factor, as everything else takes it at the fit,
+  // so its lines break where they do at full size. Still inside the body.
+  const keyFit = typeFit(STRIP_TYPE, fit);
+  const keyWidth =
+    keyFit > fit && fullWidth !== undefined && fullWidth > 0
+      ? fullWidth * keyFit + FIT_WRAP_SLACK
+      : undefined;
   const id = (testID: string) => (measuring ? undefined : testID);
   const { identity, contrast } = shareLines(card);
   const hidden = hiddenLine(card);
@@ -214,8 +244,13 @@ export function IdentityCardContent({
         // the leans over the rest (1.1.3).
         <Text
           maxFontSizeMultiplier={CARD_MAX_SCALE}
-          style={[s.stripKey, { color: theme.foreground }]}
+          style={[
+            s.stripKey,
+            { color: theme.foreground },
+            keyWidth !== undefined && { width: keyWidth },
+          ]}
           testID={id('card-strip-key')}
+          onLayout={onKeyLayout}
         >
           {STRIP_KEY}
         </Text>
@@ -282,10 +317,12 @@ const BASE = StyleSheet.create({
     marginTop: 4,
   },
   stripCell: { alignItems: 'center', flex: 1 },
-  stripEnd: { fontFamily: FONT_FAMILY, fontSize: 12, fontWeight: '600' },
+  // Both stop at 11 pt when the content shrinks (FLOORED; code review
+  // 2026-12-01: on a crowded Post card they drew at about 10).
+  stripEnd: { fontFamily: FONT_FAMILY, fontSize: STRIP_TYPE, fontWeight: '600' },
   // 12, the strip's ends' size, at full ink: smaller, and the fit-to-canvas
   // shrink took it under 11 in the PNG (code review 2026-11-12).
-  stripKey: { fontFamily: FONT_FAMILY, fontSize: 12, lineHeight: 15, marginTop: 2 },
+  stripKey: { fontFamily: FONT_FAMILY, fontSize: STRIP_TYPE, lineHeight: 15, marginTop: 2 },
   stripEmpty: { borderRadius: 1, height: 2, width: 10 },
   stripThin: { borderRadius: 4, height: 8, width: 8 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },

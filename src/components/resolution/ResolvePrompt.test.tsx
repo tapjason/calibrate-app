@@ -1,5 +1,5 @@
 import { AccessibilityInfo, StyleSheet } from 'react-native';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import { haptics } from '@/components/ui/haptics';
 import { holdRanges } from '@/components/ui/holdRanges';
@@ -1411,7 +1411,7 @@ describe('ResolvePrompt — an open prediction not due yet', () => {
       'resolve-yes',
       'resolve-no',
     ]);
-    // Read as plain text: VoiceOver reaches it as it reads down.
+    // Not hidden: VoiceOver reads it, with the question, as one heading.
     expect(screen.getByText(/Know already\?/).props.accessibilityElementsHidden).toBeFalsy();
   });
 
@@ -1468,6 +1468,60 @@ describe('ResolvePrompt — an open prediction not due yet', () => {
       );
       view.unmount();
     }
+  });
+});
+
+// Code review 2026-12-01: the line before the answer sat above the "Did it
+// happen?" heading, so someone moving by headings landed past it. It is read
+// with the question as one heading, once, and the heading without a line is
+// as it was.
+describe('ResolvePrompt — the line before the answer, in the heading', () => {
+  const inDays = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    d.setHours(12, 0, 0, 0);
+    return d.toISOString();
+  };
+
+  it('reads the early line and the question as one heading', async () => {
+    await insertPrediction(samplePending({ due_date: inDays(3) }));
+    render(<ResolvePrompt predictionId="p1" />);
+    await waitFor(() => expect(screen.getByTestId('resolve-yes')).toBeTruthy());
+    const headings = screen.getAllByRole('header');
+    expect(headings).toHaveLength(1);
+    const heading = headings[0]!;
+    expect(heading.props.accessibilityLabel).toMatch(
+      /^It’s due in\s3\sdays\. Know already\? Go ahead\. Did it happen\?$/,
+    );
+    // One element holds both lines, so reading in order hears the line once.
+    expect(heading.props.accessible).toBe(true);
+    expect(within(heading).getByTestId('resolve-early')).toBeTruthy();
+    expect(within(heading).getByText('Did it happen?')).toBeTruthy();
+  });
+
+  it('reads the same-day line and the question as one heading', async () => {
+    await insertPrediction(
+      samplePending({ created_at: new Date().toISOString(), due_date: inDays(1) }),
+    );
+    render(<ResolvePrompt predictionId="p1" />);
+    await waitFor(() => expect(screen.getByTestId('resolve-yes')).toBeTruthy());
+    const headings = screen.getAllByRole('header');
+    expect(headings).toHaveLength(1);
+    expect(headings[0]!.props.accessibilityLabel).toBe(
+      'Heads up: an answer today won’t be scored, because you logged it today. Tomorrow it will. Did it happen?',
+    );
+    expect(within(headings[0]!).getByTestId('resolve-same-day')).toBeTruthy();
+  });
+
+  it('leaves the heading as it was with no line', async () => {
+    await insertPrediction(samplePending()); // due long ago, logged on an earlier day
+    render(<ResolvePrompt predictionId="p1" />);
+    await waitFor(() => expect(screen.getByTestId('resolve-yes')).toBeTruthy());
+    const headings = screen.getAllByRole('header');
+    expect(headings).toHaveLength(1);
+    expect(headings[0]!.props.accessibilityLabel).toBeUndefined();
+    expect(headings[0]!).toHaveTextContent('Did it happen?');
+    expect(screen.getByRole('header', { name: 'Did it happen?' })).toBe(headings[0]);
   });
 });
 

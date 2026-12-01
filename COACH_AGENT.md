@@ -324,6 +324,14 @@ count in `overall` and the weekday pattern, which name no category.
     number closer to 48%" (no full stop), "About 48% next time.". It leaves off none of the
     suggestions the fixtures kept before. What it can't catch: a phrase whose noun is
     also a verb ("A lower number.").
+  - **The number to try is the category's own hit rate** (the release gate's record
+    audit, 2026-12-01; §7). Left off the same way, the card kept, when a suggestion's
+    number to try isn't its category's `actual_rate` as the app shows it
+    (`Math.round` of the percent, as `asShown`), or is that rate but no different from
+    its stated confidence as shown. Until then only the prompt held it: a bare
+    percentage reads as what was said or what happened, so on the demo's finance (85%
+    said, 48% happened) "For finance calls, try a number closer to 85%." was kept whole.
+    Both validators (`isTarget`, `triesItsOwnRate`), in lockstep.
   - **No field names in plain words** (1.1.3, the same call: "well calibrated with a score
     of 94 and an actual rate of 65%"). Both validators drop the card that writes "actual
     rate" (or "actual hit rate"), "mean stated confidence", "mean confidence", "stated
@@ -416,7 +424,8 @@ count in `overall` and the weekday pattern, which name no category.
   or "sure" right before the number to try, which the validators read as what was said
   ("try saying 55%" drops the card, since finance said 80%). Anything else gets a
   suggestion only if it names the category or day and a concrete step; otherwise none.
-  A phrase or generic advice is left off by both validators (5.1). Until the live call
+  A phrase or generic advice is left off by both validators (5.1), and since 2026-12-01
+  so is a number to try that isn't the category's own `actual_rate`. Until the live call
   of 2026-11-29 the prompt quoted the phrase on its own ("Write that number after "a
   number closer to""), and the model answered with that phrase alone.
 
@@ -716,6 +725,34 @@ one, is now health's drift (+6, halves of 27), then the weekday; both are inside
 gives on those answers (D81 (a) in `docs/design/research/coach-next-2026-11.md` is the
 owner's call on gating them).
 
+**After the release gate's record audit (2026-12-01).** The prompt's "For a category that
+leans, it gives its actual_rate as a percent" was the only thing holding the number to
+try to the category's own rate. Both validators read a bare percentage with no cue word
+as what was said or what happened, so on the demo's finance (85% said, 48% happened)
+"For finance calls, try a number closer to 85%." and "Next time a finance call feels
+about 85% sure, try a number closer to 85%." were kept whole: the person told to keep
+the number that is off. The validators now enforce it (§5.1), no prompt change. In a
+suggestion, the number to try is any number but a count after "closer to" or "nearer
+(to)", or a percentage after "try" ("try 48%", "try about 48%", "try saying 48%", "try
+a number like 48%"), "aim for", "go with", "settle on", "stick with", "switch to",
+"toward", "down to", "up to", "back to", a change verb and "to" ("lower your finance
+numbers to 48%"), or, opening its clause, "say", "use" or "make it". Not "when you say
+85%" or "feels about 85% sure", which are what was said. Each must be the `actual_rate`,
+as the app shows it, of the category its clause or sentence names (else the card's
+label), and differ from that category's stated confidence as shown; otherwise the
+suggestion is left off and the card kept, judged again on its message alone, the same
+way as a generic one, and the function counts the card as kept. §5.3 says nothing about
+a suggestion where what was said and what happened round to one number, so that one is
+left off too: "try a number closer to 65%" to someone who says 65% says nothing to
+change. It only ever leaves off a suggestion the other rules passed: one they refuse
+(50%, another category's 65%, "try saying 48%") still drops the card. Every fixture kept
+or dropped before gives the same answer, and builds up to 1.1.2, which have no such
+check, keep every card the function now keeps, a card it leaves the suggestion off
+included (checked once against their validators at `submitted-1.1.1` and
+`submitted-1.1.2`, and over the 360-context sweep). What it can't catch: a target said
+another way ("try a lower number, around 85%", where the comma ends the clause, or "try
+to give it 85%").
+
 Round 7's other rules (§5.1: the further "came true" verbs, negations before direction
 words, "think", "hope", "believe" and "imagine" read as what was said, "than that",
 "outpaced", "trails" and "lags", "fell to 61" as a level and a moved score backed by a
@@ -775,7 +812,16 @@ removed both (5.5).
   card on the demo's figures is kept whole in the prompt's shape and in three others, as is
   the answer the new order asks for (finance, personal, then one more). What no fixture can
   show: whether the model now gives every leaning category its card before the patterns.
-  That waits for a live call (the owner, after deploying `coach`).
+  That waits for a live call (the owner, after deploying `coach`). After the release
+  gate's record audit (2026-12-01; `coachLockstep.test.ts`, "the number to try", and
+  `contract.test.ts`): on the demo's finance, "For finance calls, try a number closer to
+  85%." and "Next time a finance call feels about 85% sure, try a number closer to 85%."
+  are left off with the card kept, as is 85% in every other phrasing read as the number
+  to try and finance's score (63) as one; "Next time a finance call feels about 85% sure,
+  try a number closer to 48%." and the right number in the other phrasings are kept whole;
+  a number to try that equals what was said as shown is left off while one a point or
+  more away stays; a count after "closer to" is no number to try; and 50%, another
+  category's 65%, finance's 63% and "try saying 48%" still drop the card.
 
 ---
 

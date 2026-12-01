@@ -64,6 +64,16 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   suggestion a bare percentage counts only as the actual rate (both validators, then a redeploy). Also noted: Resolve's
   line goes stale past midnight (safe side, as in 1.1.2); the demo's "would have matched" is 50%, not 45% (10 of 21);
   `supabase/README.md` and app-profile §4 still disagree with SHIP_READINESS on migrations 010–012. BUILT_LOG 214.
+- **The gate's fixes, 2026-12-01 (his choice: "Fix before build 21"), both on Opus at xhigh:** (`services`) inside a
+  Coach suggestion the number to try must be the category's actual rate as shown, else the suggestion is stripped and
+  the card kept, in both validators in lockstep (`triesItsOwnRate`; equal rounding of said and happened strips too;
+  COACH_AGENT §5.1, §5.3, §7, §9; older clients accept all the new server passes). **His:** `npx supabase functions
+  deploy coach`, then one request. Left: odd phrasings ("try a lower number, around 85%") still pass. (`mobile-ui`)
+  Resolve's line and "Did it happen?" are one heading for VoiceOver; the Post card's key and 0% / 100% ends stop at
+  11 pt, the fit allowing for it (0.836 for 0.842 on the five-chip card). Left: the 13 pt lines (eyebrow, chips) still
+  dip to about 10.2–10.9 px on a crowded Post. `check.sh --release` exit 0 (258 suites, 5,941 tests; bundle 7.25 MB).
+  Web re-check (`web-playtester`, Sonnet): both pass, shots `.tooling/web/2026-12-01-gate-1.1.3-fixes/`. Not
+  re-reviewed by `code-reviewer` (no review called on the fixes). Nothing on a device.
 - **Still for 1.1.3:** the build (his confirmation of the command), his device checks, the
   screenshots; release prep (app.json 1.1.3, What's New), the release audit and the build.
   **A gate on its release (the owner, 2026-11-29): the new App Store screenshots (#45) go on the 1.1.3 version page

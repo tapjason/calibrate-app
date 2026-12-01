@@ -939,19 +939,27 @@ export function ResolvePrompt({
           Whatever opened Resolve: since 1.1.3 nothing says it before here
           (the owner's note #55). Early, the line says so instead; two
           testers once reached Yes/No a week early with no date in view. In
-          reading order before the question, so VoiceOver reaches it first. */}
-      {note && (
-        <Text
-          style={styles.beforeNote}
-          testID={note.kind === 'same-day' ? 'resolve-same-day' : 'resolve-early'}
-        >
-          {note.text}
+          reading order before the question, and read with it as one heading
+          (code review 2026-12-01): on its own, someone moving by headings
+          landed past it. One element, so reading in order hears it once, and
+          a touch on either line reads both. */}
+      <View
+        accessible={note !== null}
+        accessibilityRole={note ? 'header' : undefined}
+        accessibilityLabel={note ? `${note.text} Did it happen?` : undefined}
+      >
+        {note && (
+          <Text
+            style={styles.beforeNote}
+            testID={note.kind === 'same-day' ? 'resolve-same-day' : 'resolve-early'}
+          >
+            {note.text}
+          </Text>
+        )}
+        <Text style={styles.question} accessibilityRole={note ? undefined : 'header'}>
+          Did it happen?
         </Text>
-      )}
-
-      <Text style={styles.question} accessibilityRole="header">
-        Did it happen?
-      </Text>
+      </View>
       {/* Yes and No share one neutral style: a No is an outcome, not a
           failure, and red is for destructive actions (DESIGN_SYSTEM §7.10). */}
       <View style={styles.row}>

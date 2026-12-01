@@ -5,7 +5,15 @@ import Svg from 'react-native-svg';
 import type { BucketStat, ShareCard } from '@/types';
 
 import { STRIP_KEY } from './cardCopy';
-import { contentFit, FIT_ROUNDING_ROOM, FIT_WRAP_SLACK, fitScale, scaleSizes } from './cardFit';
+import {
+  CARD_MIN_TYPE,
+  contentFit,
+  FIT_ROUNDING_ROOM,
+  FIT_WRAP_SLACK,
+  fitScale,
+  scaleSizes,
+  typeFit,
+} from './cardFit';
 import { IdentityCard } from './IdentityCard';
 
 const CARD: ShareCard = {
@@ -81,6 +89,44 @@ describe('contentFit', () => {
     for (const natural of [365, 430, 520, 700]) {
       expect(natural * contentFit(364, natural)).toBeLessThanOrEqual(364 - FIT_ROUNDING_ROOM + 1e-9);
     }
+  });
+});
+
+// Code review 2026-12-01: shrunk to fit, the strip's 12 pt key and ends drew
+// at about 10 on a crowded Post card, under the 11 pt floor.
+describe('the 11 pt floor', () => {
+  it('stops type at 11 pt, and leaves type designed under it alone', () => {
+    expect(CARD_MIN_TYPE).toBe(11);
+    expect(typeFit(12, 0.95)).toBeCloseTo(0.95);
+    expect(typeFit(12, 0.84)).toBeCloseTo(11 / 12);
+    expect(typeFit(12, 0)).toBeCloseTo(11 / 12);
+    expect(typeFit(10, 0.5)).toBe(1);
+    expect(typeFit(12, 1)).toBe(1);
+  });
+
+  it('keeps a floored style’s type at the floor, and its margins at the fit', () => {
+    const base = {
+      key: { fontSize: 12, lineHeight: 15, marginTop: 2 },
+      other: { fontSize: 12, lineHeight: 15, marginTop: 2 },
+    };
+    const out = scaleSizes(base, 0.8, ['key']);
+    expect(out.key.fontSize).toBeCloseTo(11);
+    expect(out.key.lineHeight).toBeCloseTo(15 * (11 / 12));
+    expect(out.key.marginTop).toBeCloseTo(1.6);
+    expect(out.other.fontSize).toBeCloseTo(9.6);
+    expect(scaleSizes(base, 1, ['key'])).toBe(base);
+  });
+
+  it('fits the rest around floored lines, so the whole still comes inside the room', () => {
+    const floored = { height: 30, minFit: 11 / 12 };
+    const fit = contentFit(364, 430, floored);
+    expect(fit).toBeCloseTo((364 - FIT_ROUNDING_ROOM - 30 * (11 / 12)) / (430 - 30));
+    expect(fit).toBeLessThan(contentFit(364, 430));
+    expect((430 - 30) * fit + 30 * (11 / 12)).toBeLessThanOrEqual(364 - FIT_ROUNDING_ROOM + 1e-9);
+    // Above the floor, or with nothing floored, the fit is as it was.
+    expect(contentFit(364, 380, floored)).toBe(contentFit(364, 380));
+    expect(contentFit(364, 430, { height: 0, minFit: 11 / 12 })).toBe(contentFit(364, 430));
+    expect(contentFit(400, 380, floored)).toBe(1);
   });
 });
 
@@ -287,5 +333,95 @@ describe('IdentityCard strip, labelled and not colour-only (roadmap D47)', () =>
     render(<IdentityCard card={{ ...CARD, rating: null }} format="post" buckets={buckets} />);
     expect(screen.queryByTestId('card-strip', { includeHiddenElements: true })).toBeNull();
     expect(screen.getByRole('image').props.accessibilityLabel).not.toContain('By range');
+  });
+});
+
+// Code review 2026-12-01: on the owner's crowded demo card (five chips and
+// the strip) the Post card's fit took the strip's key and its 0% / 100% ends
+// to about 10 pt. They stop at 11, and the rest shrinks a little more to make
+// room for the key's floored height.
+describe('IdentityCard strip type, never under 11 pt', () => {
+  const buckets = [
+    strip(40, 'calibrated'),
+    strip(60, 'underconfident'),
+    strip(80, 'overconfident', 30),
+  ];
+  const KEY = 30; // two lines of 15 at full size
+  const MIN_FIT = 11 / 12;
+
+  /** The measuring copy at `natural` with its key `key` tall, then the room. */
+  function measureWithKey(natural: number, key: number, room: number) {
+    const copy = screen.getByTestId('card-measure', hidden);
+    fireEvent(copy, 'layout', layout(natural));
+    fireEvent(within(copy).getByText(/too cautious/, hidden), 'layout', layout(key));
+    fireEvent(screen.getByTestId('card-body'), 'layout', layout(room));
+  }
+  const keyStyle = () => flat(screen.getByTestId('card-strip-key', hidden));
+  const endSizes = () => {
+    const row = within(screen.getByTestId('card-strip', hidden));
+    return ['0%', '100%'].map((end) => flat(row.getByText(end, hidden)).fontSize);
+  };
+
+  it('draws the key and the ends at 11 pt or more on the crowded Post card, and still fits', () => {
+    render(<IdentityCard card={FIVE_CHIPS} format="post" buckets={buckets} />);
+    measureWithKey(430, KEY, 364);
+    const fit = contentFit(364, 430, { height: KEY, minFit: MIN_FIT });
+    // Without the floor it was about 0.84, and the key and ends drew at about 10.
+    expect(12 * contentFit(364, 430)).toBeLessThan(11);
+    expect(fit).toBeLessThan(MIN_FIT);
+
+    const key = keyStyle();
+    expect(key.fontSize).toBeGreaterThanOrEqual(11);
+    expect(key.fontSize).toBeCloseTo(11);
+    expect(key.lineHeight).toBeCloseTo(15 * MIN_FIT);
+    for (const size of endSizes()) {
+      expect(size).toBeGreaterThanOrEqual(11);
+    }
+    // Its two set lines keep their full-size breaks: the full width at its
+    // own factor, inside the body's 312.
+    expect(key.width).toBeCloseTo(312 * MIN_FIT + FIT_WRAP_SLACK);
+    expect(key.width).toBeLessThanOrEqual(312);
+    expect(String(screen.getByTestId('card-strip-key', hidden).props.children).split('\n')).toHaveLength(2);
+
+    // Everything else takes the fit, and the whole comes inside the room.
+    expect(flat(screen.getByTestId('card-identity')).fontSize).toBeCloseTo(34 * fit);
+    expect(flat(screen.getByTestId('card-content')).width).toBeCloseTo(312 * fit + FIT_WRAP_SLACK);
+    expect(key.marginTop).toBeCloseTo(2 * fit);
+    expect((430 - KEY) * fit + KEY * MIN_FIT).toBeLessThanOrEqual(364 - FIT_ROUNDING_ROOM + 1e-9);
+    const badges = screen.getAllByTestId(/^card-badge-/);
+    expect(badges).toHaveLength(5);
+    expect(flat(badges[0]!).paddingHorizontal).toBeCloseTo(10 * fit);
+  });
+
+  it('shrinks the key with everything else while that keeps it at 11 pt or more', () => {
+    render(<IdentityCard card={FIVE_CHIPS} format="post" buckets={buckets} />);
+    measureWithKey(380, KEY, 364);
+    const fit = contentFit(364, 380);
+    expect(fit).toBeGreaterThan(MIN_FIT);
+    expect(keyStyle().fontSize).toBeCloseTo(12 * fit);
+    expect(keyStyle().lineHeight).toBeCloseTo(15 * fit);
+    expect(keyStyle().width).toBeUndefined();
+    for (const size of endSizes()) expect(size).toBeCloseTo(12 * fit);
+  });
+
+  it('leaves a roomy Post card as designed', () => {
+    render(<IdentityCard card={FIVE_CHIPS} format="post" buckets={buckets} />);
+    measureWithKey(340, KEY, 364);
+    expect(keyStyle()).toMatchObject({ fontSize: 12, lineHeight: 15, marginTop: 2 });
+    expect(keyStyle().width).toBeUndefined();
+    expect(endSizes()).toEqual([12, 12]);
+    expect(flat(screen.getByTestId('card-identity')).fontSize).toBe(34);
+    expect(flat(screen.getByTestId('card-content')).width).toBeUndefined();
+  });
+
+  it('leaves Story as designed', () => {
+    render(<IdentityCard card={FIVE_CHIPS} format="story" buckets={buckets} />);
+    measureWithKey(454, KEY, 460);
+    expect(keyStyle()).toMatchObject({ fontSize: 12, lineHeight: 15, marginTop: 2 });
+    expect(keyStyle().width).toBeUndefined();
+    expect(endSizes()).toEqual([12, 12]);
+    expect(flat(screen.getByTestId('card-identity')).fontSize).toBe(34);
+    expect(flat(screen.getByTestId('card-content')).width).toBeUndefined();
+    expect(transformsIn(screen.getByTestId('identity-card'))).toEqual([]);
   });
 });
