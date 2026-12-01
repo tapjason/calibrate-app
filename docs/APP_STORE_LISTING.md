@@ -92,7 +92,7 @@ when to trust your gut, category by category." is one way).
 
 > • Answer early in one step: "Answer it now" goes straight to Yes or No.
 > • Turning Notifications on in You now asks your iPhone to allow them. If they're off in iOS Settings, a link takes you there.
-> • Coach starts with the category that's furthest off, in your own numbers, and can suggest a number to try next time.
+> • Coach leads with where you lean most, in your own numbers, and can suggest a number to try next time.
 > • The Post share card is sharper, and its key is easier to read.
 
 **What's New in 1.1.2** [4000] (the owner's paste for 1.1.2, 2026-11-27)
@@ -288,7 +288,7 @@ required"), never in these notes and never in the repo.
 ```text
 Fairly Sure works fully without an account. To try the core loop on a fresh install: log a prediction with + on Today, then tap it and choose Answer it now. A new prediction is due tomorrow at the earliest, and an answer given the day it was logged is kept but not scored, by design. The demo account shows a scored record.
 
-New in 1.1.3: "Answer it now" opens the Yes / No screen directly, with one line above it (it is early, or, the day it was logged, not scored); turning Notifications on in You asks iOS for permission; clearer Coach wording; a sharper Post share card.
+New in 1.1.3: "Answer it now" opens the Yes / No screen directly, with one line above it; turning Notifications on in You asks iOS for permission; Coach leads with the category furthest off and may suggest a number to try; a sharper Post share card.
 
 Fairly Sure Plus: before signing in, open You → Fairly Sure Plus and buy any plan with your sandbox account (Annual offers new subscribers a free month; Restore purchases is on the same screen). The demo account already has Plus, so while signed in to it that screen says "You're on Fairly Sure Plus" instead of the plans.
 

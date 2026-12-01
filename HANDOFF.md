@@ -52,6 +52,18 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   Editor on 2026-11-20 and `supabase/README.md` still says "Not applied yet" (his read-only checks, then `migration
   repair`; predates 1.1.3); promo text line 2 still "Sharp"; the coach prompt at 31b8814 (deployed since, 2026-11-30); re-seed the demo
   account. The listing's header, "New in 1.1.3" line and Coach line are corrected.
+- **Release gate, 2026-12-01 (he ran `/release-gate`; `be9af24`): NO-GO for the App Store, GO for a TestFlight
+  build to him alone.** `check.sh --release` exit 0 (258 suites, 5,895 tests; bundle 7.24 MB); §8 clean. Code CLEAN
+  (two nits: the Post key under 11 pt on a crowded card; Resolve's line sits before the heading for VoiceOver), record
+  HOLDS, web playtest WORKS, release audit READY to build as 21. No simulator pass (the main session's call). **What
+  blocks the store:** nothing in 1.1.3 has run on his iPhone; the six screenshots (#45; policy FAIL 2.3.3); 1.1.2
+  still in review. The review notes' "New in 1.1.3" line was too vague (2.3.1): fixed in the listing, and What's New
+  line 3 softened ("Coach leads with where you lean most…"). **His call, from the record audit:** both validators keep
+  a Coach suggestion whose number is the stated figure ("try a number closer to 85%" where finance said 85% and 48%
+  happened; `coachValidate.ts:1253`, `contract.ts`); only the prompt asks for the actual rate. Fix: inside a
+  suggestion a bare percentage counts only as the actual rate (both validators, then a redeploy). Also noted: Resolve's
+  line goes stale past midnight (safe side, as in 1.1.2); the demo's "would have matched" is 50%, not 45% (10 of 21);
+  `supabase/README.md` and app-profile §4 still disagree with SHIP_READINESS on migrations 010–012. BUILT_LOG 214.
 - **Still for 1.1.3:** the build (his confirmation of the command), his device checks, the
   screenshots; release prep (app.json 1.1.3, What's New), the release audit and the build.
   **A gate on its release (the owner, 2026-11-29): the new App Store screenshots (#45) go on the 1.1.3 version page
