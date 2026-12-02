@@ -74,7 +74,13 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   dip to about 10.2–10.9 px on a crowded Post. `check.sh --release` exit 0 (258 suites, 5,941 tests; bundle 7.25 MB).
   Web re-check (`web-playtester`, Sonnet): both pass, shots `.tooling/web/2026-12-01-gate-1.1.3-fixes/`. Not
   re-reviewed by `code-reviewer` (no review called on the fixes). Nothing on a device.
-- **Still for 1.1.3:** the build (his confirmation of the command), his device checks, the
+- **Production build 1.1.3 (21)** (`a837ccec`, from d2fad56 on `builder/1.1.3`; he confirmed the exact command,
+  2026-12-01; the main session ran it): https://expo.dev/accounts/tapjason/projects/calibrate/builds/a837ccec-d242-4e0a-a0b2-7da08d563441
+  Pre-flight: the gate above, `check.sh --release` exit 0 on the tree, `eas whoami` tapjason, the three production
+  names, JS only since build 20, no migration. His two uncommitted listing drafts under `docs/design/research/` went
+  up in the archive (docs, not in the app). **His next:** `npx eas submit --profile production --platform ios`,
+  choosing build 21; `npx supabase functions deploy coach`; then HUMAN_VERIFICATION "1.1.3" on TestFlight.
+- **Still for 1.1.3:** his device checks on build 21, the
   screenshots; release prep (app.json 1.1.3, What's New), the release audit and the build.
   **A gate on its release (the owner, 2026-11-29): the new App Store screenshots (#45) go on the 1.1.3 version page
   before Add for Review, so the campaign can start once it is live.**
