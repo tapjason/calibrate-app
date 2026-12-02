@@ -78,8 +78,9 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   2026-12-01; the main session ran it): https://expo.dev/accounts/tapjason/projects/calibrate/builds/a837ccec-d242-4e0a-a0b2-7da08d563441
   Pre-flight: the gate above, `check.sh --release` exit 0 on the tree, `eas whoami` tapjason, the three production
   names, JS only since build 20, no migration. His two uncommitted listing drafts under `docs/design/research/` went
-  up in the archive (docs, not in the app). **His next:** `npx eas submit --profile production --platform ios`,
-  choosing build 21; `npx supabase functions deploy coach`; then HUMAN_VERIFICATION "1.1.3" on TestFlight.
+  up in the archive (docs, not in the app). **Uploaded to App Store Connect by him 2026-12-01** (submission
+  6d0f8dd0; run with `--id`, since the `!` prefix can't show EAS's build prompt). **His next:** `npx supabase
+  functions deploy coach`; then HUMAN_VERIFICATION "1.1.3" on TestFlight build 21.
 - **Still for 1.1.3:** his device checks on build 21, the
   screenshots; release prep (app.json 1.1.3, What's New), the release audit and the build.
   **A gate on its release (the owner, 2026-11-29): the new App Store screenshots (#45) go on the 1.1.3 version page
