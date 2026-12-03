@@ -111,6 +111,11 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   (submission bcd4aab3). **On his iPhone, 2026-12-03: "The fixes are all good"** (the recap cards in dark mode, #62;
   cold start, the largest text size and the three 1.1.2 leftovers not reported one by one). Build 21 is superseded.
   **Build 22 is the one to submit for 1.1.3.**
+- **The six App Store screenshots retaken, 2026-12-03** (#45, his gate; a Sonnet agent with the existing frame
+  pipeline, each final read by the main session): `screenshots/store/final-1206/` (git-ignored), captions and method
+  in APP_STORE_LISTING §5. Web captures, as the live set. **His:** look them over and upload on the 1.1.3 page.
+  **Open: what App Store Connect shows for 1.1.2** (he can't start the 1.1.3 page while it is in review; never
+  "Remove from Review" without re-attaching the Plus products, which is what took them out with 1.1.1).
 - **Still for 1.1.3:** his checks on build 22; the checks not yet run; the
   screenshots; release prep (What's New), the release audit.
   **A gate on its release (the owner, 2026-11-29): the new App Store screenshots (#45) go on the 1.1.3 version page

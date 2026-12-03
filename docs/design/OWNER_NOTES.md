@@ -74,7 +74,7 @@ deployed").
 | 21 | Categories replace Insights for now? | Owner, 11-25 | Open, with #5 | |
 | 44 | Coach can still say "highest tier", "next tier", "medalist", "trophy" | Review, 11-25 | **In 1.1.3** (built; server side live on his deploy) | Both validators drop tier, rank, medalist, trophy, podium, leaderboard, "level up", "next level". |
 | 11b | Subtitle and promotional text to the new slogan | Owner, 11-25 | Owner | Paste at the next submission ("Learn when to trust your gut"; promo line 2, e.g. "Gold in health, Bronze with money?"). |
-| 45 | Retake the six App Store screenshots | Owner, 11-26; "before releasing 1.1.3, so we can start the campaign" (11-29) | **Owner, a gate on 1.1.3's release** | The current set is from 11-21 (no Warm-up intro, the old Sign in, the old badge names). Screenshots can only be changed while a version is being prepared, so the new set goes on the 1.1.3 version page before Add for Review. The campaign starts once 1.1.3 is live with them and a real download shows prices. Shot list: `APP_STORE_LISTING.md` §5. |
+| 45 | Retake the six App Store screenshots | Owner, 11-26; "before releasing 1.1.3, so we can start the campaign" (11-29) | **Owner, a gate on 1.1.3's release; the new six made 2026-12-03** (`screenshots/store/final-1206/`, for his look and upload) | The live set is from 11-21 (no Warm-up intro, the old Sign in, the old badge names). Screenshots can only be changed while a version is being prepared, so the new set goes on the 1.1.3 version page before Add for Review. The campaign starts once 1.1.3 is live with them and a real download shows prices. Shot list: `APP_STORE_LISTING.md` §5. |
 
 **Won't do (for now)**
 

@@ -391,7 +391,16 @@ card "Gold in health. Bronze in finance." (captured before D80 as "Sharp in heal
 Tracker in finance.": the share card needs a new capture for 1.1.1); year "Your year in predictions". They are
 web renders: no SF Symbols or glass. The table and "How" below are the earlier plan.
 
-**For 1.1.1, all six need a retake** (the `final-1206/` images, read
+**Retaken 2026-12-03 for 1.1.3** (the owner's gate, OWNER_NOTES #45; same six, order and method: web captures
+of the demo data at 440 × 860 CSS, 3×, light, in the drawn iPhone; `final-1206/`, 1206 × 2622, read by the main
+session; the 11-20 set is in `archive-2026-11-20/`). Captions: `01-today` "Learn when to trust your gut" (the D80
+slogan), `02-curve` "See exactly where you’re overconfident", `03-log` "Say how sure you are. Find out later."
+("I’ll finish the report by Friday", 70%, "Save, due tomorrow"), `04-badges` "Badges need a real track record",
+`05-card` "Gold in health. Bronze in finance." (the card shows both, all five categories on), `06-year` "Your year
+in predictions" (the light recap card). No old tier names, date words or footer anywhere. **For the owner:** look
+them over, then upload all six on the 1.1.3 version page. `final/` (1320 × 2868) was not regenerated.
+
+**The list below is what was wrong with the 11-20 set** (read
 2026-11-25): `01-today` has the old tier names ("Sharp in health", "Tracker in finance"),
 the "Today's practice" row and the old date words ("due Wed, Nov 18"); `03-log` the old
 date words ("Due Friday, Nov 27", "Save, due Fri, Nov 27"); `04-badges` the old tier names
