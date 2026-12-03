@@ -3,6 +3,7 @@ import {
   DEFAULT_THEME,
   WRAPPED_DEFAULT_THEME,
   resolveTheme,
+  wrappedFreeTheme,
 } from './cardThemes';
 import { contrastRatio } from './contrast';
 import { paletteOn } from './theme';
@@ -31,6 +32,13 @@ describe('the theme catalogue', () => {
         expect(theme[key]).toMatch(/^#[0-9a-f]{6}$/i);
       }
     }
+  });
+});
+
+describe('wrappedFreeTheme', () => {
+  it('is the light recap look in light and the free dark look in dark', () => {
+    expect(wrappedFreeTheme(false)).toBe(WRAPPED_DEFAULT_THEME);
+    expect(wrappedFreeTheme(true)).toBe(DEFAULT_THEME);
   });
 });
 

@@ -92,7 +92,7 @@ when to trust your gut, category by category." is one way).
 
 > • Answer early in one step: "Answer it now" goes straight to Yes or No.
 > • Turning Notifications on in You now asks your iPhone to allow them. If they're off in iOS Settings, a link takes you there.
-> • Coach leads with where you lean most, in your own numbers, and can suggest a number to try next time.
+> • Coach leads with where you lean most, in your own numbers, and can suggest what to try next time.
 > • The Post share card is sharper, and its key is easier to read.
 
 **What's New in 1.1.2** [4000] (the owner's paste for 1.1.2, 2026-11-27)
@@ -272,7 +272,7 @@ at level 2 (same features, so this only orders upgrades and downgrades).
 
 ## 4. App Review notes
 
-Paste-ready for 1.1.3 (only the "New in" line changed from 1.1.2's, 2026-11-30: 3,959 characters, 3,985 bytes; 1.1.2's were 3,930 of Apple's 4,000 characters; 3,956 bytes as UTF-8, counted by script 2026-11-26, the block between the fences, line breaks included; the 1.1.1 notes were 3,972, and the 1.1.0 changes are dropped from the "New in" line since 1.1.1 is live;
+Paste-ready for 1.1.3 (only the "New in" line changed from 1.1.2's, last on 2026-12-02 for #60: 3,960 characters, 3,986 bytes; 1.1.2's were 3,930 of Apple's 4,000 characters; 3,956 bytes as UTF-8, counted by script 2026-11-26, the block between the fences, line breaks included; the 1.1.1 notes were 3,972, and the 1.1.0 changes are dropped from the "New in" line since 1.1.1 is live;
 counted by script 2026-11-25, the block between the fences, line breaks included). Since build
 7's notes: + is on Today only, a "New in 1.1.1" line (Guideline 2.3.1(a)) that also names
 what 1.1.1 removes ("Hide the words", the practice reminder, "Got a friend's card?"; the
@@ -288,7 +288,7 @@ required"), never in these notes and never in the repo.
 ```text
 Fairly Sure works fully without an account. To try the core loop on a fresh install: log a prediction with + on Today, then tap it and choose Answer it now. A new prediction is due tomorrow at the earliest, and an answer given the day it was logged is kept but not scored, by design. The demo account shows a scored record.
 
-New in 1.1.3: "Answer it now" opens the Yes / No screen directly, with one line above it; turning Notifications on in You asks iOS for permission; Coach leads with the category furthest off and may suggest a number to try; a sharper Post share card.
+New in 1.1.3: "Answer it now" opens the Yes / No screen directly, with one line above it; turning Notifications on in You asks iOS for permission; Coach leads with the category furthest off and may suggest what to try next; a sharper Post share card.
 
 Fairly Sure Plus: before signing in, open You → Fairly Sure Plus and buy any plan with your sandbox account (Annual offers new subscribers a free month; Restore purchases is on the same screen). The demo account already has Plus, so while signed in to it that screen says "You're on Fairly Sure Plus" instead of the plans.
 

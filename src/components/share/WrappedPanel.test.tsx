@@ -1,6 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { Appearance, StyleSheet } from 'react-native';
+
+import { CARD_THEMES, DEFAULT_THEME, WRAPPED_DEFAULT_THEME } from '@/constants/cardThemes';
 import { holdRanges } from '@/components/ui/holdRanges';
+import { useEntitlementStore } from '@/store/entitlementStore';
 import { __setShareDepsForTests, type ShareDeps } from '@/share/export';
 import { usePredictionStore } from '@/store/predictionStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -573,5 +577,59 @@ describe('WrappedPanel streak', () => {
     expect(screen.getByTestId('wrapped-card').props.accessibilityLabel).not.toMatch(
       /day streak/,
     );
+  });
+});
+
+describe('WrappedPanel card look follows the appearance (2026-12-02)', () => {
+  const plusTheme = CARD_THEMES.find((t) => t.plus)!;
+  let scheme: 'light' | 'dark' = 'light';
+
+  const cardBackground = () =>
+    StyleSheet.flatten(screen.getByTestId('wrapped-card').props.style).backgroundColor;
+
+  beforeEach(() => {
+    scheme = 'light';
+    jest.spyOn(Appearance, 'getColorScheme').mockImplementation(() => scheme);
+    useEntitlementStore.setState({ isPlus: false });
+    useSettingsStore.setState({ cardThemeId: undefined });
+    seed(run(4, 3));
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    useEntitlementStore.setState({ isPlus: false });
+    useSettingsStore.setState({ cardThemeId: undefined });
+  });
+
+  it('is the light look in light appearance with no theme', () => {
+    render(<WrappedPanel span="week" />);
+    expect(cardBackground()).toBe(WRAPPED_DEFAULT_THEME.background);
+  });
+
+  it('is the free dark look in dark appearance with no theme', () => {
+    scheme = 'dark';
+    render(<WrappedPanel span="week" />);
+    expect(cardBackground()).toBe(DEFAULT_THEME.background);
+  });
+
+  it('keeps a chosen Plus theme in both appearances', () => {
+    useEntitlementStore.setState({ isPlus: true });
+    useSettingsStore.setState({ cardThemeId: plusTheme.id });
+    const { unmount } = render(<WrappedPanel span="week" />);
+    expect(cardBackground()).toBe(plusTheme.background);
+    unmount();
+    scheme = 'dark';
+    render(<WrappedPanel span="week" />);
+    expect(cardBackground()).toBe(plusTheme.background);
+  });
+
+  it('gives a Plus theme held without Plus the free look for the appearance', () => {
+    useSettingsStore.setState({ cardThemeId: plusTheme.id });
+    const { unmount } = render(<WrappedPanel span="week" />);
+    expect(cardBackground()).toBe(WRAPPED_DEFAULT_THEME.background);
+    unmount();
+    scheme = 'dark';
+    render(<WrappedPanel span="week" />);
+    expect(cardBackground()).toBe(DEFAULT_THEME.background);
   });
 });

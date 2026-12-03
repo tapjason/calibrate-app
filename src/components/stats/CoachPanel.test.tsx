@@ -33,7 +33,7 @@ const INSIGHT: CoachInsight = {
   category: 'finance',
   message: 'Your finance predictions run overconfident — 80% stated, 55% actual.',
   evidence: 80,
-  suggestion: 'Try stating finance calls 15 points lower.',
+  suggestion: 'Be a little more realistic on finance calls: go lower than your gut says.',
 };
 
 function seed({
@@ -152,7 +152,7 @@ describe('CoachPanel — rendering insights', () => {
 
     expect(screen.getByTestId('coach-insight-finance')).toBeTruthy();
     expect(screen.getByText(/run overconfident/)).toBeTruthy();
-    expect(screen.getByText('Try stating finance calls 15 points lower.')).toBeTruthy();
+    expect(screen.getByText('Be a little more realistic on finance calls: go lower than your gut says.')).toBeTruthy();
   });
 
   it('leads with the receipt when the validator named the figure', () => {

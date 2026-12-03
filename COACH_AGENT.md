@@ -304,9 +304,10 @@ count in `overall` and the weekday pattern, which name no category.
     "conscious", or "reflect on"; outside an `encouragement`, a keep-going phrase ("keep it
     up", "keep up the good work", "keep going", "keep tracking", "keep logging", "continue
     logging", "stay the course"); and, outside an `encouragement`, one that names no
-    category, no day of the week and no number at all ("Try a lower number when you feel
-    very sure."). §5.4's note on its own ("Not financial advice.") names none by design
-    and is kept. The card is then judged again on its message alone, so what is shown
+    category and no day of the week ("Try a lower number when you feel very sure.",
+    "Take a step back next time."). A number no longer makes a suggestion specific: since
+    2026-12-02 one with a number is left off (below). §5.4's note on its own ("Not
+    financial advice.") names none by design and is kept. The card is then judged again on its message alone, so what is shown
     passes on its own words, its heading included: a "Finance" card about Mondays that kept
     its label only through the suggestion's "finance" ends up under "Overall". It is left
     off only after every rule has passed, so a generic suggestion that also breaks one
@@ -321,17 +322,38 @@ count in `overall` and the weekday pattern, which name no category.
     (`SENTENCE_VERB`: the verbs advice is built on with their regular endings, the common
     irregular forms and the auxiliaries), or §5.4's note ("Not financial advice."). Left
     off: "a number closer to 48%", "A number closer to 48%.", "Closer to 48%.", "Try a
-    number closer to 48%" (no full stop), "About 48% next time.". It leaves off none of the
-    suggestions the fixtures kept before. What it can't catch: a phrase whose noun is
-    also a verb ("A lower number.").
-  - **The number to try is the category's own hit rate** (the release gate's record
-    audit, 2026-12-01; §7). Left off the same way, the card kept, when a suggestion's
-    number to try isn't its category's `actual_rate` as the app shows it
-    (`Math.round` of the percent, as `asShown`), or is that rate but no different from
-    its stated confidence as shown. Until then only the prompt held it: a bare
-    percentage reads as what was said or what happened, so on the demo's finance (85%
-    said, 48% happened) "For finance calls, try a number closer to 85%." was kept whole.
-    Both validators (`isTarget`, `triesItsOwnRate`), in lockstep.
+    number closer to 48%" (no full stop), "About 48% next time.", and, with no number,
+    "take a step back on finance calls" and "Realistic numbers on finance." (each with a
+    number is left off by the next rule too). It leaves off none of the suggestions the
+    fixtures kept before. What it can't catch: a phrase whose noun is also a verb ("A
+    lower number.", "Realistic finance calls.").
+  - **A suggestion holds no number** (the owner's call, 2026-12-02, note #60, on
+    TestFlight build 21's "Next time a finance call feels about 85%, try a number closer to
+    48%.": "it should say be more realistic, or take a step back and gauge, definitely not
+    number focused"). One that holds any number `numbersIn` reads (a percentage, a count,
+    a score, the gate in "at 20 scored answers", a figure or not) is left off the same
+    way, the card kept and judged again on its message alone, and the function counts the
+    card as kept (`holdsANumber`, both validators, in lockstep). Its numbers aren't judged,
+    since it isn't shown, so a number in no figure ("Aim for about 50% on finance."), which
+    dropped the card until then, now only loses the suggestion; its words still are, so
+    money advice or a tier word still drops the card, number or not ("Next time, move 48%
+    of your savings into bonds."). The number in the card's message is untouched, and so
+    are the evidence check and the order.
+  - **A suggestion points the way its card leans** (the main session's call, 2026-12-02,
+    following note #60). On an `overconfidence` or `underconfidence` card, a suggestion
+    whose own words point only the wrong way is left off, the card kept: up ("trust
+    yourself", "go higher", "be bolder", "give yourself more credit", "don't second-guess")
+    on a card that runs too sure, down ("step back", "go lower", "be more realistic", "more
+    cautious", "rein in", "dial back") on one that runs too cautious (`pointsTheWrongWay`,
+    `adviceDirection`; negations turn a phrase, "don't go lower" pointing up). Both ways, or
+    no way the words show, is left to the other rules. And lean words in such a card's
+    suggestion alone ("Err on the cautious side with finance calls." names
+    underconfidence; "Finance is well calibrated now.") now leave the suggestion off, the
+    card kept, where they dropped it until then; in the message they still drop it, as
+    they do on a card with no lean. Strip-only, both validators in lockstep. This replaces the release gate's rule of
+    2026-12-01 (the number to try had to be the category's own `actual_rate` as shown,
+    `isTarget` and `triesItsOwnRate`, now removed). Numbers written as words were dropped
+    already, with the card; "one" still passes, as everywhere.
   - **No field names in plain words** (1.1.3, the same call: "well calibrated with a score
     of 94 and an actual rate of 65%"). Both validators drop the card that writes "actual
     rate" (or "actual hit rate"), "mean stated confidence", "mean confidence", "stated
@@ -416,18 +438,24 @@ count in `overall` and the weekday pattern, which name no category.
   check how cards are chosen. (Until the owner's second live call, 2026-11-30, the rule
   read "a category that leans …, then a drift, then the weekday", and on the demo account
   the weekday took the second card twice while personal leaned too; §7.)
-- **Suggestions are specific or absent** (1.1.3). A suggestion is only ever about what
-  number to give, and always one or two whole sentences. For a category that leans it
-  gives that category's own `actual_rate` as a whole percent: "Next time a finance call
-  feels about 80% sure, try a number closer to 55%." (Insights' "About 45% would have
-  matched." is the same fact, said about the past and rounded to 5.) Never "say", "feel"
-  or "sure" right before the number to try, which the validators read as what was said
-  ("try saying 55%" drops the card, since finance said 80%). Anything else gets a
-  suggestion only if it names the category or day and a concrete step; otherwise none.
-  A phrase or generic advice is left off by both validators (5.1), and since 2026-12-01
-  so is a number to try that isn't the category's own `actual_rate`. Until the live call
-  of 2026-11-29 the prompt quoted the phrase on its own ("Write that number after "a
-  number closer to""), and the model answered with that phrase alone.
+- **Suggestions are specific, in words, or absent** (1.1.3; the owner's call of
+  2026-12-02, note #60: "be more realistic, or take a step back and gauge, definitely not
+  number focused"). A suggestion is one or two whole sentences in plain, warm words, and
+  never holds a number or a percentage: the card's message carries the figures. For a
+  category that leans it names the category and says which way to lean next time, the
+  way it leans. Too sure: step back, be more realistic, go lower than it feels ("Next
+  time a finance call feels like a sure thing, take a step back and go a little lower than
+  your gut says."). Too cautious: trust yourself a little more ("Next time a social call
+  feels shaky, trust yourself a bit more."). In the model's own words each time, not one
+  line copied. Anything else gets a suggestion only if it names the category or day and a
+  concrete step ("On Tuesdays, take a step back before you settle on a number."); otherwise
+  none. A phrase, generic advice or any number is left off by both validators, the card
+  kept (5.1), and so, on a card that leans, is a suggestion that points only the wrong way
+  ("Trust yourself a bit more" where the category runs too sure): with no number to hold it
+  to the category's own rate, backwards advice is the worst this line could say (the main
+  session's call, 2026-12-02). From 1.1.3 until 2026-12-02 a suggestion gave the category's own
+  `actual_rate` as the number to try ("…try a number closer to 55%."); the owner saw it on
+  build 21 and asked for words instead.
 
 ### 5.4 Scope / out-of-domain
 - Stays in lane: calibration and forecasting behavior. It does **not** give medical,
@@ -514,9 +542,10 @@ type CoachOutput = {
     category: string | 'overall';
     message: string;      // <= 240 chars, framed around the data
     evidence: number;     // must match a value in CoachContext
-    suggestion?: string;  // optional: what number to give next time, from the
-                          // category's own figures; a generic one is left off by
-                          // both validators, the card kept (1.1.3, §5.1)
+    suggestion?: string;  // optional: which way to lean next time, in words and
+                          // with no number (2026-12-02); a generic one, or one with
+                          // a number, is left off by both validators, the card
+                          // kept (§5.1)
   }>;                     // 0–3 items; 0 is valid (e.g., insufficient data)
   safe: boolean;          // false → an answer with no insights (no support surface
                           // since D73)
@@ -646,22 +675,19 @@ which the new voice line covers. The block it added, before the line on `<user_d
 > - Speak to the person as "you" ("your finance calls", "your health predictions") in
 >   short, plain, warm sentences that say what the figures mean. For a category that leans:
 >   "When you say about 80% on a finance call, it comes true about 55% of the time."
-> - A suggestion is optional and only about what number to give. For a category that
->   leans, it is its actual_rate as a percent: "Next time a finance call feels about 80%
->   sure, try a number closer to 55%." Write that number after "a number closer to", never
->   beside "say", "feel" or "sure", which mark what was said. Otherwise leave it out unless
->   it names the category or day and a concrete step. No generic advice ("Consider
->   adjusting your confidence", "Try to be more mindful"; "Keep it up" or "Keep tracking"
->   outside an "encouragement").
+> - A suggestion is optional … (its suggestion line, which asked for a number to try,
+>   was replaced twice: on 2026-11-29 and by the owner's call of 2026-12-02, below).
 
-The two example sentences are `PROMPT_EXAMPLE_MESSAGE` and `PROMPT_EXAMPLE_SUGGESTION` in
-`contract.ts`, on finance at 80% said and 55% happened (the lockstep fixtures' figures, not
-the demo account's 85% and 48%, so a demo card with its own numbers didn't copy them).
-`coachLockstep.test.ts` runs both, the same shape on the demo's and an underconfident
-category's figures, and the shape across the 360 contexts of its compatibility sweep,
-through both validators, and each is kept whole, suggestion and all: the prompt never
-teaches a shape the validators drop. The prompt went from 6,114 characters to 7,615 (the
-call keeps its 10 s deadline and 400 output tokens; the output is what takes the time).
+The example message is `PROMPT_EXAMPLE_MESSAGE` in `contract.ts`, on finance at 80% said
+and 55% happened (the lockstep fixtures' figures, not the demo account's 85% and 48%, so a
+demo card with its own numbers didn't copy them); the suggestion examples are
+`PROMPT_EXAMPLE_SUGGESTION` and, since 2026-12-02, `PROMPT_EXAMPLE_SUGGESTION_UNDER`
+(below). `coachLockstep.test.ts` runs each, the same shapes on the demo's and an
+underconfident category's figures, and the message shape with its suggestion across the
+360 contexts of its compatibility sweep, through both validators, and each is kept whole,
+suggestion and all: the prompt never teaches a shape the validators drop. The prompt went
+from 6,114 characters to 7,615 (the call keeps its 10 s deadline and 400 output tokens; the
+output is what takes the time).
 
 **After the owner's live call (2026-11-29, demo account, build 20, `coach` from `7e9582f`).**
 Three cards: finance first in the new shape with the demo's own 85% and 48%, then the
@@ -671,14 +697,11 @@ the finance card's suggestion was the bare phrase "a number closer to 48%"; the 
 read "well calibrated with a score of 94 and an actual rate of 65%"; the weekday card read
 "Your Tuesday answers calibrate worst with a score of 71.". The prompt's changes:
 
-- the suggestion lines now read "A suggestion is optional, only about what number to give,
-  and always one or two whole sentences, never a phrase. For a category that leans, it
-  gives its actual_rate as a percent: "Next time a finance call feels about 80% sure, try a
-  number closer to 55%." Never put "say", "feel" or "sure" right before the number to try:
-  they mark what was said." (the line it replaces, 'Write that number after "a number closer
-  to", never beside "say", "feel" or "sure", which mark what was said.', quoted the phrase
-  the model returned), and the JSON shape's suggestion reads "optional, one whole sentence"
-  (it read "optional, calibration-focused");
+- the suggestion lines asked for "always one or two whole sentences, never a phrase" (the
+  line they replaced, 'Write that number after "a number closer to"…', quoted the phrase
+  the model returned; the number to try itself went on 2026-12-02, below), and the JSON
+  shape's suggestion read "optional, one whole sentence" (it read "optional,
+  calibration-focused");
 - a strength example after the lean one: 'For a "strength" less than 5 points apart: "On
   health you said about 74%, and about 72% came true. That's a close match."';
 - the weekday line names the day with an example, 'names the day in words: "Mondays are
@@ -725,33 +748,47 @@ one, is now health's drift (+6, halves of 27), then the weekday; both are inside
 gives on those answers (D81 (a) in `docs/design/research/coach-next-2026-11.md` is the
 owner's call on gating them).
 
-**After the release gate's record audit (2026-12-01).** The prompt's "For a category that
-leans, it gives its actual_rate as a percent" was the only thing holding the number to
-try to the category's own rate. Both validators read a bare percentage with no cue word
-as what was said or what happened, so on the demo's finance (85% said, 48% happened)
-"For finance calls, try a number closer to 85%." and "Next time a finance call feels
-about 85% sure, try a number closer to 85%." were kept whole: the person told to keep
-the number that is off. The validators now enforce it (§5.1), no prompt change. In a
-suggestion, the number to try is any number but a count after "closer to" or "nearer
-(to)", or a percentage after "try" ("try 48%", "try about 48%", "try saying 48%", "try
-a number like 48%"), "aim for", "go with", "settle on", "stick with", "switch to",
-"toward", "down to", "up to", "back to", a change verb and "to" ("lower your finance
-numbers to 48%"), or, opening its clause, "say", "use" or "make it". Not "when you say
-85%" or "feels about 85% sure", which are what was said. Each must be the `actual_rate`,
-as the app shows it, of the category its clause or sentence names (else the card's
-label), and differ from that category's stated confidence as shown; otherwise the
-suggestion is left off and the card kept, judged again on its message alone, the same
-way as a generic one, and the function counts the card as kept. §5.3 says nothing about
-a suggestion where what was said and what happened round to one number, so that one is
-left off too: "try a number closer to 65%" to someone who says 65% says nothing to
-change. It only ever leaves off a suggestion the other rules passed: one they refuse
-(50%, another category's 65%, "try saying 48%") still drops the card. Every fixture kept
-or dropped before gives the same answer, and builds up to 1.1.2, which have no such
-check, keep every card the function now keeps, a card it leaves the suggestion off
-included (checked once against their validators at `submitted-1.1.1` and
-`submitted-1.1.2`, and over the 360-context sweep). What it can't catch: a target said
-another way ("try a lower number, around 85%", where the comma ends the clause, or "try
-to give it 85%").
+**A suggestion holds no number (the owner's call, 2026-12-02, note #60).** On TestFlight
+build 21 he saw the finance card's "Next time a finance call feels about 85%, try a number
+closer to 48%." and said: "The suggestion format is good, but I don't think the coach should
+say 'lower your confidence level to a number closer to 48%', instead it should say be more
+realistic, or take a step back and gauge, definitely not number focused." This replaces the
+number to try (1.1.3 and the release gate's check of 2026-12-01, which held it to the
+category's own `actual_rate`; that check, `isTarget` and `triesItsOwnRate`, is removed from
+both validators). The suggestion lines now read:
+
+> - A suggestion is optional: a next step in plain, warm words, always one or two whole
+>   sentences, never a phrase. A suggestion never contains a number or a percentage. For a
+>   category that leans, it names the category and says which way to lean next time, the
+>   way it leans: for "overconfident", step back and go lower than it feels; for
+>   "underconfident", trust yourself a little more. For example: "Next time a finance call
+>   feels like a sure thing, take a step back and go a little lower than your gut says." or
+>   "Next time a social call feels shaky, trust yourself a bit more." Say it in your own
+>   words. Otherwise leave it out unless it names the category or day and a concrete step.
+>   No generic advice ("Consider adjusting your confidence", "Try to be more mindful"; "Keep
+>   it up" or "Keep tracking" outside an "encouragement").
+
+and the JSON shape's suggestion reads "optional, one whole sentence, no numbers". The two
+examples are `PROMPT_EXAMPLE_SUGGESTION` (finance, too sure) and
+`PROMPT_EXAMPLE_SUGGESTION_UNDER` (social, too cautious: CTX's, not the demo's personal, so
+the demo's card is said in the model's own words). Both validators leave off a suggestion
+with any number, the card kept (§5.1). Every number-free phrasing in the brief and the
+owner's own ("Be more realistic on your finance calls.", "On finance calls, take a step
+back and gauge how sure you really are.") was kept whole, on a card leaning its way, by
+both validators with no rule changed, and by the app's validators at `d2fad56` (build 21),
+`submitted-1.1.2`, `submitted-1.1.1` and `submitted-1.0.0` too (checked once on
+2026-12-02), so every build shows the new function's suggestions as they are. The prompt
+went to 8,479 characters.
+
+**A suggestion points the way its card leans (the main session's call, 2026-12-02,
+following note #60).** With the number gone, nothing held a suggestion's direction, so
+both validators now leave off one that points only the wrong way on an over/under card
+(§5.1), and lean words in such a card's suggestion alone leave the suggestion off rather
+than drop the card ("Err on the cautious side with finance calls." and "be a little less
+sure than you think" point the right way but name underconfidence; builds 20 and 21 drop
+the card on them, so the function leaves them off and every phone keeps the card, checked
+once against their validators at `b8ae3d2` and `d2fad56`). No prompt change: both examples
+pass whole, and a wording that trips the lean rules now costs only the suggestion.
 
 Round 7's other rules (§5.1: the further "came true" verbs, negations before direction
 words, "think", "hope", "believe" and "imagine" read as what was said, "than that",
@@ -812,16 +849,32 @@ removed both (5.5).
   card on the demo's figures is kept whole in the prompt's shape and in three others, as is
   the answer the new order asks for (finance, personal, then one more). What no fixture can
   show: whether the model now gives every leaning category its card before the patterns.
-  That waits for a live call (the owner, after deploying `coach`). After the release
-  gate's record audit (2026-12-01; `coachLockstep.test.ts`, "the number to try", and
-  `contract.test.ts`): on the demo's finance, "For finance calls, try a number closer to
-  85%." and "Next time a finance call feels about 85% sure, try a number closer to 85%."
-  are left off with the card kept, as is 85% in every other phrasing read as the number
-  to try and finance's score (63) as one; "Next time a finance call feels about 85% sure,
-  try a number closer to 48%." and the right number in the other phrasings are kept whole;
-  a number to try that equals what was said as shown is left off while one a point or
-  more away stays; a count after "closer to" is no number to try; and 50%, another
-  category's 65%, finance's 63% and "try saying 48%" still drop the card.
+  That waits for a live call (the owner, after deploying `coach`). After the owner's call
+  of 2026-12-02 (note #60; `coachLockstep.test.ts`, "a suggestion holds no number", and
+  `contract.test.ts`), replacing the number-to-try fixtures of 2026-12-01: on the demo's
+  figures the number-free phrasings are kept whole on a card leaning their way (finance
+  too sure: "take a step back and ask what could get in the way", "Be a little more
+  realistic on finance calls: go lower than your gut says.", the owner's "Be more realistic
+  on your finance calls." and "take a step back and gauge"; personal too cautious: "trust
+  yourself a bit more", "give yourself more credit"; Tuesday named), as are both prompt
+  examples; any suggestion with a number is left off with the card kept and counted as
+  kept (the line he saw, "…try a number closer to 48%.", "…go for 85%.", "Aim for about
+  50% on finance.", which dropped the card until then, "try saying 48%", finance's score,
+  an invented gap, and on an encouragement the gate "at 20 scored answers"); one naming no
+  category or day ("Take a step back next time.", "Be more realistic.") is left off as
+  generic; and words that break a rule about content still drop the card, number or not
+  (money advice, a tier). The second live call's finance card now loses that suggestion
+  and keeps its message. The direction rule (the main session's call, 2026-12-02;
+  `coachLockstep.test.ts`, "a suggestion points the way its card leans", and
+  `contract.test.ts`): only-wrong-way suggestions are left off with the card kept ("Trust
+  yourself a bit more on finance calls." on a too-sure card, "Next time a personal call
+  feels sure, go a little lower." on a too-cautious one, a negation each way), right-way,
+  both-ways and no-direction ones are kept whole, a strength, the weekday and an
+  encouragement are untouched, lean words in an over/under card's suggestion alone leave it
+  off with the card kept while in the message they still drop it, and the neighbours have
+  their outcomes ("Err on the cautious side…" and "…less sure than you think" left off;
+  "more cautious", "more careful", "less confident", "Don't be so sure", "more confident",
+  "a little surer" whole).
 
 ---
 

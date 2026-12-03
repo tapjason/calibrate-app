@@ -752,7 +752,10 @@ dynamic tokens the face drew empty in the app.
   (`hairline`) at the card's own corner radius (`CARD_RADIUS`), outside the captured
   card, so the PNG never carries it. The free cards sit close to the canvas in tone (the
   light Wrapped card on the light canvas, Midnight on the dark one, about 1.1:1) and had
-  no edge without it. It is sized to the scaled card, not the preview's wrapper, so a
+  no edge without it. **The recap's free look follows the phone's appearance** (1.1.3, the
+  owner's note #62, 2026-12-02: the light card was "fully bright in dark mode"): the light
+  Wrapped card in light, Midnight in dark (`wrappedFreeTheme`); a chosen Plus theme shows
+  in both, and the saved image is what the card shows. It is sized to the scaled card, not the preview's wrapper, so a
   widening the scale ignores (a web scrollbar going) can't leave it standing past the
   card.
 - Gradients in cards are **SVG gradients** (they rasterise with `react-native-view-shot`);

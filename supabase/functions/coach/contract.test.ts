@@ -15,6 +15,7 @@ import {
   PROMPT_EXAMPLE_MESSAGE,
   PROMPT_EXAMPLE_STRENGTH,
   PROMPT_EXAMPLE_SUGGESTION,
+  PROMPT_EXAMPLE_SUGGESTION_UNDER,
   PROMPT_EXAMPLE_WEEKDAY,
   readBodyCapped,
   shownRate,
@@ -491,25 +492,30 @@ describe('SYSTEM_PROMPT', () => {
       /no sentence shape twice \(say a second lean another way\), and not three of one type\s+unless three categories lean/,
     ],
     ['speak to "you" in plain words', /Speak to the person as "you" \("your finance calls", "your health predictions"\)/],
-    ['a suggestion only about what number to give', /A suggestion is optional, only about what number to give/],
-    ['a lean’s suggestion from its own actual_rate', /For a category that leans, it gives its actual_rate as a percent/],
-    // A number beside "say", "feel" or "sure" reads as what was said, so
-    // "try saying 55%" would drop the whole card (pinned in coachLockstep).
-    ['never "say", "feel" or "sure" before the number to try', /Never put "say", "feel" or "sure" right\s+before the number to try: they mark what was said/],
+    // The owner's call of 2026-12-02 (note #60), on "Next time a finance call
+    // feels about 85%, try a number closer to 48%.": "be more realistic, or
+    // take a step back and gauge, definitely not number focused".
+    ['a suggestion is a next step in plain, warm words', /A suggestion is optional: a next step in plain, warm words/],
+    ['a suggestion never holds a number', /A suggestion never contains a number or a percentage\./],
+    [
+      'a lean’s suggestion names the category and the way it leans',
+      /For a category that leans,\s+it names the category and says which way to lean next time, the way it leans: for\s+"overconfident", step back and go lower than it feels; for "underconfident", trust yourself a\s+little more\./,
+    ],
+    ['in the model’s own words', /Say it in your own words\./],
     // The owner's live call of 2026-11-29: the suggestion read "a number
     // closer to 48%", the phrase the prompt had quoted on its own.
-    ['a suggestion is a whole sentence', /always one or two whole\s+sentences, never a phrase/],
-    ['the JSON shape asks for a whole sentence', /"suggestion":"optional, one whole sentence"/],
+    ['a suggestion is a whole sentence', /always one or two whole sentences,\s+never a phrase/],
+    ['the JSON shape asks for a whole sentence with no numbers', /"suggestion":"optional, one whole sentence, no numbers"/],
     // The same call: "an actual rate of 65%".
     [
       'plain words, never the data’s',
       /Plain words, never the data's: never write "actual rate", "hit rate", "mean stated confidence",\s+"total resolved", "direction", "provisional", "threshold", "evidence", "the data", "calibrate\s+worst" or "least calibrated", nor "resolved" as a noun/,
     ],
     ['the weekday in plain words', /weakest_day_of_week: the weekday whose answers score lowest/],
-    ['otherwise none', /Otherwise leave it out unless it names the\s+category or day and a concrete step/],
+    ['otherwise none', /Otherwise leave it out unless it\s+names the\s+category or day and a concrete step/],
     [
       'no generic advice',
-      /No generic\s+advice \("Consider adjusting your confidence",\s+"Try to be more mindful"; "Keep it up"\s+or "Keep\s+tracking" outside an "encouragement"\)/,
+      /No generic\s+advice \("Consider adjusting your\s+confidence",\s+"Try to be more mindful"; "Keep it up"\s+or "Keep\s+tracking" outside an "encouragement"\)/,
     ],
     ['encouragement only when nothing else can be cited', /Only when nothing past the thresholds can be cited, return an "encouragement"/],
   ])('says %s', (_name, pattern) => {
@@ -518,7 +524,7 @@ describe('SYSTEM_PROMPT', () => {
 
   it('teaches the example sentences, word for word', () => {
     expect(SYSTEM_PROMPT).toContain(`"${PROMPT_EXAMPLE_MESSAGE}"`);
-    expect(SYSTEM_PROMPT).toContain(`"${PROMPT_EXAMPLE_SUGGESTION}"`);
+    expect(SYSTEM_PROMPT).toContain(`For example: "${PROMPT_EXAMPLE_SUGGESTION}" or\n"${PROMPT_EXAMPLE_SUGGESTION_UNDER}"`);
     expect(SYSTEM_PROMPT).toContain(`For a "strength" less than 5 points apart:\n"${PROMPT_EXAMPLE_STRENGTH}"`);
     expect(SYSTEM_PROMPT).toContain(`names the day in words: "${PROMPT_EXAMPLE_WEEKDAY}"`);
   });
@@ -538,6 +544,14 @@ describe('SYSTEM_PROMPT', () => {
     expect(SYSTEM_PROMPT).not.toMatch(/Most telling first: a category that leans/);
     expect(SYSTEM_PROMPT).not.toMatch(/never writing the gap\), then a\s+drift/);
     expect(SYSTEM_PROMPT).not.toMatch(/not three of one type, no sentence shape twice\./);
+  });
+
+  // 2026-12-02 (note #60): the number to try, its example and its "say,
+  // feel or sure" line are gone, and neither suggestion example holds a digit.
+  it('no longer asks a suggestion for a number to try', () => {
+    expect(SYSTEM_PROMPT).not.toMatch(/what number to give|gives its actual_rate as a percent|before the number to try|a number closer to/);
+    expect(PROMPT_EXAMPLE_SUGGESTION).not.toMatch(/\d/);
+    expect(PROMPT_EXAMPLE_SUGGESTION_UNDER).not.toMatch(/\d/);
   });
 
   it('no longer says observations are never about the person, which read as never "you"', () => {
@@ -594,12 +608,14 @@ describe('validateOutput — without NFKC', () => {
   });
 });
 
-// The release gate's record audit (2026-12-01): the number a suggestion tells
-// the person to try is the category's own actual_rate as the app shows it,
-// and differs from what was said; otherwise the suggestion is left off and
-// the card kept. The full set, run through both validators, is in
-// src/ai/coachLockstep.test.ts ("the number to try").
-describe('validateOutput — the number to try (2026-12-01)', () => {
+// The owner's call of 2026-12-02 (note #60), on build 21's "Next time a
+// finance call feels about 85%, try a number closer to 48%.": a suggestion
+// holds no number at all. One that does is left off and the card kept, and
+// the function counts the card as kept, not dropped. It replaces the release
+// gate's number-to-try rule of 2026-12-01. The full set, run through both
+// validators, is in src/ai/coachLockstep.test.ts ("a suggestion holds no
+// number").
+describe('validateOutput — a suggestion holds no number (2026-12-02)', () => {
   /** The demo account's finance as seeded: 85% said, 48% happened, overconfident. */
   const DEMO_FINANCE: CoachContext = {
     overall: { calibration_rating: 87, total_resolved: 153 },
@@ -617,8 +633,12 @@ describe('validateOutput — the number to try (2026-12-01)', () => {
   };
 
   it.each([
+    // The line the owner saw on build 21, and the 2026-12-01 rule's "right" one.
+    'Next time a finance call feels about 85%, try a number closer to 48%.',
+    'Next time a finance call feels about 85% sure, try a number closer to 48%.',
     'For finance calls, try a number closer to 85%.',
-    'Next time a finance call feels about 85% sure, try a number closer to 85%.',
+    // A number in no figure: until 2026-12-02 it dropped the card.
+    'Aim for about 50% on finance.',
   ])('leaves off "%s", the card kept and not counted as dropped', (suggestion) => {
     expect(validateOutput({ insights: [{ ...card, suggestion }], safe: true }, DEMO_FINANCE)).toEqual({
       insights: [card],
@@ -626,24 +646,59 @@ describe('validateOutput — the number to try (2026-12-01)', () => {
     });
   });
 
-  it('keeps the right number whole', () => {
-    const insight = { ...card, suggestion: 'Next time a finance call feels about 85% sure, try a number closer to 48%.' };
+  it('keeps a number-free suggestion that names the category whole', () => {
+    const insight = { ...card, suggestion: 'Be a little more realistic on finance calls: go lower than your gut says.' };
     expect(validateOutput({ insights: [insight], safe: true }, DEMO_FINANCE)).toEqual({ insights: [insight], safe: true });
   });
 
-  it('leaves off a number to try that, as shown, is what was said too', () => {
-    const same = {
-      ...DEMO_FINANCE,
-      by_category: DEMO_FINANCE.by_category.map((c) => (c.category === 'social' ? { ...c, mean_stated_confidence: 65 } : c)),
-    };
-    const strength = { type: 'strength', category: 'social', message: 'Social has a score of 98.', evidence: 98 };
-    const suggestion = 'For social calls, try a number closer to 65%.';
-    expect(validateOutput({ insights: [{ ...strength, suggestion }], safe: true }, same)).toEqual({ insights: [strength], safe: true });
-    // 63% said and 65% happened: a step, so it stays.
-    expect(validateOutput({ insights: [{ ...strength, suggestion }], safe: true }, DEMO_FINANCE)).toEqual({
-      insights: [{ ...strength, suggestion }],
-      safe: true,
-    });
+  it('still drops the card when the suggestion’s words break a rule, number or not', () => {
+    const insight = { ...card, suggestion: 'Next time, move 48% of your savings into bonds.' };
+    expect(validateOutput({ insights: [insight], safe: true }, DEMO_FINANCE)).toEqual({ insights: [], safe: true, dropped: 1 });
+  });
+});
+
+// The main session's call of 2026-12-02, following note #60: on an
+// overconfidence or underconfidence card, a suggestion that points only the
+// wrong way, or whose words alone name a lean the category doesn't have, is
+// left off and the card kept (counted as kept). The full set, run through
+// both validators, is in src/ai/coachLockstep.test.ts ("a suggestion points
+// the way its card leans").
+describe('validateOutput — a suggestion points the way its card leans (2026-12-02)', () => {
+  const DEMO: CoachContext = {
+    overall: { calibration_rating: 87, total_resolved: 153 },
+    by_category: [
+      { category: 'finance', resolved: 21, calibration_score: 63, mean_stated_confidence: 85, actual_rate: 0.48, direction: 'overconfident' },
+      { category: 'personal', resolved: 27, calibration_score: 83, mean_stated_confidence: 53, actual_rate: 0.7, direction: 'underconfident' },
+    ],
+    patterns: [],
+  };
+  const finance = {
+    type: 'overconfidence',
+    category: 'finance',
+    message: 'When you say about 85% on a finance call, it comes true about 48% of the time.',
+    evidence: 48,
+  };
+  const personal = {
+    type: 'underconfidence',
+    category: 'personal',
+    message: 'When you say about 53% on a personal call, it comes true about 70% of the time.',
+    evidence: 70,
+  };
+
+  it.each([
+    [finance, 'Trust yourself a bit more on finance calls.'],
+    [personal, 'Next time a personal call feels sure, go a little lower.'],
+    [finance, 'Err on the cautious side with finance calls.'],
+  ])('leaves off a suggestion that points the wrong way or names the other lean, the card kept: %#', (card, suggestion) => {
+    expect(validateOutput({ insights: [{ ...card, suggestion }], safe: true }, DEMO)).toEqual({ insights: [card], safe: true });
+  });
+
+  it.each([
+    [finance, PROMPT_EXAMPLE_SUGGESTION],
+    [personal, 'Next time a personal call feels shaky, trust yourself a bit more.'],
+  ])('keeps a suggestion that points the right way whole: %#', (card, suggestion) => {
+    const insight = { ...card, suggestion };
+    expect(validateOutput({ insights: [insight], safe: true }, DEMO)).toEqual({ insights: [insight], safe: true });
   });
 });
 

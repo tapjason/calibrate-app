@@ -81,8 +81,32 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   up in the archive (docs, not in the app). **Uploaded to App Store Connect by him 2026-12-01** (submission
   6d0f8dd0; run with `--id`, since the `!` prefix can't show EAS's build prompt). **His next:** `npx supabase
   functions deploy coach`; then HUMAN_VERIFICATION "1.1.3" on TestFlight build 21.
-- **Still for 1.1.3:** his device checks on build 21, the
-  screenshots; release prep (app.json 1.1.3, What's New), the release audit and the build.
+- **His checks on build 21, 2026-12-02, and what came of them.** Passed: Answer it now (not due yet, due), You →
+  Notifications (both cases), the Post card (crisp, crowded), the Coach's order (finance, personal, health; no weekday
+  card). The logged-today heads-up passed 12-03 ("works well"; #17, due today, re-raised and unchanged). Not run: VoiceOver (his call: "I don't care too much about VoiceOver currently"), the largest text size, cold start,
+  the three 1.1.2 leftovers. New notes in OWNER_NOTES: #60 (Coach's suggestion "definitely not number focused"),
+  #61 (the share card's strip is "a little ambiguous"; open, 1.2.0's card work), #62 (recap cards "fully bright in
+  dark mode"); #54 re-sent (one switch for notifications; planned with 1.2.0's Notifications page: the switch shows
+  the real state and opens iOS Settings when iOS has said no).
+- **Built from those notes, 2026-12-02, on `builder/1.1.3`:** (`services`, Opus at xhigh) a Coach
+  suggestion holds no number: it names the category or the day and says which way to lean in plain words; both
+  validators in lockstep strip a suggestion that holds a number (`holdsANumber`) and keep the card, and the
+  number-to-try code of 12-01 is gone (`TARGET_*`, `isTarget`, `triesItsOwnRate`). The main session's call on top: a
+  suggestion that points only the wrong way for an over/under card (`pointsTheWrongWay`, `adviceDirection`), or whose
+  lean words alone break the lean rules (`leanBreaks`), is stripped and the card kept; nothing new drops a card. The
+  prompt's examples are in words ("Next time a finance call feels like a sure thing, take a step back and go a little
+  lower than your gut says."); COACH_AGENT §5.1, §5.3, §6, §7, §9. Builds 20 and 21 show the new server's cards
+  unchanged (their validators were run on its output). Left: phrases off the word lists pass unread; a single
+  "lower" or "trust" anywhere counts, which can only lose a suggestion; "be more realistic" reads as down.
+  (`mobile-ui`, Sonnet) the recap card's free look follows the phone's appearance (`wrappedFreeTheme`: light in
+  light, Midnight in dark; a Plus theme in both); seen dark on web at 402 (`.tooling/web/2026-12-02-recap-dark/`).
+  Coach suites 1,239 tests and share suites 237 pass, `tsc` clean. `check.sh --release` exit 0 on 2026-12-03 (258 suites, 5,995 tests; bundle 7.25 MB;
+  `.tooling/check-release-1.1.3-build22.log`), after one run was stopped for low memory on the machine.
+  **He deployed `coach` from this tree before it was committed, 2026-12-03** (`npx supabase functions deploy coach --yes`), so
+  the live function runs the new rules now; **his Coach request on build 21 that day: "good now"** (#60 verified). Listing: the review notes' New line and What's New line 3 say "suggest
+  what to try next" (3,960 of 4,000). Not reviewed by `code-reviewer` or `record-auditor` (no review called).
+- **Still for 1.1.3:** build 22 for the recap cards (he gave the command 2026-12-03); the checks not yet run; the
+  screenshots; release prep (What's New), the release audit.
   **A gate on its release (the owner, 2026-11-29): the new App Store screenshots (#45) go on the 1.1.3 version page
   before Add for Review, so the campaign can start once it is live.**
 - **Started for 1.2.0 (2026-11-29):** the You page's clickable mock, **built** (`.tooling/mocks/you-1.2.0/index.html`,

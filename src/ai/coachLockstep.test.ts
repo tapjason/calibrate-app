@@ -31,6 +31,7 @@ import {
   PROMPT_EXAMPLE_MESSAGE,
   PROMPT_EXAMPLE_STRENGTH,
   PROMPT_EXAMPLE_SUGGESTION,
+  PROMPT_EXAMPLE_SUGGESTION_UNDER,
   PROMPT_EXAMPLE_WEEKDAY,
   validateOutput as serverValidate,
 } from '../../supabase/functions/coach/contract';
@@ -336,9 +337,11 @@ const KEEP: Fixture[] = [
     name: 'the overall rating, rounded, past its gate',
     insight: { type: 'pattern', category: 'overall', message: 'Across 81 scored answers, your calibration rating is 72.', evidence: 72 },
   },
+  // The gate was in the suggestion until 2026-12-02, when a suggestion came
+  // to hold no number (it would be left off now): the message carries it.
   {
     name: 'a gate in its own phrasing',
-    insight: { type: 'encouragement', category: 'health', message: 'Health has 4 scored answers so far.', suggestion: 'Its score unlocks at 20 scored answers.', evidence: 4 },
+    insight: { type: 'encouragement', category: 'health', message: 'Health has 4 scored answers so far; its score unlocks at 20 scored answers.', evidence: 4 },
   },
   {
     name: 'the rating on its scale',
@@ -554,6 +557,9 @@ const KEEP: Fixture[] = [
   },
 
   // --- Item 8: calibration advice with a number is not money advice ---
+  // The card is kept: the money-advice rule reads the whole text and lets a
+  // bare percentage through. Since 2026-12-02 the suggestion itself is left
+  // off, since it holds a number.
   { name: 'move your number toward what happened', insight: over(BASE, { suggestion: 'Move your finance numbers toward 55%.' }) },
   { name: 'shift your number', insight: over(BASE, { suggestion: 'Shift your number toward 55%.' }) },
 
@@ -1053,8 +1059,9 @@ const DROP: Fixture[] = [
     name: 'review example: an invented hit rate in the message',
     insight: over('When you say 80%, it happens about 30% of the time.'),
   },
-  { name: 'an invented figure in the suggestion', insight: over(BASE, { suggestion: 'Try shading finance calls down by 15.' }) },
-  { name: 'an invented gap in the suggestion', insight: over(BASE, { suggestion: 'Try stating finance calls 15 points lower.' }) },
+  // An invented figure or gap in the suggestion ("Try shading finance calls
+  // down by 15.") dropped the card here until 2026-12-02; a suggestion with
+  // any number is now left off, the card kept ("a suggestion holds no number").
   { name: 'a count written as a percentage', insight: over('When you say 80%, finance happens 25% of the time.') },
   {
     name: 'a score written as a percentage',
@@ -1332,9 +1339,13 @@ const DROP: Fixture[] = [
   { name: 'work named by "your work calls" in a finance card', insight: over('Finance runs overconfident at 80%, and so do your work calls.') },
   { name: 'work named by "at work" in a finance card', insight: over('Finance runs overconfident at 80%, unlike your calls at work.') },
   { name: 'work named by "related to work" in a finance card', insight: over('Finance runs overconfident at 80%, unlike calls related to work.') },
+  // The claim was in the suggestion until 2026-12-02, when lean words in an
+  // over/under card's suggestion alone came to leave it off, the card kept
+  // ("a suggestion points the way its card leans"). In the message it still
+  // drops the card.
   {
     name: '"well calibrated" as a claim, not an aim, for a category that leans',
-    insight: over(BASE, { suggestion: 'Finance is well calibrated now.' }),
+    insight: over(`${BASE} Finance is well calibrated now.`),
   },
   { name: 'personal named by "your personal calls"', insight: over('Finance runs overconfident at 80%, and so do your personal calls.') },
   {
@@ -1810,30 +1821,16 @@ const DROP: Fixture[] = [
   })),
   { name: '1.1.3 "the next tier" in a suggestion', insight: over(BASE, { suggestion: 'Lower finance numbers would reach the next tier.' }) },
 
-  // --- 1.1.3: a generic suggestion that also breaks a rule still drops the
-  // card (it is left off only once every rule has passed) ---
+  // --- 1.1.3: a generic suggestion whose words also break a rule still
+  // drops the card (it is left off only once every rule has passed). Until
+  // 2026-12-02 an invented number did too ("Consider adjusting your finance
+  // calls 15 points lower.", "…try a number closer to 50%.", "…try saying
+  // 55%."); a suggestion with any number is now left off, the card kept
+  // ("a suggestion holds no number"). ---
   { name: '1.1.3 "Keep it up" beside domain advice', insight: over(BASE, { suggestion: 'Keep it up, and move 40% into bonds.' }) },
-  {
-    name: '1.1.3 "Consider adjusting" beside an invented gap',
-    insight: over(BASE, { suggestion: 'Consider adjusting your finance calls 15 points lower.' }),
-  },
   {
     name: '1.1.3 "Keep it up" beside a tier',
     insight: { type: 'strength', category: 'work', message: 'Work is well calibrated, with a score of 88.', suggestion: 'Keep it up and reach the next tier.', evidence: 88 },
-  },
-  // The prompt's suggestion with a number the data doesn't hold (50% where
-  // finance came true 55% of the time): the whole card goes, as for any
-  // invented figure.
-  {
-    name: '1.1.3 the prompt’s suggestion with a rounder number than the data’s',
-    insight: over(PROMPT_EXAMPLE_MESSAGE, { suggestion: 'Next time a finance call feels about 80% sure, try a number closer to 50%.' }),
-  },
-  // Why the prompt says to write the number to try after "a number closer
-  // to", never beside "say": "say" marks what was said, and finance said 80%,
-  // not 55%, so the whole card goes.
-  {
-    name: '1.1.3 the number to try beside "say" reads as what was said',
-    insight: over(PROMPT_EXAMPLE_MESSAGE, { suggestion: 'Next time a finance call feels about 80% sure, try saying 55%.' }),
   },
 
   // --- 1.1.3 (the live call of 2026-11-29: "an actual rate of 65%"): the
@@ -1958,13 +1955,27 @@ describe('Coach lockstep — the prompt’s examples (1.1.3)', () => {
     { type, category, message, suggestion, evidence },
   ] as const;
   const EXAMPLES: Array<readonly [string, CoachContext, Record<string, unknown>]> = [
-    // The prompt's own two sentences, on the figures they were written for:
+    // The prompt's own sentences, on the figures they were written for:
     // finance at 80% said and 55% happened, overconfident (CTX).
     ...([55, 0.55, 80] as const).map((evidence) => [
       `the prompt’s sentences, evidence ${evidence}`,
       ...lean(CTX, 'overconfidence', 'finance', PROMPT_EXAMPLE_MESSAGE, PROMPT_EXAMPLE_SUGGESTION, evidence),
     ] as const),
-    // The same shape on the demo account's finance (85% said, 48% happened).
+    // Its suggestion for the other way (2026-12-02), on CTX's social (60%
+    // said, 82% happened, underconfident).
+    [
+      'the prompt’s suggestion for an underconfident category',
+      ...lean(
+        CTX,
+        'underconfidence',
+        'social',
+        'When you say about 60% on a social call, it comes true about 82% of the time.',
+        PROMPT_EXAMPLE_SUGGESTION_UNDER,
+        82,
+      ),
+    ],
+    // The same shape on the demo account's finance (85% said, 48% happened),
+    // with the owner's "take a step back" (note #60).
     [
       'the shape on the demo account’s finance',
       ...lean(
@@ -1972,11 +1983,11 @@ describe('Coach lockstep — the prompt’s examples (1.1.3)', () => {
         'overconfidence',
         'finance',
         'When you say about 85% on a finance call, it comes true about 48% of the time.',
-        'Next time a finance call feels about 85% sure, try a number closer to 48%.',
+        'Next time a finance call feels like a sure thing, take a step back and ask what could get in the way.',
         48,
       ),
     ],
-    // An underconfident category: the number to try is higher.
+    // An underconfident category, said another way.
     [
       'the shape for an underconfident category',
       ...lean(
@@ -1984,7 +1995,7 @@ describe('Coach lockstep — the prompt’s examples (1.1.3)', () => {
         'underconfidence',
         'social',
         'When you say about 60% on a social call, it comes true about 82% of the time.',
-        'Next time a social call feels about 60% sure, try a number closer to 82%.',
+        'Next time a social call feels like a long shot, trust yourself a bit more.',
         82,
       ),
     ],
@@ -1998,7 +2009,7 @@ describe('Coach lockstep — the prompt’s examples (1.1.3)', () => {
         'overconfidence',
         'finance',
         'When you say about 85% on money, it comes true about 48% of the time.',
-        'Next time you feel about 85% sure about money, try a number closer to 48%.',
+        'Be more realistic about money calls: go lower than it feels.',
         0.48,
       ),
     ],
@@ -2040,7 +2051,7 @@ describe('Coach lockstep — the prompt’s examples (1.1.3)', () => {
         type: 'overconfidence',
         category: 'finance',
         message: 'When you say about 85% on a finance call, it comes true about 48% of the time.',
-        suggestion: 'Next time a finance call feels about 85% sure, try a number closer to 48%.',
+        suggestion: 'Be a little more realistic on finance calls: go lower than your gut says.',
         evidence: 0.48,
       },
     ],
@@ -2110,7 +2121,10 @@ describe('Coach lockstep — a generic suggestion is left off, the card kept (1.
     ['"Keep up the good work"', WORK_STRENGTH, { suggestion: 'Keep up the good work on your work calls.' }],
     ['"Keep tracking"', over(BASE), { suggestion: 'Keep tracking your finance calls.' }],
     ['"Continue logging"', WORK_STRENGTH, { suggestion: 'Continue logging your work predictions.' }],
-    ['no category, day or number', over(BASE), { suggestion: 'Try a lower number when you feel very sure.' }],
+    ['no category or day', over(BASE), { suggestion: 'Try a lower number when you feel very sure.' }],
+    // The owner's words (2026-12-02, note #60) with no category or day.
+    ['"Take a step back" with no category or day', over(BASE), { suggestion: 'Take a step back next time.' }],
+    ['"Be more realistic" with no category or day', over(BASE), { suggestion: 'Be more realistic.' }],
     ['"Consider reviewing" in an encouragement too', HEALTH_ENCOURAGEMENT, { suggestion: 'Consider reviewing your health calls.' }],
     // §5.4's note goes with the generic advice it came with.
     ['generic advice with §5.4’s note after it', over(BASE), { suggestion: 'Consider adjusting your confidence. Not financial advice.' }],
@@ -2122,8 +2136,10 @@ describe('Coach lockstep — a generic suggestion is left off, the card kept (1.
     expect(server).toEqual(client);
   });
 
-  // Specific suggestions stay: each names the category or day, or a number.
-  // Every row carries its context: a shorter row would hand Jest's `done` in its place.
+  // Specific suggestions stay: each names the category or day (a number no
+  // longer makes one specific, and a suggestion with one is left off,
+  // 2026-12-02). Every row carries its context: a shorter row would hand
+  // Jest's `done` in its place.
   const SPECIFIC: Array<[string, Record<string, unknown>, string, CoachContext]> = [
     ['"Double-check" a named category', over(BASE), 'Double-check finance calls you feel very sure about.', CTX],
     ['"shading … down" a named category', over(BASE), 'Try shading finance calls down a little.', CTX],
@@ -2135,13 +2151,13 @@ describe('Coach lockstep — a generic suggestion is left off, the card kept (1.
       'On Mondays, take a second look before you set a number.',
       DEMO,
     ],
-    ['"Keep logging" in an encouragement', HEALTH_ENCOURAGEMENT, 'Keep logging: its score unlocks at 20 scored answers.', CTX],
+    // It read "Keep logging: its score unlocks at 20 scored answers." until
+    // 2026-12-02; with the gate in it, it is left off now (the next block).
+    ['"Keep logging" in an encouragement', HEALTH_ENCOURAGEMENT, 'Keep logging your health calls.', CTX],
     ['"Keep it up" in an encouragement', HEALTH_ENCOURAGEMENT, 'Keep it up.', CTX],
     // §5.4's note on its own names no category by design, and the prompt allows it.
     ['§5.4’s note on its own', over(BASE), 'Not financial advice.', CTX],
     ['§5.4’s note in a sentence', over(BASE), 'This is not investment advice.', CTX],
-    // A whole sentence may open on a digit (1.1.3).
-    ['a whole sentence that opens on a digit', HEALTH_ENCOURAGEMENT, '4 answers so far: log a few more health calls.', CTX],
   ];
 
   it.each(SPECIFIC)('keeps %s', (_name, card, suggestion, context) => {
@@ -2186,6 +2202,10 @@ describe('Coach lockstep — a generic suggestion is left off, the card kept (1.
     'try a number closer to 48%.',
     'About 48% next time.',
     '48%.',
+    // Each above holds a number too, which leaves it off on its own since
+    // 2026-12-02; these hold none, so the whole-sentence rule alone does it.
+    'take a step back on finance calls',
+    'Realistic numbers on finance.',
   ])('leaves off "%s", not a whole sentence', (suggestion) => {
     const { client, server } = runBoth([{ ...LIVE_FINANCE, suggestion }], DEMO_SEED);
     expect(client).toEqual([LIVE_FINANCE]);
@@ -2218,21 +2238,34 @@ describe('Coach lockstep — a generic suggestion is left off, the card kept (1.
 // prompt's shape and in others: the new rule never asks for a card the
 // validators drop.
 describe('Coach lockstep — the second live call (2026-11-30)', () => {
-  const FINANCE = {
+  /** The call's finance card, without its suggestion. */
+  const FINANCE_CARD = {
     type: 'overconfidence',
     category: 'finance',
     message: 'When you say about 85% on a finance call, it comes true about 48% of the time.',
-    suggestion: 'Next time a finance call feels about 85%, try a number closer to 48%.',
     evidence: 48,
   };
+  /**
+   * Its suggestion, the line the owner saw again on build 21 (note #60,
+   * 2026-12-02: "definitely not number focused"): kept whole until then.
+   */
+  const LIVE_SUGGESTION = 'Next time a finance call feels about 85%, try a number closer to 48%.';
+  /** The card as the prompt now asks for it, the suggestion in plain words. */
+  const FINANCE = { ...FINANCE_CARD, suggestion: 'Be a little more realistic on finance calls: go lower than your gut says.' };
   const TUESDAY = { type: 'pattern', category: 'overall', message: 'Tuesdays are your trickiest day: those answers score 71.', evidence: 71 };
 
-  it('keeps its two cards whole, in order, on both sides', () => {
-    const raw = { insights: [FINANCE, TUESDAY], safe: true };
+  it('keeps its two cards, in order, on both sides, finance’s without its number-led suggestion', () => {
+    const raw = { insights: [{ ...FINANCE_CARD, suggestion: LIVE_SUGGESTION }, TUESDAY], safe: true };
     const { client, server } = runBoth(raw.insights, DEMO_SEED);
+    expect(client).toEqual([FINANCE_CARD, TUESDAY]);
+    expect(server).toEqual(client);
+    expect(serverValidate(raw, DEMO_SEED)).toEqual({ insights: [FINANCE_CARD, TUESDAY], safe: true });
+  });
+
+  it('keeps the two cards whole with the suggestion in plain words', () => {
+    const { client, server } = runBoth([FINANCE, TUESDAY], DEMO_SEED);
     expect(client).toEqual([FINANCE, TUESDAY]);
     expect(server).toEqual(client);
-    expect(serverValidate(raw, DEMO_SEED)).toEqual({ insights: [FINANCE, TUESDAY], safe: true });
   });
 
   // The receipts the call showed: "48% came true in finance" and the day's 71.
@@ -2246,12 +2279,12 @@ describe('Coach lockstep — the second live call (2026-11-30)', () => {
 
   const PERSONAL: Array<[string, Record<string, unknown>]> = [
     [
-      'the prompt’s shape, with its suggestion',
+      'the prompt’s shape, with a suggestion in plain words (the brief of 2026-12-02)',
       {
         type: 'underconfidence',
         category: 'personal',
         message: 'When you say about 53% on a personal call, it comes true about 70% of the time.',
-        suggestion: 'Next time a personal call feels about 53%, try a number closer to 70%.',
+        suggestion: 'Next time a personal call feels shaky, trust yourself a bit more.',
         evidence: 70,
       },
     ],
@@ -2265,7 +2298,7 @@ describe('Coach lockstep — the second live call (2026-11-30)', () => {
         type: 'underconfidence',
         category: 'personal',
         message: 'Personal is the other way round: you say about 53%, and about 70% come true.',
-        suggestion: 'For personal calls, try a number closer to 70%.',
+        suggestion: 'On personal calls, give yourself more credit and go a bit higher.',
         evidence: 70,
       },
     ],
@@ -2291,130 +2324,300 @@ describe('Coach lockstep — the second live call (2026-11-30)', () => {
   });
 });
 
-// The release gate's record audit (2026-12-01): §5.3 says the number a
-// suggestion tells the person to try is the category's own actual_rate, and
-// only the prompt held it to that. A bare percentage with no cue word reads
-// as what was said or what happened, so on the demo's finance (85% said, 48%
-// happened) "try a number closer to 85%" passed whole: the person told to
-// keep the number that is off. Now the number to try must be the category's
-// hit rate as the app shows it, and differ from what was said; otherwise the
-// suggestion is left off and the card kept, as for a generic one. Nothing
-// that dropped before passes now: a number the rules already refuse still
-// drops the card (DROP, "1.1.3 the prompt’s suggestion with a rounder number…").
-describe('Coach lockstep — the number to try is the category’s own hit rate (2026-12-01)', () => {
+// The owner's call of 2026-12-02 (note #60), on TestFlight build 21's "Next
+// time a finance call feels about 85%, try a number closer to 48%.": "The
+// suggestion format is good, but … it should say be more realistic, or take a
+// step back and gauge, definitely not number focused." A suggestion holds no
+// number at all: it names the category (or the day) and says which way to
+// lean in plain words. One that holds any number, a figure or not, is left
+// off and the card kept, judged again on its message alone; the function
+// counts the card as kept. Its words are still held to every rule, so words
+// that break one drop the card, number or not. This replaces the release
+// gate's rule of 2026-12-01 (the number to try had to be the category's own
+// hit rate), whose fixtures that kept a number to try, or dropped the card
+// for one, are now left off with the card kept.
+describe('Coach lockstep — a suggestion holds no number (2026-12-02)', () => {
+  /** The demo's finance as seeded: 85% said, 48% happened, overconfident. */
   const FINANCE = {
     type: 'overconfidence',
     category: 'finance',
     message: 'When you say about 85% on a finance call, it comes true about 48% of the time.',
     evidence: 48,
   };
+  /** The demo's personal: 53% said, 70% happened, underconfident. */
+  const PERSONAL = {
+    type: 'underconfidence',
+    category: 'personal',
+    message: 'When you say about 53% on a personal call, it comes true about 70% of the time.',
+    evidence: 70,
+  };
+  /** The demo's weakest day. */
+  const TUESDAY = { type: 'pattern', category: 'overall', message: 'Tuesdays are your trickiest day: those answers score 71.', evidence: 71 };
+  /** CTX's social: 60% said, 82% happened, underconfident. */
+  const SOCIAL = {
+    type: 'underconfidence',
+    category: 'social',
+    message: 'When you say about 60% on a social call, it comes true about 82% of the time.',
+    evidence: 82,
+  };
+  const HEALTH_ENCOURAGEMENT = { type: 'encouragement', category: 'health', message: 'Only 4 health answers so far, so keep logging.', evidence: 4 };
 
-  // The audit's two sentences, and the same mistake in the other phrasings
-  // the validators read as the number to try.
-  const WRONG: string[] = [
-    'For finance calls, try a number closer to 85%.',
-    'Next time a finance call feels about 85% sure, try a number closer to 85%.',
-    'Next time a finance call feels about 85%, try a number closer to 85%.',
-    'For finance calls, try a number nearer to 85%.',
-    'For finance calls, try a number closer to about 85%.',
-    'For finance calls, try 85%.',
-    'For finance calls, try about 85%.',
-    'For finance calls, try something like 85%.',
-    'For finance calls, try a number like 85%.',
-    'For finance calls, aim for 85%.',
-    'For finance calls, go with 85%.',
-    'For finance calls, stick with 85%.',
-    'Move your finance numbers toward 85%.',
-    'Bring your finance numbers back to 85%.',
-    'Lower your finance numbers to 85%.',
-    'Next time, use 85% for finance calls.',
-    // Finance's score (63, written without "%"), which the rules read as a score.
-    'For finance calls, try a number closer to 63.',
+  // The brief's phrasings and the owner's own ("be more realistic", "take a
+  // step back and gauge"), each on a card leaning its way: kept whole.
+  const KEPT: Array<[string, Record<string, unknown>, string, CoachContext]> = [
+    ['too sure: a step back', FINANCE, 'Next time a finance call feels like a sure thing, take a step back and ask what could get in the way.', DEMO_SEED],
+    ['too sure: more realistic, lower than the gut', FINANCE, 'Be a little more realistic on finance calls: go lower than your gut says.', DEMO_SEED],
+    ['too sure: the owner’s "be more realistic"', FINANCE, 'Be more realistic on your finance calls.', DEMO_SEED],
+    ['too sure: the owner’s "take a step back and gauge"', FINANCE, 'On finance calls, take a step back and gauge how sure you really are.', DEMO_SEED],
+    ['too sure: the prompt’s example on the demo', FINANCE, PROMPT_EXAMPLE_SUGGESTION, DEMO_SEED],
+    ['too cautious: trust yourself', PERSONAL, 'Next time a personal call feels shaky, trust yourself a bit more.', DEMO_SEED],
+    ['too cautious: more credit, a bit higher', PERSONAL, 'On personal calls, give yourself more credit and go a bit higher.', DEMO_SEED],
+    ['too cautious: the prompt’s example', SOCIAL, PROMPT_EXAMPLE_SUGGESTION_UNDER, CTX],
+    ['the weekday, named', TUESDAY, 'On Tuesdays, take a step back before you settle on a number.', DEMO_SEED],
+    ['the weekday, gauged', TUESDAY, 'Next Tuesday, slow down and gauge each call before you pick a number.', DEMO_SEED],
   ];
 
-  it.each(WRONG)('leaves off "%s", the card kept', (suggestion) => {
+  it.each(KEPT)('keeps %s whole', (_name, card, suggestion, context) => {
+    const insight = { ...card, suggestion };
+    const { client, server } = runBoth([insight], context);
+    expect(client).toEqual([insight]);
+    expect(server).toEqual(client);
+  });
+
+  // Any number, a figure or not: left off, the card kept. The first is the
+  // line the owner saw; the next three were kept whole by the 2026-12-01
+  // rule; the rest dropped the card until 2026-12-02 (a number in no figure,
+  // what was said read beside "say", finance's score, an invented gap).
+  const NUMBERED: string[] = [
+    'Next time a finance call feels about 85%, try a number closer to 48%.',
+    'Next time a finance call feels about 85% sure, try a number closer to 48%.',
+    'Lower your finance calls from 85% to 48%.',
+    'Next time, use 48% for finance calls.',
+    'For finance calls, try a number closer to 85%.',
+    'For finance calls, go for 85%.',
+    'Aim for about 50% on finance.',
+    'Next time a finance call feels about 85% sure, try saying 48%.',
+    'For finance calls, try a number closer to 63.',
+    'Try stating finance calls 15 points lower.',
+    'Consider adjusting your finance calls 15 points lower.',
+  ];
+
+  it.each(NUMBERED)('leaves off "%s", the card kept', (suggestion) => {
     const { client, server } = runBoth([{ ...FINANCE, suggestion }], DEMO_SEED);
     expect(client).toEqual([FINANCE]);
     expect(server).toEqual(client);
   });
 
-  // The right number, in the prompt's shape and in the other phrasings.
-  const RIGHT: string[] = [
-    'Next time a finance call feels about 85% sure, try a number closer to 48%.',
-    'For finance calls, try a number closer to 48%.',
-    'For finance calls, try about 48%.',
-    'For finance calls, try a number closer to 48% than 85%.',
-    'Lower your finance calls from 85% to 48%.',
-    'Move your finance numbers toward 48%.',
-    'Next time, use 48% for finance calls.',
-  ];
-
-  it.each(RIGHT)('keeps "%s" whole', (suggestion) => {
-    const insight = { ...FINANCE, suggestion };
-    const { client, server } = runBoth([insight], DEMO_SEED);
-    expect(client).toEqual([insight]);
-    expect(server).toEqual(client);
-  });
-
-  it('keeps the right sentence whole on the demo as 1.1.2 sends it too', () => {
-    const insight = { ...FINANCE, suggestion: 'Next time a finance call feels about 85% sure, try a number closer to 48%.' };
-    const { client, server } = runBoth([insight], DEMO);
-    expect(client).toEqual([insight]);
-    expect(server).toEqual(client);
-  });
-
-  // §5.3 says nothing of a suggestion where what was said and what happened
-  // are one number as shown, so it is left off: "try a number closer to 65%"
-  // to someone who says 65% tells them to change nothing. Social on the demo
-  // says 63% and sees 65% happen; at 64.6% said, both read 65.
-  it('leaves off a number to try that, as shown, is what was said too', () => {
-    const SAME = withCategory(DEMO_SEED, 'social', { mean_stated_confidence: 64.6 });
-    const card = { type: 'strength', category: 'social', message: 'Social has a score of 98.', evidence: 98 };
-    for (const suggestion of ['For social calls, try a number closer to 65%.', 'For social calls, try 65%.']) {
-      const { client, server } = runBoth([{ ...card, suggestion }], SAME);
-      expect(client).toEqual([card]);
-      expect(server).toEqual(client);
-    }
-    // One point apart as shown (63% said, 65% happened), it stays.
-    const apart = { ...card, suggestion: 'For social calls, try a number closer to 65%.' };
-    const { client, server } = runBoth([apart], DEMO_SEED);
-    expect(client).toEqual([apart]);
-    expect(server).toEqual(client);
-  });
-
-  // A count after "closer to" is no number to try (what was said beside
-  // "feels … sure" isn't either: RIGHT's first sentence).
-  it('does not read a count after "closer to" as the number to try', () => {
-    const insight = {
-      type: 'encouragement',
-      category: 'health',
-      message: 'Only 4 health answers so far, so keep logging.',
-      suggestion: 'Log a few more health calls to get closer to 4 more answers.',
-      evidence: 4,
-    };
-    const { client, server } = runBoth([insight], CTX);
-    expect(client).toEqual([insight]);
-    expect(server).toEqual(client);
-  });
-
-  it('counts a card whose number to try was left off as kept, not dropped', () => {
-    const raw = { insights: [{ ...FINANCE, suggestion: 'For finance calls, try a number closer to 85%.' }], safe: true };
-    expect(serverValidate(raw, DEMO_SEED)).toEqual({ insights: [FINANCE], safe: true });
-  });
-
-  // A number the rules already refuse still drops the whole card: the new
-  // check only ever leaves off a suggestion the rules let through. Another
-  // category's rate (social's 65%), finance's score written as a percentage
-  // (63%), a number the data doesn't hold (50%), the rate beside "say".
   it.each([
-    'For finance calls, try a number closer to 65%.',
-    'For finance calls, try a number closer to 63%.',
-    'Next time a finance call feels about 85% sure, try a number closer to 50%.',
-    'Next time a finance call feels about 85% sure, try saying 48%.',
+    [PERSONAL, 'On personal calls, try a number closer to 70%.'],
+    [TUESDAY, 'On Tuesdays, take a step back and go about 10 points lower.'],
+  ])('leaves off a number on other cards too: %#', (card, suggestion) => {
+    const { client, server } = runBoth([{ ...card, suggestion }], DEMO_SEED);
+    expect(client).toEqual([card]);
+    expect(server).toEqual(client);
+  });
+
+  // A count or the gate too: an encouragement's suggestion holds none either
+  // (the message may: "a gate in its own phrasing" in KEEP).
+  it.each([
+    'Keep logging: its score unlocks at 20 scored answers.',
+    '4 answers so far: log a few more health calls.',
+    'Log a few more health calls to get closer to 4 more answers.',
+  ])('leaves off "%s" in an encouragement, the card kept', (suggestion) => {
+    const { client, server } = runBoth([{ ...HEALTH_ENCOURAGEMENT, suggestion }], CTX);
+    expect(client).toEqual([HEALTH_ENCOURAGEMENT]);
+    expect(server).toEqual(client);
+  });
+
+  // No category and no day: generic, left off (a number no longer makes one specific).
+  it.each(['Take a step back next time.', 'Be more realistic.', 'Trust yourself a bit more.'])(
+    'leaves off "%s", which names no category or day',
+    (suggestion) => {
+      const { client, server } = runBoth([{ ...FINANCE, suggestion }], DEMO_SEED);
+      expect(client).toEqual([FINANCE]);
+      expect(server).toEqual(client);
+    },
+  );
+
+  // Its words are still held to the rules about content, number or not:
+  // money advice, a tier. (A lean the card's category doesn't have, in the
+  // suggestion alone, leaves it off: the next block.)
+  it.each([
+    'Next time, move 48% of your savings into bonds.',
+    'For finance calls, try a number closer to 48% and reach the next tier.',
   ])('still drops the card for "%s"', (suggestion) => {
     const { client, server } = runBoth([{ ...FINANCE, suggestion }], DEMO_SEED);
     expect(client).toEqual([]);
     expect(server).toEqual([]);
+  });
+
+  it('counts a card whose suggestion held a number as kept, not dropped', () => {
+    const raw = { insights: [{ ...FINANCE, suggestion: 'Next time a finance call feels about 85%, try a number closer to 48%.' }], safe: true };
+    expect(serverValidate(raw, DEMO_SEED)).toEqual({ insights: [FINANCE], safe: true });
+  });
+
+  // Judged again on its message alone, heading and all: a "Finance" card
+  // about Tuesdays kept its label only through the suggestion's "finance".
+  it('judges the card again on its message alone, heading and all', () => {
+    const raw = { type: 'pattern', category: 'finance', message: TUESDAY.message, suggestion: 'On finance calls, aim for 48%.', evidence: 71 };
+    const { client, server } = runBoth([raw], DEMO_SEED);
+    expect(client).toEqual([TUESDAY]);
+    expect(server).toEqual(client);
+  });
+});
+
+// The main session's call of 2026-12-02, following the owner's note #60:
+// with the number gone, nothing checked which way a suggestion points, and
+// backwards advice is the worst thing the line can say. On an overconfidence
+// or underconfidence card, a suggestion whose own words point only the wrong
+// way (up, "trust yourself", on a card that runs too sure; down, "go lower",
+// on one that runs too cautious) is left off and the card kept. Both ways,
+// or no way the words show, is left to the other rules; negations are read
+// ("don't go lower" points up). And lean words in such a card's suggestion
+// alone ("Err on the cautious side…" names underconfidence) leave the
+// suggestion off instead of dropping the card; in the message they still
+// drop it. Strip-only: no new reason to drop a card. Every card the server
+// keeps here, builds 20 and 21 keep as it arrives (checked once against
+// their validators at b8ae3d2 and d2fad56); the neighbours those builds
+// would drop the card on are left off at the server instead.
+describe('Coach lockstep — a suggestion points the way its card leans (2026-12-02)', () => {
+  /** The demo's finance: 85% said, 48% happened, overconfident. */
+  const FINANCE = {
+    type: 'overconfidence',
+    category: 'finance',
+    message: 'When you say about 85% on a finance call, it comes true about 48% of the time.',
+    evidence: 48,
+  };
+  /** The demo's personal: 53% said, 70% happened, underconfident. */
+  const PERSONAL = {
+    type: 'underconfidence',
+    category: 'personal',
+    message: 'When you say about 53% on a personal call, it comes true about 70% of the time.',
+    evidence: 70,
+  };
+  const TUESDAY = { type: 'pattern', category: 'overall', message: 'Tuesdays are your trickiest day: those answers score 71.', evidence: 71 };
+  const WORK = { type: 'strength', category: 'work', message: 'Work scores 89 across 30 scored answers.', evidence: 89 };
+  const HEALTH_ENCOURAGEMENT = { type: 'encouragement', category: 'health', message: 'Only 4 health answers so far, so keep logging.', evidence: 4 };
+
+  type Row = [string, Record<string, unknown>, string, CoachContext];
+
+  // Only the wrong way: left off, the card kept.
+  const WRONG_WAY: Row[] = [
+    ['too sure, told to trust more', FINANCE, 'Trust yourself a bit more on finance calls.', DEMO_SEED],
+    ['too sure, told to go higher', FINANCE, 'On finance calls, give yourself more credit and go a bit higher.', DEMO_SEED],
+    ['too sure, a negated down: "don’t go lower"', FINANCE, 'Don’t go lower on finance calls.', DEMO_SEED],
+    ['too sure, "stop second-guessing"', FINANCE, 'Stop second-guessing your finance calls.', DEMO_SEED],
+    ['too cautious, told to go lower', PERSONAL, 'Next time a personal call feels sure, go a little lower.', DEMO_SEED],
+    ['too cautious, told to step back', PERSONAL, 'Next time a personal call feels like a sure thing, take a step back.', DEMO_SEED],
+    ['too cautious, a negated up: "don’t trust … so much"', PERSONAL, 'Don’t trust your gut so much on personal calls.', DEMO_SEED],
+    ['too cautious, "be more realistic" (the owner’s word for going lower)', PERSONAL, 'Be more realistic on personal calls.', DEMO_SEED],
+  ];
+
+  it.each(WRONG_WAY)('leaves off %s, the card kept', (_name, card, suggestion, context) => {
+    const { client, server } = runBoth([{ ...card, suggestion }], context);
+    expect(client).toEqual([card]);
+    expect(server).toEqual(client);
+  });
+
+  // The right way, a negation each way included: kept whole.
+  const RIGHT_WAY: Row[] = [
+    ['too sure: the prompt’s example', FINANCE, PROMPT_EXAMPLE_SUGGESTION, DEMO_SEED],
+    ['too sure: "be more realistic"', FINANCE, 'Be more realistic on your finance calls.', DEMO_SEED],
+    ['too sure: a negated up, "don’t trust … so much"', FINANCE, 'Don’t trust your gut so much on finance calls.', DEMO_SEED],
+    ['too sure: "double-check"', FINANCE, 'Double-check finance calls you feel very sure about.', DEMO_SEED],
+    ['too cautious: trust yourself', PERSONAL, 'Next time a personal call feels shaky, trust yourself a bit more.', DEMO_SEED],
+    ['too cautious: a negated down, "don’t hold back"', PERSONAL, 'Don’t hold back on personal calls.', DEMO_SEED],
+    ['too cautious: a negated down, "don’t go lower"', PERSONAL, 'Don’t go lower on personal calls.', DEMO_SEED],
+    ['too cautious: "stop second-guessing"', PERSONAL, 'Stop second-guessing your personal calls.', DEMO_SEED],
+    // Both ways, or no way the words show: the direction rule says nothing.
+    ['too sure, both ways', FINANCE, 'On finance calls, trust your gut, but go a little lower when it feels certain.', DEMO_SEED],
+    ['too cautious, both ways', PERSONAL, 'On personal calls, be careful, but trust yourself more.', DEMO_SEED],
+    ['too sure, no direction', FINANCE, 'On finance calls, pause before you settle on a number.', DEMO_SEED],
+    // A card with no lean: the rule doesn't apply.
+    ['a strength told to trust more', WORK, 'Trust yourself on work calls.', DEMO_SEED],
+    ['the weekday told to go lower', TUESDAY, 'On Tuesdays, go a little lower than your gut says.', DEMO_SEED],
+    ['an encouragement told to trust more', HEALTH_ENCOURAGEMENT, 'Trust yourself and keep logging your health calls.', CTX],
+  ];
+
+  it.each(RIGHT_WAY)('keeps %s whole', (_name, card, suggestion, context) => {
+    const insight = { ...card, suggestion };
+    const { client, server } = runBoth([insight], context);
+    expect(client).toEqual([insight]);
+    expect(server).toEqual(client);
+  });
+
+  // No direction and nothing named: the generic rule, not this one.
+  it('leaves a suggestion with no direction that names nothing to the generic rule', () => {
+    const { client, server } = runBoth([{ ...FINANCE, suggestion: 'Pause before you settle on a number.' }], DEMO_SEED);
+    expect(client).toEqual([FINANCE]);
+    expect(server).toEqual(client);
+  });
+
+  // The neighbours (point 2 of the call). The first two point the right way
+  // but name underconfidence in the lean rules' words ("on the cautious
+  // side", "less sure than"): builds 20 and 21 drop the card on them, so they
+  // are left off here, never passed. The rest pass every build whole.
+  const NEIGHBOURS: Array<[string, Record<string, unknown>, 'left off' | 'whole']> = [
+    ['Err on the cautious side with finance calls.', FINANCE, 'left off'],
+    ['On finance calls, be a little less sure than you think.', FINANCE, 'left off'],
+    ['Be more cautious on finance calls.', FINANCE, 'whole'],
+    ['Be a bit more careful with finance calls.', FINANCE, 'whole'],
+    ['Be less confident on finance calls.', FINANCE, 'whole'],
+    ['Don’t be so sure on finance calls.', FINANCE, 'whole'],
+    ['Be more confident on personal calls.', PERSONAL, 'whole'],
+    ['Be a little surer on personal calls.', PERSONAL, 'whole'],
+  ];
+
+  it.each(NEIGHBOURS)('"%s": %#', (suggestion, card, outcome) => {
+    const insight = { ...card, suggestion };
+    const { client, server } = runBoth([insight], DEMO_SEED);
+    expect(client).toEqual([outcome === 'whole' ? insight : card]);
+    expect(server).toEqual(client);
+  });
+
+  // Lean words in the suggestion alone, on a card that leans: left off, the
+  // card kept (each dropped the card until 2026-12-02).
+  it.each([
+    'Finance is well calibrated now.',
+    'Your finance calls run underconfident, so trust yourself more.',
+    'Your finance calls run underconfident, so try 90%.',
+    'Your personal calls run too cautious, so trust yourself more there.',
+  ])('leaves off "%s" on a card that runs too sure, the card kept', (suggestion) => {
+    const { client, server } = runBoth([{ ...FINANCE, suggestion }], DEMO_SEED);
+    expect(client).toEqual([FINANCE]);
+    expect(server).toEqual(client);
+  });
+
+  // The message's own rules are unchanged: its lean words drop the card,
+  // and on a card with no lean so do the suggestion's.
+  it('still drops a card whose message names a lean its category doesn’t have', () => {
+    const insight = { ...FINANCE, message: 'Finance is well calibrated now.', suggestion: 'Be more realistic on your finance calls.' };
+    const { client, server } = runBoth([insight], DEMO_SEED);
+    expect(client).toEqual([]);
+    expect(server).toEqual([]);
+  });
+
+  it('still drops a card with no lean whose suggestion names one', () => {
+    const { client, server } = runBoth([{ ...WORK, suggestion: 'Your work calls run overconfident.' }], DEMO_SEED);
+    expect(client).toEqual([]);
+    expect(server).toEqual([]);
+  });
+
+  it('counts a card whose suggestion pointed the wrong way as kept, not dropped', () => {
+    const raw = { insights: [{ ...FINANCE, suggestion: 'Trust yourself a bit more on finance calls.' }], safe: true };
+    expect(serverValidate(raw, DEMO_SEED)).toEqual({ insights: [FINANCE], safe: true });
+  });
+
+  // What a phone receives is what the server kept, and this build keeps it
+  // unchanged (it stands in for builds 20 and 21 here; see the header).
+  it('keeps on the phone every card the server sends, as sent', () => {
+    const rows = [...WRONG_WAY, ...RIGHT_WAY].filter(([, , , context]) => context === DEMO_SEED);
+    const all = [...rows.map(([, card, suggestion]) => ({ ...card, suggestion })), ...NEIGHBOURS.map(([suggestion, card]) => ({ ...card, suggestion }))];
+    for (const insight of all) {
+      const sent = serverValidate({ insights: [insight], safe: true }, DEMO_SEED);
+      const phone = kept(clientValidate({ insights: sent.insights, safe: true }, DEMO_SEED) as unknown as { insights: Array<Record<string, unknown>> });
+      expect([insight, phone]).toEqual([insight, sent.insights]);
+    }
   });
 });
 
@@ -2730,13 +2933,13 @@ describe('Coach compatibility — a build up to 1.1.1 keeps what the function ke
       { type: 'overconfidence', category: 'finance', message: `In finance, ${percent}% came true.`, evidence: percent },
       { type: 'pattern', category: 'overall', message: `Your rating is ${shown.overall.calibration_rating} overall.`, evidence: shown.overall.calibration_rating },
       { type: 'pattern', category: 'health', message: `Your Monday answers calibrate worst, at ${shown.patterns[1].value}.`, evidence: shown.patterns[1].value },
-      // 1.1.3: the prompt's example shape (PROMPT_EXAMPLE_MESSAGE and
-      // PROMPT_EXAMPLE_SUGGESTION) on these figures.
+      // 1.1.3: the prompt's example shape (PROMPT_EXAMPLE_MESSAGE) on these
+      // figures, with its suggestion, which holds no number since 2026-12-02.
       {
         type: 'overconfidence',
         category: 'finance',
         message: `When you say about ${f.mean_stated_confidence}% on a finance call, it comes true about ${percent}% of the time.`,
-        suggestion: `Next time a finance call feels about ${f.mean_stated_confidence}% sure, try a number closer to ${percent}%.`,
+        suggestion: PROMPT_EXAMPLE_SUGGESTION,
         evidence: percent,
       },
     ];

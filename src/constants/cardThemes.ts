@@ -122,3 +122,12 @@ export function resolveTheme(id: string | null | undefined, isPlus: boolean): Ca
   if (theme.plus && !isPlus) return DEFAULT_THEME;
   return theme;
 }
+
+/**
+ * The recap's look when no Plus theme is chosen: light in the phone's light
+ * appearance, the category card's free dark look in dark (2026-12-02, the
+ * owner's note: the light card was a bright block in dark mode).
+ */
+export function wrappedFreeTheme(isDark: boolean): CardTheme {
+  return isDark ? DEFAULT_THEME : WRAPPED_DEFAULT_THEME;
+}

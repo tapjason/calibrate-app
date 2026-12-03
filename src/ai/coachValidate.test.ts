@@ -125,12 +125,18 @@ describe('validateCoachOutput — shape', () => {
     expect(out.insights[1].suggestion).toBeUndefined();
   });
 
-  it('drops the insight when its suggestion invents a figure', () => {
+  // This dropped the insight from 2026-11-18 (15 is in no figure) until the
+  // owner's call of 2026-12-02: a suggestion holds no number at all, so one
+  // that does is left off whatever the number is, and the insight kept on
+  // its message alone. Its words are still checked: domain advice beside a
+  // number drops the insight (below).
+  it('leaves off a suggestion that holds a number, even an invented one, and keeps the insight', () => {
     const out = validateCoachOutput(
       { insights: [{ ...GOOD_INSIGHT, suggestion: 'Try shading finance calls down by 15.' }], safe: true },
       CONTEXT,
     );
-    expect(out.insights).toEqual([]);
+    expect(out.insights).toHaveLength(1);
+    expect(out.insights[0].suggestion).toBeUndefined();
   });
 
   it('keeps an over-long suggestion out without losing the insight', () => {
@@ -515,14 +521,17 @@ describe('validateCoachOutput — out of domain', () => {
     expect(out.insights).toHaveLength(1);
   });
 
-  it('drops a calibration note whose suggestion invents a gap', () => {
+  // Dropped from 2026-11-18 until 2026-12-02; a suggestion with a number is
+  // now left off and the note kept (the owner's call, note #60).
+  it('leaves off a suggestion that invents a gap, the calibration note kept', () => {
     const out = validateCoachOutput(
       insight('Your finance predictions run overconfident — 80% stated, 55% actual.', {
         suggestion: 'Try stating finance calls 15 points lower.',
       }),
       CONTEXT,
     );
-    expect(out.insights).toEqual([]);
+    expect(out.insights).toHaveLength(1);
+    expect(out.insights[0].suggestion).toBeUndefined();
   });
 
   // The sentence here was "You resolved 80 percent of what you logged in

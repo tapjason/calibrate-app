@@ -12,11 +12,12 @@ import { dueWithin } from '@/components/prediction/dueGroups';
 import { chartVerdict } from '@/components/stats/chartTakeaway';
 import { useStreakNow } from '@/components/stats/useStreakNow';
 import { haptics } from '@/components/ui/haptics';
+import { useAppearance } from '@/components/ui/useAppearance';
 import { colors, space, type } from '@/constants/theme';
 import { Button } from '@/components/ui/Button';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { track } from '@/analytics/track';
-import { resolveTheme, WRAPPED_DEFAULT_THEME } from '@/constants/cardThemes';
+import { resolveTheme, wrappedFreeTheme } from '@/constants/cardThemes';
 import { shareCard, type ShareOutcome } from '@/share/export';
 import { useEntitlementStore } from '@/store/entitlementStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -145,11 +146,13 @@ export function WrappedPanel({ span }: WrappedPanelProps) {
     span === 'week' && summary.resolved > 0,
   );
 
-  // Wrapped's own free look is light (D33; indigo until then), so an
-  // unthemed card keeps it; a chosen Plus theme applies to both cards, which
-  // is what makes it feel like a look rather than a per-screen setting.
+  // Unthemed, the recap follows the phone's appearance (2026-12-02, the
+  // owner's note): its light look in light, the category card's free dark look
+  // in dark. A chosen Plus theme applies to both cards in either appearance,
+  // which is what makes it feel like a look rather than a per-screen setting.
+  const appearance = useAppearance();
   const chosen = resolveTheme(cardThemeId, isPlus);
-  const theme = chosen.plus ? chosen : WRAPPED_DEFAULT_THEME;
+  const theme = chosen.plus ? chosen : wrappedFreeTheme(appearance === 'dark');
 
   const onShare = async () => {
     setSharing(true);
