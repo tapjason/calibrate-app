@@ -88,12 +88,13 @@ no longer says "sharp" (D80). **The main session's suggestion, for the owner to 
 (152 of 170 with the first line.) His slogan above can take its place instead ("Learn
 when to trust your gut, category by category." is one way).
 
-**What's New in 1.1.3** [4000] (a draft for the owner, 2026-11-30; not entered anywhere)
+**What's New in 1.1.3** [4000] (a draft for the owner, 2026-11-30; line 3 reworded and line 5 added 2026-12-03 for build 22; not entered anywhere)
 
 > • Answer early in one step: "Answer it now" goes straight to Yes or No.
 > • Turning Notifications on in You now asks your iPhone to allow them. If they're off in iOS Settings, a link takes you there.
 > • Coach leads with where you lean most, in your own numbers, and can suggest what to try next time.
 > • The Post share card is sharper, and its key is easier to read.
+> • The weekly and yearly cards go dark in dark mode.
 
 **What's New in 1.1.2** [4000] (the owner's paste for 1.1.2, 2026-11-27)
 

@@ -108,8 +108,9 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
 - **Production build 1.1.3 (22)** (`294cc557`, from 47824a4 on `builder/1.1.3`; he gave the exact command 2026-12-03,
   the main session ran it): https://expo.dev/accounts/tapjason/projects/calibrate/builds/294cc557-39cc-4557-b602-1a9af21d2b3f
   JS only since build 21 (no change to app.json, eas.json or the packages). **Uploaded to App Store Connect by him 2026-12-03**
-  (submission bcd4aab3). **His next:** the recap cards in dark mode on it (HUMAN_VERIFICATION, "Added 2026-12-02").
-  Build 21 is superseded.
+  (submission bcd4aab3). **On his iPhone, 2026-12-03: "The fixes are all good"** (the recap cards in dark mode, #62;
+  cold start, the largest text size and the three 1.1.2 leftovers not reported one by one). Build 21 is superseded.
+  **Build 22 is the one to submit for 1.1.3.**
 - **Still for 1.1.3:** his checks on build 22; the checks not yet run; the
   screenshots; release prep (What's New), the release audit.
   **A gate on its release (the owner, 2026-11-29): the new App Store screenshots (#45) go on the 1.1.3 version page
