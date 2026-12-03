@@ -105,7 +105,12 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
   **He deployed `coach` from this tree before it was committed, 2026-12-03** (`npx supabase functions deploy coach --yes`), so
   the live function runs the new rules now; **his Coach request on build 21 that day: "good now"** (#60 verified). Listing: the review notes' New line and What's New line 3 say "suggest
   what to try next" (3,960 of 4,000). Not reviewed by `code-reviewer` or `record-auditor` (no review called).
-- **Still for 1.1.3:** build 22 for the recap cards (he gave the command 2026-12-03); the checks not yet run; the
+- **Production build 1.1.3 (22)** (`294cc557`, from 47824a4 on `builder/1.1.3`; he gave the exact command 2026-12-03,
+  the main session ran it): https://expo.dev/accounts/tapjason/projects/calibrate/builds/294cc557-39cc-4557-b602-1a9af21d2b3f
+  JS only since build 21 (no change to app.json, eas.json or the packages). **His next:** `npx eas submit --profile
+  production --platform ios --id 294cc557-39cc-4557-b602-1a9af21d2b3f`, then the recap cards in dark mode on it
+  (HUMAN_VERIFICATION, "Added 2026-12-02"). Build 21 is superseded.
+- **Still for 1.1.3:** his `eas submit` of build 22; the checks not yet run; the
   screenshots; release prep (What's New), the release audit.
   **A gate on its release (the owner, 2026-11-29): the new App Store screenshots (#45) go on the 1.1.3 version page
   before Add for Review, so the campaign can start once it is live.**
