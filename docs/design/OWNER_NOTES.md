@@ -19,7 +19,7 @@ deployed").
   line to the change log at the bottom. HANDOFF.md points here; it doesn't repeat the list.
 - Phone checks live in `docs/HUMAN_VERIFICATION.md`; a row turns *Verified* only when he reports it.
 
-**Live on the App Store: 1.1.1 (build 18), 2026-11-26.** In App Review: 1.1.2 (build 20). On the branch: `builder/1.1.3` (build 21 on TestFlight, 2026-12-01).
+**Live on the App Store: 1.1.2 (build 20), by 2026-12-04 (his word).** Ready to submit: 1.1.3 (build 22 on TestFlight, 2026-12-03; `builder/1.1.3`). Next: 1.2.0, the You page, and the campaign after it (#63).
 
 ---
 
@@ -27,14 +27,14 @@ deployed").
 
 | # | Note | Source | Status | What's left |
 |---|---|---|---|---|
-| 7 | Plus window shows no prices for a new user | Owner, 11-25; Store, 11-26 | **In 1.1.2** (Owner) | 1.1.1 went live with the products "Developer Rejected" (the Remove from Review for build 18 took them out). Attach the group, Monthly, Annual and `calibrate_plus_lifetime_once` to 1.1.2's submission. Done when a real App Store download shows three prices. Gate for the campaign. |
-| 36 | Coach figures to two decimals ("84.76%") | Owner, 11-22 | **In 1.1.2** | Rounded in app and server; server deployed 11-26 (fixes 1.1.1 too). Check: one Coach request on the demo account. |
-| 37 | Coach card headed by a category whose words are about a weekday | Owner, 11-22 | **In 1.1.2** | Relabelled "Overall" or dropped; deployed 11-26. Same check as #36. |
+| 7 | Plus window shows no prices for a new user | Owner, 11-25; Store, 11-26 | **Shipped 1.1.2** (live by 12-04); three prices on a real App Store download not reported yet (Owner) | 1.1.1 went live with the products "Developer Rejected" (the Remove from Review for build 18 took them out). Attach the group, Monthly, Annual and `calibrate_plus_lifetime_once` to 1.1.2's submission. Done when a real App Store download shows three prices. Gate for the campaign. |
+| 36 | Coach figures to two decimals ("84.76%") | Owner, 11-22 | **Shipped 1.1.2** | Rounded in app and server; server deployed 11-26 (fixes 1.1.1 too). Check: one Coach request on the demo account. |
+| 37 | Coach card headed by a category whose words are about a weekday | Owner, 11-22 | **Shipped 1.1.2** | Relabelled "Overall" or dropped; deployed 11-26. Same check as #36. |
 | 38 | Coach advice lines are generic ("Consider adjusting your confidence in finance…") | Owner, 11-22 ("slightly more personalized") | **Replaced by #60 (2026-12-02)**; the number-to-try form was seen on his iPhone, builds 20 and 21 | Was: a suggestion says what number to try next time, in the category's own figures ("…try a number closer to 48%"), or is left out. He wants no number in it (#60); a generic one is still stripped and the card kept. |
 | 39 | Warm-up question 1: slider under the footer until scrolled | Sim, 11-22 | **Verified on his iPhone, build 20, 2026-11-28** | Fits at iPhone 17 size. An iPhone SE-size screen still scrolls (~143 pt; only copy cuts would fix it). |
-| 40 | Open prediction promises "a reminder at 7:00 PM" before iOS allows notifications | Sim, 11-22 | **In 1.1.2** | |
-| 41 | "Answer it now" note sits too far above its button | Sim, 11-22 | **In 1.1.2** | |
-| 42 | Large empty gap on the Sign in sheet | Sim, 11-22 | **In 1.1.2** | |
+| 40 | Open prediction promises "a reminder at 7:00 PM" before iOS allows notifications | Sim, 11-22 | **Shipped 1.1.2** | |
+| 41 | "Answer it now" note sits too far above its button | Sim, 11-22 | **Shipped 1.1.2** | |
+| 42 | Large empty gap on the Sign in sheet | Sim, 11-22 | **Shipped 1.1.2** | |
 | 46 | Sign in has too much text: the back-up paragraph in one sentence | Owner, 11-27 | **Verified on his iPhone, build 20, 2026-11-28** | "Back up your predictions and notes, and use Coach." |
 | 47 | Usage stats under the sign-in controls, shorter: a clear "Usage stats" title, small text on what it's for | Owner, 11-27 | **Verified on his iPhone, build 20, 2026-11-28** | Stays on the Sign in screen (D71 (d)); words checked against the privacy policy. |
 | 48 | Sign in: the keyboard covers Email and Password while typing | Owner, 11-27 | **Verified on his iPhone, build 20, 2026-11-28** | The focused field stays above the keyboard. |
@@ -52,6 +52,7 @@ deployed").
 | 60 | Coach's suggestion shouldn't be about a number: not "try a number closer to 48%" but "be more realistic", "take a step back and gauge"; "definitely not number focused". The format (a message, then a next step) is good | Owner, 12-02 (build 21) | **In 1.1.3** (built 12-02; **server side live since his deploy of 2026-12-03**, which build 21 shows as is; **verified on his iPhone, build 21, 2026-12-03**: "The coach request is good now") | A suggestion holds no number at all; it names the category (or the day) and says which way to lean in plain words. The message keeps its figures. Both validators strip a suggestion with a number and keep the card; a generic one (no category, no day) is still stripped. Replaces #38's number to try and the gate's fix of 12-01. |
 | 61 | Share card: the strip under "scored answers" (0%, the blue and orange triangles, 100%) is "a little ambiguous"; the categories are readable | Owner, 12-02 (build 21) | Open; a proposal with 1.2.0's card work (#50) | The strip shows each confidence range, low to high, and which way it leans; its key sits under it (D59). What's unclear is likely what the strip is, since nothing names it. To try in a mock: a short label on the strip ("How sure you said, low to high"), or dropping the strip from the card when the category lines already carry the story. Not in 1.1.3. |
 | 62 | The weekly and yearly recap cards show fully bright in dark mode (their text amount is good) | Owner, 12-02 (build 21) | **In 1.1.3; verified on his iPhone, build 22, 2026-12-03** ("The fixes are all good") | The recap's free look was light on purpose (D33) whatever the phone's appearance. Now, with no Plus theme chosen, it follows the phone: the light card in light mode, the category card's dark look in dark mode (the main session's call). A chosen Plus theme applies in both, as before. |
+| 63 | 1.1.2 is live "but has garnered no installs or impressions at all. I definitely need a campaign once the UI is revamped, specifically with the You page" | Owner, 12-04 | **Planned: the campaign after 1.2.0 is live** (Owner) | The campaign's gate moves from 1.1.3 to 1.2.0 (the You page). 1.1.3 still goes out now with the new screenshots (the live set shows the old badge names); the set is retaken once more for 1.2.0. Before any campaign: a real download shows three prices (#7). The numbers: App Store Connect's figures run a day or more behind, and with no promotion there is nothing yet to send people to the page; the plan is `GROWTH_AND_MONETIZATION.md` §0 and §7. |
 | 8 | You: remove all the excessive text | Owner, 11-25 | Planned 1.2.0 | One line per row at most. Spec: `YOU_REDESIGN.md`. |
 | 9 | "See your week" and share card above the Plus ad | Owner, 11-25 | Planned 1.2.0 (You), 1.3.0 (Insights) | On You, in the profile summary above the Plus row; on Insights, moved up in 1.3.0 (his call, 11-25). |
 | 10 | Two buttons open the same Share sheet: condense | Owner, 11-25 | Planned 1.2.0 (You), 1.3.0 (Insights) | One "Share"; the week is its second slide (his call, 11-25). |
@@ -74,7 +75,7 @@ deployed").
 | 21 | Categories replace Insights for now? | Owner, 11-25 | Open, with #5 | |
 | 44 | Coach can still say "highest tier", "next tier", "medalist", "trophy" | Review, 11-25 | **In 1.1.3** (built; server side live on his deploy) | Both validators drop tier, rank, medalist, trophy, podium, leaderboard, "level up", "next level". |
 | 11b | Subtitle and promotional text to the new slogan | Owner, 11-25 | Owner | Paste at the next submission ("Learn when to trust your gut"; promo line 2, e.g. "Gold in health, Bronze with money?"). |
-| 45 | Retake the six App Store screenshots | Owner, 11-26; "before releasing 1.1.3, so we can start the campaign" (11-29) | **Owner, a gate on 1.1.3's release; the new six made 2026-12-03** (`screenshots/store/final-1206/`, for his look and upload) | The live set is from 11-21 (no Warm-up intro, the old Sign in, the old badge names). Screenshots can only be changed while a version is being prepared, so the new set goes on the 1.1.3 version page before Add for Review. The campaign starts once 1.1.3 is live with them and a real download shows prices. Shot list: `APP_STORE_LISTING.md` §5. |
+| 45 | Retake the six App Store screenshots | Owner, 11-26; "before releasing 1.1.3, so we can start the campaign" (11-29) | **Owner, a gate on 1.1.3's release; the new six made 2026-12-03** (`screenshots/store/final-1206/`, for his look and upload) | The live set is from 11-21 (no Warm-up intro, the old Sign in, the old badge names). Screenshots can only be changed while a version is being prepared, so the new set goes on the 1.1.3 version page before Add for Review. The campaign no longer starts with 1.1.3: it waits for 1.2.0's You page (#63, 12-04), with a real download showing prices. Shot list: `APP_STORE_LISTING.md` §5. |
 
 **Won't do (for now)**
 
@@ -112,15 +113,20 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 
 ## Release plan
 
-1. **1.1.2 (now, build 20):** #7 (products attached), #36, #37, #39–#42, #46–#48, #51. Ship soon so Plus can be bought.
-2. **1.1.3:** #54 (You's notifications line), #55 (answering early in one step), #49 (Coach's order and voice), #44, #57 and #58 (the Post card), #60 (Coach's suggestion without a number, replacing #38), #62 (the recap cards in dark mode).
-   **Gate: the new App Store screenshots (#45) go in with its submission; the campaign starts after it is live.**
+1. **1.1.2 (live, build 20):** #7 (products attached), #36, #37, #39–#42, #46–#48, #51.
+2. **1.1.3 (build 22, ready to submit):** #54 (You's notifications line), #55 (answering early in one step), #49 (Coach's order and voice), #44, #57 and #58 (the Post card), #60 (Coach's suggestion without a number, replacing #38), #62 (the recap cards in dark mode).
+   **Gate: the new App Store screenshots (#45) go in with its submission.**
 3. **1.2.0, the You page:** #8, 9 (You), 10 (You), 13, 14, 15, 16, 25, 26, 27, 29, 31, 32, 34, 43. He reviews a
-   clickable web mock first (his call, 11-25).
+   clickable web mock first (his call, 11-25). **The campaign starts after 1.2.0 is live (#63, his call, 12-04).**
 4. **1.3.0, Insights for new users:** #2, #3 with #4, #9 and #10 on Insights.
 5. **Then the tab question:** #5, #21.
 
 ## Change log
+
+- **2026-12-04:** 1.1.2 (build 20) is live (his word); its rows read Shipped. New note #63: no installs or
+  impressions yet, and the campaign waits for the UI revamp, the You page (1.2.0), not 1.1.3. 1.1.3 (build 22) is
+  ready for its version page with the six new screenshots (#45). Next for 1.2.0: his second look at the You mock and
+  his four calls (`YOU_REDESIGN.md`, "For the owner").
 
 - **2026-12-02:** his checks on TestFlight build 21 (1.1.3): #54, #55, #57, #58 and #49's order verified; the
   logged-today heads-up, VoiceOver ("I don't care too much about VoiceOver currently"), the largest text size and

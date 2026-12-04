@@ -114,12 +114,18 @@ approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at
 - **The six App Store screenshots retaken, 2026-12-03** (#45, his gate; a Sonnet agent with the existing frame
   pipeline, each final read by the main session): `screenshots/store/final-1206/` (git-ignored), captions and method
   in APP_STORE_LISTING §5. Web captures, as the live set. **His:** look them over and upload on the 1.1.3 page.
-  **Open: what App Store Connect shows for 1.1.2** (he can't start the 1.1.3 page while it is in review; never
-  "Remove from Review" without re-attaching the Plus products, which is what took them out with 1.1.1).
+  **1.1.2 is live (his word, 2026-12-04), so the 1.1.3 version page can be started.** `master` is still at 1.1.2;
+  merge `builder/1.1.3` once he has added 1.1.3 for review, then tag `submitted-1.1.3`. Never "Remove from Review"
+  without re-attaching the Plus products, which is what took them out with 1.1.1.
+- **The campaign waits for 1.2.0 (the owner, 2026-12-04, OWNER_NOTES #63):** "1.1.2 is already live, but has garnered
+  no installs or impressions at all. I definitely need a campaign once the UI is revamped, specifically with the You
+  page." So 1.1.3 goes out as a fix release with the new screenshots, and the campaign's gate is 1.2.0 live (and a
+  real download showing three prices, #7, not reported yet). The screenshots are retaken once more for 1.2.0.
+  **1.2.0 is the next build work; it waits on his second look at the You mock and his four calls** (below).
 - **Still for 1.1.3:** his checks on build 22; the checks not yet run; the
   screenshots; release prep (What's New), the release audit.
   **A gate on its release (the owner, 2026-11-29): the new App Store screenshots (#45) go on the 1.1.3 version page
-  before Add for Review, so the campaign can start once it is live.**
+  before Add for Review.** (The campaign no longer follows it: #63, 12-04.)
 - **Started for 1.2.0 (2026-11-29):** the You page's clickable mock, **built** (`.tooling/mocks/you-1.2.0/index.html`,
   one self-contained file, gitignored; `inventory.md` beside it maps all 78 rows and lines of today's You to their new
   home; `mobile-ui` on Opus at xhigh), **waiting for his review**. Open before building: Appearance reverses D7 and
