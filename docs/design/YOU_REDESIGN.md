@@ -78,3 +78,25 @@ Also: "Signed in with Apple" once per page; the summary's other states (several 
 - Coach's switch and disclosure in Insights' Coach panel, where feedback is asked for.
 
 **Before the build brief:** `platform-api-checker` on a native stack inside one tab, `Appearance.setColorScheme`, and opening Manage subscriptions; `policy-auditor` on the short usage line, the Coach disclosure's place and the privacy policy two taps deep.
+
+## Platform check, 2026-12-04 (`platform-api-checker` on Opus at xhigh; expo-router 55.0.18, RN 0.83.10, react-native-purchases 10.9.0)
+
+All three are JS only: **no new development build.** Each is partly verified (some points rest on the installed code, not the docs); nothing has run on a device.
+
+**1. Pushed pages inside the You tab.** The tabs are JS `Tabs`; every sheet is a screen on the root `Stack`.
+- `app/(tabs)/you/_layout.tsx` returns a `Stack` with `unstable_settings = { anchor: 'index' }`; pages are `you/index.tsx`, `you/notifications.tsx`, `you/categories/[id].tsx` and so on. The tab's route name stays `you`; `/you` and `/(tabs)/you` still resolve. `headerShown: false` on `Tabs.Screen name="you"`, or there are two headers.
+- The tab bar stays on pushed pages, the back swipe is on by default, and tapping You again pops to its root.
+- Large titles: `headerLargeTitleEnabled`, and only with a ScrollView or FlatList as the screen's first child with `contentInsetAdjustmentBehavior="automatic"`.
+- **Design point:** on iOS 26 a native header gets Liquid Glass and it can't be turned off per screen, while the other three tabs keep JS headers. Either You's pages use the app's own header, or You looks different from the rest.
+- **Routes:** `/account`, `/account/delete`, `/categories`, `/scoring`, `/share` and `/paywall` are root-stack screens and still open above the tab bar. Moving one under `you/` changes its URL. Callers to settle in the brief: `app/(tabs)/you.tsx` 24–29; `app/(tabs)/index.tsx:245` and `app/(tabs)/insights.tsx:130` (push `/account`: a push to `/you/account` would switch tabs and Back would stay in You); `app/categories.tsx:17`; `app/account/index.tsx:36`; `app/account/delete.tsx:11`; `src/components/age/localOnlyRoutes.test.tsx:239`. Every href is cast `as never`, so types won't catch a broken one. Inside the app `anchor` doesn't apply: `router.push(href, { withAnchor: true })`.
+
+**2. Appearance (System / Light / Dark).** `Appearance.setColorScheme('light' | 'dark' | 'unspecified')`; `'unspecified'` goes back to the system, never `null`.
+- The override lives in memory only: re-apply it in `settingsStore.hydrate()`, which is awaited while the splash is held. The native splash follows the system, so one swap from the splash can remain.
+- `useAppearance`, `navigationTheme` and the `DynamicColorIOS` tokens should follow with no change on iOS (read from the code, not documented).
+- Web: react-native-web has no `setColorScheme` (guard the call), and `theme.ts` switches colours by media query there, so the override doesn't show in the web build or its playtests.
+- Alerts follow the override; the keyboard, status bar, tab bar, date picker and share sheet aren't documented: phone checks.
+- Apple's guidelines advise against an app's own appearance setting (the owner asked for it, #15; D84).
+
+**3. Manage subscription.** `Purchases.showManageSubscriptions()` opens Apple's sheet inside the app; it rejects when the SDK isn't configured (no key, a Test Store key, under-13). Fall back to opening `https://apps.apple.com/account/subscriptions`. The call belongs in `BillingDeps` in `src/billing/revenuecat.ts`, exposed through the store. What the sheet shows with no subscription, with Lifetime only, or on TestFlight isn't documented.
+
+**For the phone, once built:** Light, Dark and System, then force-quit and relaunch; Alerts, the date picker, the keyboard and Share under an override; pushed pages, the back swipe, titles, tapping You again; Manage subscription with a sandbox account, with and without a subscription.
