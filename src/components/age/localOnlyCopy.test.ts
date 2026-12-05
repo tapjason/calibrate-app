@@ -66,7 +66,7 @@ describe('localOnlyCopy', () => {
     );
     expect(copy.LOCAL_ONLY_ACCOUNT_TITLE).toBe('No account on this phone');
     expect(copy.LOCAL_ONLY_ACCOUNT_BODY).toBe(
-      'Because of the age range this iPhone shares with Fairly Sure, your predictions stay on this phone. To keep a copy, use Export predictions in You.',
+      'Because of the age range this iPhone shares with Fairly Sure, your predictions stay on this phone. To keep a copy, use Export predictions in You, then Advanced.',
     );
     // A frozen account on the account route (review 2026-11-19); its body is
     // LOCAL_ONLY_FROZEN_FOOTER, above.

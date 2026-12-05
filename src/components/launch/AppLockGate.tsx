@@ -6,7 +6,7 @@ import { space } from '@/constants/theme';
 import { useLockStore } from '@/store/lockStore';
 
 export const NO_PASSCODE_LINE =
-  'This iPhone has no passcode now, so there is nothing to check. The lock is off until you turn it on again in You.';
+  'This iPhone has no passcode now, so there is nothing to check. The lock is off until you turn it on again in You, under Privacy.';
 export const FAILED_LINE = 'That didn’t unlock it. Try again.';
 
 /**

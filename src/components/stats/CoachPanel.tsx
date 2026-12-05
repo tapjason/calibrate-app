@@ -134,7 +134,8 @@ export function CoachPanel({
       <View style={styles.wrap} testID="coach-disabled">
         <Text accessibilityRole="header" style={styles.heading}>Coach</Text>
         <Text style={styles.muted}>
-          Turn Coach on under You to get AI feedback on your calibration.
+          Turn Coach on in You, under Fairly Sure Plus, to get AI feedback on your
+          calibration.
         </Text>
       </View>
     );
@@ -198,7 +199,7 @@ export function CoachPanel({
         // purchases": the paywall shows a Plus user no Restore button.
         <Text style={styles.muted} testID="coach-not-confirmed">
           Coach couldn't confirm your Plus subscription yet. Try again in a few
-          minutes. If it keeps happening, use Help and support in You.
+          minutes. If it keeps happening, use Help and support in You, under Help.
         </Text>
       )}
 

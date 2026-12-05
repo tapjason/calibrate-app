@@ -94,3 +94,79 @@ describe('useLogDraftStore', () => {
     expect(m.read()).toBeNull();
   });
 });
+
+// 1.2.0's You page: a deleted category leaves a kept draft without it.
+describe('useLogDraftStore.forgetCategory', () => {
+  afterEach(() => __setLogDraftPersistenceForTests(null));
+
+  const counting = (initial: LogDraft | null, options: { saveThrows?: boolean; loadThrows?: boolean } = {}) => {
+    let stored = initial;
+    let writes = 0;
+    const persistence: LogDraftPersistence = {
+      load: async () => {
+        if (options.loadThrows) throw new Error('unreadable');
+        return stored;
+      },
+      save: async (d) => {
+        if (options.saveThrows) throw new Error('storage');
+        writes += 1;
+        stored = d;
+      },
+    };
+    return { persistence, read: () => stored, writes: () => writes };
+  };
+
+  it('clears the category of the draft in memory and stored, keeping everything else', async () => {
+    const kept = draft({ category: 'c-gradschool1' });
+    const m = counting(kept);
+    __setLogDraftPersistenceForTests(m.persistence);
+    useLogDraftStore.setState({ draft: kept });
+
+    await expect(useLogDraftStore.getState().forgetCategory('c-gradschool1')).resolves.toBe(true);
+
+    expect(useLogDraftStore.getState().draft).toEqual({ ...kept, category: null });
+    expect(m.read()).toEqual({ ...kept, category: null });
+  });
+
+  it('clears it in a stored draft not yet in memory, leaving memory empty', async () => {
+    const kept = draft({ category: 'c-gradschool1' });
+    const m = counting(kept);
+    __setLogDraftPersistenceForTests(m.persistence);
+
+    await expect(useLogDraftStore.getState().forgetCategory('c-gradschool1')).resolves.toBe(true);
+    expect(m.read()).toEqual({ ...kept, category: null });
+    expect(useLogDraftStore.getState().draft).toBeNull();
+  });
+
+  it('writes nothing for a draft under another category, or no draft', async () => {
+    const kept = draft({ category: 'health' });
+    const m = counting(kept);
+    __setLogDraftPersistenceForTests(m.persistence);
+    useLogDraftStore.setState({ draft: kept });
+    await expect(useLogDraftStore.getState().forgetCategory('c-gradschool1')).resolves.toBe(true);
+    expect(useLogDraftStore.getState().draft).toEqual(kept);
+
+    const empty = counting(null);
+    __setLogDraftPersistenceForTests(empty.persistence);
+    await expect(useLogDraftStore.getState().forgetCategory('c-gradschool1')).resolves.toBe(true);
+    expect(m.writes() + empty.writes()).toBe(0);
+  });
+
+  it('says so when the write fails, and memory keeps the draft as stored', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const kept = draft({ category: 'c-gradschool1' });
+    __setLogDraftPersistenceForTests(counting(kept, { saveThrows: true }).persistence);
+    useLogDraftStore.setState({ draft: kept });
+
+    await expect(useLogDraftStore.getState().forgetCategory('c-gradschool1')).resolves.toBe(false);
+    expect(useLogDraftStore.getState().draft).toEqual(kept);
+    warn.mockRestore();
+  });
+
+  it('a stored draft that cannot be read holds nothing to clear', async () => {
+    const m = counting(null, { loadThrows: true });
+    __setLogDraftPersistenceForTests(m.persistence);
+    await expect(useLogDraftStore.getState().forgetCategory('c-gradschool1')).resolves.toBe(true);
+    expect(m.writes()).toBe(0);
+  });
+});

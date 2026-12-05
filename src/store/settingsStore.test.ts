@@ -1076,6 +1076,7 @@ describe('settingsStore: what is stored while the record cannot be read', () => 
     ['setCoachEnabled', (s) => s.setCoachEnabled(true), { coachEnabled: true }],
     ['setAnalyticsEnabled', (s) => s.setAnalyticsEnabled(true), { analyticsEnabled: true }],
     ['setStreakShown', (s) => s.setStreakShown(false), { streakShown: false }],
+    ['setAppearance', (s) => s.setAppearance('dark'), { appearance: 'dark' }],
     ['setAppLock', (s) => s.setAppLock(false), { appLock: false }],
     ['setAppLockGraceMinutes', (s) => s.setAppLockGraceMinutes(15), { appLockGraceMinutes: 15 }],
   ])(

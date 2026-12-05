@@ -1,28 +1,24 @@
 import { AccessibilityInfo } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
-import { __setLockDepsForTests, type LockDeps } from '@/lock/appLock';
-import { useEntitlementStore } from '@/store/entitlementStore';
+import {
+  __setLockDepsForTests,
+  lockMethod,
+  lockSupport,
+  passcodeSettingsPage,
+  type LockDeps,
+} from '@/lock/appLock';
 import { __resetLockStoreForTests, useLockStore } from '@/store/lockStore';
 import { __setPersistenceForTests, useSettingsStore } from '@/store/settingsStore';
-import { FREE_ENTITLEMENT, LOCK_GRACE_MINUTES, type LockGraceMinutes } from '@/types';
+import { LOCK_GRACE_MINUTES, type LockGraceMinutes } from '@/types';
 
-import {
-  APP_LOCK_FAILED,
-  appLockLabel,
-  appLockLine,
-  lockAfterLabel,
-  lockAfterLine,
-  SettingsView,
-} from './SettingsView';
+import { APP_LOCK_FAILED, APP_LOCK_REMINDERS } from './lockCopy';
+import { PrivacyPage } from './PrivacyPage';
+import type { LockInfo } from './useLockInfo';
 
-jest.mock('@/notifications/permission', () => ({
-  reminderPermission: jest.fn(async () => 'granted'),
-  askForReminders: jest.fn(async () => 'granted'),
-}));
-jest.mock('expo-web-browser', () => ({
-  openBrowserAsync: jest.fn(async () => ({ type: 'opened' })),
-}));
+// You, then Privacy (1.2.0, inventory rows 30–36): the app lock (roadmap
+// D64, step 180) and Lock after (D75), moved from SettingsView with their
+// tests. The real lock module, the phone stood in for.
 
 type Result = { success: boolean; error?: string };
 let answers: Result[];
@@ -43,8 +39,16 @@ function install(present = true): void {
   __setLockDepsForTests(present ? deps : null);
 }
 
+/** As the route composes it. */
+async function readLock(): Promise<LockInfo> {
+  const [support, method, page] = await Promise.all([lockSupport(), lockMethod(), passcodeSettingsPage()]);
+  return { support, method, page };
+}
+
+const renderPage = () => render(<PrivacyPage readLock={readLock} />);
+
 /** The no-break space that holds a count to its unit. */
-const NB = ' ';
+const NB = ' ';
 /** A string as it reads, the no-break spaces as plain ones. */
 const plain = (s: string) => s.split(NB).join(' ');
 
@@ -60,7 +64,6 @@ beforeEach(() => {
   install();
   __setPersistenceForTests({ load: async () => null, save: async () => {} });
   __resetLockStoreForTests();
-  useEntitlementStore.setState({ entitlement: FREE_ENTITLEMENT, isPlus: false, hydrated: true });
 });
 
 afterEach(() => {
@@ -70,32 +73,31 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-// Roadmap D64 (step 180): the lock's switch in You.
-describe('SettingsView: the app lock', () => {
-  it('is off to start, named for how this phone unlocks', async () => {
-    render(<SettingsView />);
+describe('Privacy: the app lock', () => {
+  it('is off to start, named for how this phone unlocks, with the reminders line only', async () => {
+    renderPage();
     const row = await screen.findByTestId('toggle-app-lock-row');
     expect(row.props.accessibilityLabel).toBe('Lock with Face ID');
     expect(row.props.accessibilityState.checked).toBe(false);
-    // "Lock after" starts at 5 minutes (D75), and the first sentence says so.
-    expect(plain(row.props.accessibilityHint)).toMatch(
-      /^Locks Fairly Sure once you’ve been away from it for more than 5 minutes, and covers it in the app switcher\. /,
-    );
-    expect(row.props.accessibilityHint).toMatch(/Unlock opens it with Face ID or your iPhone passcode\./);
+    expect(row.props.accessibilityHint).toBe(APP_LOCK_REMINDERS);
+    expect(screen.getByText(APP_LOCK_REMINDERS)).toBeTruthy();
+    // Row 31: the timing is Lock after's line; the rest is in How scoring works.
+    expect(screen.queryByText(/app switcher|Unlock opens it/)).toBeNull();
   });
 
-  it('says it locks each time it opens or comes back with Lock after at Immediately', async () => {
-    useSettingsStore.setState({ appLockGraceMinutes: 0 });
-    render(<SettingsView />);
+  it.each([
+    [[1], 'Lock with Touch ID'],
+    [[], 'Lock with iPhone passcode'],
+  ])('never names Face ID on a phone without it (%j)', async (kinds, label) => {
+    types = kinds;
+    renderPage();
     const row = await screen.findByTestId('toggle-app-lock-row');
-    expect(row.props.accessibilityHint).toMatch(
-      /^Locks Fairly Sure each time it opens or comes back to the front, and covers it in the app switcher\. /,
-    );
-    expect(row.props.accessibilityHint).toMatch(/Unlock opens it with Face ID or your iPhone passcode\./);
+    await waitFor(() => expect(screen.getByTestId('toggle-app-lock-row').props.accessibilityLabel).toBe(label));
+    expect(row).toBeTruthy();
   });
 
   it('turns on once the phone has checked, and off the same way', async () => {
-    render(<SettingsView />);
+    renderPage();
     const row = await screen.findByTestId('toggle-app-lock-row');
     await act(async () => {
       fireEvent.press(row);
@@ -106,77 +108,77 @@ describe('SettingsView: the app lock', () => {
       fireEvent.press(screen.getByTestId('toggle-app-lock-row'));
     });
     await waitFor(() => expect(useSettingsStore.getState().appLock).toBe(false));
+    expect(asked).toBe(2);
   });
 
   it('stays as it was, without a word, when the prompt is closed', async () => {
     answers = [{ success: false, error: 'user_cancel' }];
-    render(<SettingsView />);
+    renderPage();
     const row = await screen.findByTestId('toggle-app-lock-row');
     await act(async () => {
       fireEvent.press(row);
     });
     expect(useSettingsStore.getState().appLock).toBe(false);
-    expect(screen.getByTestId('toggle-app-lock-row').props.accessibilityHint).not.toMatch(
-      /didn’t go through/,
-    );
+    expect(screen.getByTestId('toggle-app-lock-row').props.accessibilityHint).not.toMatch(/didn’t go through/);
   });
 
-  it('says nothing changed when the check fails', async () => {
+  it('says nothing changed when the check fails, before the reminders line, and says it aloud', async () => {
     answers = [{ success: false, error: 'lockout' }];
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
-    render(<SettingsView />);
+    renderPage();
     const row = await screen.findByTestId('toggle-app-lock-row');
     await act(async () => {
       fireEvent.press(row);
     });
     expect(useSettingsStore.getState().appLock).toBe(false);
     await waitFor(() =>
-      expect(screen.getByTestId('toggle-app-lock-row').props.accessibilityHint).toMatch(
-        /That didn’t go through, so nothing changed\./,
+      expect(screen.getByTestId('toggle-app-lock-row').props.accessibilityHint).toBe(
+        `${APP_LOCK_FAILED} ${APP_LOCK_REMINDERS}`,
       ),
     );
-    // Said aloud too: a changed hint isn't read out by itself.
     expect(announce).toHaveBeenCalledWith(APP_LOCK_FAILED);
   });
 
-  it('says to set a passcode first on a phone without one', async () => {
+  it('says to set a passcode first, in words, on a phone without one', async () => {
     level = 0;
     types = [];
-    render(<SettingsView />);
+    renderPage();
     const row = await screen.findByTestId('toggle-app-lock-row');
     expect(row.props.accessibilityLabel).toBe('Lock with iPhone passcode');
-    expect(row.props.accessibilityHint).toMatch(/This iPhone has no passcode/);
+    expect(row.props.accessibilityHint).toBe(
+      'This iPhone has no passcode, so there is nothing to lock with. Set one in Settings, then Face ID & Passcode, and turn this on.',
+    );
     await act(async () => {
       fireEvent.press(row);
     });
     expect(useSettingsStore.getState().appLock).toBe(false);
   });
 
-  // The page's name follows the hardware, not what is in use: with no
-  // passcode nothing is in use, and a Touch ID iPhone still has no Face ID page.
+  // The page's name follows the hardware, not what is in use.
   it('points a Touch ID iPhone with no passcode at Touch ID & Passcode', async () => {
     level = 0;
     types = [1];
-    render(<SettingsView />);
-    const row = await screen.findByTestId('toggle-app-lock-row');
+    renderPage();
     await waitFor(() =>
       expect(screen.getByTestId('toggle-app-lock-row').props.accessibilityHint).toMatch(
-        /Settings → Touch ID & Passcode/,
+        /Settings, then Touch ID & Passcode, and turn this on\.$/,
       ),
     );
-    expect(row.props.accessibilityLabel).toBe('Lock with iPhone passcode');
+    expect(screen.getByTestId('toggle-app-lock-row').props.accessibilityLabel).toBe('Lock with iPhone passcode');
   });
 
   it('is not offered on a build that cannot lock', async () => {
     install(false);
-    render(<SettingsView />);
-    await waitFor(() => expect(screen.getByTestId('toggle-streak-row')).toBeTruthy());
+    renderPage();
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(screen.queryByTestId('toggle-app-lock-row')).toBeNull();
   });
 });
 
 // Roadmap D75 (the owner, 2026-11-23): "Lock after", under the switch.
-describe('SettingsView: Lock after', () => {
+describe('Privacy: Lock after', () => {
   const chosen = (minutes: LockGraceMinutes) =>
     screen.getByTestId(`lock-after-${minutes}`).props.accessibilityState?.selected;
   const enabled = async (minutes: LockGraceMinutes) =>
@@ -185,14 +187,14 @@ describe('SettingsView: Lock after', () => {
     );
 
   it('is not shown while the lock is off', async () => {
-    render(<SettingsView />);
+    renderPage();
     await screen.findByTestId('toggle-app-lock-row');
     expect(screen.queryByTestId('settings-lock-after')).toBeNull();
     expect(screen.queryByText('Lock after')).toBeNull();
   });
 
   it('appears under the switch once the lock is turned on, and goes when it is turned off', async () => {
-    render(<SettingsView />);
+    renderPage();
     const row = await screen.findByTestId('toggle-app-lock-row');
     await act(async () => {
       fireEvent.press(row);
@@ -208,8 +210,10 @@ describe('SettingsView: Lock after', () => {
   it('is not shown on a build that cannot lock, even with the lock on', async () => {
     install(false);
     useSettingsStore.setState({ appLock: true });
-    render(<SettingsView />);
-    await waitFor(() => expect(screen.getByTestId('toggle-streak-row')).toBeTruthy());
+    renderPage();
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(screen.queryByTestId('settings-lock-after')).toBeNull();
   });
 
@@ -217,7 +221,7 @@ describe('SettingsView: Lock after', () => {
     level = 0;
     types = [];
     useSettingsStore.setState({ appLock: true });
-    render(<SettingsView />);
+    renderPage();
     await waitFor(() =>
       expect(screen.getByTestId('toggle-app-lock-row').props.accessibilityHint).toMatch(
         /This iPhone has no passcode/,
@@ -228,7 +232,7 @@ describe('SettingsView: Lock after', () => {
 
   it('offers four choices in order in a named radio group, 5 minutes chosen to start', async () => {
     useSettingsStore.setState({ appLock: true });
-    render(<SettingsView />);
+    renderPage();
     const group = await screen.findByTestId('settings-lock-after');
     expect(group.props.accessibilityRole).toBe('radiogroup');
     expect(group.props.accessibilityLabel).toBe('Lock after');
@@ -239,22 +243,18 @@ describe('SettingsView: Lock after', () => {
       '5 minutes',
       '15 minutes',
     ]);
-    expect(options.map((o) => o.props.testID)).toEqual(
-      LOCK_GRACE_MINUTES.map((m) => `lock-after-${m}`),
-    );
+    expect(options.map((o) => o.props.testID)).toEqual(LOCK_GRACE_MINUTES.map((m) => `lock-after-${m}`));
     expect(chosen(5)).toBe(true);
     expect(chosen(0)).toBe(false);
-    expect(chosen(1)).toBe(false);
-    expect(chosen(15)).toBe(false);
     expect(plain(screen.getByTestId('settings-lock-after-line').props.children)).toBe(
       'Come back within 5 minutes and it opens without asking.',
     );
   });
 
-  it('saves Immediately when it is pressed, asks the phone nothing, and the lines follow', async () => {
+  it('saves Immediately when it is pressed, asks the phone nothing, and the line follows', async () => {
     const setGrace = jest.fn(realSetGrace);
     useSettingsStore.setState({ appLock: true, setAppLockGraceMinutes: setGrace });
-    render(<SettingsView />);
+    renderPage();
     await screen.findByTestId('settings-lock-after');
     await enabled(0);
     await act(async () => {
@@ -264,22 +264,15 @@ describe('SettingsView: Lock after', () => {
     expect(setGrace).toHaveBeenCalledTimes(1);
     expect(useSettingsStore.getState().appLockGraceMinutes).toBe(0);
     await waitFor(() => expect(chosen(0)).toBe(true));
-    expect(chosen(5)).toBe(false);
-    expect(screen.getByTestId('settings-lock-after-line').props.children).toBe(
-      'It locks every time you leave it.',
-    );
-    // The switch's own line says when it locks now.
-    expect(screen.getByTestId('toggle-app-lock-row').props.accessibilityHint).toMatch(
-      /^Locks Fairly Sure each time it opens or comes back to the front/,
-    );
+    expect(screen.getByTestId('settings-lock-after-line').props.children).toBe('It locks every time you leave it.');
     // Changing the choice needs no check (decided), and locks nothing now.
     expect(asked).toBe(0);
     expect(useLockStore.getState().locked).toBe(false);
   });
 
-  it.each<LockGraceMinutes>([1, 15])('saves %i minutes, and the lines name it', async (minutes) => {
+  it.each<LockGraceMinutes>([1, 15])('saves %i minutes, and the line names it', async (minutes) => {
     useSettingsStore.setState({ appLock: true });
-    render(<SettingsView />);
+    renderPage();
     await screen.findByTestId('settings-lock-after');
     await enabled(minutes);
     await act(async () => {
@@ -290,9 +283,6 @@ describe('SettingsView: Lock after', () => {
     const unit = minutes === 1 ? '1 minute' : '15 minutes';
     expect(plain(screen.getByTestId('settings-lock-after-line').props.children)).toBe(
       `Come back within ${unit} and it opens without asking.`,
-    );
-    expect(plain(screen.getByTestId('toggle-app-lock-row').props.accessibilityHint)).toMatch(
-      new RegExp(`^Locks Fairly Sure once you’ve been away from it for more than ${unit}, `),
     );
   });
 
@@ -308,7 +298,7 @@ describe('SettingsView: Lock after', () => {
         }),
     );
     useSettingsStore.setState({ appLock: true, setAppLockGraceMinutes: setGrace });
-    render(<SettingsView />);
+    renderPage();
     await screen.findByTestId('settings-lock-after');
     await enabled(15);
     await act(async () => {
@@ -333,7 +323,7 @@ describe('SettingsView: Lock after', () => {
   it('saves nothing when the chosen one is pressed again', async () => {
     const setGrace = jest.fn(realSetGrace);
     useSettingsStore.setState({ appLock: true, setAppLockGraceMinutes: setGrace });
-    render(<SettingsView />);
+    renderPage();
     await screen.findByTestId('settings-lock-after');
     await enabled(5);
     await act(async () => {
@@ -341,94 +331,5 @@ describe('SettingsView: Lock after', () => {
     });
     expect(setGrace).not.toHaveBeenCalled();
     expect(chosen(5)).toBe(true);
-  });
-});
-
-describe('the lock switch in words', () => {
-  it('never names Face ID on a phone without it', () => {
-    expect(appLockLabel('Touch ID')).toBe('Lock with Touch ID');
-    expect(appLockLabel('your passcode')).toBe('Lock with iPhone passcode');
-    expect(appLockLine('ready', 'your passcode', false, 0)).toMatch(/^Locks Fairly Sure each time it opens or comes back to the front/);
-    expect(appLockLine('ready', 'your passcode', false, 0)).toMatch(/Unlock opens it with your iPhone passcode\./);
-    expect(appLockLine('ready', 'your passcode', false, 0)).not.toMatch(/Face ID|Touch ID/);
-    expect(appLockLine('ready', 'Touch ID', false, 0)).toMatch(/Unlock opens it with Touch ID or your iPhone passcode\./);
-    // The same with Lock after at its default.
-    expect(appLockLine('ready', 'your passcode', false, 5)).toMatch(/Unlock opens it with your iPhone passcode\./);
-    expect(appLockLine('ready', 'your passcode', false, 5)).not.toMatch(/Face ID|Touch ID/);
-    expect(appLockLine('ready', 'Touch ID', false, 5)).toMatch(/Unlock opens it with Touch ID or your iPhone passcode\./);
-  });
-
-  // Policy audit of step 180: the line mustn't promise more than the lock does.
-  // Every reminder reads without its words and has no Happened / Didn't
-  // (2026-11-25), so the line no longer points at a switch for them.
-  it.each<LockGraceMinutes>([0, 5])('says reminders are not covered, and never show the words, at %i minutes', (grace) => {
-    const line = appLockLine('ready', 'Face ID', false, grace);
-    expect(line).toMatch(/Reminders aren’t covered, but they never show a prediction’s words\.$/);
-    expect(line).not.toMatch(/Happened|own switch/);
-  });
-
-  it('names the Settings page it is given when there is no passcode', () => {
-    expect(appLockLine('no_passcode', 'your passcode', false, 5, 'Touch ID & Passcode')).toMatch(
-      /Settings → Touch ID & Passcode/,
-    );
-    expect(appLockLine('no_passcode', 'your passcode', false, 5)).toMatch(/Face ID & Passcode/);
-    // Lock after changes nothing on a phone that can't lock.
-    expect(appLockLine('no_passcode', 'your passcode', false, 0)).toBe(
-      appLockLine('no_passcode', 'your passcode', false, 15),
-    );
-  });
-
-  it('puts the failed check first, whatever Lock after is', () => {
-    expect(appLockLine('ready', 'Face ID', true, 0)).toMatch(
-      /^That didn’t go through, so nothing changed\. Locks Fairly Sure each time/,
-    );
-    expect(plain(appLockLine('ready', 'Face ID', true, 5))).toMatch(
-      /^That didn’t go through, so nothing changed\. Locks Fairly Sure once you’ve been away from it for more than 5 minutes,/,
-    );
-  });
-
-});
-
-// Roadmap D75: the words for each choice, pinned.
-describe('Lock after in words', () => {
-  const REST =
-    ' Unlock opens it with Face ID or your iPhone passcode. For a phone someone else picks up. Reminders aren’t covered, but they never show a prediction’s words.';
-
-  it('names each choice, its count held to its unit', () => {
-    expect(lockAfterLabel(0)).toBe('Immediately');
-    expect(lockAfterLabel(1)).toBe(`1${NB}minute`);
-    expect(lockAfterLabel(5)).toBe(`5${NB}minutes`);
-    expect(lockAfterLabel(15)).toBe(`15${NB}minutes`);
-  });
-
-  it('says what each choice does, under the label', () => {
-    expect(lockAfterLine(0)).toBe('It locks every time you leave it.');
-    expect(lockAfterLine(1)).toBe(`Come back within 1${NB}minute and it opens without asking.`);
-    expect(lockAfterLine(5)).toBe(`Come back within 5${NB}minutes and it opens without asking.`);
-    expect(lockAfterLine(15)).toBe(`Come back within 15${NB}minutes and it opens without asking.`);
-  });
-
-  it('gives the switch a first sentence for each choice, and keeps every other sentence word for word', () => {
-    expect(appLockLine('ready', 'Face ID', false, 0)).toBe(
-      `Locks Fairly Sure each time it opens or comes back to the front, and covers it in the app switcher.${REST}`,
-    );
-    expect(appLockLine('ready', 'Face ID', false, 1)).toBe(
-      `Locks Fairly Sure once you’ve been away from it for more than 1${NB}minute, and covers it in the app switcher.${REST}`,
-    );
-    expect(appLockLine('ready', 'Face ID', false, 5)).toBe(
-      `Locks Fairly Sure once you’ve been away from it for more than 5${NB}minutes, and covers it in the app switcher.${REST}`,
-    );
-    expect(appLockLine('ready', 'Face ID', false, 15)).toBe(
-      `Locks Fairly Sure once you’ve been away from it for more than 15${NB}minutes, and covers it in the app switcher.${REST}`,
-    );
-  });
-
-  // As the lock store reads it: a value that isn't a choice is Immediately,
-  // the side that locks, so the words never promise a grace it won't give.
-  it('reads a value that is not a choice as Immediately', () => {
-    const odd = 7 as unknown as LockGraceMinutes;
-    expect(lockAfterLabel(odd)).toBe('Immediately');
-    expect(lockAfterLine(odd)).toBe('It locks every time you leave it.');
-    expect(appLockLine('ready', 'Face ID', false, odd)).toBe(appLockLine('ready', 'Face ID', false, 0));
   });
 });

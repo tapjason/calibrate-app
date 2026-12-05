@@ -242,7 +242,7 @@ export function trialTermsLine(plans: readonly PlusPlan[]): string {
 export function noticeText(notice: PaywallNotice): string | null {
   switch (notice) {
     case 'purchased':
-      return "You're on Plus. Coach is under You when you want it.";
+      return "You're on Plus. Coach is in You, under Fairly Sure Plus, when you want it.";
     // Apple charged, but the purchase went to the account signed in when it
     // started: the one on the phone changed while it finished (review round
     // 1, item 1). Decided copy.

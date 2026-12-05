@@ -119,10 +119,14 @@ export default function TabsLayout() {
           name="history"
           options={{ title: 'History', tabBarAccessibilityLabel: 'History', tabBarIcon: tabIcon(['clock.fill', 'clock'], ['time', 'time-outline']) }}
         />
+        {/* You is a stack of pages (1.2.0): its own layout draws the header,
+            the same one as the other tabs', with a back control on a pushed
+            page. Shown here too, there would be two. */}
         <Tabs.Screen
           name="you"
           options={{
             title: 'You',
+            headerShown: false,
             tabBarAccessibilityLabel: 'You',
             tabBarIcon: tabIcon(['person.crop.circle.fill', 'person.crop.circle'], ['person-circle', 'person-circle-outline']),
           }}

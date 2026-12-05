@@ -303,7 +303,7 @@ describe('CoachPanel — rendering insights', () => {
 
     expect(screen.getByTestId('coach-not-confirmed').props.children).toBe(
       "Coach couldn't confirm your Plus subscription yet. Try again in a few minutes. " +
-        'If it keeps happening, use Help and support in You.',
+        'If it keeps happening, use Help and support in You, under Help.',
     );
     expect(screen.queryByTestId('coach-unavailable')).toBeNull();
     expect(screen.queryByTestId('coach-nothing-to-say')).toBeNull();

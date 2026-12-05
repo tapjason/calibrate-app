@@ -51,7 +51,7 @@ describe('UsageStatsNotice', () => {
   // Policy re-audit L1 (2026-11-19): the line says what the counts are for.
   it('says what goes up and why, word for word, in the secondary style', () => {
     expect(WARMUP_USAGE_NOTE).toBe(
-      'Fairly Sure sends a few usage counts, with no account or device id, to see how the app is used. You can turn this off here or in You.',
+      'Fairly Sure sends a few usage counts, with no account or device id, to see how the app is used. You can turn this off here or in You, under Advanced.',
     );
     render(<UsageStatsNotice />);
     const line = screen.getByTestId('warmup-usage-note');
@@ -236,7 +236,7 @@ describe('UsageStatsNotice on a phone in Canada', () => {
 
   it('says the counts are off until turned on, word for word, with the switch off', () => {
     expect(WARMUP_USAGE_OFF_NOTE).toBe(
-      'Fairly Sure can send a few usage counts, with no account or device id, to see how the app is used. They’re off until you turn them on, here or in You.',
+      'Fairly Sure can send a few usage counts, with no account or device id, to see how the app is used. They’re off until you turn them on, here or in You, under Advanced.',
     );
     render(<UsageStatsNotice />);
     const row = screen.getByTestId('warmup-usage-row');

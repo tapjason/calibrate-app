@@ -21,6 +21,12 @@ interface UnlockProgressProps {
   estimate?: string | null;
   /** The first look's plain counts from 10 scored answers (D62), or null. */
   firstLook?: string | null;
+  /**
+   * In place of the unlock line, under the bar: You's summary card reads
+   * "12 of 20 scored answers" (1.2.0, inventory row 72). With it, `lead` and
+   * `nextDue` aren't shown.
+   */
+  caption?: string | null;
   testID?: string;
 }
 
@@ -51,14 +57,16 @@ export function UnlockProgress({
   pending,
   total,
   nextDue,
-  lead = null,
+  lead: leadIn = null,
   estimate = null,
   firstLook = null,
+  caption = null,
   testID,
 }: UnlockProgressProps) {
   const done = Math.min(resolved, total);
   const onTheWay = Math.min(pending, total - done);
   const toGo = total - done;
+  const lead = caption ? null : leadIn;
 
   // "Scored" before the first answer too (record audit 2026-11-23): a
   // same-day answer isn't one, so "20 answers" over-promised.
@@ -69,8 +77,8 @@ export function UnlockProgress({
   const onTheWaySpoken = onTheWay > 0 ? `, ${onTheWay} on the way` : '';
   const compose = (core: string) =>
     lead ? `${lead} ${core}.` : `${core}.${nextDue ? ` ${nextDue}` : ''}`;
-  const line = compose(unlocks);
-  const spokenLine = compose(`${unlocks}${onTheWaySpoken}`);
+  const line = caption ?? compose(unlocks);
+  const spokenLine = caption ? `${caption}${onTheWaySpoken}.` : compose(`${unlocks}${onTheWaySpoken}`);
 
   return (
     <View

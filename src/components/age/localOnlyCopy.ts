@@ -37,9 +37,13 @@ export const LOCAL_ONLY_PAYWALL_BODY = `Because of the age range this iPhone sha
 /** The paywall route, under the body: where an existing subscription is managed (text only; the Plus mirror can be stale, so always shown). */
 export const LOCAL_ONLY_PAYWALL_MANAGE = `If you already subscribe to ${APP_NAME} Plus, you manage it in the Settings app: tap your name, then Subscriptions.`;
 
-/** The account route, a guest. */
+/**
+ * The account route, a guest. Export's page named as "You, then Advanced"
+ * (1.2.0), not "under Advanced" as the other strings name theirs: no word
+ * here may read as an age (the test bars "under").
+ */
 export const LOCAL_ONLY_ACCOUNT_TITLE = 'No account on this phone';
-export const LOCAL_ONLY_ACCOUNT_BODY = `Because of the age range this iPhone shares with ${APP_NAME}, your predictions stay on this phone. To keep a copy, use Export predictions in You.`;
+export const LOCAL_ONLY_ACCOUNT_BODY = `Because of the age range this iPhone shares with ${APP_NAME}, your predictions stay on this phone. To keep a copy, use Export predictions in You, then Advanced.`;
 
 /**
  * The account route, an account signed in before the rule came on (frozen; a

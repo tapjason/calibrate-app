@@ -1,3 +1,6 @@
+import { Linking } from 'react-native';
+
+import { __resetAgeStoreForTests, useAgeStore } from '@/store/ageStore';
 import { FREE_ENTITLEMENT } from '@/types';
 
 import {
@@ -16,6 +19,8 @@ import {
   isBillingAvailable,
   isStaleEntitlement,
   logOutBilling,
+  MANAGE_SUBSCRIPTIONS_URL,
+  openManageSubscriptions,
   planForProduct,
   plansFromOfferings,
   purchasePlan,
@@ -988,5 +993,236 @@ describe('a Test Store key outside development', () => {
     expect(isBillingAvailable()).toBe(true);
     await expect(configureBilling('user-1')).resolves.toBe(true);
     expect(deps.configure).toHaveBeenCalledWith('appl_AbCdEf123', 'user-1');
+  });
+});
+
+// 1.2.0's Plus page, "Manage subscription": Apple's sheet in the app when
+// RevenueCat is configured for the identity the app means, Apple's page
+// otherwise. It never configures, never changes identity, and never throws.
+describe('openManageSubscriptions', () => {
+  const g = globalThis as unknown as { __DEV__: boolean };
+  const dev = g.__DEV__;
+  const UNDER_13 = { lowerBound: null, upperBound: 12 };
+  let openURL: jest.SpyInstance;
+
+  /** An SDK seam whose every property access throws, and the properties tried. */
+  function throwingDeps(): { deps: BillingDeps; touched: string[] } {
+    const touched: string[] = [];
+    const deps = new Proxy({} as BillingDeps, {
+      get(_target, prop) {
+        touched.push(String(prop));
+        throw new Error(`RevenueCat was reached: ${String(prop)}`);
+      },
+    });
+    return { deps, touched };
+  }
+
+  beforeEach(() => {
+    // React Native's Jest setup already makes openURL a mock, which spyOn
+    // hands back as it is and restoreAllMocks leaves alone: reset it here, so
+    // no test sees another's calls or rejection.
+    openURL = jest.spyOn(Linking, 'openURL');
+    openURL.mockReset();
+    openURL.mockResolvedValue(true);
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    g.__DEV__ = dev;
+    __resetAgeStoreForTests();
+  });
+
+  it("names Apple's subscriptions page", () => {
+    // Written out, so a wrong address fails.
+    expect(MANAGE_SUBSCRIPTIONS_URL).toBe('https://apps.apple.com/account/subscriptions');
+  });
+
+  it('configured: opens the store sheet once, not the page, and changes nothing else', async () => {
+    const show = jest.fn(async () => {});
+    const deps = fakeDeps({ showManageSubscriptions: show });
+    __setBillingDepsForTests(deps);
+    await configureBilling('user-1');
+
+    await expect(openManageSubscriptions()).resolves.toBeUndefined();
+
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(openURL).not.toHaveBeenCalled();
+    expect(deps.configure).toHaveBeenCalledTimes(1);
+    expect(deps.logIn).not.toHaveBeenCalled();
+    expect(deps.logOut).not.toHaveBeenCalled();
+    expect(deps.getCustomerInfo).not.toHaveBeenCalled();
+  });
+
+  it('waits for a configure still running, then opens the sheet', async () => {
+    let finish: () => void = () => {};
+    const show = jest.fn(async () => {});
+    const deps = fakeDeps({
+      configure: jest.fn(() => new Promise<void>((resolve) => (finish = resolve))),
+      showManageSubscriptions: show,
+    });
+    __setBillingDepsForTests(deps);
+    const configuring = configureBilling('user-1');
+
+    const opening = openManageSubscriptions();
+    await Promise.resolve();
+    expect(show).not.toHaveBeenCalled();
+    finish();
+    await configuring;
+    await opening;
+
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it('no key: opens the page and never reaches the SDK', async () => {
+    delete process.env[KEY_VAR];
+    const { deps, touched } = throwingDeps();
+    __setBillingDepsForTests(deps);
+
+    await expect(openManageSubscriptions()).resolves.toBeUndefined();
+
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledWith('https://apps.apple.com/account/subscriptions');
+    expect(touched).toEqual([]);
+  });
+
+  it('a key but RevenueCat never configured: opens the page, configures nothing, calls no SDK', async () => {
+    const show = jest.fn(async () => {});
+    const deps = fakeDeps({ showManageSubscriptions: show });
+    __setBillingDepsForTests(deps);
+
+    await openManageSubscriptions();
+
+    expect(show).not.toHaveBeenCalled();
+    expect(deps.configure).not.toHaveBeenCalled();
+    expect(openURL).toHaveBeenCalledWith(MANAGE_SUBSCRIPTIONS_URL);
+  });
+
+  it('a configure that failed: opens the page', async () => {
+    const show = jest.fn(async () => {});
+    __setBillingDepsForTests(
+      fakeDeps({
+        configure: jest.fn(async () => {
+          throw new Error('bad key');
+        }),
+        showManageSubscriptions: show,
+      }),
+    );
+    await expect(configureBilling('user-1')).resolves.toBe(false);
+
+    await openManageSubscriptions();
+
+    expect(show).not.toHaveBeenCalled();
+    expect(openURL).toHaveBeenCalledWith(MANAGE_SUBSCRIPTIONS_URL);
+  });
+
+  it('a Test Store key in a release build: opens the page and never reaches the SDK', async () => {
+    process.env[KEY_VAR] = 'test_AbCdEf123';
+    g.__DEV__ = false;
+    const { deps, touched } = throwingDeps();
+    __setBillingDepsForTests(deps);
+
+    await openManageSubscriptions();
+
+    expect(openURL).toHaveBeenCalledWith(MANAGE_SUBSCRIPTIONS_URL);
+    expect(touched).toEqual([]);
+  });
+
+  it('under the under-13 rule: opens the page and never reaches the SDK', async () => {
+    useAgeStore.getState().load(UNDER_13, { willAsk: false });
+    const { deps, touched } = throwingDeps();
+    __setBillingDepsForTests(deps);
+
+    await openManageSubscriptions();
+
+    expect(openURL).toHaveBeenCalledWith(MANAGE_SUBSCRIPTIONS_URL);
+    expect(touched).toEqual([]);
+  });
+
+  it('the rule coming on after RevenueCat started: opens the page, not the sheet', async () => {
+    const show = jest.fn(async () => {});
+    __setBillingDepsForTests(fakeDeps({ showManageSubscriptions: show }));
+    await configureBilling('user-1');
+    useAgeStore.getState().load(UNDER_13, { willAsk: false });
+
+    await openManageSubscriptions();
+
+    expect(show).not.toHaveBeenCalled();
+    expect(openURL).toHaveBeenCalledWith(MANAGE_SUBSCRIPTIONS_URL);
+  });
+
+  it("a log-out RevenueCat is still owed: opens the page, and doesn't tell it now", async () => {
+    const show = jest.fn(async () => {});
+    const deps = fakeDeps({ showManageSubscriptions: show });
+    __setBillingDepsForTests(deps);
+    await configureBilling('user-1');
+    // Signed out while the rule was on: RevenueCat is owed the log-out.
+    useAgeStore.getState().load(UNDER_13, { willAsk: false });
+    await logOutBilling();
+    useAgeStore.setState({ localOnly: false });
+
+    await openManageSubscriptions();
+
+    expect(show).not.toHaveBeenCalled();
+    expect(deps.logOut).not.toHaveBeenCalled();
+    expect(openURL).toHaveBeenCalledWith(MANAGE_SUBSCRIPTIONS_URL);
+  });
+
+  it("an identity it can't trust (a signed-out account still cached): opens the page", async () => {
+    const show = jest.fn(async () => {});
+    __setBillingDepsForTests(
+      fakeDeps({ isAnonymous: jest.fn(async () => false), showManageSubscriptions: show }),
+    );
+    await expect(configureBilling(null)).resolves.toBe(false);
+
+    await openManageSubscriptions();
+
+    expect(show).not.toHaveBeenCalled();
+    expect(openURL).toHaveBeenCalledWith(MANAGE_SUBSCRIPTIONS_URL);
+  });
+
+  it('a seam with no sheet (a test fake) opens the page', async () => {
+    __setBillingDepsForTests(fakeDeps());
+    await configureBilling('user-1');
+
+    await openManageSubscriptions();
+
+    expect(openURL).toHaveBeenCalledWith(MANAGE_SUBSCRIPTIONS_URL);
+  });
+
+  it('a sheet that rejects falls back to the page', async () => {
+    const show = jest.fn(async () => {
+      throw new Error('There is no singleton instance');
+    });
+    __setBillingDepsForTests(fakeDeps({ showManageSubscriptions: show }));
+    await configureBilling('user-1');
+
+    await expect(openManageSubscriptions()).resolves.toBeUndefined();
+
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledWith(MANAGE_SUBSCRIPTIONS_URL);
+  });
+
+  it("a page that won't open either resolves quietly", async () => {
+    openURL.mockRejectedValue(new Error('no App Store'));
+    delete process.env[KEY_VAR];
+
+    await expect(openManageSubscriptions()).resolves.toBeUndefined();
+    expect(openURL).toHaveBeenCalledTimes(1);
+  });
+
+  it('a rejecting sheet and a page that won\'t open: still resolves quietly', async () => {
+    openURL.mockRejectedValue(new Error('no App Store'));
+    __setBillingDepsForTests(
+      fakeDeps({
+        showManageSubscriptions: jest.fn(async () => {
+          throw new Error('sheet failed');
+        }),
+      }),
+    );
+    await configureBilling('user-1');
+
+    await expect(openManageSubscriptions()).resolves.toBeUndefined();
   });
 });

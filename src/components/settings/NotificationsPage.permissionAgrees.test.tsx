@@ -1,7 +1,8 @@
 // 1.1.3 (the owner's note #54): once iOS answers the alert the Notifications
-// switch showed, every place that reads the permission agrees at once: You's
-// line and the reminder clause on an open prediction's details. The real
-// askForReminders and permissionState here; only the phone is stood in for.
+// switch showed, every place that reads the permission agrees at once: the
+// Notifications page, You's row, and the reminder clause on an open
+// prediction's details. The real askForReminders and permissionState here;
+// only the phone is stood in for.
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
@@ -9,8 +10,9 @@ import { PredictionDetails } from '@/components/prediction/PredictionDetails';
 import { setDbForTests } from '@/db/client';
 import { insertPrediction } from '@/db/predictions';
 import { createTestDb } from '@/db/testing';
-import * as scheduler from '@/notifications/scheduler';
+import { askForReminders } from '@/notifications/permission';
 import { __resetPermissionStateForTests } from '@/notifications/permissionState';
+import * as scheduler from '@/notifications/scheduler';
 import { useAuthStore } from '@/store/authStore';
 import { useEntitlementStore } from '@/store/entitlementStore';
 import { usePredictionStore } from '@/store/predictionStore';
@@ -18,7 +20,9 @@ import { __setPersistenceForTests, useSettingsStore } from '@/store/settingsStor
 import { useStatsStore } from '@/store/statsStore';
 import { FREE_ENTITLEMENT, type Prediction } from '@/types';
 
-import { PERMISSION_DENIED_LINE, SettingsView } from './SettingsView';
+import { NotificationsPage } from './NotificationsPage';
+import { PERMISSION_DENIED_LINE } from './youCopy';
+import { YouView } from './YouView';
 
 jest.mock('@/notifications/scheduler', () => ({
   requestReminderPermission: jest.fn(),
@@ -75,10 +79,11 @@ afterEach(() => {
   setDbForTests(null);
 });
 
-const renderBoth = () =>
+const renderAll = () =>
   render(
     <>
-      <SettingsView />
+      <NotificationsPage onAskPermission={askForReminders} />
+      <YouView onOpen={jest.fn()} />
       <PredictionDetails predictionId="p1" onClose={jest.fn()} onAnswer={jest.fn()} />
     </>,
   );
@@ -90,28 +95,30 @@ const flipOn = async () => {
   });
 };
 
-describe('SettingsView — asking from You reaches every reader of the permission', () => {
-  it('allowed: the line goes and the details promise the reminder', async () => {
+describe('Notifications: asking from the switch reaches every reader of the permission', () => {
+  it('allowed: the switch turns on, You reads On, and the details promise the reminder', async () => {
     request.mockImplementation(async () => {
       phone = { granted: true, status: 'granted' };
       return 'granted';
     });
-    renderBoth();
+    renderAll();
     await waitFor(() => expect(screen.getByTestId('details-due')).toHaveTextContent(/reminders off$/));
 
     await flipOn();
     expect(request).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(useSettingsStore.getState().notificationPermission).toBe('granted'));
     expect(screen.queryByTestId('settings-notification-permission')).toBeNull();
+    expect(screen.getByTestId('toggle-notifications-row').props.accessibilityState.checked).toBe(true);
+    expect(screen.getByTestId('you-notifications-value')).toHaveTextContent('On');
     expect(screen.getByTestId('details-due')).toHaveTextContent(/, with a reminder at 7:00\sPM$/);
   });
 
-  it('refused: the line points to Settings and the details promise nothing', async () => {
+  it('refused: the line points to Settings, You reads Off in iOS Settings, and the details promise nothing', async () => {
     request.mockImplementation(async () => {
       phone = { granted: false, status: 'denied' };
       return 'denied';
     });
-    renderBoth();
+    renderAll();
     await waitFor(() => expect(screen.getByTestId('details')).toBeTruthy());
 
     await flipOn();
@@ -119,6 +126,8 @@ describe('SettingsView — asking from You reaches every reader of the permissio
     expect(screen.getByTestId('settings-notification-permission-text')).toHaveTextContent(
       PERMISSION_DENIED_LINE,
     );
+    expect(screen.getByTestId('toggle-notifications-row').props.accessibilityState.checked).toBe(false);
+    expect(screen.getByTestId('you-notifications-value')).toHaveTextContent('Off in iOS Settings');
     expect(screen.getByTestId('details-due')).toHaveTextContent(/^Due Oct\s16,\s2099 \(Friday\)$/);
   });
 
@@ -128,13 +137,15 @@ describe('SettingsView — asking from You reaches every reader of the permissio
       phone = { granted: true, status: 'granted' };
       return 'granted';
     });
-    renderBoth();
+    renderAll();
+    expect(screen.getByTestId('you-notifications-value')).toHaveTextContent('Not allowed yet');
     const action = await screen.findByTestId('settings-notification-permission-action');
     await act(async () => {
       fireEvent.press(action);
     });
     await waitFor(() => expect(useSettingsStore.getState().notificationPermission).toBe('granted'));
     expect(screen.queryByTestId('settings-notification-permission')).toBeNull();
+    expect(screen.getByTestId('you-notifications-value')).toHaveTextContent('On');
     expect(screen.getByTestId('details-due')).toHaveTextContent(/, with a reminder at 7:00\sPM$/);
   });
 });

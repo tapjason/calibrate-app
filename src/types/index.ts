@@ -232,6 +232,21 @@ export interface CategoryDef {
   created_at: string;
 }
 
+/**
+ * Why a category can't be deleted (1.2.0's You page, decided 2026-12-04,
+ * docs/design/YOU_REDESIGN.md "Decided" 4). Only a category the person added,
+ * with nothing filed under it, that isn't the last one Log still shows, is
+ * deleted; deleting removes only its device-local row (name and icon).
+ *
+ *   built-in    one of the five: it can be hidden, never deleted
+ *   not-found   no row for it on this phone (already deleted, or an id that
+ *               only reached the phone on a synced prediction)
+ *   filed       a prediction on this phone carries its id, whatever its
+ *               status: open, Yes, No, Can't tell
+ *   last-shown  it is the last category Log still offers (D29: logging needs one)
+ */
+export type CategoryDeleteRefusal = 'built-in' | 'not-found' | 'filed' | 'last-shown';
+
 export type PredictionStatus =
   | 'pending'
   | 'resolved_yes'
@@ -501,6 +516,27 @@ export interface LockReturnInput {
   now: number;
   /** Whether the lock is already up. */
   alreadyLocked: boolean;
+}
+
+// ---- Appearance (roadmap D84, the owner, 2026-12-04) ----
+
+/**
+ * The app's appearance, as You's Appearance page offers it, in its order:
+ * System first and the default, then Light and Dark. Kept on the phone only
+ * (`useSettingsStore.appearance`), never synced. Share cards keep their own
+ * palettes whatever it is.
+ */
+export const APPEARANCE_CHOICES = ['system', 'light', 'dark'] as const;
+
+/** One of the appearance choices. */
+export type AppearanceChoice = (typeof APPEARANCE_CHOICES)[number];
+
+/** The appearance until the person picks one: follow the phone. */
+export const DEFAULT_APPEARANCE: AppearanceChoice = 'system';
+
+/** Whether `value` is one of the appearance choices. Anything else is not. */
+export function isAppearanceChoice(value: unknown): value is AppearanceChoice {
+  return (APPEARANCE_CHOICES as readonly unknown[]).includes(value);
 }
 
 // ---- Coach agent (Plus). Authoritative shapes: COACH_AGENT.md §4 and §6. ----

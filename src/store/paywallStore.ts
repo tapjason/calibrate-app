@@ -20,6 +20,7 @@ import {
   fetchEntitlement,
   fetchPlans,
   isBillingAvailable,
+  openManageSubscriptions,
   purchasePlan,
   restorePurchases,
   type PlusPlan,
@@ -66,6 +67,12 @@ interface PaywallState {
   purchase: (packageId: string) => Promise<boolean>;
   /** Restore prior purchases. Returns true when the user is Plus afterwards. */
   restore: () => Promise<boolean>;
+  /**
+   * Open where the subscription is managed: Apple's sheet in the app, or
+   * Apple's page when billing can't show it (1.2.0's Plus page). Never
+   * rejects; touches no state and no entitlement.
+   */
+  manageSubscription: () => Promise<void>;
   /**
    * Ask RevenueCat what this user owns and push it into entitlementStore.
    * Called at startup and after sign-in — it is what catches a subscription
@@ -167,6 +174,10 @@ export const usePaywallStore = create<PaywallState>((set) => ({
 
     set({ restoring: false, notice: result.status });
     return false;
+  },
+
+  manageSubscription: async () => {
+    await openManageSubscriptions(); // never throws
   },
 
   refreshEntitlement: async () => {
