@@ -100,3 +100,16 @@ All three are JS only: **no new development build.** Each is partly verified (so
 **3. Manage subscription.** `Purchases.showManageSubscriptions()` opens Apple's sheet inside the app; it rejects when the SDK isn't configured (no key, a Test Store key, under-13). Fall back to opening `https://apps.apple.com/account/subscriptions`. The call belongs in `BillingDeps` in `src/billing/revenuecat.ts`, exposed through the store. What the sheet shows with no subscription, with Lifetime only, or on TestFlight isn't documented.
 
 **For the phone, once built:** Light, Dark and System, then force-quit and relaunch; Alerts, the date picker, the keyboard and Share under an override; pushed pages, the back swipe, titles, tapping You again; Manage subscription with a sandbox account, with and without a subscription.
+
+## Decided, 2026-12-04 (the owner: "Looks good for now, I will take another look before release")
+
+The main session's recommendations stand as the build's rules, for his look before 1.2.0 is released. Built on `builder/1.2.0`, from `builder/1.1.3`.
+
+1. **Appearance** (D84, reversing D7's "no in-app toggle"): System / Light / Dark, System first and the default. Stored on the phone, re-applied at launch while the splash is held. Share cards keep their own palettes. Its page holds nothing else.
+2. **Pages:** Advanced stays (Export predictions, Usage stats), as he decided 2026-11-25.
+3. **The streak switch** moves off Appearance to the Notifications page, its own group at the foot.
+4. **Categories:** swipe hides (or shows). Delete only for a category the person added with nothing filed under it, after an alert. No reorder.
+5. **Headers:** You's pushed pages use the app's own header, like the other tabs, not iOS 26's glass one.
+6. **One switch for notifications (#54):** the Notifications switch shows on only when the app's setting is on and iOS allows them. Turned on while iOS has said no, it opens iOS Settings at once; the line and "Open Settings" stay under it until iOS allows.
+
+**The main session's smaller calls:** the footer reads "Fairly Sure 1.2.0" with no build number (reading it needs a native module); the development-only row sits at the foot of Advanced; the summary's account line shows nothing while the sign-in state is loading; a free user sees no Coach switch (it lives on the Plus page); the eight strings elsewhere that say "in You" name the page ("in You, under Privacy"); the signed-in footer about categories living only on this phone goes, since "Sign out anyway?" says it; AI Refine's dormant switch gets no home. The usage line is the one in `inventory.md` row 57, taken from Sign in's policy-checked line: for the policy audit at the release gate.
