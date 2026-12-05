@@ -186,6 +186,33 @@ export function chartRead(buckets: readonly BucketStat[]): ChartRead | null {
   return { kind: 'calibrated', close, shown, one: solid.length === 1 };
 }
 
+/** Who a read speaks for: Insights' chart to the person, a share card as them. */
+export type ReadVoice = 'you' | 'me';
+
+/**
+ * The chart's title for a read, without a stop: "You’re too sure at 80–100%
+ * and too cautious at 60–80%", or as the person on their share card, "I’m too
+ * sure at …" (the owner's note #61, which took the card's strip off for this
+ * sentence). One wording for both, so the card can't say what Insights doesn't.
+ */
+export function chartReadTitle(read: ChartRead, voice: ReadVoice = 'you'): string {
+  const subject = voice === 'you' ? 'You’re' : 'I’m';
+  if (read.kind === 'both') {
+    return `${subject} too sure at ${rangeLabel(read.sure)} and too cautious at ${rangeLabel(read.cautious)}`;
+  }
+  if (read.kind === 'calibrated') {
+    // "Overall" (D62): beside Furthest off naming a category that leans, a
+    // bare "no clear lean" read as a contradiction (record audit of step
+    // 173). The chart is every category together; a category can still lean.
+    const { close, shown, one } = read;
+    if (close) {
+      return one ? `${subject} well calibrated at ${rangeLabel(shown)}` : `${subject} well calibrated overall`;
+    }
+    return one ? `No clear lean at ${rangeLabel(shown)}` : 'No clear lean overall yet';
+  }
+  return `${subject} ${read.direction} at ${rangeLabel(read.range)}`;
+}
+
 /**
  * The chart's read when it has one ("You’re too sure at 80–100%"), or null
  * while the rating is provisional or no band has enough in it. The week's
@@ -199,11 +226,13 @@ export function chartVerdict(
   const read = chartRead(buckets);
   if (!read) return null;
 
+  const title = chartReadTitle(read);
+
   if (read.kind === 'both') {
     const { sure, cautious } = read;
     // What would have matched, one figure per side (roadmap D57).
     return {
-      title: `You’re too sure at ${rangeLabel(sure)} and too cautious at ${rangeLabel(cautious)}`,
+      title,
       lean: 'both',
       subtitle:
         `${counted(sure)}; ${matched(sure)}. ` +
@@ -212,18 +241,9 @@ export function chartVerdict(
   }
 
   if (read.kind === 'calibrated') {
-    const { close, shown, one } = read;
-    // "Overall" (D62): beside Furthest off naming a category that leans, a
-    // bare "no clear lean" read as a contradiction (record audit of step
-    // 173). The chart is every category together; a category can still lean.
+    const { shown } = read;
     return {
-      title: close
-        ? one
-          ? `You’re well calibrated at ${rangeLabel(shown)}`
-          : 'You’re well calibrated overall'
-        : one
-          ? `No clear lean at ${rangeLabel(shown)}`
-          : 'No clear lean overall yet',
+      title,
       // "You called 21 things 60–80% likely. 12 happened, and you’d expect
       // about 14." (D76)
       subtitle: `${called(shown)} ${happenedWords(shown)}, and you’d expect ${expectedPhrase(shown.expected_yes)}.`,
@@ -235,7 +255,7 @@ export function chartVerdict(
   // sentence for a range).
   const worst = read.range;
   return {
-    title: `You’re ${read.direction} at ${rangeLabel(worst)}`,
+    title,
     subtitle: `${naturalFrequency(worst)} You said about\u00A0${Math.round(worst.stated_confidence_mean)}%; ${matched(worst)}.`,
     lean: read.direction,
   };
