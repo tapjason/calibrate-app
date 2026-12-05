@@ -66,6 +66,35 @@ function fine<T extends ReturnType<typeof render>>(view: T): T {
   return view;
 }
 
+/**
+ * Opens "See what’s here so far": while the rating calibrates, the chart and
+ * the badges wait behind it (owner's note #2).
+ */
+function early<T extends ReturnType<typeof render>>(view: T): T {
+  fireEvent.press(view.getByTestId('insights-early-toggle'));
+  return view;
+}
+
+/** One scored answer, enough for the calibrating fold to offer itself. */
+const ONE_SCORED: CalibrationResult = {
+  rating: 70,
+  buckets: [
+    {
+      low: 60,
+      high: 80,
+      total_resolved: 1,
+      resolved_yes: 1,
+      stated_confidence_mean: 70,
+      actual_rate: 1,
+      bucket_error: 0.3,
+      direction: 'calibrated',
+      chance_low: 0,
+      chance_high: 1,
+      expected_yes: 0.7,
+    },
+  ],
+};
+
 describe('CalibrationView headline', () => {
   it('shows progress-to-unlock, not a number, while provisional', () => {
     const { queryByTestId, getByTestId, getByText } = render(
@@ -204,14 +233,14 @@ describe('CalibrationView chart section', () => {
   });
 
   it('shows coverage, and flags an unused low range', () => {
-    const { getByTestId } = render(
+    const { getByTestId } = early(render(
       <CalibrationView
         userStat={userStat({ total_resolved: 12 })}
         calibration={{ rating: 70, buckets: [bucket] }}
         categoryStats={[]}
         nextBadges={{}}
       />,
-    );
+    ));
     expect(getByTestId('coverage-0')).toBeTruthy();
     // D76's words.
     expect(getByTestId('coverage-note')).toHaveTextContent(
@@ -222,7 +251,7 @@ describe('CalibrationView chart section', () => {
   // Roadmap step 51: a range with predictions in it opens them in History.
   it('opens a filled range, and leaves empty ones and the Warmup inert', () => {
     const onSelectRange = jest.fn();
-    const { getByTestId } = render(
+    const { getByTestId } = early(render(
       <CalibrationView
         userStat={userStat({ total_resolved: 12 })}
         calibration={{ rating: 70, buckets: [bucket] }}
@@ -230,7 +259,7 @@ describe('CalibrationView chart section', () => {
         nextBadges={{}}
         onSelectRange={onSelectRange}
       />,
-    );
+    ));
     const filled = getByTestId('coverage-80');
     expect(filled.props.accessibilityRole).toBe('button');
     expect(filled.props.accessibilityLabel).toBe('80–100%: 12 scored. Show them.');
@@ -249,27 +278,27 @@ describe('CalibrationView chart section', () => {
   });
 
   it('keeps the cells as plain counts without a handler', () => {
-    const { getByTestId, queryByTestId } = render(
+    const { getByTestId, queryByTestId } = early(render(
       <CalibrationView
         userStat={userStat({ total_resolved: 12 })}
         calibration={{ rating: 70, buckets: [bucket] }}
         categoryStats={[]}
         nextBadges={{}}
       />,
-    );
+    ));
     expect(getByTestId('coverage-80').props.accessibilityRole).toBeUndefined();
     expect(queryByTestId('coverage-tap-hint')).toBeNull();
   });
 
   it('keeps the numbers table behind a disclosure', () => {
-    const { getByTestId, queryByTestId } = render(
+    const { getByTestId, queryByTestId } = early(render(
       <CalibrationView
         userStat={userStat({ total_resolved: 12 })}
         calibration={{ rating: 70, buckets: [bucket] }}
         categoryStats={[]}
         nextBadges={{}}
       />,
-    );
+    ));
     expect(queryByTestId('bucket-80')).toBeNull();
     fireEvent.press(getByTestId('chart-table-toggle'));
     expect(getByTestId('bucket-80')).toBeTruthy();
@@ -401,15 +430,16 @@ describe('CalibrationView first badge', () => {
     score_is_provisional: resolved < MIN_N_CATEGORY,
     badge_level: resolved >= 20 ? ('tracker' as const) : ('guesser' as const),
   });
+  // While calibrating, the badges are behind the fold (owner's note #2).
   const view = (stats: ReturnType<typeof cat>[]) =>
-    render(
+    early(render(
       <CalibrationView
         userStat={userStat({ total_resolved: 1 })}
-        calibration={EMPTY_CAL}
+        calibration={ONE_SCORED}
         categoryStats={stats}
         nextBadges={{}}
       />,
-    );
+    ));
 
   it('says a first badge comes at 20 answered in a category', () => {
     // D76's words.
@@ -556,14 +586,14 @@ describe('CalibrationView counts', () => {
       chance_high: 0.75,
       expected_yes: 8.4,
     };
-    const { getByTestId, getByText } = render(
+    const { getByTestId, getByText } = early(render(
       <CalibrationView
         userStat={userStat({ total_resolved: 12 })}
         calibration={{ rating: 87, buckets: [range] }}
         categoryStats={[]}
         nextBadges={{}}
       />,
-    );
+    ));
     fireEvent.press(getByTestId('chart-table-toggle'));
     expect(getByText('Hide the counts')).toBeTruthy();
     // One phrasing for an expected count, the chart title's (D57): 8.4 is "8 or 9".
@@ -883,10 +913,10 @@ describe('CalibrationView names every category', () => {
       ],
     });
     try {
-      const view = render(
+      const view = early(render(
         <CalibrationView
           userStat={userStat({ total_resolved: 3 })}
-          calibration={EMPTY_CAL}
+          calibration={ONE_SCORED}
           categoryStats={[
             {
               user_id: 'u1',
@@ -900,7 +930,7 @@ describe('CalibrationView names every category', () => {
           ]}
           nextBadges={{}}
         />,
-      );
+      ));
       expect(view.getAllByText(/Divorce/).length).toBeGreaterThan(0);
       expect(view.queryByText(/Your own category/)).toBeNull();
     } finally {
@@ -1288,5 +1318,190 @@ describe('CalibrationView — the rating block', () => {
     expect(fold.findAll((n: { props: { name?: { ios?: string } } }) => n.props.name?.ios === 'chevron.down').length).toBeGreaterThan(0);
     fireEvent.press(fold);
     expect(getByTestId('stats-fine-toggle').findAll((n: { props: { name?: { ios?: string } } }) => n.props.name?.ios === 'chevron.up').length).toBeGreaterThan(0);
+  });
+});
+
+// Owner's note #2 ("Insights as a card is too much for a new user"): while
+// the rating calibrates, the summary stays and everything under it waits
+// behind one line and, from the first scored answer, a fold.
+describe('CalibrationView while the rating calibrates (owner’s note #2)', () => {
+  const LATER = 'Your chart and badges show up here once your score unlocks.';
+  const health: CategoryStat = {
+    user_id: 'u1',
+    category: 'health',
+    predictions_made: 3,
+    predictions_resolved: 1,
+    calibration_score: 70,
+    score_is_provisional: true,
+    badge_level: 'guesser',
+  };
+  /** Everything below the summary, as today's Insights draws it. */
+  const SECTION_IDS = [
+    'chart-takeaway',
+    'calibration-chart',
+    'coverage-row',
+    'chart-table-toggle',
+    'badges-intro',
+    'badges-first',
+    'category-health',
+  ];
+  const sectionsShown = (view: ReturnType<typeof render>) =>
+    SECTION_IDS.filter((id) => view.queryByTestId(id, { includeHiddenElements: true }) !== null);
+  const chevron = (node: ReturnType<ReturnType<typeof render>['getByTestId']>, ios: string) =>
+    node.findAll((n: { props: { name?: { ios?: string } } }) => n.props.name?.ios === ios).length > 0;
+
+  it('shows the line alone with no scored answer: no fold, no chart, no badges', () => {
+    const view = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 0 })}
+        calibration={EMPTY_CAL}
+        categoryStats={[health]}
+        nextBadges={{}}
+        onExplain={() => {}}
+      />,
+    );
+    expect(view.getByTestId('insights-later')).toHaveTextContent(LATER);
+    expect(view.queryByTestId('insights-early-toggle')).toBeNull();
+    expect(sectionsShown(view)).toEqual([]);
+    expect(view.queryByText('Category badges')).toBeNull();
+    expect(view.queryByText(/your first dot lands here/)).toBeNull();
+    // The summary is as it was.
+    expect(view.getByTestId('rating-provisional')).toBeTruthy();
+    expect(view.getByTestId('stats-explain')).toBeTruthy();
+  });
+
+  it('sets the line in the page’s secondary text style', () => {
+    const view = render(
+      <CalibrationView userStat={userStat()} calibration={EMPTY_CAL} categoryStats={[]} nextBadges={{}} />,
+    );
+    const s: TextStyle = StyleSheet.flatten(view.getByTestId('insights-later').props.style);
+    expect(s.fontSize).toBe(type.subhead.fontSize);
+    expect(s.lineHeight).toBe(type.subhead.lineHeight);
+    expect(s.color).toEqual(colors.textSecondary);
+  });
+
+  it('offers a closed fold from the first scored answer, which opens today’s sections and closes again', () => {
+    const view = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 1 })}
+        calibration={ONE_SCORED}
+        categoryStats={[health]}
+        nextBadges={{}}
+        onExplain={() => {}}
+      />,
+    );
+    const closed = view.getByTestId('insights-early-toggle');
+    expect(closed).toHaveTextContent('See what’s here so far');
+    expect(closed.props.accessibilityRole).toBe('button');
+    // aria-expanded is set too, as on "More about your record"; the host
+    // carries it as accessibilityState.
+    expect(closed.props.accessibilityState).toEqual({ expanded: false });
+    expect(closed.props.hitSlop).toBe(8);
+    expect(chevron(closed, 'chevron.down')).toBe(true);
+    expect(sectionsShown(view)).toEqual([]);
+    expect(view.getByTestId('insights-later')).toHaveTextContent(LATER);
+
+    fireEvent.press(closed);
+    const open = view.getByTestId('insights-early-toggle');
+    expect(open).toHaveTextContent('Show less');
+    expect(open.props.accessibilityState).toEqual({ expanded: true });
+    expect(chevron(open, 'chevron.up')).toBe(true);
+    expect(sectionsShown(view)).toEqual(SECTION_IDS);
+    expect(view.getByText('Category badges')).toBeTruthy();
+    // The line stays, over the fold.
+    expect(view.getByTestId('insights-later')).toBeTruthy();
+
+    fireEvent.press(view.getByTestId('insights-early-toggle'));
+    expect(view.getByTestId('insights-early-toggle')).toHaveTextContent('See what’s here so far');
+    expect(sectionsShown(view)).toEqual([]);
+  });
+
+  it('dresses the fold as "More about your record" is dressed', () => {
+    const view = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 1 })}
+        calibration={ONE_SCORED}
+        categoryStats={[]}
+        nextBadges={{}}
+        answeredCount={1}
+      />,
+    );
+    const fold = view.getByTestId('insights-early-toggle');
+    const more = view.getByTestId('stats-fine-toggle');
+    const flat = (n: typeof fold) => StyleSheet.flatten(n.props.style) as Record<string, unknown>;
+    for (const key of ['alignItems', 'alignSelf', 'flexDirection', 'gap', 'marginTop', 'paddingVertical']) {
+      expect(flat(fold)[key]).toEqual(flat(more)[key]);
+    }
+    expect(fold.props.hitSlop).toEqual(more.props.hitSlop);
+    const words = (n: typeof fold) =>
+      StyleSheet.flatten(n.findAll((c: { type: unknown }) => c.type === 'Text')[0].props.style);
+    expect(words(fold)).toEqual(words(more));
+  });
+
+  it('comes after the summary and its fine print', () => {
+    render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 1 })}
+        calibration={ONE_SCORED}
+        categoryStats={[]}
+        nextBadges={{}}
+        answeredCount={1}
+        onExplain={() => {}}
+      />,
+    );
+    // Walked, not stringified: this tree holds a circular prop.
+    type Node = { props?: { testID?: string }; children?: (Node | string)[] | null } | string;
+    const ids: string[] = [];
+    const walk = (n: Node | Node[] | null): void => {
+      if (n === null || typeof n === 'string') return;
+      if (Array.isArray(n)) return n.forEach(walk);
+      if (n.props?.testID) ids.push(n.props.testID);
+      (n.children ?? []).forEach(walk);
+    };
+    walk(screen.toJSON() as Node | Node[] | null);
+    const at = (id: string) => ids.indexOf(id);
+    expect(at('rating-provisional')).toBeGreaterThan(-1);
+    expect(at('stats-explain')).toBeGreaterThan(at('rating-provisional'));
+    expect(at('stats-fine-toggle')).toBeGreaterThan(at('stats-explain'));
+    expect(at('insights-later')).toBeGreaterThan(at('stats-fine-toggle'));
+    expect(at('insights-early-toggle')).toBeGreaterThan(at('insights-later'));
+  });
+
+  it('starts closed again on a new visit', () => {
+    const props = {
+      userStat: userStat({ total_resolved: 1 }),
+      calibration: ONE_SCORED,
+      categoryStats: [],
+      nextBadges: {},
+    };
+    const first = early(render(<CalibrationView {...props} />));
+    expect(first.getByTestId('chart-takeaway')).toBeTruthy();
+    first.unmount();
+    const second = render(<CalibrationView {...props} />);
+    expect(second.queryByTestId('chart-takeaway')).toBeNull();
+  });
+
+  it('shows the line alone before stats are read, whatever the chart holds', () => {
+    const view = render(
+      <CalibrationView userStat={null} calibration={ONE_SCORED} categoryStats={[health]} nextBadges={{}} />,
+    );
+    expect(view.getByTestId('insights-later')).toHaveTextContent(LATER);
+    expect(view.queryByTestId('insights-early-toggle')).toBeNull();
+    expect(sectionsShown(view)).toEqual([]);
+  });
+
+  it('changes nothing once the rating is unlocked: no line, no fold, every section', () => {
+    const view = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 40, rating_is_provisional: false, calibration_rating: 86 })}
+        calibration={ONE_SCORED}
+        categoryStats={[health]}
+        nextBadges={{}}
+      />,
+    );
+    expect(view.queryByTestId('insights-later')).toBeNull();
+    expect(view.queryByTestId('insights-early-toggle')).toBeNull();
+    expect(view.queryByText(LATER)).toBeNull();
+    expect(sectionsShown(view)).toEqual(SECTION_IDS);
   });
 });

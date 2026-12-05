@@ -116,8 +116,21 @@ export default function InsightsScreen() {
         unlockEstimate={estimate}
         overallCounts={overallCounts}
       />
-      {/* Free users get one Plus teaser, not a grey upsell per panel. */}
-      {!isPlus && (
+      {/* One way to the card and the week (owner's notes #9 and #10, his
+          call 2026-11-25): "See your week" and "Share my card" opened the
+          same sheet, whose second tab is the week. Above the Plus card, in
+          every state. */}
+      <View style={styles.share}>
+        <Button
+          label="Share"
+          testID="stats-share"
+          onPress={() => router.push('/share' as never)}
+        />
+      </View>
+      {/* Free users get one Plus teaser, not a grey upsell per panel, and
+          only once the rating is unlocked (owner's note #2: too much for a
+          new user while it calibrates). */}
+      {!isPlus && unlocked && (
         <PlusTeaser
           monthsOnFile={monthsOnFile}
           sample={sample}
@@ -133,26 +146,12 @@ export default function InsightsScreen() {
         upsell={false}
         onUpgrade={() => router.push('/paywall?from=stats_trends' as never)}
       />
-      <View style={styles.actions}>
-        {/* The weekly recap gets its own way in (step 173): under "Share my
-            card" it was found only by luck (blind playtest 2026-11-12f,
-            finding 10). */}
-        <Button
-          label="See your week"
-          variant="secondary"
-          testID="stats-week"
-          onPress={() => router.push('/share?tab=week' as never)}
-        />
-        <Button
-          label="Share my card"
-          testID="stats-share"
-          onPress={() => router.push('/share' as never)}
-        />
-      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  actions: { gap: space.sm, padding: 16, paddingTop: 0, paddingBottom: space.xxl },
+  // The foot block's spacing, now under the record (it was the page's last
+  // block, under the Plus panels).
+  share: { padding: 16, paddingTop: 0, paddingBottom: space.xxl },
 });
