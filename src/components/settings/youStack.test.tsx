@@ -3,11 +3,30 @@
 // pages. `/you` and `/(tabs)/you` both reach the top page, a pushed page has
 // the app's own header with "‹ You", and there is one header, not two.
 
+// First, so the mock below is the one cached before expo-router's testing
+// library registers its own.
+import 'react-native-reanimated';
 import { Text } from 'react-native';
 import { router, Tabs } from 'expo-router';
-import { act, renderRouter, screen } from 'expo-router/testing-library';
+import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+
+import { setDbForTests } from '@/db/client';
+import { createTestDb } from '@/db/testing';
+import { useAuthStore } from '@/store/authStore';
+import { useCategoryStore } from '@/store/categoryStore';
 
 import YouLayout, { unstable_settings } from '../../../app/(tabs)/you/_layout';
+import CategoriesScreen from '../../../app/(tabs)/you/categories/index';
+import CategoriesRedirect from '../../../app/categories';
+
+// expo-router's testing library swaps Reanimated for its mock, which under
+// Reanimated 4 comes back empty; this one is loaded first (the import at the
+// top) and kept, so the real Categories list (its rows read Reduce Motion)
+// can render.
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated'),
+  useReducedMotion: () => true,
+}));
 
 function TabsLayout() {
   return (
@@ -32,6 +51,11 @@ const routes = {
   '(tabs)/you/help': page('help'),
   '(tabs)/you/advanced': page('advanced'),
   '(tabs)/you/plus': page('plus'),
+  '(tabs)/you/categories/index': page('categories'),
+  '(tabs)/you/categories/[id]': page('category'),
+  '(tabs)/you/categories/new': page('new-category'),
+  // The old sheet's address (1.2.0): a redirect to the list.
+  categories: CategoriesRedirect,
 };
 
 describe('You’s stack', () => {
@@ -61,5 +85,66 @@ describe('You’s stack', () => {
     expect(screen.getByTestId('page-plus')).toBeTruthy();
     expect(screen.getAllByText('Fairly Sure Plus')).toHaveLength(1);
     expect(router.canGoBack()).toBe(true);
+  });
+});
+
+describe('Categories in You’s stack (1.2.0)', () => {
+  it('pushes the list titled Categories, then a category with "‹ Categories"', () => {
+    const view = renderRouter(routes, { initialUrl: '/you' });
+    act(() => router.push('/you/categories' as never));
+    expect(screen.getByTestId('page-categories')).toBeTruthy();
+    expect(screen.getAllByText('Categories')).toHaveLength(1);
+    expect(screen.getByLabelText('You, back')).toBeTruthy();
+    act(() => router.push('/you/categories/health' as never));
+    expect(view.getPathname()).toBe('/you/categories/health');
+    expect(screen.getByTestId('page-category')).toBeTruthy();
+    expect(screen.getByLabelText('Categories, back')).toBeTruthy();
+    act(() => router.back());
+    expect(view.getPathname()).toBe('/you/categories');
+  });
+
+  it('titles New category, with "‹ Categories", and goes back to the list once added', () => {
+    const view = renderRouter(routes, { initialUrl: '/you/categories' });
+    act(() => router.push('/you/categories/new' as never));
+    expect(screen.getByTestId('page-new-category')).toBeTruthy();
+    expect(screen.getAllByText('New category')).toHaveLength(1);
+    expect(screen.getByLabelText('Categories, back')).toBeTruthy();
+    act(() => router.dismissTo('/you/categories' as never));
+    expect(view.getPathname()).toBe('/you/categories');
+    expect(screen.getByTestId('page-categories')).toBeTruthy();
+  });
+
+  it('lands a deep link to a category back on the list, with You under it', () => {
+    const view = renderRouter(routes, { initialUrl: '/you/categories/c-gone1234' });
+    act(() => router.dismissTo('/you/categories' as never));
+    expect(view.getPathname()).toBe('/you/categories');
+    expect(router.canGoBack()).toBe(true);
+  });
+
+  it('sends the old /categories address on to the list, with You under it', () => {
+    const view = renderRouter(routes, { initialUrl: '/categories' });
+    expect(view.getPathname()).toBe('/you/categories');
+    expect(screen.getByTestId('page-categories')).toBeTruthy();
+    expect(router.canGoBack()).toBe(true);
+  });
+
+  describe('the list’s own bar', () => {
+    beforeEach(async () => {
+      setDbForTests(await createTestDb());
+      useAuthStore.getState().reset();
+      useCategoryStore.setState({ defs: [], filed: null });
+      await useAuthStore.getState().initialize();
+    });
+    afterEach(() => setDbForTests(null));
+
+    it('carries Edit at the right of You’s header', async () => {
+      renderRouter(
+        { ...routes, '(tabs)/you/categories/index': CategoriesScreen },
+        { initialUrl: '/you/categories' },
+      );
+      await waitFor(() => expect(useCategoryStore.getState().filed).not.toBeNull());
+      expect(screen.getByTestId('categories-edit')).toBeTruthy();
+      expect(screen.getAllByText('Categories')).toHaveLength(1);
+    });
   });
 });

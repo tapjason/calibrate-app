@@ -5,7 +5,12 @@ import { Image, Text, View, type TextStyle } from 'react-native';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
 import { useCategoryStore } from '@/store/categoryStore';
-import { isBuiltInCategory, type BuiltInCategory, type Category } from '@/types';
+import {
+  isBuiltInCategory,
+  type BuiltInCategory,
+  type Category,
+  type CategoryIconChoice,
+} from '@/types';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -84,6 +89,63 @@ export function emojiStyle(size: number, color: string): TextStyle {
   };
 }
 
+/**
+ * A category's own symbol, the one it shows with no icon chosen: the
+ * built-in's, or a tag for one the person added (roadmap D39), and for a
+ * category not made yet (New category's page).
+ */
+export function defaultCategorySymbol(
+  category: Category | null,
+): { sf: SFSymbol; fallback: IoniconName } {
+  return category !== null && isBuiltInCategory(category) ? CATEGORY_ICONS[category] : ADDED_ICON;
+}
+
+/**
+ * The person's own emoji or picture (roadmap D40) in a `size` box, shown as
+ * it is, in its own colours: the one place on screen a colour means "your
+ * icon". Hidden from VoiceOver, like every icon (the word beside it says what
+ * it is).
+ */
+export function ChosenIcon({
+  icon,
+  size,
+  color,
+}: {
+  icon: CategoryIconChoice;
+  size: number;
+  color: string;
+}) {
+  return (
+    <View
+      aria-hidden
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      style={{
+        width: size,
+        height: size,
+        // Centred: the emoji's font size keeps it inside the box (below),
+        // so it no longer sticks out past the edge the symbols and text
+        // keep (playtest 2026-11-08b, finding 26).
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+      testID={`category-icon-${icon.kind}`}
+    >
+      {icon.kind === 'emoji' ? (
+        <Text allowFontScaling={false} style={emojiStyle(size, color)}>
+          {icon.emoji}
+        </Text>
+      ) : (
+        <Image
+          source={{ uri: icon.uri }}
+          style={{ width: size, height: size, borderRadius: Math.round(size / 4) }}
+        />
+      )}
+    </View>
+  );
+}
+
 export function CategoryIcon({
   category,
   size = 16,
@@ -93,41 +155,8 @@ export function CategoryIcon({
   size?: number;
   color: string;
 }) {
-  // The person's own emoji or picture (roadmap D40), shown as it is, in its
-  // own colours: the one place on screen a colour means "your icon".
   const own = useCategoryStore((s) => s.defs.find((d) => d.id === category)?.icon ?? null);
-  if (own) {
-    return (
-      <View
-        aria-hidden
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        pointerEvents="none"
-        style={{
-          width: size,
-          height: size,
-          // Centred: the emoji's font size keeps it inside the box (below),
-          // so it no longer sticks out past the edge the symbols and text
-          // keep (playtest 2026-11-08b, finding 26).
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-        testID={`category-icon-${own.kind}`}
-      >
-        {own.kind === 'emoji' ? (
-          <Text allowFontScaling={false} style={emojiStyle(size, color)}>
-            {own.emoji}
-          </Text>
-        ) : (
-          <Image
-            source={{ uri: own.uri }}
-            style={{ width: size, height: size, borderRadius: Math.round(size / 4) }}
-          />
-        )}
-      </View>
-    );
-  }
-  // A category the person added (roadmap D39) has no symbol of its own: a tag.
-  const { sf, fallback } = isBuiltInCategory(category) ? CATEGORY_ICONS[category] : ADDED_ICON;
+  if (own) return <ChosenIcon icon={own} size={size} color={color} />;
+  const { sf, fallback } = defaultCategorySymbol(category);
   return <Icon sf={sf} fallback={fallback} size={size} color={color} />;
 }

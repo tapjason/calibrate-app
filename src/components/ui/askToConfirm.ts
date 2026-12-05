@@ -8,20 +8,23 @@ import { Alert, Platform } from 'react-native';
  *
  * `onYes` runs from the destructive button. iOS draws a system alert in a
  * window above the app lock, so `onYes` must check `appLocked()` itself, at
- * the press (src/components/ui/appLocked.ts).
+ * the press (src/components/ui/appLocked.ts). `onNo`, if given, runs from
+ * Cancel (a swiped row closing again, say).
  */
 export function askToConfirm(
   title: string,
   message: string,
   destructiveLabel: string,
   onYes: () => void,
+  onNo?: () => void,
 ): void {
   if (Platform.OS === 'web') {
     if (typeof window !== 'undefined' && window.confirm(`${title}\n\n${message}`)) onYes();
+    else onNo?.();
     return;
   }
   Alert.alert(title, message, [
-    { text: 'Cancel', style: 'cancel' },
+    { text: 'Cancel', style: 'cancel', onPress: onNo },
     { text: destructiveLabel, style: 'destructive', onPress: onYes },
   ]);
 }

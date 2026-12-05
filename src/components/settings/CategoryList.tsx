@@ -1,0 +1,264 @@
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { askToConfirm } from '@/components/ui/askToConfirm';
+import { appLocked } from '@/components/ui/appLocked';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { colors, space, type } from '@/constants/theme';
+import {
+  CategoryDeleteRefused,
+  categoryDeleteRefusal,
+  categoryOptions,
+  categoryTitle,
+  isCategoryHidden,
+  useCategoryStore,
+} from '@/store/categoryStore';
+import type { Category } from '@/types';
+
+import {
+  DELETE_FAILED,
+  DELETE_MESSAGE,
+  deleteTitle,
+  HIDDEN_FOOTER,
+  LAST_SHOWN_NOTE,
+  LIST_FOOTER,
+  SAVE_FAILED,
+} from './categoryCopy';
+import { categoryRowInset, CategoryRow } from './CategoryRow';
+import { HeaderTextButton } from './HeaderTextButton';
+import type { HeaderSlot } from './pageHeader';
+import { SettingsGroup } from './SettingsGroup';
+import { SettingsRow } from './SettingsRow';
+import type { SwipeAction } from './SwipeRow';
+
+type Section = 'shown' | 'hidden';
+
+interface CategoryListProps {
+  /** A category's own page. */
+  onOpen: (id: Category) => void;
+  /** New category's page. */
+  onNew: () => void;
+  /** The bar's right side: Edit, or Done while editing. */
+  header: HeaderSlot;
+}
+
+/**
+ * You, then Categories (1.2.0; roadmap D39, D40; inventory rows 26–27x), an
+ * iOS list as Reminders' lists are: one row per category in Log's order (the
+ * five built-ins, then the added ones as added; nothing reorders), each
+ * opening its own page, and **New category** last. Under it, whenever
+ * something is hidden, a **Hidden** section: not offered when logging, its
+ * predictions and record kept, and Show a tap away.
+ *
+ * Every row's actions, Hide or Show and, for an added category with nothing
+ * filed under it, Delete, are a swipe away, behind the Edit minus, on the
+ * category's page and VoiceOver's custom actions. The last one shown has
+ * none, and the footer says why. Delete waits for the store to read what is
+ * filed (`loadFiled`, here on opening); until then the store says 'filed'
+ * and nothing offers it.
+ */
+export function CategoryList({ onOpen, onNew, header }: CategoryListProps) {
+  // The helpers below read the store; these keep the list in step with it.
+  useCategoryStore((s) => s.defs);
+  useCategoryStore((s) => s.filed);
+  const [editing, setEditing] = useState(false);
+  const [openId, setOpenId] = useState<Category | null>(null);
+  const [swiping, setSwiping] = useState(false);
+  const [error, setError] = useState<{ section: Section; text: string } | null>(null);
+  const busy = useRef(false);
+
+  useEffect(() => {
+    // A failed read leaves `filed` unread: Delete simply isn't offered.
+    useCategoryStore
+      .getState()
+      .loadFiled()
+      .catch(() => undefined);
+  }, []);
+
+  const all = categoryOptions({ includeHidden: true });
+  const shown = all.filter((c) => !isCategoryHidden(c));
+  const hidden = all.filter((c) => isCategoryHidden(c));
+
+  const run = async (section: Section, failure: string, work: () => Promise<void>) => {
+    if (busy.current) return;
+    busy.current = true;
+    setOpenId(null);
+    setError(null);
+    try {
+      await work();
+    } catch (e) {
+      setError({ section, text: failure });
+      // Something was filed under it after all: stop offering Delete.
+      if (e instanceof CategoryDeleteRefused) {
+        useCategoryStore
+          .getState()
+          .loadFiled()
+          .catch(() => undefined);
+      }
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const setHidden = (c: Category, hide: boolean, section: Section) => {
+    const name = categoryTitle(c);
+    void run(section, SAVE_FAILED, async () => {
+      await useCategoryStore.getState().setHidden(c, hide);
+      // The row moves between sections: said, not only drawn.
+      AccessibilityInfo.announceForAccessibility(`${name} ${hide ? 'hidden' : 'shown'}.`);
+    });
+  };
+
+  const askDelete = (c: Category, section: Section) => {
+    const name = categoryTitle(c);
+    askToConfirm(
+      deleteTitle(name),
+      DELETE_MESSAGE,
+      'Delete',
+      () => {
+        // An alert can outlive the app lock coming up (appLocked.ts).
+        if (appLocked()) return;
+        void run(section, DELETE_FAILED, async () => {
+          await useCategoryStore.getState().remove(c);
+          AccessibilityInfo.announceForAccessibility(`${name} deleted.`);
+        });
+      },
+      () => setOpenId(null),
+    );
+  };
+
+  /** Inner to outer: Hide or Show, then Delete where the store allows it. */
+  const actionsFor = (c: Category, section: Section): SwipeAction[] => {
+    if (section === 'shown' && shown.length <= 1) return [];
+    const actions: SwipeAction[] = [
+      section === 'hidden'
+        ? {
+            key: 'show',
+            label: 'Show',
+            tone: 'ink',
+            onPress: () => setHidden(c, false, section),
+            testID: `category-show-${c}`,
+          }
+        : {
+            key: 'hide',
+            label: 'Hide',
+            tone: 'ink',
+            onPress: () => setHidden(c, true, section),
+            testID: `category-hide-${c}`,
+          },
+    ];
+    if (categoryDeleteRefusal(c) === null) {
+      actions.push({
+        key: 'delete',
+        label: 'Delete',
+        tone: 'destructive',
+        onPress: () => askDelete(c, section),
+        testID: `category-delete-${c}`,
+      });
+    }
+    return actions;
+  };
+
+  /** A tap on a row while another is open only closes that one, as iOS does. */
+  const tap = (go: () => void) => {
+    if (openId !== null) {
+      setOpenId(null);
+      return;
+    }
+    go();
+  };
+
+  const row = (c: Category, section: Section) => (
+    <CategoryRow
+      key={c}
+      category={c}
+      hidden={section === 'hidden'}
+      actions={actionsFor(c, section)}
+      open={openId === c}
+      onOpenChange={(open) => setOpenId(open ? c : openId === c ? null : openId)}
+      onSwipingChange={(now) => {
+        setSwiping(now);
+        // Starting to swipe one row closes another.
+        if (now && openId !== null && openId !== c) setOpenId(null);
+      }}
+      editing={editing}
+      onPress={() => tap(() => onOpen(c))}
+    />
+  );
+
+  const inset = categoryRowInset(editing);
+
+  return (
+    <ScrollView
+      scrollEnabled={!swiping}
+      onScrollBeginDrag={() => setOpenId(null)}
+      testID="categories-scroll"
+    >
+      {header({
+        right: (
+          <HeaderTextButton
+            label={editing ? 'Done' : 'Edit'}
+            onPress={() => {
+              setEditing(!editing);
+              setOpenId(null);
+            }}
+            testID="categories-edit"
+          />
+        ),
+      })}
+      {/* A tap on the page outside any row closes an open one. */}
+      <View
+        style={styles.wrap}
+        onStartShouldSetResponder={() => openId !== null}
+        onResponderRelease={() => setOpenId(null)}
+        testID="categories-list"
+      >
+        <View style={styles.section}>
+          <SettingsGroup
+            separatorInset={inset}
+            footer={shown.length <= 1 ? LAST_SHOWN_NOTE : LIST_FOOTER}
+            testID="categories-shown"
+          >
+            {shown.map((c) => row(c, 'shown'))}
+            <SettingsRow
+              key="new"
+              label="New category"
+              icon={{ sf: 'plus.circle', ion: 'add-circle-outline' }}
+              tone="action"
+              chevron={false}
+              onPress={() => tap(onNew)}
+              testID="categories-new"
+            />
+          </SettingsGroup>
+          {error?.section === 'shown' && (
+            <Text style={styles.error} testID="categories-error">
+              {error.text}
+            </Text>
+          )}
+        </View>
+
+        {hidden.length > 0 && (
+          <View>
+            <SectionHeader title="Hidden" testID="categories-hidden-header" />
+            <View style={styles.section}>
+              <SettingsGroup separatorInset={inset} footer={HIDDEN_FOOTER} testID="categories-hidden">
+                {hidden.map((c) => row(c, 'hidden'))}
+              </SettingsGroup>
+              {error?.section === 'hidden' && (
+                <Text style={styles.error} testID="categories-error">
+                  {error.text}
+                </Text>
+              )}
+            </View>
+          </View>
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: space.xxl, padding: space.lg, paddingBottom: space.huge },
+  section: { gap: space.sm },
+  error: { ...type.footnote, color: colors.destructive, paddingHorizontal: space.lg },
+});

@@ -32,7 +32,9 @@ const ICON_BOX = 24;
 interface SettingsRowProps {
   label: string;
   /** A second line under the label ("Back up and use on another phone."). */
-  sub?: string;
+  sub?: string | null;
+  /** `destructive` for a line that says something failed ("That picture couldn’t be used."). */
+  subTone?: 'default' | 'destructive';
   /** The current setting, before the chevron ("On", "System", "Lock off"). */
   value?: string;
   /** A leading symbol, in ink: the settings rows on You. */
@@ -65,6 +67,7 @@ interface SettingsRowProps {
 export function SettingsRow({
   label,
   sub,
+  subTone = 'default',
   value,
   icon,
   onPress,
@@ -99,7 +102,14 @@ export function SettingsRow({
           >
             {label}
           </Text>
-          {sub && <Text style={styles.sub}>{sub}</Text>}
+          {sub ? (
+            <Text
+              style={[styles.sub, subTone === 'destructive' && styles.subDestructive]}
+              testID={`${testID}-sub`}
+            >
+              {sub}
+            </Text>
+          ) : null}
         </View>
         {value !== undefined && (
           <Text style={[styles.value, stacked && styles.valueStacked]} testID={`${testID}-value`}>
@@ -166,6 +176,7 @@ const styles = StyleSheet.create({
   labelAction: { color: colors.actionText, fontWeight: '600' },
   labelDestructive: { color: colors.destructive },
   sub: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs },
+  subDestructive: { color: colors.destructive },
   value: { ...type.callout, color: colors.textSecondary, flexShrink: 1, textAlign: 'right' },
   valueStacked: { textAlign: 'left' },
 });

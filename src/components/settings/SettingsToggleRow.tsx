@@ -9,6 +9,8 @@ interface SettingsToggleRowProps {
   description?: string;
   value: boolean;
   onValueChange: (value: boolean) => void;
+  /** The switch can't move now (the last category shown); its line says why. */
+  disabled?: boolean;
   /** The row is `${testID}-row`; the inner switch `testID`. */
   testID: string;
 }
@@ -33,16 +35,18 @@ export function SettingsToggleRow({
   description,
   value,
   onValueChange,
+  disabled = false,
   testID,
 }: SettingsToggleRowProps) {
   return (
     <Pressable
       style={styles.row}
       onPress={() => onValueChange(!value)}
+      disabled={disabled}
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityHint={description}
-      accessibilityState={{ checked: value }}
+      accessibilityState={{ checked: value, disabled }}
       // The cross-platform prop as well: react-native-web maps this one.
       aria-checked={value}
       testID={`${testID}-row`}
@@ -52,6 +56,7 @@ export function SettingsToggleRow({
         <ToggleSwitch
           value={value}
           onValueChange={onValueChange}
+          disabled={disabled}
           testID={testID}
           style={styles.switch}
           aria-hidden

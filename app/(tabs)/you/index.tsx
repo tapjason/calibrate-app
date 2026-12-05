@@ -8,10 +8,10 @@ import { YouView, type YouTarget } from '@/components/settings/YouView';
 import { lockMethod, lockSupport, passcodeSettingsPage } from '@/lock/appLock';
 
 /**
- * Where each row goes. Share, the paywall, Sign in, Delete account and
- * Categories are sheets on the root stack, as before; the paywall's
- * `from=settings` keeps its old name so the analytics series stays
- * continuous. The rest are You's own pages, pushed in this tab.
+ * Where each row goes. Share, the paywall, Sign in and Delete account are
+ * sheets on the root stack, as before; the paywall's `from=settings` keeps
+ * its old name so the analytics series stays continuous. The rest, Categories
+ * included since 1.2.0, are You's own pages, pushed in this tab.
  */
 const YOU_HREFS: Readonly<Record<YouTarget, string>> = {
   share: '/share',
@@ -19,7 +19,7 @@ const YOU_HREFS: Readonly<Record<YouTarget, string>> = {
   plus: '/you/plus',
   account: '/account',
   delete: '/account/delete',
-  categories: '/categories',
+  categories: '/you/categories',
   notifications: '/you/notifications',
   appearance: '/you/appearance',
   privacy: '/you/privacy',

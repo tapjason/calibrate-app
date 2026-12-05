@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { APP_LOCK_FAILED, appLockLabel, appLockLine } from '@/components/settings/lockCopy';
@@ -17,16 +17,31 @@ import { useSettingsStore } from '@/store/settingsStore';
  * before the switch moves either way, so the person who turns it on can open
  * it, and nobody else turns it off. Named for what the phone has, and read
  * again on each return to the app, since a passcode is set in iOS Settings.
- * Nothing on a build or phone that can't lock (You then shows no Privacy row).
+ * Nothing on a build or phone that can't lock (You then shows no Privacy row);
+ * reached there anyway, by a link, it hands back (`onUnavailable`) rather
+ * than stand empty under its title.
  */
-export function PrivacyPage({ readLock }: { readLock: ReadLock }) {
+export function PrivacyPage({
+  readLock,
+  onUnavailable,
+}: {
+  readLock: ReadLock;
+  /** The phone or build can't lock: the route takes the person back to You. */
+  onUnavailable?: () => void;
+}) {
   const appLock = useSettingsStore((s) => s.appLock);
   const setEnabled = useLockStore((s) => s.setEnabled);
   const { info, setSupport } = useLockInfo(readLock);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const unsupported = info?.support === 'unsupported';
 
-  if (info === null || info.support === 'unsupported') return null;
+  useEffect(() => {
+    if (unsupported) onUnavailable?.();
+    // Once, when the answer comes; the callback is the route's.
+  }, [unsupported]);
+
+  if (info === null || unsupported) return null;
 
   const change = async (on: boolean) => {
     if (busy) return;

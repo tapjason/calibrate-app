@@ -1,4 +1,5 @@
 import { Header } from '@react-navigation/elements';
+import type { ReactNode } from 'react';
 
 import { FONT_FAMILY, type } from '@/constants/theme';
 
@@ -7,6 +8,8 @@ interface YouHeaderProps {
   title: string;
   /** The page under this one ("You"), on a pushed page; absent on the top page. */
   backTitle?: string;
+  /** What sits at the bar's right: Categories' Edit or Done, New category's Add. */
+  right?: ReactNode;
 }
 
 /**
@@ -16,16 +19,17 @@ interface YouHeaderProps {
  * the face, the hairline and the background match. Never iOS 26's native
  * header, which turns to glass and can't be turned off per screen (the
  * platform check, 2026-12-04). On a pushed page the back control reads "‹ You"
- * (inventory row 78); iOS shortens it to "‹ Back" where the bar is too narrow,
- * and VoiceOver hears "You, back".
+ * (inventory row 78), "‹ Categories" on a category's page; iOS shortens it to
+ * "‹ Back" where the bar is too narrow, and VoiceOver hears "You, back".
  */
-export function YouHeader({ title, backTitle }: YouHeaderProps) {
+export function YouHeader({ title, backTitle, right }: YouHeaderProps) {
   return (
     <Header
       title={title}
       back={backTitle !== undefined ? { title: backTitle, href: undefined } : undefined}
       headerTitleStyle={{ fontFamily: FONT_FAMILY, fontWeight: type.headline.fontWeight }}
       headerBackTitleStyle={{ fontFamily: FONT_FAMILY }}
+      headerRight={right ? () => right : undefined}
     />
   );
 }

@@ -5,6 +5,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { ensureBillingStarted } from '@/billing/init';
+import { lockSupport } from '@/lock/appLock';
 import { askForReminders } from '@/notifications/permission';
 import { __resetAgeStoreForTests, useAgeStore } from '@/store/ageStore';
 import { useAuthStore } from '@/store/authStore';
@@ -21,7 +22,13 @@ import NotificationsScreen from '../../../app/(tabs)/you/notifications';
 import PlusScreen from '../../../app/(tabs)/you/plus';
 import PrivacyScreen from '../../../app/(tabs)/you/privacy';
 
-const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
+const mockRouter = {
+  push: jest.fn(),
+  back: jest.fn(),
+  replace: jest.fn(),
+  dismissTo: jest.fn(),
+  canGoBack: jest.fn(() => true),
+};
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 const mockScrollToTop = jest.fn();
 jest.mock('@react-navigation/native', () => ({
@@ -55,7 +62,7 @@ describe('You’s top page route', () => {
   it.each([
     ['you-share', '/share'],
     ['settings-plus', '/paywall?from=settings'],
-    ['settings-categories', '/categories'],
+    ['settings-categories', '/you/categories'],
     ['you-notifications', '/you/notifications'],
     ['you-appearance', '/you/appearance'],
     ['you-privacy', '/you/privacy'],
@@ -110,6 +117,17 @@ describe('You’s pages’ routes', () => {
   it('Privacy reads the phone’s lock', async () => {
     render(<PrivacyScreen />);
     expect((await screen.findByTestId('toggle-app-lock-row')).props.accessibilityLabel).toBe('Lock with Face ID');
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+  });
+
+  // You shows no Privacy row on a phone or build that can't lock; a link
+  // straight to the page went to an empty page under its title.
+  it('Privacy goes back to You’s top page on a phone that can’t lock', async () => {
+    (lockSupport as jest.Mock).mockResolvedValueOnce('unsupported');
+    render(<PrivacyScreen />);
+    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/you'));
+    expect(mockRouter.dismissTo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('toggle-app-lock-row')).toBeNull();
   });
 
   it('Help opens How scoring works as the root sheet', () => {

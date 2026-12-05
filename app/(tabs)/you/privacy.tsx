@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { ScrollView } from 'react-native';
 
 import { PrivacyPage } from '@/components/settings/PrivacyPage';
@@ -14,11 +15,16 @@ async function readLock(): Promise<LockInfo> {
   return { support, method, page };
 }
 
-/** You, then Privacy (1.2.0): the app lock and Lock after. */
+/**
+ * You, then Privacy (1.2.0): the app lock and Lock after. On a phone or
+ * build that can't lock, You has no Privacy row; a link straight here goes
+ * back to You's top page rather than show an empty page.
+ */
 export default function PrivacyScreen() {
+  const router = useRouter();
   return (
     <ScrollView testID="you-privacy-scroll">
-      <PrivacyPage readLock={readLock} />
+      <PrivacyPage readLock={readLock} onUnavailable={() => router.dismissTo('/you' as never)} />
     </ScrollView>
   );
 }

@@ -12,8 +12,9 @@ import { CategoryIcon, EMOJI_FONT_SCALE, emojiStyle } from './Icon';
 // its frame.
 describe('a chosen emoji in its icon box', () => {
   // Every size the app draws a category icon at: card rows, details and
-  // Resolve, chips, badges, the Categories manager, the icon editor.
-  const SIZES = [13, 14, 15, 16, 22, 28];
+  // Resolve, chips, badges, the Categories list's rows (24), a suggested
+  // emoji's cell (30), and a category page's tile (52, up to 83 at 1.6×).
+  const SIZES = [13, 14, 15, 16, 22, 24, 28, 30, 52, 83];
   // Emoji fonts draw about a quarter wider than their font size.
   const EMOJI_ADVANCE = 1.25;
 
