@@ -1,6 +1,39 @@
 # Handoff
 
-**Now, 2026-11-30: `builder/1.1.3`, from `master` (9aae79b), committed, not merged or pushed.** 1.1.2 (build 20)
+**Now, 2026-12-05: `builder/1.2.0`, from `builder/1.1.3` (398bc4d), committed, not merged or pushed. The You page
+redesign is built; nothing has run on a phone.** The owner, 2026-12-04, on the mock and the main session's five
+calls: "Looks good for now, I will take another look before release." The calls and the smaller ones are in
+`docs/design/YOU_REDESIGN.md`, "Decided, 2026-12-04"; the platform check (all JS only, no new development build) is
+above it. 1.1.3 (build 22) is separate and ready for him to submit (below); `master` is still 1.1.2, which is live.
+- **Built** (`core-domain`, `services` and two `mobile-ui` runs, all on Opus at xhigh; commits 73f7e6b, d1d7be9):
+  You is a stack under `app/(tabs)/you/` with the app's own header (`YouHeader`); the top page (`YouView`: summary
+  card, Plus row, six rows with their values, Account groups, "Fairly Sure 1.2.0"); pages Notifications (one switch,
+  #54, and the streak switch at its foot), Appearance (System / Light / Dark, D84; `appearance` in settingsStore,
+  applied in `hydrate()` and on change), Privacy, Help, Advanced, Plus (Manage subscription through
+  `usePaywallStore.manageSubscription()` → `openManageSubscriptions()` in `src/billing/revenuecat.ts`, Apple's sheet
+  or the App Store URL); Categories as a list, a page per category and New category, with Edit, a Hidden section,
+  swipe (`SwipeRow`, PanResponder, no new package) and Delete for an added category with nothing filed
+  (`categoryStore.remove`, `loadFiled`, `categoryDeleteRefusal`). `SettingsView`, `CategoryManager` and
+  `CategoryIconEditor` are gone, their tests moved to the pages. `/categories` redirects. app.json is 1.2.0.
+- **Checked:** `bash scripts/check.sh` exit 0 on d1d7be9's tree (271 suites, 6,297 tests;
+  `.tooling/check-1.2.0-you-b.log`); two web passes (`web-playtester`, Sonnet; shots read by the main session,
+  `.tooling/web/2026-12-05-you-1.2.0/`): works at 402 and 320, light and dark, one header, nothing clipped, no app
+  console errors. **Not run:** `check.sh --release`, a simulator, any device. **Not reviewed** by `code-reviewer`,
+  `record-auditor` or `policy-auditor` (no review called; the usage line on Advanced and the Coach disclosure's new
+  place are the policy audit's at the gate).
+- **Left, known:** the header imports `@react-navigation/elements`, which the app has only through expo-router;
+  declaring it is `npx expo install @react-navigation/elements` (**asked of him, no answer yet**). A new category
+  whose icon was chosen first and whose name starts with an emoji takes three writes; a failure part-way isn't said.
+  On the web the back control is an arrow with no word (iOS should show "‹ You": a phone check), the appearance
+  choice doesn't change colours (by design), and the footer read 1.1.3 from Metro's cache (`expo config` says 1.2.0).
+  Unseen anywhere: the Privacy page's contents, signed-in and under-13 states, "Off in iOS Settings", the picture
+  picker, a real swipe. A machine note: a background `check.sh` was stopped twice for low memory; foreground runs pass.
+- **His next:** the package answer; three prices on a real download of 1.1.2 (#7); submit 1.1.3; his look at the
+  mock or the web shots; which of #61 (the share strip) and #2–#4 (Insights for new users) join 1.2.0. Then a
+  release audit and `/build production` for a 1.2.0 TestFlight build, and HUMAN_VERIFICATION "1.2.0, the You page".
+  **The campaign follows 1.2.0 (#63); the six screenshots are retaken for it.**
+
+**Before, 2026-11-30: `builder/1.1.3`, from `master` (9aae79b), committed, not merged or pushed.** 1.1.2 (build 20)
 was added for review by him 2026-11-28 with build 20 (his checks done: Warm-up intro, Sign in, the paywall's prices
 and free month); tagged `submitted-1.1.2` on b8ae3d2 (local, not pushed). **Waiting on Apple.** `master` stays at 1.1.2 until it is
 approved, in case review needs a fix. On this branch (one `mobile-ui` on Opus at xhigh; web shots

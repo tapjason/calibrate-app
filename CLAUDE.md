@@ -85,7 +85,9 @@ that category. The math is the engine, never the pitch.
 }
 ```
 The person renames any category, adds their own and hides one from Log's choices
-(You → Categories). A built-in has a row only once renamed, hidden or given an icon.
+(You → Categories). Since 1.2.0 a category the person added with nothing filed under it
+(no prediction of any status on this phone) can be deleted there, after an alert; one
+with predictions is only ever hidden, so no score, badge or count can change. A built-in has a row only once renamed, hidden or given an icon.
 Device-local in the `categories` SQLite table, like the settings: not synced yet.
 Predictions carry only the id, so a rename changes no prediction and no name leaves the
 phone. Every category is shown through `categoryLabel`. Predictions filed under an added
@@ -731,7 +733,9 @@ Nothing that produces a shareable artifact is ever paywalled.
   renewal date and the store's price, and no offer (D16). Cancelled when the trial is
   cancelled or over, or notifications are off.
 All three follow the Notifications switch. Turning it on in You asks iOS when it hasn't been
-asked; once iOS has said no, a line under the switch opens iOS Settings (1.1.3, the owner, 2026-11-28). Under it (D31), **Due-day reminders** and
+asked; once iOS has said no, a line under the switch opens iOS Settings (1.1.3, the owner, 2026-11-28). Since 1.2.0
+(his note #54, "one button switch") the switch shows on only when the app's setting is on and iOS allows them; turned
+on after iOS has said no, it opens iOS Settings at once, and it turns on by itself once iOS allows. Under it (D31), **Due-day reminders** and
 **Weekly digest** each have their own switch, on by default; the reminders have a time (`dueReminderTime`) and the digest a day and
 time (`digestDay`, `digestTime`), each under its switch (D38). The trial-ending reminder
 follows the main switch alone.
@@ -1049,8 +1053,8 @@ and the sign-in nudge follows them (D68).
 | Share / Wrapped (sheet) | Identity card + weekly/yearly recap, export & share | Free |
 | History (tab) | Open predictions first, then the full list of past ones, filterable (D26) | Free |
 | Paywall | Plus plans, trial, restore purchases | — |
-| You (tab) | Your card, Plus, categories (D39), the streak and app-lock switches (D59, D64), notification prefs, Coach toggle, usage stats, export CSV, how scoring works, account (sign in, delete account / erase device) | Free |
-| Categories (sheet, from You) | Rename, add or hide categories (D39); an emoji or picture for any of them (D40) | Free |
+| You (tab) | Since 1.2.0 a profile and a page map (`docs/design/YOU_REDESIGN.md`): a summary card (rating, streak and badges, who is signed in, Share), the Plus row, then rows that push pages inside the tab: Categories, Notifications (with the streak switch, D59), Appearance (System / Light / Dark, D84), Privacy (the app lock, D64), Help (how scoring works, support, policy, terms), Advanced (usage stats, export CSV), and for a subscriber Plus (Coach toggle, Manage subscription, Restore); account at the bottom (sign in, sign out, delete account / erase device) | Free |
+| Categories (pages, from You) | Rename, add or hide categories (D39); an emoji or picture for any of them (D40); delete one the person added with nothing filed under it (1.2.0) | Free |
 
 ---
 
@@ -1109,7 +1113,8 @@ and the sign-in nudge follows them (D68).
   libraries). `docs/design/UI_ROADMAP.md` holds the build order and the open design
   decisions. Read both before UI work. This file wins on product behaviour.
 - No hex literals in components — use the tokens in `src/constants/theme.ts`. The
-  tokens follow the phone's light or dark appearance, so every text style sets a colour
+  tokens follow the phone's light or dark appearance, or the person's choice in You →
+  Appearance (System, Light or Dark; D84, 1.2.0), so every text style sets a colour
   token; share cards keep their own fixed palettes.
 - Type is Instrument Sans (D33): use the `type` tokens, which carry the family.
 - Dates, times and counts are written through `dateLocale()` and `localTime()`

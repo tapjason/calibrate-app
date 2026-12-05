@@ -182,9 +182,13 @@ hue, so no chrome can be mistaken for a calibration colour; indigo sat only 3.7 
   the app carries neither). `theme.test.ts` exempts exactly those four G tokens and fails
   on any other new hue. Apple's button stays first and the same size.
 - The app follows the phone's appearance (`app.json` `userInterfaceStyle: "automatic"`;
-  D7, built as step 86), with no in-app toggle: the HIG says people "generally expect
-  all apps … to respect their preference" and warns against one. Every token is a
-  light/dark pair (§2.5).
+  D7, built as step 86) unless the person chooses otherwise: You → Appearance offers
+  System, Light and Dark, System first and the default (D84, 1.2.0, the owner's note #15;
+  it reverses D7's "no in-app toggle", which followed the HIG's advice that people
+  "generally expect all apps … to respect their preference"). The choice is stored on the
+  phone and applied with `Appearance.setColorScheme` at launch, while the splash is held,
+  and on every change; the web build keeps following the browser. Share cards keep their
+  own palettes. Every token is a light/dark pair (§2.5).
 
 ### 2.5 Dark neutrals (D7: decided and built 2026-10-07, following the system setting)
 
@@ -1492,6 +1496,39 @@ doesn't serve.
 
 The You tab is a grouped inset list, as iOS Settings, Streaks and Todoist are: one
 `surface` card per group on the canvas, `radius.md`, rows divided by hairlines.
+
+**Since 1.2.0 (the owner's notes #8–#34, `docs/design/YOU_REDESIGN.md`; built 2026-12-05,
+step 216) You is a profile and a page map, and where the groups below differ, this
+paragraph and that file win.** Top to bottom (`YouView`): the profile summary card (the
+rating in large type or "Calibrating" with the bar and the count; one line of streak and
+badges by D27 and D54; "Guest on this phone" or who is signed in, said once; the page's
+one filled button, **Share**) · *Fairly Sure Plus ›* (no value for a free user, opening
+the paywall; "Active" for any source, opening the Plus page; gone under the under-13
+rule) · six rows, each an icon, a name, its current value and a chevron: *Categories*,
+*Notifications* ("On", "Off", "Not allowed yet", "Off in iOS Settings"), *Appearance*
+("System", "Light", "Dark"), *Privacy* ("Lock off", "Face ID on"; hidden where the phone
+can't lock), *Help*, *Advanced* · the Account groups (Sign in with "Back up and use on
+another phone.", or Sign out with its footer; then Erase or Delete account, alone and in
+`destructive`) · "Fairly Sure 1.2.0". Each row pushes a page inside the You tab (a stack
+under `app/(tabs)/you/`), under the app's own header (`YouHeader`, the same bar as the
+other tabs with a back control; never iOS 26's glass header), the tab bar staying, and a
+tap on the You tab returning to the top. One line per row at most. **Notifications** holds
+the main switch, the permission line, due-day reminders, the weekly digest and, in its own
+group at the foot, **Streak and daily goal**. **One switch** (#54): the main switch shows
+on only when the app's setting is on and iOS allows; turned on after iOS has said no, it
+opens iOS Settings at once, and it turns on by itself once iOS allows. **Appearance** holds
+the three choices and "Share cards keep their own colours." (§2.4). **Privacy** holds the
+lock and Lock after. **Help** holds How scoring works, Help and support, Privacy policy and
+Terms of use. **Advanced** holds Usage stats (its line by sign-in state) and Export.
+**Plus** (subscribers) holds the top line by source, Coach (AI) with its disclosure in
+full, a guest's Sign in, Manage subscription (Apple's sheet; not for Lifetime) and Restore
+purchases; a free user sees no Coach switch. **Categories** is an iOS list: a row per
+category opening its own page (name, "Show when you log", icon), Edit in the bar, a Hidden
+section, swipe left for Hide or Show, a New category row; no reorder. **"Nothing is deleted
+here" no longer holds for one case:** a category the person added with nothing filed under
+it can be deleted, after an alert ("Delete “Grad school”?" / "Nothing is filed under it.
+This can’t be undone."); one with predictions is hidden, never deleted. Strings elsewhere
+name the page ("in You, under Privacy").
 
 - **Groups, top to bottom** (`SettingsView`): *Account*, on a build with accounts ("Sign
   in ›" with "Not signed in. Your predictions live only on this phone." as the footer;

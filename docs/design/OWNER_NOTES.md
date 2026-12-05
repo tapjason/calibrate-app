@@ -48,26 +48,26 @@ deployed").
 | 56 | Plus stays active on TestFlight after signing out of Media &amp; Purchases, Erase and a reinstall | Owner, 11-28 (build 20) | Not a bug (expected) | The purchase belongs to the Apple account that bought it and the store keeps reporting it; Erase keeps the Plus mirror (D71 (a)) and a reinstall restores it, as for a real customer. TestFlight subscriptions renew daily up to 6 times, then lapse; Lifetime stays until the Sandbox account's purchase history is cleared in App Store Connect. **Confirmed 11-28:** clearing Apple's purchase history alone left Plus on; deleting the customer in RevenueCat reset it, and the build 20 paywall then showed Annual $34.99 with "1 month free", Monthly $4.99, Lifetime $79.99 (his screenshot). |
 | 57 | Share: the Post (3:4) card looks soft on the phone; Story (9:16) is crisp | His screenshots, 11-30 (build 20) | **In 1.1.3; verified on his iPhone, build 21, 2026-12-02** ("Works well") | The cause: content that didn't fit the Post shape was shrunk as a picture (to about 0.85), which iOS resamples; the saved image was very likely soft too. Now laid out at the smaller size, same line breaks; Story unchanged. Left alone: the on-screen preview is still scaled a little on other phone widths (0.93 at 375, 1.11 on a Pro Max); the saved image isn't. |
 | 58 | Share: the key under the range strip wraps with a stray dot ("…▼ too sure ·" / "• under 10 answers · – none") | His screenshots, 11-30 (build 20) | **In 1.1.3; verified on his iPhone, build 21, 2026-12-02** | Two set lines, no separator at a line's end; words unchanged (D59). |
-| 59 | You mock reviewed: "I really like the new look." Categories should be more iOS-like: an Edit control, names and emoji edited from there, swipe left to delete; "a big red flag is how big the rename button is". One more refinement and review pass for completeness | Owner, 11-30 | Planned 1.2.0; mock being revised | Categories rebuilt as an iOS list (Edit, a page per category, swipe; today nothing deletes a category, so the swipe is Hide unless he decides otherwise). The fresh review (`YOU_REDESIGN.md`, "Review, 2026-11-30") found six corrections before building. |
+| 59 | You mock reviewed: "I really like the new look." Categories should be more iOS-like: an Edit control, names and emoji edited from there, swipe left to delete; "a big red flag is how big the rename button is". One more refinement and review pass for completeness | Owner, 11-30 | **In 1.2.0** (built 12-05; web only, not on a phone) | Categories rebuilt as an iOS list (Edit, a page per category, swipe; today nothing deletes a category, so the swipe is Hide unless he decides otherwise). The fresh review (`YOU_REDESIGN.md`, "Review, 2026-11-30") found six corrections before building. |
 | 60 | Coach's suggestion shouldn't be about a number: not "try a number closer to 48%" but "be more realistic", "take a step back and gauge"; "definitely not number focused". The format (a message, then a next step) is good | Owner, 12-02 (build 21) | **In 1.1.3** (built 12-02; **server side live since his deploy of 2026-12-03**, which build 21 shows as is; **verified on his iPhone, build 21, 2026-12-03**: "The coach request is good now") | A suggestion holds no number at all; it names the category (or the day) and says which way to lean in plain words. The message keeps its figures. Both validators strip a suggestion with a number and keep the card; a generic one (no category, no day) is still stripped. Replaces #38's number to try and the gate's fix of 12-01. |
 | 61 | Share card: the strip under "scored answers" (0%, the blue and orange triangles, 100%) is "a little ambiguous"; the categories are readable | Owner, 12-02 (build 21) | Open; a proposal with 1.2.0's card work (#50) | The strip shows each confidence range, low to high, and which way it leans; its key sits under it (D59). What's unclear is likely what the strip is, since nothing names it. To try in a mock: a short label on the strip ("How sure you said, low to high"), or dropping the strip from the card when the category lines already carry the story. Not in 1.1.3. |
 | 62 | The weekly and yearly recap cards show fully bright in dark mode (their text amount is good) | Owner, 12-02 (build 21) | **In 1.1.3; verified on his iPhone, build 22, 2026-12-03** ("The fixes are all good") | The recap's free look was light on purpose (D33) whatever the phone's appearance. Now, with no Plus theme chosen, it follows the phone: the light card in light mode, the category card's dark look in dark mode (the main session's call). A chosen Plus theme applies in both, as before. |
 | 63 | 1.1.2 is live "but has garnered no installs or impressions at all. I definitely need a campaign once the UI is revamped, specifically with the You page" | Owner, 12-04 | **Planned: the campaign after 1.2.0 is live** (Owner) | The campaign's gate moves from 1.1.3 to 1.2.0 (the You page). 1.1.3 still goes out now with the new screenshots (the live set shows the old badge names); the set is retaken once more for 1.2.0. Before any campaign: a real download shows three prices (#7). The numbers: App Store Connect's figures run a day or more behind, and with no promotion there is nothing yet to send people to the page; the plan is `GROWTH_AND_MONETIZATION.md` §0 and §7. |
-| 8 | You: remove all the excessive text | Owner, 11-25 | Planned 1.2.0 | One line per row at most. Spec: `YOU_REDESIGN.md`. |
-| 9 | "See your week" and share card above the Plus ad | Owner, 11-25 | Planned 1.2.0 (You), 1.3.0 (Insights) | On You, in the profile summary above the Plus row; on Insights, moved up in 1.3.0 (his call, 11-25). |
-| 10 | Two buttons open the same Share sheet: condense | Owner, 11-25 | Planned 1.2.0 (You), 1.3.0 (Insights) | One "Share"; the week is its second slide (his call, 11-25). |
-| 13 | Sign in / sign out at the bottom | Owner, 11-25 | Planned 1.2.0 | The Account section, last. |
-| 14 | You: a profile summary, then options and settings | Owner, 11-25 | Planned 1.2.0 | The profile summary card. |
-| 15 | Buttons for dark and light mode | Owner, 11-25 | Planned 1.2.0 | Appearance: System / Light / Dark (needs a stored override). |
-| 16 | So much text in settings | Owner, 11-25 | Planned 1.2.0 | As #8. |
-| 25 | All Plus settings in their own place (Coach switch) | Owner, 11-25 | Planned 1.2.0 | The Plus row's page: Coach, Manage subscription, Restore. |
-| 26 | Analytics into a different setting | Owner, 11-25 | Planned 1.2.0 | Usage stats under Advanced (his call, 11-25). |
-| 27 | Advanced settings | Owner, 11-25 | Planned 1.2.0 | Advanced: Export predictions (CSV), Usage stats. |
-| 29 | Categories somewhere more intuitive | Owner, 11-25 | Planned 1.2.0 | A Settings row on You; revisit with #21. |
-| 31 | "Lock with Face ID" into a Privacy section | Owner, 11-25 | Planned 1.2.0 | Privacy: Face ID, Lock after. |
-| 32 | Group settings like WhatsApp (visuals, privacy, account) | Owner, 11-25 | Planned 1.2.0 | The whole redesign. |
-| 34 | Time-based things (digest, reminder) into Notifications | Owner, 11-25 | Planned 1.2.0 | The Notifications page. |
-| 43 | Largest text sizes: Today's header clips, words break mid-word | Sim, 11-22 and 11-25 | Planned 1.2.0 | He called it an extreme edge case (11-22); fixed with the redesign. |
+| 8 | You: remove all the excessive text | Owner, 11-25 | **In 1.2.0** (built 12-05; web only, not on a phone) | One line per row at most. Spec: `YOU_REDESIGN.md`. |
+| 9 | "See your week" and share card above the Plus ad | Owner, 11-25 | **In 1.2.0** on You (built 12-05); 1.3.0 (Insights) | On You, in the profile summary above the Plus row; on Insights, moved up in 1.3.0 (his call, 11-25). |
+| 10 | Two buttons open the same Share sheet: condense | Owner, 11-25 | **In 1.2.0** on You (built 12-05); 1.3.0 (Insights) | One "Share"; the week is its second slide (his call, 11-25). |
+| 13 | Sign in / sign out at the bottom | Owner, 11-25 | **In 1.2.0** (built 12-05; web only, not on a phone) | The Account section, last. |
+| 14 | You: a profile summary, then options and settings | Owner, 11-25 | **In 1.2.0** (built 12-05; web only, not on a phone) | The profile summary card. |
+| 15 | Buttons for dark and light mode | Owner, 11-25 | **In 1.2.0** (built 12-05; web only, not on a phone) | Appearance: System / Light / Dark (needs a stored override). |
+| 16 | So much text in settings | Owner, 11-25 | **In 1.2.0** (built 12-05; web only, not on a phone) | As #8. |
+| 25 | All Plus settings in their own place (Coach switch) | Owner, 11-25 | **In 1.2.0** (built 12-05; web only, not on a phone) | The Plus row's page: Coach, Manage subscription, Restore. |
+| 26 | Analytics into a different setting | Owner, 11-25 | **In 1.2.0** (built 12-05; web only, not on a phone) | Usage stats under Advanced (his call, 11-25). |
+| 27 | Advanced settings | Owner, 11-25 | **In 1.2.0** (built 12-05; web only, not on a phone) | Advanced: Export predictions (CSV), Usage stats. |
+| 29 | Categories somewhere more intuitive | Owner, 11-25 | **In 1.2.0** (built 12-05; web only, not on a phone) | A Settings row on You; revisit with #21. |
+| 31 | "Lock with Face ID" into a Privacy section | Owner, 11-25 | **In 1.2.0** (built 12-05; web only, not on a phone) | Privacy: Face ID, Lock after. |
+| 32 | Group settings like WhatsApp (visuals, privacy, account) | Owner, 11-25 | **In 1.2.0** (built 12-05; web only, not on a phone) | The whole redesign. |
+| 34 | Time-based things (digest, reminder) into Notifications | Owner, 11-25 | **In 1.2.0** (built 12-05; web only, not on a phone) | The Notifications page. |
+| 43 | Largest text sizes: Today's header clips, words break mid-word | Sim, 11-22 and 11-25 | Planned 1.2.0 (You's rows wrap at large sizes, built 12-05; Today's header not yet) | He called it an extreme edge case (11-22); fixed with the redesign. |
 | 2 | Insights as a card is too much for a new user | Owner, 11-25 | Planned 1.3.0 | Progress bar and one line until 20 scored answers; chart and categories after. |
 | 3 | Axes on the calibration curve instead of words | Owner, 11-25 | Planned 1.3.0 | "What you said" (x), "What happened" (y). |
 | 4 | The dots don't make sense at a glance | Owner, 11-25 | Planned 1.3.0 | With #3. |
@@ -122,6 +122,12 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 5. **Then the tab question:** #5, #21.
 
 ## Change log
+
+- **2026-12-05:** the You page for 1.2.0 is built on `builder/1.2.0` (his "Looks good for now, I will take another
+  look before release", 12-04, taken as a yes to the five calls in `YOU_REDESIGN.md`, "Decided, 2026-12-04"): #8, 9
+  and 10 (You), 13–16, 25–27, 29, 31, 32, 34, #59 (Categories, iOS-style) and the rest of #54 (one switch) read In
+  1.2.0. Seen on the web build only; nothing on a phone. Still open for 1.2.0 by his choice: #61 (the share strip),
+  #2–#4 (Insights for new users), #43 on Today.
 
 - **2026-12-04:** 1.1.2 (build 20) is live (his word); its rows read Shipped. New note #63: no installs or
   impressions yet, and the campaign waits for the UI revamp, the You page (1.2.0), not 1.1.3. 1.1.3 (build 22) is

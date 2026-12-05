@@ -1924,3 +1924,25 @@ Checks above that name "Answer now", "Not yet" or the early confirmation on the 
 - [x] (his iPhone, build 21, 2026-12-03, after his deploy that day: "The coach request is good now") **Coach, no number in the suggestion** (#60): one request on the demo account. Each card’s message keeps its figures ("When you say about 85% on a finance call, it comes true about 48% of the time."); the line under it names the category and says which way to lean in plain words (like "Next time a finance call feels like a sure thing, take a step back…"), with no number or percentage in it, or there is no such line.
 - [x] (his iPhone, build 22, 2026-12-03: "The fixes are all good") **Share → the week and year cards, dark appearance** (#62; no Plus theme chosen): with the phone in dark mode the recap card is dark, like the category card; in light mode it is the light card as before. A chosen Plus theme shows in both. The saved image matches what’s on screen.
 
+
+## 1.2.0, the You page (2026-12-05, `builder/1.2.0`; JS only, needs a new TestFlight build)
+
+Built from `docs/design/YOU_REDESIGN.md` ("Decided, 2026-12-04"). Seen on the web build only (`.tooling/web/2026-12-05-you-1.2.0/`). Everything below is for his iPhone on a 1.2.0 TestFlight build.
+
+- [ ] **The header:** You's header looks the same as Today's, Insights' and History's, with no glass look. On a pushed page the back control reads "‹ You" (on a category's page, "‹ Categories").
+- [ ] **Moving around:** swipe back from every page; from a pushed page tap the You tab: it returns to You's top; on the top a second tap scrolls up. The tab bar stays on every page.
+- [ ] **The summary:** the rating (or "Calibrating" with the bar), the streak and badge line and who is signed in match Today and the share card. Share opens Share.
+- [ ] **Row values:** Notifications, Appearance and Privacy each show their current setting, and change when it changes.
+- [ ] **One switch for notifications (#54):** with notifications off for Fairly Sure in iOS Settings, turn the switch on: iOS Settings opens at once. Allow them there and come back: the switch is on by itself and the line under it is gone. With iOS never asked (a fresh install), turning it on shows iOS's alert.
+- [ ] **Streak and daily goal** is at the foot of Notifications and still hides the streak row on Today.
+- [ ] **Appearance:** choose Dark with the iPhone in light: the whole app turns dark at once. Force-quit and reopen: still dark (a brief light splash is expected). Check an alert (Erase's confirmation, then cancel), the date picker on Log, the keyboard and the Share sheet. Choose Light with the iPhone in dark, the same. Back to System: it follows the iPhone again.
+- [ ] **Privacy:** the lock switch and Lock after work as before.
+- [ ] **Help and Advanced:** every row opens what it names; Export still makes the file; Usage stats still switches.
+- [ ] **Plus page (a subscriber):** Coach (AI) switches; "Manage subscription" opens Apple's sheet inside the app (not shown for Lifetime); Restore purchases answers under the row.
+- [ ] **Categories, the list:** Edit shows a minus on each row that can hide; a hidden one moves to Hidden and its plus brings it back. Swipe a row left: Hide; a full swipe hides at once. The last one shown can't be hidden.
+- [ ] **A category's page:** rename saves on Return; an emoji from the grid saves at once; one typed emoji is taken; Choose a picture crops square; Use the default goes back.
+- [ ] **New category and Delete:** add "Test", open it: "Delete category" is there with "Nothing is filed under it."; the alert asks first; after Delete it has left the list. A category with predictions offers Hide only.
+- [ ] **The largest text size:** You's top page and Notifications: nothing clipped, values move under their labels.
+- [ ] **Account:** Sign in, Sign out (with its confirmation) and Delete account or Erase are at the bottom and work as before.
+- Not asked of him (his call, 2026-12-02): VoiceOver. The custom actions for Hide, Show and Delete are untested on a device.
+- [ ] **The footer** at the bottom of You reads "Fairly Sure 1.2.0".
