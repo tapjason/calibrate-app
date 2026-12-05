@@ -146,7 +146,7 @@ Cool = underconfident, warm = overconfident, green = on the line.
 | `over` ("runs hot") | `#D55E00` (3.87) | `#B84E00` (5.09) | `#9A3F00` / `#FFF1E6` (6.15) | `#F28A4B` (7.31); mark `#E06B20` |
 | `under` ("runs cool") | `#0084C7` (4.10) | `#006C9E` (5.77) | `#005A85` / `#E6F4FB` (6.68) | `#5CB4EC` (7.90); mark `#2D96D8` |
 | `calibrated` ("on the line") | `#009E73` (3.42) | `#00785A` (5.48) | `#00664C` / `#E3F6EF` (6.22) | `#3CC79A` (8.44); mark `#14A87B` |
-| too few (a range under 10, D58) | `textSecondary` (chart dot); the card theme's `muted` (strip dot) | no lean word | | `muted` |
+| too few (a range under 10, D58) | `textSecondary` (chart dot) | no lean word | | `muted` |
 | `medalGold` (Gold's and Platinum's hairline and bezel, Platinum's gradient; `oracleGold` until D80) | `#B7791F` (graphic) | Gold's chip `#6B4510` / `#F7ECD3` (7.20) | | `#E8B64C`; dark chip `#E8B64C` / `#2A1E08` (8.72) |
 
 Lean colours are drawn on `canvas` and `surface` only. In light a mark is never set on
@@ -503,6 +503,23 @@ The four tabs are *Today*, *Insights*, *History* and *You*, and Log is a sheet (
 
 Keep the hand-rolled `react-native-svg` chart; invest in design, not a library.
 
+**Since 1.2.0 (D85, the owner's notes #2–#4, #9 and #10; built 2026-12-05, step 217):**
+the chart carries axis titles, "What happened" above its left edge (horizontal, over
+the column of y ticks) and "What you said" centred under the x ticks, 13 pt regular in
+`textSecondary`, on every chart (Insights, the Warm-up, trivia); the dots have no n
+labels; and one line sits under the chart, above "How to read this chart", whenever a
+dot is drawn (`footnote`, `textSecondary`): "Each dot is one range, like 60–80%. On the
+dashed line, things happened as often as you said." The key no longer opens with
+"Across… Up…" (the axes say it) and adds "Bigger dots hold more answers." **While the
+rating is calibrating, Insights shows none of this section by default:** under the
+progress block, "Your chart and badges show up here once your score unlocks.", and from
+the first scored answer a fold in the style of "More about your record", "See what’s
+here so far" / "Show less", which opens the chart, the coverage row, the counts and the
+category badges as they are below; closed on every visit. Insights has one filled
+**Share** button, straight after the record and above the Plus card (it replaces "See
+your week" and "Share my card" at the foot; the week is Share's second tab), and a free
+user sees the Plus card only once the rating is unlocked.
+
 1. **Title = takeaway** ("You're overconfident at 80%+"); subtitle in natural
    frequencies ("You called 12 things 80–100% likely. 7 happened.", D76). With a range
    leaning each way (D37, step 142), the title names both: "You're too sure at
@@ -539,10 +556,10 @@ Keep the hand-rolled `react-native-svg` chart; invest in design, not a library.
 2. **Regions labelled in place:** below the diagonal lightly warm-tinted, labelled
    *Overconfident*; above lightly cool-tinted, *Underconfident*; the diagonal labelled
    *Perfectly calibrated*. Position + tint + text = three channels. Each word sits on a
-   canvas halo, as the n labels do: over its tint, a grid line or a luck bar, `over` text
+   canvas halo: over its tint, a grid line or a luck bar, `over` text
    measured 4.27:1 in light, under 4.5:1; on the canvas it is 4.62:1 (step 195).
-3. **Dots** coloured by side (`over` / `under` / `calibrated`), sized by n, labelled
-   with n. Connecting line 1.5 px neutral, or none — five buckets are not a function.
+3. **Dots** coloured by side (`over` / `under` / `calibrated`), sized by n; no n label since 1.2.0
+   (D85: the counts are in the row under the chart). Connecting line 1.5 px neutral, or none — five buckets are not a function.
 4. **Coverage row** under the chart: five bucket chips with counts, empty ones hatched
    ("You've never logged anything under 40%"): sunken, with "none" and a dashed
    `textTertiary` edge (step 195). This is the spec's range-coverage caveat
@@ -701,15 +718,13 @@ dynamic tokens the face drew empty in the app.
 - **Hierarchy (at 1080 px wide):** identity line 88–96 px Bold ("Gold in
   health"; every category at the top tier, two short names at most, else "and N
   more", D54) → contrast line 56 px ("Bronze in money") → one receipt
-  36–40 px in natural frequencies ("Right 84% of the time I said 80%") → a mini visual
-  with no axes (5-bucket strip between "0%" and "100%", each range marked by shape as
-  well as colour: a ring on the line, ▲ came true more often than said, ▼ less, a dash
-  for an empty range and a small dot in the theme's `muted` for one under 10 answers,
-  which shows no lean (D58); a key under it since D59, on two set lines since 1.1.3 so no separator ends a line,
-  "○ no clear lean · ▲ too cautious · ▼ too sure" over "• under 10 answers · – none"; a Post card whose content must
-  shrink is laid out at the smaller size, never scaled as a picture, which went soft on iOS (1.1.3, `cardFit.ts`); the strip waits until some range has 10, as
-  it waits for the rating; D47, step 158; VoiceOver hears it inside the
-  card's one label, with no lean word for a range under 10), legible at thumbnail size → footer: the
+  36–40 px in natural frequencies ("Right 84% of the time I said 80%") → the read in one sentence under the receipt, in the receipt's style
+  (since 1.2.0, D86, the owner's note #61: Insights' chart title in the first person with a full stop,
+  "I’m overconfident at 80–100%.", "I’m too sure at 80–100% and too cautious at 60–80%.", "No clear lean at
+  60–80%.", worded by `chartReadTitle`, the function Insights uses; shown once the rating is unlocked and some
+  range has 10, and read out inside the card's one label. It replaces the strip of marks between "0%" and
+  "100%" and its key (D47, D58, D59), which he found ambiguous; with them went the 11 pt floor in `cardFit.ts`.
+  A Post card whose content must shrink is still laid out at the smaller size, never scaled as a picture) → footer: the
   app's name over the hook, "Fairly Sure" / "Learn when to trust your gut" (the owner's
   line since D80; "What are you sharp at?" until then; the Wrapped card's too), **≥ 32 px at ≥ 4.5:1** (15 and 14 pt on the 360 pt canvas, 45 and 42 px
   exported); `cardThemes.test.ts` holds every theme's text, the hook included, to 4.5:1.

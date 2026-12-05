@@ -21,16 +21,27 @@ above it. 1.1.3 (build 22) is separate and ready for him to submit (below); `mas
   console errors. **Not run:** `check.sh --release`, a simulator, any device. **Not reviewed** by `code-reviewer`,
   `record-auditor` or `policy-auditor` (no review called; the usage line on Advanced and the Coach disclosure's new
   place are the policy audit's at the gate).
-- **Left, known:** the header imports `@react-navigation/elements`, which the app has only through expo-router;
-  declaring it is `npx expo install @react-navigation/elements` (**asked of him, no answer yet**). A new category
+- **Added later on 12-05, on his answers** ("Sure you can add these"; the designs are the main session's, D85 and
+  D86, for his look before release): `@react-navigation/elements` declared (his yes; 3329f59). **Insights for a new
+  user and the chart** (939391b, #2–#4, #9, #10): while calibrating, the progress block, one line and a fold over
+  the chart and categories; one Share button above the Plus card, which waits for the score; axis titles, a line on
+  how to read a dot, no n labels (the Warm-up's and trivia's charts too). **The category card** (6f1e469, #61): the
+  strip and its key are gone; one sentence under the receipt, Insights' title in the first person, worded by
+  `chartReadTitle`. Two `mobile-ui` runs on Opus at xhigh; `check.sh` exit 0 on that tree (272 suites, 6,323 tests;
+  `.tooling/check-1.2.0-insights.log`); a web pass (Sonnet; `.tooling/web/2026-12-05-insights-1.2.0/`, read by the
+  main session) found no defects. Not seen: the trivia record's chart, "Share as text" (nothing shows on web), the
+  Ink, Forest and Ember cards beyond a capture, anything on a device. Left: `cardThemes.test.ts` still checks strip
+  marks no card draws; a stale comment at `app/share/index.tsx:35`. #7 is done (he saw three prices on the live app).
+- **Left, known:** A new category
   whose icon was chosen first and whose name starts with an emoji takes three writes; a failure part-way isn't said.
   On the web the back control is an arrow with no word (iOS should show "‹ You": a phone check), the appearance
   choice doesn't change colours (by design), and the footer read 1.1.3 from Metro's cache (`expo config` says 1.2.0).
   Unseen anywhere: the Privacy page's contents, signed-in and under-13 states, "Off in iOS Settings", the picture
   picker, a real swipe. A machine note: a background `check.sh` was stopped twice for low memory; foreground runs pass.
-- **His next:** the package answer; three prices on a real download of 1.1.2 (#7); submit 1.1.3; his look at the
-  mock or the web shots; which of #61 (the share strip) and #2–#4 (Insights for new users) join 1.2.0. Then a
-  release audit and `/build production` for a 1.2.0 TestFlight build, and HUMAN_VERIFICATION "1.2.0, the You page".
+- **His next:** submit 1.1.3 (What's New, the six screenshots, build 22; then the main session tags and merges);
+  his look at the web shots. **Paused by him (12-05) until right before 1.2.0's submission:** the release audit,
+  `/build production` for a 1.2.0 TestFlight build, and his phone checks (HUMAN_VERIFICATION, the two 1.2.0
+  sections). Still unbuilt for 1.2.0: #43 on Today, the straight apostrophes; undecided: #50, D81–D83, #17.
   **The campaign follows 1.2.0 (#63); the six screenshots are retaken for it.**
 
 **Before, 2026-11-30: `builder/1.1.3`, from `master` (9aae79b), committed, not merged or pushed.** 1.1.2 (build 20)

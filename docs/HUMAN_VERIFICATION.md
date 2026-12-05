@@ -1925,6 +1925,17 @@ Checks above that name "Answer now", "Not yet" or the early confirmation on the 
 - [x] (his iPhone, build 22, 2026-12-03: "The fixes are all good") **Share → the week and year cards, dark appearance** (#62; no Plus theme chosen): with the phone in dark mode the recap card is dark, like the category card; in light mode it is the light card as before. A chosen Plus theme shows in both. The saved image matches what’s on screen.
 
 
+## 1.2.0, Insights and the share card (2026-12-05, `builder/1.2.0`; JS only, the same TestFlight build as the You page)
+
+D85 and D86. Seen on the web build only (`.tooling/web/2026-12-05-insights-1.2.0/`). For his iPhone, right before 1.2.0's submission (his call, 12-05).
+
+- [ ] **Insights on a fresh install:** after the Warm-up and one logged prediction, Insights shows "Calibrating", the bar, its line, "Your chart and badges show up here once your score unlocks." and Share. No chart, no Plus card.
+- [ ] **The fold:** after the first scored answer (a prediction answered on a later day than it was logged), "See what’s here so far" appears; it opens the chart and categories and "Show less" closes it.
+- [ ] **The chart:** "What happened" sits above the left edge without touching "100"; "What you said" sits under the percentages; the line under the chart reads cleanly; no "n=" anywhere. The same on the Warm-up result. At the largest text size nothing overlaps.
+- [ ] **Share on Insights:** one Share button, above the Plus card; it opens Share, and This week is the second tab.
+- [ ] **The card:** under "Calibration …/100 …" one sentence ("I’m overconfident at 80–100%." on the demo record); no row of marks. Post and Story, each theme: nothing clipped. The saved image looks the same. VoiceOver reads the sentence inside the card.
+- [ ] **Share as text:** the squares and their key are still there.
+
 ## 1.2.0, the You page (2026-12-05, `builder/1.2.0`; JS only, needs a new TestFlight build)
 
 Built from `docs/design/YOU_REDESIGN.md` ("Decided, 2026-12-04"). Seen on the web build only (`.tooling/web/2026-12-05-you-1.2.0/`). Everything below is for his iPhone on a 1.2.0 TestFlight build.

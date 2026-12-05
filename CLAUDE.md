@@ -236,12 +236,15 @@ a lean at any 5-point gap, so a dot could be "overconfident" on what the Warmup
 called luck. **No lean mark under 10** (decided 2026-11-10, D58): a range with fewer
 than 10 scored answers (`MIN_N_BAND`) gets no lean word and no lean mark either, so
 its chart dot is grey (the Warm-up's too, whose ranges rarely reach 10; the caption
-says what a grey dot is, one tap away under "How to read this chart" since D76), its mark on the share card a small neutral dot and its
-square in the text share ⬜. The card's strip and the squares wait until some range
-has 10. Each carries a key in the strip's words (D59, 2026-11-12, reversing
-D58's no-key; the strip's on two set lines since 1.1.3): "Low to high: 🟩 no clear lean · 🟧 too sure · 🟦 too cautious · ⬜ under
-10 answers" under the squares, "○ no clear lean · ▲ too cautious · ▼ too sure · • under
-10 answers · – none" under the strip.
+says what a grey dot is, one tap away under "How to read this chart" since D76) and its
+square in the text share ⬜. The squares wait until some range has 10 and carry a key
+(D59, 2026-11-12): "Low to high: 🟩 no clear lean · 🟧 too sure · 🟦 too cautious · ⬜ under
+10 answers". **The category card says its read in words** (D86, 1.2.0, the owner's note
+#61: the strip of marks it had since D47 was "a little ambiguous"): under the receipt,
+once the rating is unlocked and some range has 10, Insights' chart title in the first
+person ("I’m too sure at 80–100% and too cautious at 60–80%.", "No clear lean at
+60–80%."), worded by the one function Insights uses (`chartReadTitle`), so the two can't
+disagree.
 
 ### Same-day answers aren't scored (decided 2026-11-03, D41)
 A Yes or No given on the local day the prediction was logged (`isSameDayAnswer`,
@@ -585,7 +588,15 @@ See the authoritative section above.
 - **The fine print, folded** (D62): the Brier line, the Can't tell count (D57's line at
   zero too) and the same-day, deleted and moved counts sit under "More about your
   record" on Insights, one tap away ("Show less" folds it again)
-- Calibration curve chart (stated vs. actual per bucket). Its zone words,
+- **Insights while the rating is calibrating** (D85, 1.2.0, the owner's notes #2–#4): the
+  progress block, then "Your chart and badges show up here once your score unlocks." and,
+  from the first scored answer, a fold, "See what’s here so far", over the chart and the
+  category rows as they are; closed on every visit. One **Share** button sits under the
+  record, above the Plus card, which a free user sees only once the rating is unlocked
+- Calibration curve chart (stated vs. actual per bucket), with axis titles ("What you
+  said", "What happened"), no n labels on the dots, and one line under it whenever a dot
+  is drawn: "Each dot is one range, like 60–80%. On the dashed line, things happened as
+  often as you said." (D85; on the Warm-up's and trivia's charts too). Its zone words,
   "Overconfident" and "Underconfident", show on the empty chart and once some range
   has 10 answers, as the dots' colours do (D63); the Warm-up's chart names them when its
   verdict names a lean
