@@ -186,7 +186,7 @@ export function AnsweredDetails({
       AccessibilityInfo.announceForAccessibility(
         correctionMoves(prediction) ? `${changed} ${CORRECTED_NOTE}` : changed,
       );
-    }, "Couldn't change that. Try again.");
+    }, "Couldn’t change that. Try again.");
 
   const refile = (category: Category) => {
     if (category === prediction.category) return;
@@ -199,7 +199,7 @@ export function AnsweredDetails({
       AccessibilityInfo.announceForAccessibility(
         correctionMoves(prediction) ? `${moved} ${REFILED_NOTE}` : moved,
       );
-    }, "Couldn't move that. Try again.");
+    }, "Couldn’t move that. Try again.");
   };
 
   // A note changes no number, so it can go at any time: after a switch it
@@ -209,14 +209,14 @@ export function AnsweredDetails({
     run(async () => {
       await usePredictionStore.getState().reflect(prediction.id, '');
       await reload();
-    }, "Couldn't remove that. Try again.");
+    }, "Couldn’t remove that. Try again.");
 
   const saveNote = () =>
     run(async () => {
       await usePredictionStore.getState().reflect(prediction.id, noteDraft ?? '');
       setNoteDraft(null);
       await reload();
-    }, "Couldn't save that. Try again.");
+    }, "Couldn’t save that. Try again.");
 
   const remove = () =>
     run(async () => {
@@ -225,7 +225,7 @@ export function AnsweredDetails({
       // comes back instead of being deleted everywhere.
       await usePredictionStore.getState().remove(prediction.id, prediction);
       onClose();
-    }, "Couldn't delete that. Try again.");
+    }, "Couldn’t delete that. Try again.");
 
   return (
     <View style={styles.wrap} testID="answered-details">

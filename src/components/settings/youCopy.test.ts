@@ -19,6 +19,12 @@ import {
   PERMISSION_DENIED_LINE,
   plusLead,
   REMINDER_SHOWS,
+  REMINDER_SHOWS_WORDS,
+  REMINDER_WORDS_LABEL,
+  REMINDER_WORDS_LINE,
+  REMINDER_WORDS_LOCKED,
+  reminderShowsLine,
+  reminderWordsLine,
   SHARE_CARDS_LINE,
   STREAK_LINE,
   summaryLine,
@@ -164,6 +170,24 @@ describe('the pages’ lines, word for word', () => {
     expect(STREAK_LINE).toBe('Off hides them; your predictions and scores are the same either way.');
   });
 
+  // Roadmap D87 (the owner's note #64, 2026-12-06): the words in due-day
+  // reminders, which show only with the switch on and the app lock off.
+  it('words the reminder-words switch and its line by the lock', () => {
+    expect(REMINDER_WORDS_LABEL).toBe('Show the prediction in reminders');
+    expect(REMINDER_WORDS_LINE).toBe('Its words will be on your lock screen.');
+    expect(REMINDER_WORDS_LOCKED).toBe('Not while the app lock is on.');
+    expect(reminderWordsLine(false)).toBe(REMINDER_WORDS_LINE);
+    expect(reminderWordsLine(true)).toBe(REMINDER_WORDS_LOCKED);
+  });
+
+  it('says what a reminder shows, the words only with the switch on and the lock off', () => {
+    expect(REMINDER_SHOWS_WORDS).toBe('Each shows your prediction and your number.');
+    expect(reminderShowsLine(true, false)).toBe(REMINDER_SHOWS_WORDS);
+    expect(reminderShowsLine(false, false)).toBe(REMINDER_SHOWS);
+    expect(reminderShowsLine(true, true)).toBe(REMINDER_SHOWS);
+    expect(reminderShowsLine(false, true)).toBe(REMINDER_SHOWS);
+  });
+
   // Guideline 5.1.2(i): a third-party AI service writes it, and no vendor is named.
   it('names a third-party AI service in the Coach disclosure, and no vendor', () => {
     expect(COACH_DISCLOSURE).toMatch(/to a third-party AI service/);
@@ -206,10 +230,10 @@ describe('sign-out’s question', () => {
     unsyncedSignOutLine({ unsynced, localCategories });
 
   it('names only what is above zero, with plurals, grouping large counts', () => {
-    expect(line(1, 0)).toBe("1 change hasn't reached the server yet and may not if you sign out now.");
-    expect(line(2, 0)).toBe("2 changes haven't reached the server yet and may not if you sign out now.");
+    expect(line(1, 0)).toBe("1 change hasn’t reached the server yet and may not if you sign out now.");
+    expect(line(2, 0)).toBe("2 changes haven’t reached the server yet and may not if you sign out now.");
     expect(line(1234, 0)).toBe(
-      "1,234 changes haven't reached the server yet and may not if you sign out now.",
+      "1,234 changes haven’t reached the server yet and may not if you sign out now.",
     );
     expect(line(0, 1)).toBe('1 category you added or changed lives only on this phone and will be removed.');
     expect(line(0, 2)).toBe('2 categories you added or changed live only on this phone and will be removed.');
@@ -217,15 +241,15 @@ describe('sign-out’s question', () => {
       '1,001 categories you added or changed live only on this phone and will be removed.',
     );
     expect(line(5, 3)).toBe(
-      "5 changes haven't reached the server yet and may not if you sign out now. 3 categories you added or changed live only on this phone and will be removed.",
+      "5 changes haven’t reached the server yet and may not if you sign out now. 3 categories you added or changed live only on this phone and will be removed.",
     );
     // A deletion not yet sent stays on this phone through a sign-out.
-    expect(line(2, 0)).not.toMatch(/removes|won't/);
+    expect(line(2, 0)).not.toMatch(/removes|won['’]t/);
   });
 
   it('never asks with an empty question', () => {
     expect(line(0, 0)).toBe(
-      "Something on this phone hasn't reached the server yet and may not if you sign out now.",
+      "Something on this phone hasn’t reached the server yet and may not if you sign out now.",
     );
   });
 });
@@ -239,8 +263,11 @@ describe('the lock in words', () => {
   });
 
   // Row 31: the reminders sentence only (CLAUDE.md D64 requires the switch to say so).
-  it('says reminders are not covered, and never show the words', () => {
-    expect(APP_LOCK_REMINDERS).toBe('Reminders aren’t covered, but they never show a prediction’s words.');
+  // "While the lock is on" since D87: with the lock off, the words switch can show them.
+  it('says reminders are not covered, and never show the words while the lock is on', () => {
+    expect(APP_LOCK_REMINDERS).toBe(
+      'Reminders aren’t covered, but they never show a prediction’s words while the lock is on.',
+    );
     expect(appLockLine('ready', false)).toBe(APP_LOCK_REMINDERS);
     expect(appLockLine('ready', false)).not.toMatch(/Happened|own switch|app switcher|Unlock opens/);
   });

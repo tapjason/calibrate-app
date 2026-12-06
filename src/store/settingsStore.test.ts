@@ -153,6 +153,7 @@ describe('settingsStore: setters persist', () => {
       coachEnabled: false,
       analyticsEnabled: true,
       streakShown: true,
+      reminderShowsWords: false,
       appLock: false,
       appLockGraceMinutes: 5,
       appLockAwaySince: null,
@@ -188,6 +189,7 @@ describe('settingsStore: setters persist', () => {
       coachEnabled: false,
       analyticsEnabled: true,
       streakShown: true,
+      reminderShowsWords: false,
       appLock: false,
       appLockGraceMinutes: 5,
       appLockAwaySince: null,
@@ -321,6 +323,8 @@ describe('settingsStore: reminder prompt cooldown', () => {
     for (const key of ['hideTitles', 'reminderWords', 'practiceReminder', 'practiceReminderOfferDismissedAt']) {
       expect(state).not.toHaveProperty(key);
     }
+    // D87's switch has its own key: the old one's true is not today's choice.
+    expect(state.reminderShowsWords).toBe(false);
     // Nothing was written just to drop them.
     expect(saved).toHaveLength(0);
 
@@ -329,7 +333,194 @@ describe('settingsStore: reminder prompt cooldown', () => {
     for (const key of ['hideTitles', 'reminderWords', 'practiceReminder', 'practiceReminderOfferDismissedAt']) {
       expect(saved[0]).not.toHaveProperty(key);
     }
-    expect(saved[0]).toMatchObject({ notificationsEnabled: false, digestEnabled: false });
+    expect(saved[0]).toMatchObject({
+      notificationsEnabled: false,
+      digestEnabled: false,
+      reminderShowsWords: false,
+    });
+  });
+});
+
+// Roadmap D87 (the owner's note #64, 2026-12-06): a due-day reminder may show
+// the prediction's words again, behind one switch, off by default. Stored
+// under a new key: a record from before D79 can still hold the removed
+// `reminderWords: true`, and the person has been told since D79 that
+// reminders never show the words.
+describe('settingsStore: the words in reminders (D87)', () => {
+  const store = () => useSettingsStore.getState();
+
+  it('is off by default, before and after a launch with no record', async () => {
+    const { persistence, saved } = makeFakePersistence(null);
+    __setPersistenceForTests(persistence);
+    expect(store().reminderShowsWords).toBe(false);
+    await store().hydrate();
+    expect(store()).toMatchObject({ reminderShowsWords: false, hydrated: true, loadFailed: false });
+    expect(saved).toHaveLength(0);
+  });
+
+  it('is stored when turned on and off, with the whole snapshot', async () => {
+    const { persistence, saved } = makeFakePersistence({ notificationsEnabled: false, digestDay: 3 });
+    __setPersistenceForTests(persistence);
+    await store().hydrate();
+
+    await store().setReminderShowsWords(true);
+    expect(store().reminderShowsWords).toBe(true);
+    expect(saved).toHaveLength(1);
+    // Every other value as read, in the same write.
+    expect(saved[0]).toMatchObject({ reminderShowsWords: true, notificationsEnabled: false, digestDay: 3 });
+
+    await store().setReminderShowsWords(false);
+    expect(store().reminderShowsWords).toBe(false);
+    expect(saved).toHaveLength(2);
+    expect(saved[1]).toMatchObject({ reminderShowsWords: false, notificationsEnabled: false, digestDay: 3 });
+  });
+
+  it('comes back after a restart, and a later write of another setting keeps it', async () => {
+    const first = makeFakePersistence(null);
+    __setPersistenceForTests(first.persistence);
+    await store().hydrate();
+    await store().setReminderShowsWords(true);
+    const written = first.saved.at(-1)!;
+    expect(written.reminderShowsWords).toBe(true);
+
+    // A fresh launch reading what was written.
+    const second = makeFakePersistence(written);
+    __setPersistenceForTests(second.persistence);
+    expect(store().reminderShowsWords).toBe(false);
+    await store().hydrate();
+    expect(store().reminderShowsWords).toBe(true);
+    expect(second.saved).toHaveLength(0);
+
+    await store().markRatingAsked();
+    await store().setStreakShown(false);
+    expect(second.saved.at(-1)).toMatchObject({ reminderShowsWords: true, streakShown: false });
+  });
+
+  it('never reads the removed reminderWords: a record holding true, and no reminderShowsWords, reads as off', async () => {
+    const { persistence, saved } = makeFakePersistence({
+      reminderWords: true,
+      notificationsEnabled: true,
+      remindersEnabled: true,
+    } as never);
+    __setPersistenceForTests(persistence);
+    await store().hydrate();
+
+    expect(store().reminderShowsWords).toBe(false);
+    expect(store()).not.toHaveProperty('reminderWords');
+    expect(saved).toHaveLength(0);
+
+    // The next write stores today's choice, off, and leaves the old key out.
+    await store().setDueReminderTime({ hour: 20, minute: 0 });
+    expect(saved).toHaveLength(1);
+    expect(saved[0].reminderShowsWords).toBe(false);
+    expect(saved[0]).not.toHaveProperty('reminderWords');
+  });
+
+  it('a record holding both keys reads only the new one', async () => {
+    __setPersistenceForTests(
+      makeFakePersistence({ reminderWords: true, reminderShowsWords: false } as never).persistence,
+    );
+    await store().hydrate();
+    expect(store().reminderShowsWords).toBe(false);
+
+    __setPersistenceForTests(
+      makeFakePersistence({ reminderWords: false, reminderShowsWords: true } as never).persistence,
+    );
+    await store().hydrate();
+    expect(store().reminderShowsWords).toBe(true);
+  });
+
+  it.each([
+    ['a string', 'true'],
+    ['a number', 1],
+    ['null', null],
+    ['an object', { on: true }],
+  ])('reads %s stored in its place as off', async (_label, value) => {
+    __setPersistenceForTests(
+      makeFakePersistence({ reminderShowsWords: value } as unknown as Partial<StoredSettings>).persistence,
+    );
+    await store().hydrate();
+    expect(store().reminderShowsWords).toBe(false);
+  });
+
+  it('goes back to off with the other settings', async () => {
+    const { persistence, saved } = makeFakePersistence({ reminderShowsWords: true });
+    __setPersistenceForTests(persistence);
+    await store().hydrate();
+    expect(store().reminderShowsWords).toBe(true);
+
+    await store().resetToDefaults();
+    expect(store().reminderShowsWords).toBe(false);
+    expect(saved.at(-1)?.reminderShowsWords).toBe(false);
+  });
+
+  describe('while the record cannot be read', () => {
+    beforeEach(() => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      jest
+        .spyOn(AppState, 'addEventListener')
+        .mockImplementation(
+          () => ({ remove: () => undefined }) as unknown as ReturnType<typeof AppState.addEventListener>,
+        );
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('reads as off, its private side, though the record held it on', async () => {
+      const { persistence, saved } = makeFakePersistence({ reminderShowsWords: true }, { loadThrows: true });
+      __setPersistenceForTests(persistence);
+      await store().hydrate();
+      expect(store()).toMatchObject({ reminderShowsWords: false, loadFailed: true, hydrated: true });
+      expect(saved).toHaveLength(0);
+    });
+
+    it('a read that fails after one that held it on turns it off in memory, writing nothing', async () => {
+      let readable = true;
+      const saved: StoredSettings[] = [];
+      __setPersistenceForTests({
+        load: async () => {
+          if (!readable) throw new Error('read failed');
+          return { reminderShowsWords: true };
+        },
+        save: async (s) => {
+          saved.push(s);
+        },
+      });
+      await store().hydrate();
+      expect(store().reminderShowsWords).toBe(true);
+
+      readable = false;
+      useSettingsStore.setState({ hydrated: false });
+      await store().hydrate();
+      expect(store()).toMatchObject({ reminderShowsWords: false, loadFailed: true, hydrated: true });
+      expect(saved).toHaveLength(0);
+    });
+
+    it('a record that reads later brings it back on', async () => {
+      let readable = false;
+      __setPersistenceForTests({
+        load: async () => {
+          if (!readable) throw new Error('read failed');
+          return { reminderShowsWords: true };
+        },
+        save: async () => {},
+      });
+      await store().hydrate();
+      expect(store().reminderShowsWords).toBe(false);
+
+      readable = true;
+      await store().retryLoad();
+      expect(store()).toMatchObject({ reminderShowsWords: true, loadFailed: false });
+    });
+
+    it('the person can turn it on, and that is stored', async () => {
+      const { persistence, saved } = makeFakePersistence(null, { loadThrows: true });
+      __setPersistenceForTests(persistence);
+      await store().hydrate();
+
+      await store().setReminderShowsWords(true);
+      expect(store()).toMatchObject({ reminderShowsWords: true, loadFailed: false });
+      expect(saved.at(-1)).toMatchObject({ reminderShowsWords: true, appLock: true, analyticsEnabled: false });
+    });
   });
 });
 
@@ -638,13 +829,15 @@ describe('settingsStore: a settings record that cannot be read', () => {
 // again (and the next write of any setting stored that). Each privacy choice
 // now takes its private side, as the lock does.
 describe('settingsStore: privacy choices after a record that cannot be read', () => {
-  const PRIVATE = { appLock: true, analyticsEnabled: false };
-  const FRESH = { appLock: false, analyticsEnabled: true };
+  // D87: the words in reminders, off, is the private side too.
+  const PRIVATE = { appLock: true, reminderShowsWords: false, analyticsEnabled: false };
+  const FRESH = { appLock: false, reminderShowsWords: false, analyticsEnabled: true };
 
   const privacy = () => {
     const s = useSettingsStore.getState();
     return {
       appLock: s.appLock,
+      reminderShowsWords: s.reminderShowsWords,
       analyticsEnabled: s.analyticsEnabled,
       loadFailed: s.loadFailed,
     };
@@ -663,11 +856,12 @@ describe('settingsStore: privacy choices after a record that cannot be read', ()
 
   it('a record that reads fine keeps every choice as stored, opt-ins included', async () => {
     __setPersistenceForTests(
-      makeFakePersistence({ analyticsEnabled: true, appLock: false }).persistence,
+      makeFakePersistence({ analyticsEnabled: true, appLock: false, reminderShowsWords: true }).persistence,
     );
     await useSettingsStore.getState().hydrate();
     expect(privacy()).toEqual({
       appLock: false,
+      reminderShowsWords: true,
       analyticsEnabled: true,
       loadFailed: false,
     });
@@ -704,7 +898,7 @@ describe('settingsStore: privacy choices after a record that cannot be read', ()
       load: async () => {
         calls += 1;
         if (calls === 1) throw new Error('busy');
-        return { analyticsEnabled: true };
+        return { analyticsEnabled: true, reminderShowsWords: true };
       },
       save: async () => {},
     });
@@ -712,6 +906,7 @@ describe('settingsStore: privacy choices after a record that cannot be read', ()
     expect(calls).toBe(2);
     expect(privacy()).toEqual({
       appLock: false,
+      reminderShowsWords: true,
       analyticsEnabled: true,
       loadFailed: false,
     });
@@ -744,6 +939,10 @@ describe('settingsStore: privacy choices after a record that cannot be read', ()
     await useSettingsStore.getState().setAppLock(false);
     expect(useSettingsStore.getState().appLock).toBe(false);
     expect(saved.at(-1)).toMatchObject({ analyticsEnabled: true, appLock: false });
+
+    await useSettingsStore.getState().setReminderShowsWords(true);
+    expect(useSettingsStore.getState().reminderShowsWords).toBe(true);
+    expect(saved.at(-1)).toMatchObject({ analyticsEnabled: true, appLock: false, reminderShowsWords: true });
   });
 
   // The real persistence: AsyncStorage's text, parsed.
@@ -760,6 +959,7 @@ describe('settingsStore: privacy choices after a record that cannot be read', ()
         const s = store.getState();
         state = {
           appLock: s.appLock,
+          reminderShowsWords: s.reminderShowsWords,
           analyticsEnabled: s.analyticsEnabled,
           loadFailed: s.loadFailed,
         };
@@ -772,7 +972,7 @@ describe('settingsStore: privacy choices after a record that cannot be read', ()
     });
 
     it('a record cut short takes the private side of each', async () => {
-      await expect(hydrateFrom('{"analyticsEnabled":false,"appLo')).resolves.toEqual({
+      await expect(hydrateFrom('{"reminderShowsWords":true,"analyticsEnabled":false,"appLo')).resolves.toEqual({
         ...PRIVATE,
         loadFailed: true,
       });
@@ -780,10 +980,18 @@ describe('settingsStore: privacy choices after a record that cannot be read', ()
 
     it('a readable record is read as it is', async () => {
       await expect(
-        hydrateFrom('{"analyticsEnabled":true,"appLock":false}'),
+        hydrateFrom('{"analyticsEnabled":true,"appLock":false,"reminderShowsWords":true}'),
       ).resolves.toEqual({
         appLock: false,
+        reminderShowsWords: true,
         analyticsEnabled: true,
+        loadFailed: false,
+      });
+    });
+
+    it('a readable record from before D79 holding reminderWords true reads the words as off', async () => {
+      await expect(hydrateFrom('{"reminderWords":true,"appLock":false}')).resolves.toEqual({
+        ...FRESH,
         loadFailed: false,
       });
     });
@@ -939,7 +1147,7 @@ describe('settingsStore: when the line about usage counts was first shown', () =
 // it reads, which is tried again at each return to the foreground.
 describe('settingsStore: what is stored while the record cannot be read', () => {
   type Store = ReturnType<typeof useSettingsStore.getState>;
-  const PRIVATE = { appLock: true, analyticsEnabled: false };
+  const PRIVATE = { appLock: true, reminderShowsWords: false, analyticsEnabled: false };
 
   /** A record that is there but can't be read until heal(); every save kept. */
   function flakyRecord(initial: Partial<StoredSettings> | null) {
@@ -1076,6 +1284,7 @@ describe('settingsStore: what is stored while the record cannot be read', () => 
     ['setCoachEnabled', (s) => s.setCoachEnabled(true), { coachEnabled: true }],
     ['setAnalyticsEnabled', (s) => s.setAnalyticsEnabled(true), { analyticsEnabled: true }],
     ['setStreakShown', (s) => s.setStreakShown(false), { streakShown: false }],
+    ['setReminderShowsWords', (s) => s.setReminderShowsWords(true), { reminderShowsWords: true }],
     ['setAppearance', (s) => s.setAppearance('dark'), { appearance: 'dark' }],
     ['setAppLock', (s) => s.setAppLock(false), { appLock: false }],
     ['setAppLockGraceMinutes', (s) => s.setAppLockGraceMinutes(15), { appLockGraceMinutes: 15 }],
@@ -1396,6 +1605,7 @@ describe('settingsStore: the retired support-card set-asides (D73)', () => {
     analyticsEnabled: true,
     analyticsChosen: true,
     streakShown: false,
+    reminderShowsWords: true,
     appLock: true,
     cardFormat: 'story',
     cardHiddenCategories: ['work'],
@@ -1492,6 +1702,8 @@ describe('settingsStore: the retired support-card set-asides (D73)', () => {
       expect(useSettingsStore.getState()).toMatchObject({
         loadFailed: true,
         appLock: true,
+        // RECORD has it on; unread, it takes its private side (D87).
+        reminderShowsWords: false,
         analyticsEnabled: false,
       });
       expect(useSettingsStore.getState()).not.toHaveProperty('supportAsideKeys');

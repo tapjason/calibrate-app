@@ -309,7 +309,7 @@ describe('categoryStore.remove: the kept Log draft', () => {
 
     expect(thrown).toBeInstanceOf(Error);
     expect(thrown).not.toBeInstanceOf(CategoryDeleteRefused);
-    expect((thrown as Error).message).toBe("Couldn't delete that. Try again.");
+    expect((thrown as Error).message).toBe("Couldn’t delete that. Try again.");
     // Rolled back: the row is still on the phone, and still offered.
     expect((await listCategoryDefs(userId())).map((d) => d.id)).toEqual([id]);
     expect(categoryLabel(id)).toBe('Grad school');

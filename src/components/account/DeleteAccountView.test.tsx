@@ -16,16 +16,16 @@ const eraseDeviceData = jest.fn();
 const countUnsyncedAccountChanges = jest.fn<Promise<number | null>, []>();
 
 const SIGNED_IN_MESSAGE =
-  "Your account, predictions and record go from our servers and this phone. This can't be undone.";
+  "Your account, predictions and record go from our servers and this phone. This can’t be undone.";
 const BILLING_SENTENCE = `${PLUS_NAME} keeps billing until you cancel it with Apple.`;
 // Main session decision 2026-11-19: Erase takes everything on the phone,
 // an earlier account's leftovers included, which that account may have
 // backed up.
-const GUEST_MESSAGE = "Nothing here has another copy unless an account backed it up. This can't be undone.";
+const GUEST_MESSAGE = "Nothing here has another copy unless an account backed it up. This can’t be undone.";
 // Re-review 2026-11-19: a count that couldn't be read (null, a throw, no
 // answer in 3 s) says such changes may exist, as sign-out stops in that case.
 const UNREAD_MESSAGE =
-  "Nothing here has another copy unless an account backed it up. Changes an account made on this phone may not have reached our server; if so, they will be lost. This can't be undone.";
+  "Nothing here has another copy unless an account backed it up. Changes an account made on this phone may not have reached our server; if so, they will be lost. This can’t be undone.";
 
 function seed({
   signedIn = true,
@@ -275,7 +275,7 @@ describe('DeleteAccountView — signed in', () => {
     render(<DeleteAccountView onDone={jest.fn()} onCancel={jest.fn()} />);
     const body = screen.getByText(/permanently deletes/);
     expect(body).toHaveTextContent(
-      "This permanently deletes your account, every prediction and reflection and your calibration history, from our servers and from this phone, and your Warmup and trivia answers from this phone. It happens immediately and can't be undone.",
+      "This permanently deletes your account, every prediction and reflection and your calibration history, from our servers and from this phone, and your Warmup and trivia answers from this phone. It happens immediately and can’t be undone.",
     );
     expect(body).not.toHaveTextContent(/trivia answers, from our servers/);
   });
@@ -363,7 +363,7 @@ describe('DeleteAccountView — guest', () => {
     const body = screen.getByText(/permanently erases/).props.children as string;
     expect(body).toBe(
       'This permanently erases everything Fairly Sure keeps on this phone, including anything left by an account that was signed in here before: every prediction and reflection, your categories and their icons, your Warmup and trivia answers, a prediction you were still typing, your age range and usage stats not yet sent. Settings, like reminder times, and whether this phone has Fairly Sure Plus stay. ' +
-        "You aren't signed in, so nothing here has another copy unless an account backed it up. It can't be undone.",
+        "You aren’t signed in, so nothing here has another copy unless an account backed it up. It can’t be undone.",
     );
     expect(body).not.toContain('without an account');
   });
@@ -406,16 +406,16 @@ describe('DeleteAccountView — guest, what accounts would lose', () => {
 
   it('words each case: none, one, three, and a count that couldn’t be read', () => {
     expect(eraseConfirmMessage(0)).toBe(
-      "Nothing here has another copy unless an account backed it up. This can't be undone.",
+      "Nothing here has another copy unless an account backed it up. This can’t be undone.",
     );
     expect(eraseConfirmMessage(1)).toBe(
-      "Nothing here has another copy unless an account backed it up. 1 change an account made on this phone never reached our server and will be lost. This can't be undone.",
+      "Nothing here has another copy unless an account backed it up. 1 change an account made on this phone never reached our server and will be lost. This can’t be undone.",
     );
     expect(eraseConfirmMessage(3)).toBe(
-      "Nothing here has another copy unless an account backed it up. 3 changes an account made on this phone never reached our server and will be lost. This can't be undone.",
+      "Nothing here has another copy unless an account backed it up. 3 changes an account made on this phone never reached our server and will be lost. This can’t be undone.",
     );
     expect(eraseConfirmMessage(null)).toBe(
-      "Nothing here has another copy unless an account backed it up. Changes an account made on this phone may not have reached our server; if so, they will be lost. This can't be undone.",
+      "Nothing here has another copy unless an account backed it up. Changes an account made on this phone may not have reached our server; if so, they will be lost. This can’t be undone.",
     );
     // No read gives these; each reads as a count that couldn't be read, never as none.
     for (const odd of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
@@ -429,7 +429,7 @@ describe('DeleteAccountView — guest, what accounts would lose', () => {
 
     await tapErase();
     expect(lastAlert().message).toBe(
-      "Nothing here has another copy unless an account backed it up. 1 change an account made on this phone never reached our server and will be lost. This can't be undone.",
+      "Nothing here has another copy unless an account backed it up. 1 change an account made on this phone never reached our server and will be lost. This can’t be undone.",
     );
   });
 
@@ -442,7 +442,7 @@ describe('DeleteAccountView — guest, what accounts would lose', () => {
     const { title, message, buttons } = lastAlert();
     expect(title).toBe('Erase everything on this phone?');
     expect(message).toBe(
-      "Nothing here has another copy unless an account backed it up. 3 changes an account made on this phone never reached our server and will be lost. This can't be undone.",
+      "Nothing here has another copy unless an account backed it up. 3 changes an account made on this phone never reached our server and will be lost. This can’t be undone.",
     );
     expect(buttons.map(({ text, style }) => ({ text, style }))).toEqual([
       { text: 'Cancel', style: 'cancel' },
@@ -457,7 +457,7 @@ describe('DeleteAccountView — guest, what accounts would lose', () => {
 
   it('groups a large count the English way', () => {
     expect(eraseConfirmMessage(1234)).toBe(
-      `${LEAD} 1,234 changes an account made on this phone never reached our server and will be lost. This can't be undone.`,
+      `${LEAD} 1,234 changes an account made on this phone never reached our server and will be lost. This can’t be undone.`,
     );
   });
 
@@ -912,7 +912,7 @@ describe('DeleteAccountView — web', () => {
 
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
     expect(confirm).toHaveBeenCalledWith(
-      "Erase everything on this phone?\n\nNothing here has another copy unless an account backed it up. 3 changes an account made on this phone never reached our server and will be lost. This can't be undone.",
+      "Erase everything on this phone?\n\nNothing here has another copy unless an account backed it up. 3 changes an account made on this phone never reached our server and will be lost. This can’t be undone.",
     );
     expect(eraseDeviceData).not.toHaveBeenCalled();
   });

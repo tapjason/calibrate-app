@@ -126,7 +126,7 @@ export function CategoryChips({
         closeAdd();
         onChange(hidden);
         AccessibilityInfo.announceForAccessibility(
-          `${categoryTitle(hidden)} was hidden from these choices. It's back, and chosen.`,
+          `${categoryTitle(hidden)} was hidden from these choices. It’s back, and chosen.`,
         );
         return;
       }

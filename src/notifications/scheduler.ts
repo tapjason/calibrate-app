@@ -6,13 +6,20 @@
 // wipe, dismissDeliveredReminderWords on sign-out; nothing at this module's
 // top level reads a store.)
 //
-// Every reminder reads without its words, "Your prediction from Nov 6 · You
-// said 70%", and carries no Happened / Didn't (the owner, 2026-11-25: "we
-// don't need the buttons to be on the lock screen for the time being"). The
-// switch that showed the words, and the buttons with them (D60 (b), D8), is
-// gone. A reminder an older build set with words or buttons is cancelled and
-// set again in this form by the launch reconcile (step 4 below); one it
-// already delivered keeps its buttons, and a tap on them is still handled,
+// A due-day reminder reads "Your prediction from Nov 6 · You said 70%", or
+// "Ship the beta · You said 70%" when the person has turned the words on in
+// You and the app lock is off (roadmap D87, the owner's note #64, 2026-12-06;
+// `remindersShowWords` is the one rule). With the lock on it never shows the
+// words, whatever the switch says, so the lock's promise that reminders never
+// show a prediction's words holds. No reminder carries Happened / Didn't
+// (D79, the owner, 2026-11-25: "we don't need the buttons to be on the lock
+// screen for the time being"), and "Hide the words" stays gone. When the
+// rule's answer changes, every scheduled reminder is set again in the new
+// form; a change to no words also takes the delivered ones that show words
+// off the lock screen and out of Notification Center. A reminder an older
+// build set in another form (with the buttons, or the words when they're off
+// now) is cancelled and set again by the launch reconcile (step 4 below); one
+// it already delivered keeps its buttons, and a tap on them is still handled,
 // under the same rules (handleResponse).
 //
 // Lifecycle:
@@ -58,6 +65,7 @@ import {
   REMINDER_CATEGORY,
   REMINDER_PLACEHOLDER,
   REMINDER_TITLE,
+  reminderBody,
   reminderBodyWithoutWords,
 } from './copy';
 
@@ -70,13 +78,42 @@ function appLockOn(): boolean {
   return useSettingsStore.getState().appLock && lockSupported();
 }
 
+/**
+ * Whether a due-day reminder shows the prediction's words (roadmap D87): only
+ * when the person has turned them on in You (`reminderShowsWords`, off by
+ * default) and the app lock is off. With the lock on, never, whatever the
+ * switch says, so the lock's printed promise ("Reminders aren’t covered, but
+ * they never show a prediction’s words.") stays true. The one rule: schedule,
+ * the launch reconcile, an edit's reschedule and both settings subscriptions
+ * all read it here.
+ *
+ * Read strictly, on the private side: words only for a switch that is `true`
+ * and a lock that is `false`. It reads the stored `appLock`, not `appLockOn()`:
+ * a lock that is on in the settings hides the words even on a build that
+ * can't keep it, and a settings record that couldn't be read holds the lock
+ * on and the words off (settingsStore.hydrate).
+ */
+export function remindersShowWords(
+  state: { reminderShowsWords: boolean; appLock: boolean } = useSettingsStore.getState(),
+): boolean {
+  return state.reminderShowsWords === true && state.appLock === false;
+}
+
 // Injected dependencies (the platform Notifications module and the navigator).
 // Pulled to the top so tests can swap them in via __setDepsForTests without
 // jest.mock voodoo against a native module that wouldn't load in Node anyway.
 /** A request the OS has scheduled for this app, as the reconcile reads it. */
 export interface ScheduledRequest {
   identifier: string;
-  content: { data?: Record<string, unknown> | null };
+  content: {
+    data?: Record<string, unknown> | null;
+    /**
+     * What it shows. The reconcile keeps a reminder with the words only when
+     * they are the prediction's words now (D87); absent or null, it can't
+     * tell, and sets that one again.
+     */
+    body?: string | null;
+  };
 }
 
 /** What the UI needs to know about notification permission. */
@@ -246,7 +283,10 @@ function defaultNotificationsApi(): NotificationsApi | null {
       const requests = await Notifications.getAllScheduledNotificationsAsync();
       return requests.map((r) => ({
         identifier: r.identifier,
-        content: { data: r.content.data as Record<string, unknown> | null },
+        content: {
+          data: r.content.data as Record<string, unknown> | null,
+          body: r.content.body,
+        },
       }));
     },
     async getPresentedNotificationsAsync() {
@@ -355,26 +395,44 @@ async function schedule(p: Prediction): Promise<void> {
   // what a launch-time backfill of overdue predictions would otherwise do.
   // They're on Home's "Ready to answer" list already.
   if (fireDate.getTime() <= Date.now()) return;
+  const words = remindersShowWords();
   try {
     const id = await deps.notifications.scheduleNotificationAsync({
       content: {
         title: REMINDER_TITLE,
-        // Never the words (2026-11-25): the day Resolve's "On Nov 6 you said
-        // 70%" names, and the number. Nothing written shows on a lock screen.
-        body: reminderBodyWithoutWords(p.created_at, p.confidence),
+        // The words only when the person turned them on and the app lock is
+        // off (D87): "Ship the beta · You said 70%". Otherwise the day
+        // Resolve's "On Nov 6 you said 70%" names, and the number, so nothing
+        // written shows on a lock screen.
+        body: words
+          ? reminderBody(p.title, p.confidence)
+          : reminderBodyWithoutWords(p.created_at, p.confidence),
         // fireAt lets the launch reconcile spot a reminder set for another
         // time (one from before D9 fired at noon) and set it again. `words`
-        // and `answerable`, both false, tell it from one an older build set
-        // with the words or with Happened / Didn't (one from before D60 has
-        // neither, and showed both), which it sets again in this form.
-        data: { predictionId: p.id, fireAt: fireDate.toISOString(), words: false, answerable: false },
-        // No category, so no Happened / Didn't: two made the same day at the
-        // same number read alike, and a one-tap answer could land on the
-        // wrong one (policy audit, step 176). A tap opens the question, words
-        // and all, behind the app lock when it's on.
+        // tells it from one set when the rule said otherwise (D87), and
+        // `answerable`, always false, from one an older build set with
+        // Happened / Didn't (one from before D60 has neither, and showed
+        // both), which it sets again in this form. Sign-out and the words
+        // turned off take a delivered one with `words: true` off the lock
+        // screen (mayShowWords).
+        data: { predictionId: p.id, fireAt: fireDate.toISOString(), words, answerable: false },
+        // No category, so no Happened / Didn't, with the words or without
+        // (D79 stays): without them two made the same day at the same number
+        // read alike, and a one-tap answer could land on the wrong one
+        // (policy audit, step 176). A tap opens the question, words and all,
+        // behind the app lock when it's on.
       },
       trigger: { type: 'date', date: fireDate },
     });
+    // The rule changed while this one was being set (the switch or the lock
+    // moved meanwhile): it is in the old form. The change started a
+    // rescheduleAll, which sets this prediction's reminder in the new form,
+    // before or after this one lands; this one goes, so it can't take that
+    // one's place.
+    if (words !== remindersShowWords()) {
+      await deps.notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+      return;
+    }
     // One set meanwhile for the same prediction would be left with iOS.
     const earlier = scheduledByPredictionId.get(p.id);
     if (earlier !== undefined && earlier !== id) {
@@ -421,12 +479,14 @@ function shownAnswerable(data: Record<string, unknown> | null | undefined): bool
  * Launch-time reconcile with the OS (roadmap step 37). Reminders scheduled in
  * an earlier session are adopted when their prediction is still open,
  * reminders are on, they fire when they should now (D9 moved reminders to the
- * evening, so a noon one from before is replaced), and they carry neither
- * the words nor Happened / Didn't (2026-11-25); every other reminder of ours
- * is cancelled (resolved or deleted elsewhere, a duplicate, the wrong time, a
- * form an older build set, or reminders turned off). Then any open
- * prediction without a reminder gets one, in today's form. Requests without
- * a predictionId (the weekly digest) are left alone.
+ * evening, so a noon one from before is replaced), they show the words exactly
+ * when `remindersShowWords` says so now (D87), and they carry no Happened /
+ * Didn't (D79); every other reminder of ours is cancelled (resolved or deleted
+ * elsewhere, a duplicate, the wrong time, the words shown or hidden against
+ * the rule, the words from before a rewording, a form an older build set, or
+ * reminders turned off). Then any open prediction without a reminder gets
+ * one, in today's form. Requests without a predictionId (the weekly digest)
+ * are left alone.
  */
 async function reconcile(): Promise<void> {
   if (!deps || !deps.notifications) return;
@@ -434,6 +494,7 @@ async function reconcile(): Promise<void> {
   const open = new Map(
     usePredictionStore.getState().pending.map((p) => [p.id, p] as const),
   );
+  const words = remindersShowWords();
 
   let existing: ScheduledRequest[] = [];
   try {
@@ -452,11 +513,15 @@ async function reconcile(): Promise<void> {
       prediction !== undefined &&
       !scheduledByPredictionId.has(predictionId) &&
       request.content.data?.fireAt === reminderTimeFor(prediction.due_date).toISOString() &&
-      // Not one an older build set with the words (one from before D60 has
-      // no `words`: it showed them) or with Happened / Didn't (2026-11-25).
-      // Read loosely: iOS may hand a stored boolean back as 1 or 0.
-      !shownWords(request.content.data?.words) &&
-      !shownAnswerable(request.content.data);
+      // With the words only when they're shown now (D87; one from before D60
+      // has no `words`: it showed them), and never with Happened / Didn't
+      // (D79). Read loosely: iOS may hand a stored boolean back as 1 or 0.
+      shownWords(request.content.data?.words) === words &&
+      !shownAnswerable(request.content.data) &&
+      // With the words, the words it has now: the title can change while
+      // nothing here watches (a pull before this ran, an edit while
+      // notifications weren't allowed), and the reminder would show the old.
+      (!words || request.content.body === reminderBody(prediction.title, prediction.confidence));
     if (keep) {
       scheduledByPredictionId.set(predictionId, request.identifier);
       continue;
@@ -502,10 +567,10 @@ async function applyEnabled(enabled: boolean): Promise<void> {
 }
 
 /**
- * Move every reminder to the chosen time (roadmap D38): cancel, then set
- * again. One run at a time: two quick changes ran two at once, and the
- * loser's requests were left with iOS, never cancelled (code review, step
- * 176).
+ * Move every reminder to the chosen time (roadmap D38), or set them all again
+ * with or without the words (D87): cancel, then set again. One run at a time:
+ * two quick changes ran two at once, and the loser's requests were left with
+ * iOS, never cancelled (code review, step 176).
  */
 let rescheduling: Promise<void> = Promise.resolve();
 function rescheduleAll(): Promise<void> {
@@ -533,14 +598,18 @@ function handleStoreUpdate(pending: Prediction[]): void {
     }
   }
 
-  // Reschedule: an open prediction whose due date was edited (roadmap D25):
-  // the reminder fires on the due day. Its body hasn't quoted the title since
-  // 2026-11-25, so new words alone leave it be (a rewording that moves the due
-  // date is a due-date change). cancel() drops the map entry at once, so
-  // schedule() below doesn't see a stale one.
+  // Reschedule: an open prediction whose due date was edited (roadmap D25),
+  // since the reminder fires on the due day; or whose title changed while
+  // reminders show the words (D87), since its body quotes them, so a
+  // scheduled reminder never carries old words. With the words off the body
+  // doesn't quote the title, and new words alone leave it be (a rewording
+  // that moves the due date is a due-date change). An edit and a pull that
+  // brings another phone's edit both land here. cancel() drops the map entry
+  // at once, so schedule() below doesn't see a stale one.
+  const words = remindersShowWords();
   for (const [id, p] of nextById) {
     const prev = lastPendingById.get(id);
-    if (prev && prev.due_date !== p.due_date) {
+    if (prev && (prev.due_date !== p.due_date || (words && prev.title !== p.title))) {
       void cancel(id);
       void schedule(p);
     }
@@ -846,11 +915,18 @@ export async function initNotifications(): Promise<void> {
     return;
   }
 
-  // The app lock switched on: reminders an older build left on the lock
-  // screen that show a prediction's words go too, or the lock would cover
-  // only the app (security review, 2026-11-18).
+  // The words gone from reminders (D87: the switch turned off, or the app
+  // lock turned on while it's on), or the app lock switched on at all:
+  // reminders already delivered that show a prediction's words leave the lock
+  // screen and Notification Center too, this build's and an older build's,
+  // or the change would cover only the ones still to come (security review,
+  // 2026-11-18). Not the other way: words turned on take nothing away. Runs
+  // whether or not notifications are allowed, since what was delivered before
+  // permission was withdrawn can still be showing.
   privacyUnsub = useSettingsStore.subscribe((state, prev) => {
-    if (!prev.appLock && state.appLock) void dismissDeliveredReminderWords();
+    const lockOn = !prev.appLock && state.appLock;
+    const wordsGone = remindersShowWords(prev) && !remindersShowWords(state);
+    if (lockOn || wordsGone) void dismissDeliveredReminderWords();
   });
 
   // Foreground display behavior. Safe to call before permission check.
@@ -881,8 +957,8 @@ export async function initNotifications(): Promise<void> {
  * Take the app's delivered notifications off the lock screen and Notification
  * Center. For Erase and account deletion: the scheduler cancels what is still
  * to come when the open list empties, but a reminder already delivered stayed,
- * with the prediction's words on it when an older build had "Show the words
- * in reminders" on (code review of step 182).
+ * with the prediction's words on it when the words were on (an older build's
+ * "Show the words in reminders", or D87's switch) (code review of step 182).
  *
  * Everything goes but a trial-ending notice (`kind: 'trial'`, D16): the Apple
  * subscription outlives Erase and account deletion, so the word that a free
@@ -899,10 +975,10 @@ const KINDS_WITHOUT_WORDS: ReadonlySet<unknown> = new Set(['digest', 'practice',
 /**
  * Whether a delivered notification may show a prediction's words: a due-day
  * reminder (it carries `predictionId`) unless its `words` says false (one from
- * before D60 has no `words`, and showed them; none this build sets does), and
- * anything with no data to tell by. The digest shows a count, an older
- * build's practice reminder that day's question and the trial notice a date:
- * none of them the person's words.
+ * before D60 has no `words`, and showed them; this build sets `words: true`
+ * only while `remindersShowWords` holds, D87), and anything with no data to
+ * tell by. The digest shows a count, an older build's practice reminder that
+ * day's question and the trial notice a date: none of them the person's words.
  */
 function mayShowWords(data: Record<string, unknown> | null | undefined): boolean {
   if (!data) return true;
@@ -913,10 +989,11 @@ function mayShowWords(data: Record<string, unknown> | null | undefined): boolean
 
 /**
  * Take off the lock screen and Notification Center the delivered reminders
- * that may show a prediction's words (only an older build's, since
- * 2026-11-25), and leave the rest (security review, 2026-11-18). For
- * sign-out and the app lock turned on: a reminder already delivered kept the
- * words those changes were meant to hide. Never throws.
+ * that may show a prediction's words (this build's while the words were on,
+ * D87, and an older build's), and leave the rest (security review,
+ * 2026-11-18). For sign-out, the words turned off and the app lock turned on:
+ * a reminder already delivered kept the words those changes were meant to
+ * hide. Never throws.
  */
 export async function dismissDeliveredReminderWords(): Promise<void> {
   await dismissDelivered(mayShowWords);
@@ -1014,9 +1091,17 @@ async function activate(): Promise<void> {
       void applyEnabled(next);
       return;
     }
-    // A new time (roadmap D38): every reminder moves to it. The app lock no
-    // longer changes a reminder: none carries Happened / Didn't (2026-11-25).
-    if (next && state.dueReminderTime !== prev.dueReminderTime) {
+    // A new time (roadmap D38): every reminder moves to it. The words shown
+    // or not (D87): every reminder is set again in the new form. That is the
+    // rule's answer changing, through the switch or the app lock (the lock
+    // matters only while the switch is on: none carries Happened / Didn't,
+    // D79), whether the person moved it or a late settings read did
+    // (settingsStore's retryLoad, a slow hydrate). One run either way.
+    if (
+      next &&
+      (state.dueReminderTime !== prev.dueReminderTime ||
+        remindersShowWords(state) !== remindersShowWords(prev))
+    ) {
       void rescheduleAll();
     }
   });

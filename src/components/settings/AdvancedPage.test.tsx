@@ -101,7 +101,7 @@ describe('Advanced: export', () => {
       fireEvent.press(screen.getByTestId('settings-export'));
     });
     expect(share).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText("Couldn't build the file. Try again?")).toBeTruthy();
+    expect(await screen.findByText("Couldn’t build the file. Try again?")).toBeTruthy();
     expect(screen.queryByText(EXPORT_FOOTER)).toBeNull();
   });
 });

@@ -70,7 +70,7 @@ export function BackupNudge({ onSignIn }: { onSignIn: () => void }) {
   return (
     <View style={styles.wrap} testID="backup-nudge">
       <Text style={styles.title}>Your predictions live only on this phone</Text>
-      <Text style={styles.body}>Sign in to keep them if it's lost or replaced.</Text>
+      <Text style={styles.body}>Sign in to keep them if it’s lost or replaced.</Text>
       <View style={styles.actions}>
         <Button
           label="Sign in"

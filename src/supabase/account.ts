@@ -114,7 +114,7 @@ export function deletionCanNoLongerLand(askedAt: number | null, stillExistsAt: n
  * to read, or a session for another account than the one asked about.
  */
 export const DELETE_FAILED_MESSAGE =
-  "Couldn't delete your account right now. Nothing has been deleted. Try again in a moment.";
+  "Couldn’t delete your account right now. Nothing has been deleted. Try again in a moment.";
 
 /**
  * No answer either way (the call timed out or never got through, and the
@@ -122,7 +122,7 @@ export const DELETE_FAILED_MESSAGE =
  * the work may have been done: the app can't say what happened.
  */
 export const DELETE_UNCONFIRMED_MESSAGE =
-  "Couldn't confirm whether your account was deleted. Check your connection and try again.";
+  "Couldn’t confirm whether your account was deleted. Check your connection and try again.";
 
 /** Whose account the call is about: the session's token and its user, read before the call. */
 interface Asked {

@@ -188,7 +188,7 @@ describe('StreakLine, clearer (step 193)', () => {
     render(<StreakLine status={running({ streak: 150, today: 2, todayCounts: true })} />);
     expect(screen.queryByTestId('streak-line-goal-name')).toBeNull();
     const name = screen.getByTestId('streak-line-goal-name', HIDDEN);
-    expect(name).toHaveTextContent("Today's goal");
+    expect(name).toHaveTextContent("Today’s goal");
     expect(StyleSheet.flatten(name.props.style).fontSize).toBe(type.caption.fontSize);
     expect(StyleSheet.flatten(name.props.style).color).toEqual(colors.textTertiary);
     const goal = screen.getByTestId('streak-line-goal', HIDDEN);

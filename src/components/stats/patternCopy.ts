@@ -54,11 +54,11 @@ export interface FurthestOffBadge {
 function badgeClause({ level, score, giveOrTake }: FurthestOffBadge): string {
   const bar = BADGE_SCORE_BAR[level];
   if (bar !== undefined) {
-    return `That gap is already in its score, ${score}, which still clears ${BADGE_META[level].label}'s ${bar} at its low end.`;
+    return `That gap is already in its score, ${score}, which still clears ${BADGE_META[level].label}’s ${bar} at its low end.`;
   }
   const next = BADGE_SCORE_BAR.forecaster;
   const spread = giveOrTake > 0 ? `, give or take ${giveOrTake},` : ',';
-  return `Its score, ${score}${spread} isn't above ${next} at its low end yet, so it has the ${BADGE_META.tracker.label} badge, which counts answers only.`;
+  return `Its score, ${score}${spread} isn’t above ${next} at its low end yet, so it has the ${BADGE_META.tracker.label} badge, which counts answers only.`;
 }
 
 /**
@@ -136,8 +136,8 @@ export function coachSample(buckets: readonly BucketStat[], minN: number): Coach
           }`;
   const so =
     most.direction === 'calibrated'
-      ? `It's the range you use most, so it holds your rating up.`
-      : `It's the range you use most, so it moves your rating most.`;
+      ? `It’s the range you use most, so it holds your rating up.`
+      : `It’s the range you use most, so it moves your rating most.`;
   return {
     figure: `${Math.round(most.actual_rate * 100)}%`,
     label: `came true at ${range}`,

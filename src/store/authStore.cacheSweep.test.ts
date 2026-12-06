@@ -81,7 +81,7 @@ const mockedAuth = auth as jest.Mocked<typeof auth>;
 const server = serverAccount as jest.Mocked<typeof serverAccount>;
 const wipeAll = (localAccount as jest.Mocked<typeof localAccount>).wipeEverythingOnDevice;
 
-const ERASE_FAILED = { ok: false, error: "Couldn't finish erasing your data. Try again." };
+const ERASE_FAILED = { ok: false, error: "Couldn’t finish erasing your data. Try again." };
 const CSV = 'fairly-sure-2026-11-18.csv';
 const CAPTURE = '0F8FAD5B-D9CB-469F-A165-70867728950E.png';
 const PICTURE = '7C9E6679-7425-40DE-944B-E07FC1F90AE7.jpeg';

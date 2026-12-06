@@ -151,7 +151,7 @@ export function DueDateChips({
           when editing one logged earlier, whose earliest day is past. */}
       {picking && earliest.getTime() > Date.now() && (
         <Text style={styles.floorNote} testID="due-floor-note">
-          Tomorrow at the earliest: an answer on the day it's logged isn't scored.
+          Tomorrow at the earliest: an answer on the day it’s logged isn’t scored.
         </Text>
       )}
       {/* "Due in 3 days", "Due Nov 21 (Friday)" (the owner, 2026-11-24), as

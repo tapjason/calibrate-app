@@ -19,7 +19,7 @@ describe('pastOutcomesLine (roadmap D32)', () => {
       'Answered once before: it happened.',
     );
     expect(pastOutcomesLine({ answered: 1, happened: 0 })).toBe(
-      "Answered once before: it didn't happen.",
+      "Answered once before: it didn’t happen.",
     );
   });
 

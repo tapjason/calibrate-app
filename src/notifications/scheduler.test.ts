@@ -16,7 +16,7 @@ import { getPrediction } from '@/db/predictions';
 import { createTestDb } from '@/db/testing';
 import { useAuthStore } from '@/store/authStore';
 import { usePredictionStore } from '@/store/predictionStore';
-import { useSettingsStore } from '@/store/settingsStore';
+import { __setPersistenceForTests, useSettingsStore } from '@/store/settingsStore';
 import { useStatsStore } from '@/store/statsStore';
 
 import {
@@ -27,12 +27,13 @@ import {
   REMINDER_HOUR,
   reminderTimeFor,
   reminderPermission,
+  remindersShowWords,
   requestReminderPermission,
   routeFromLaunchNotification,
   type NotificationsApi,
   type Navigator,
 } from './scheduler';
-import { reminderBodyWithoutWords } from './copy';
+import { reminderBody, reminderBodyWithoutWords } from './copy';
 import { loggedEarlier } from '../../jest/loggedEarlier';
 
 /** Let fire-and-forget schedule/cancel work settle. */
@@ -141,7 +142,7 @@ function makeFakeNotifications(
     async getAllScheduledNotificationsAsync() {
       return Array.from(fake.scheduled.values()).map((r) => ({
         identifier: r.id,
-        content: { data: r.data },
+        content: { data: r.data, body: r.body },
       }));
     },
     setNotificationHandler() {
@@ -232,6 +233,10 @@ beforeEach(async () => {
     digestDay: 0,
     digestTime: { hour: 18, minute: 0 },
     aiRefineEnabled: true,
+    // Both as a fresh install has them (D87, D64); a test that turns either
+    // on can't leave it on for the next.
+    reminderShowsWords: false,
+    appLock: false,
     hydrated: false,
   });
   await useAuthStore.getState().initialize();
@@ -865,7 +870,7 @@ describe('scheduler: hidden-preview placeholder', () => {
         },
         {
           identifier: 'didnt',
-          buttonTitle: "Didn't",
+          buttonTitle: "Didn’t",
           options: { opensAppToForeground: true },
         },
       ],
@@ -1912,6 +1917,668 @@ describe('scheduler: a streak checkpoint waiting for Today', () => {
     expect(usePredictionStore.getState()).toMatchObject({
       streakCheckpoint: null,
       streakCheckpointFrom: null,
+    });
+  });
+});
+
+// Roadmap D87 (the owner's note #64, 2026-12-06), partly reversing D79: a
+// due-day reminder shows the prediction's words when the person has turned
+// them on in You, and only while the app lock is off. Never Happened /
+// Didn't, never a category.
+describe('scheduler: the words in reminders (D87)', () => {
+  const at7 = '2099-06-01T19:00:00.000Z';
+  /** Let a reschedule run, cancels and sets included, to the end. */
+  const settle = async () => {
+    for (let i = 0; i < 20; i += 1) await flush();
+  };
+  const make = (title: string, confidence = 70) =>
+    usePredictionStore.getState().create({
+      title,
+      category: 'health',
+      confidence,
+      due_date: '2099-06-01T12:00:00.000Z',
+    });
+  const all = (notifications: FakeNotifications) => Array.from(notifications.scheduled.values());
+
+  /** Delivered: one with the words, one without, and the digest. */
+  const DELIVERED = [
+    { identifier: 'with-words', content: { data: { predictionId: 'p1', words: true, answerable: false } } },
+    { identifier: 'without-words', content: { data: { predictionId: 'p2', words: false, answerable: false } } },
+    { identifier: 'digest', content: { data: { kind: 'digest' } } },
+  ];
+
+  /** A fake that also reports what was delivered, and records what it takes away. */
+  function withDelivered(granted = true) {
+    const notifications = makeFakeNotifications(granted);
+    const presented = jest.fn(async () => DELIVERED);
+    const dismiss = jest.fn(async (_id: string) => {});
+    notifications.getPresentedNotificationsAsync = presented;
+    notifications.dismissNotificationAsync = dismiss;
+    __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+    return { notifications, presented, dismiss };
+  }
+
+  describe('the rule', () => {
+    it('shows the words only with the switch on and the lock off', () => {
+      expect(remindersShowWords({ reminderShowsWords: false, appLock: false })).toBe(false);
+      expect(remindersShowWords({ reminderShowsWords: true, appLock: false })).toBe(true);
+      expect(remindersShowWords({ reminderShowsWords: true, appLock: true })).toBe(false);
+      expect(remindersShowWords({ reminderShowsWords: false, appLock: true })).toBe(false);
+    });
+
+    it('reads anything but a plain true switch and a plain false lock as no words', () => {
+      const odd = (s: unknown, l: unknown) =>
+        remindersShowWords({ reminderShowsWords: s, appLock: l } as never);
+      expect(odd(1, false)).toBe(false);
+      expect(odd('true', false)).toBe(false);
+      expect(odd(undefined, false)).toBe(false);
+      expect(odd(true, undefined)).toBe(false);
+      expect(odd(true, 0)).toBe(false);
+    });
+
+    it('reads the store when given nothing', () => {
+      expect(remindersShowWords()).toBe(false);
+      useSettingsStore.setState({ reminderShowsWords: true });
+      expect(remindersShowWords()).toBe(true);
+      useSettingsStore.setState({ appLock: true });
+      expect(remindersShowWords()).toBe(false);
+    });
+  });
+
+  describe('scheduling', () => {
+    it('is off on a fresh install: the reminder D79 set, byte for byte', async () => {
+      // A fresh install's settings: no record at all.
+      __setPersistenceForTests({ load: async () => null, save: async () => {} });
+      await useSettingsStore.getState().hydrate();
+      expect(useSettingsStore.getState().reminderShowsWords).toBe(false);
+
+      const notifications = makeFakeNotifications(true);
+      const requests: unknown[] = [];
+      const schedule = notifications.scheduleNotificationAsync;
+      notifications.scheduleNotificationAsync = async (req) => {
+        requests.push(req);
+        return schedule(req);
+      };
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+      try {
+        await initNotifications();
+        const p = await make('Finger exercises on Saturday');
+        await settle();
+
+        expect(requests).toEqual([
+          {
+            content: {
+              title: 'Did it happen',
+              body: reminderBodyWithoutWords(p.created_at, 70),
+              data: { predictionId: p.id, fireAt: at7, words: false, answerable: false },
+            },
+            trigger: { type: 'date', date: new Date(at7) },
+          },
+        ]);
+        // No category key at all, and the keys in D79's order.
+        const req = requests[0] as { content: Record<string, unknown> };
+        expect(Object.keys(req.content)).toEqual(['title', 'body', 'data']);
+        expect(Object.keys(req.content.data as object)).toEqual([
+          'predictionId',
+          'fireAt',
+          'words',
+          'answerable',
+        ]);
+      } finally {
+        __setDepsForTests(null);
+        __setPersistenceForTests(null);
+      }
+    });
+
+    it('with the switch on: the words and the number, `words: true`, no buttons, no category', async () => {
+      useSettingsStore.setState({ reminderShowsWords: true });
+      const notifications = makeFakeNotifications(true);
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+      await initNotifications();
+      const p = await make('Finger exercises on Saturday');
+      await settle();
+
+      const [rec] = all(notifications);
+      expect(rec.title).toBe('Did it happen');
+      expect(rec.body).toBe('Finger exercises on Saturday · You said 70%');
+      expect(rec.data).toEqual({ predictionId: p.id, fireAt: at7, words: true, answerable: false });
+      expect(rec.categoryIdentifier).toBeUndefined();
+      expect(rec.date.toISOString()).toBe(at7);
+    });
+
+    it('trims a long title so the body stays within 80 characters, the number whole', async () => {
+      useSettingsStore.setState({ reminderShowsWords: true });
+      const notifications = makeFakeNotifications(true);
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+      await initNotifications();
+      const longTitle = `Finish ${'the very long report '.repeat(10)}`.trim();
+      await make(longTitle, 85);
+      await settle();
+
+      const [rec] = all(notifications);
+      expect(rec.body.length).toBeLessThanOrEqual(80);
+      expect(rec.body.startsWith('Finish the very long report')).toBe(true);
+      expect(rec.body.endsWith('… · You said 85%')).toBe(true);
+      expect(rec.body).toBe(reminderBody(longTitle, 85));
+    });
+
+    it('with the switch on and the app lock on: no words', async () => {
+      useSettingsStore.setState({ reminderShowsWords: true, appLock: true });
+      const notifications = makeFakeNotifications(true);
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+      await initNotifications();
+      const p = await make('Finger exercises on Saturday');
+      await settle();
+
+      const [rec] = all(notifications);
+      expect(rec.body).toBe(reminderBodyWithoutWords(p.created_at, 70));
+      expect(rec.body).not.toContain('Finger');
+      expect(rec.data).toEqual({ predictionId: p.id, fireAt: at7, words: false, answerable: false });
+      expect(rec.categoryIdentifier).toBeUndefined();
+    });
+  });
+
+  describe('a change of the switch or the lock', () => {
+    it('turning the switch on sets every reminder again with its words, once, and takes nothing away', async () => {
+      const { notifications, presented, dismiss } = withDelivered();
+      await initNotifications();
+      await make('Walk 30 minutes');
+      await make('Call the bank');
+      await settle();
+      const before = all(notifications).map((r) => r.id);
+      const calls = notifications.scheduleCalls;
+
+      useSettingsStore.setState({ reminderShowsWords: true });
+      await settle();
+
+      expect(notifications.scheduleCalls - calls).toBe(2);
+      expect(notifications.cancelled.sort()).toEqual([...before].sort());
+      expect(all(notifications).map((r) => r.body).sort()).toEqual([
+        'Call the bank · You said 70%',
+        'Walk 30 minutes · You said 70%',
+      ]);
+      expect(all(notifications).every((r) => r.data?.words === true && !r.categoryIdentifier)).toBe(true);
+      // Words turned on take nothing off the lock screen.
+      expect(presented).not.toHaveBeenCalled();
+      expect(dismiss).not.toHaveBeenCalled();
+    });
+
+    it('turning the switch off sets them again without, once, and takes the delivered ones with words away', async () => {
+      useSettingsStore.setState({ reminderShowsWords: true });
+      const { notifications, presented, dismiss } = withDelivered();
+      await initNotifications();
+      await make('Walk 30 minutes');
+      await make('Call the bank');
+      await settle();
+      const calls = notifications.scheduleCalls;
+      const cancels = notifications.cancelled.length;
+
+      useSettingsStore.setState({ reminderShowsWords: false });
+      await settle();
+
+      expect(notifications.scheduleCalls - calls).toBe(2);
+      expect(notifications.cancelled.length - cancels).toBe(2);
+      expect(all(notifications)).toHaveLength(2);
+      for (const rec of all(notifications)) {
+        expect(rec.body).toMatch(/^Your prediction from .+ · You said 70%$/);
+        expect(rec.data?.words).toBe(false);
+      }
+      expect(presented).toHaveBeenCalledTimes(1);
+      expect(dismiss.mock.calls.map(([id]) => id)).toEqual(['with-words']);
+    });
+
+    it('turning the lock on while the switch is on: once without the words, and the words leave the lock screen', async () => {
+      useSettingsStore.setState({ reminderShowsWords: true });
+      const { notifications, presented, dismiss } = withDelivered();
+      await initNotifications();
+      await make('Walk 30 minutes');
+      await make('Call the bank');
+      await settle();
+      const calls = notifications.scheduleCalls;
+
+      useSettingsStore.setState({ appLock: true });
+      await settle();
+      expect(notifications.scheduleCalls - calls).toBe(2);
+      expect(all(notifications).every((r) => r.data?.words === false)).toBe(true);
+      expect(all(notifications).some((r) => r.body.includes('Walk'))).toBe(false);
+      // One sweep, though both the lock and the words changed.
+      expect(presented).toHaveBeenCalledTimes(1);
+      expect(dismiss.mock.calls.map(([id]) => id)).toEqual(['with-words']);
+
+      // And off again: the words come back, once, and nothing is taken away.
+      useSettingsStore.setState({ appLock: false });
+      await settle();
+      expect(notifications.scheduleCalls - calls).toBe(4);
+      expect(all(notifications).every((r) => r.data?.words === true)).toBe(true);
+      expect(presented).toHaveBeenCalledTimes(1);
+    });
+
+    it('the switch moving while the lock is on changes nothing scheduled, and takes nothing more away', async () => {
+      useSettingsStore.setState({ appLock: true });
+      const { notifications, presented } = withDelivered();
+      await initNotifications();
+      const p = await make('Walk 30 minutes');
+      await settle();
+      const calls = notifications.scheduleCalls;
+
+      useSettingsStore.setState({ reminderShowsWords: true });
+      await settle();
+      useSettingsStore.setState({ reminderShowsWords: false });
+      await settle();
+
+      expect(notifications.scheduleCalls).toBe(calls);
+      expect(notifications.cancelled).toEqual([]);
+      expect(all(notifications)[0].body).toBe(reminderBodyWithoutWords(p.created_at, 70));
+      expect(presented).not.toHaveBeenCalled();
+    });
+
+    it('takes the words off the lock screen when turned off, even without notification permission', async () => {
+      useSettingsStore.setState({ reminderShowsWords: true });
+      const { notifications, dismiss } = withDelivered(false);
+      await initNotifications();
+
+      useSettingsStore.setState({ reminderShowsWords: false });
+      await settle();
+
+      expect(dismiss.mock.calls.map(([id]) => id)).toEqual(['with-words']);
+      expect(notifications.scheduleCalls).toBe(0);
+    });
+
+    it('leaves one reminder per prediction, in the last form, after quick flips', async () => {
+      const notifications = makeFakeNotifications(true);
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+      await initNotifications();
+      for (const title of ['A', 'B']) await make(title);
+      await settle();
+
+      useSettingsStore.setState({ reminderShowsWords: true });
+      useSettingsStore.setState({ reminderShowsWords: false });
+      useSettingsStore.setState({ reminderShowsWords: true });
+      await settle();
+
+      expect(all(notifications)).toHaveLength(2);
+      expect(all(notifications).map((r) => r.body).sort()).toEqual([
+        'A · You said 70%',
+        'B · You said 70%',
+      ]);
+    });
+
+    // The rule moved while a reminder was being set: that one is in the old
+    // form, and must not take the place of the one set in the new form.
+    it('drops a reminder set in the old form while the rule changed', async () => {
+      const notifications = makeFakeNotifications(true);
+      const schedule = notifications.scheduleNotificationAsync;
+      const waiting: (() => void)[] = [];
+      let hold = false;
+      notifications.scheduleNotificationAsync = async (req) => {
+        if (hold) await new Promise<void>((resolve) => waiting.push(resolve));
+        return schedule(req);
+      };
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+      await initNotifications();
+
+      hold = true;
+      await make('Walk 30 minutes'); // set without the words, held
+      useSettingsStore.setState({ reminderShowsWords: true }); // set again with them, held
+      await settle();
+      expect(waiting).toHaveLength(2);
+
+      // The new form lands first, then the old one.
+      waiting[1]();
+      await settle();
+      waiting[0]();
+      await settle();
+
+      expect(all(notifications)).toHaveLength(1);
+      expect(all(notifications)[0]).toMatchObject({
+        body: 'Walk 30 minutes · You said 70%',
+        data: expect.objectContaining({ words: true }),
+      });
+    });
+  });
+
+  // Point 3: a launch keeps what matches the rule now and replaces the rest,
+  // and with nothing to change, changes nothing.
+  describe('the launch reconcile', () => {
+    function leave(
+      notifications: FakeNotifications,
+      id: string,
+      data: Record<string, unknown>,
+      body: string | undefined,
+      categoryIdentifier?: string,
+    ): void {
+      notifications.scheduled.set(id, {
+        id,
+        title: 'Did it happen',
+        body: body as string,
+        data,
+        date: new Date(at7),
+        categoryIdentifier,
+      });
+    }
+
+    it('with the words on: keeps those in that form, replaces the rest', async () => {
+      useSettingsStore.setState({ reminderShowsWords: true });
+      const notifications = makeFakeNotifications(true);
+      const match = await make('Matches');
+      const numbers = await make('Numbers from iOS');
+      const without = await make('Set without');
+      const reworded = await make('New words');
+      const buttons = await make('With buttons');
+      const noBody = await make('No body');
+      leave(notifications, 'os-match', { predictionId: match.id, fireAt: at7, words: true, answerable: false }, 'Matches · You said 70%');
+      // iOS may hand the booleans back as numbers.
+      leave(notifications, 'os-numbers', { predictionId: numbers.id, fireAt: at7, words: 1, answerable: 0 }, 'Numbers from iOS · You said 70%');
+      leave(notifications, 'os-without', { predictionId: without.id, fireAt: at7, words: false, answerable: false }, reminderBodyWithoutWords(without.created_at, 70));
+      // Set before a rewording nothing here saw.
+      leave(notifications, 'os-old-words', { predictionId: reworded.id, fireAt: at7, words: true, answerable: false }, 'Old words · You said 70%');
+      leave(notifications, 'os-buttons', { predictionId: buttons.id, fireAt: at7, words: true, answerable: true }, 'With buttons · You said 70%', 'calibrate-resolution-reminder');
+      // Nothing to tell its words by.
+      leave(notifications, 'os-no-body', { predictionId: noBody.id, fireAt: at7, words: true, answerable: false }, undefined);
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+
+      await initNotifications();
+
+      expect(notifications.cancelled.sort()).toEqual(['os-buttons', 'os-no-body', 'os-old-words', 'os-without']);
+      expect(notifications.scheduled.has('os-match')).toBe(true);
+      expect(notifications.scheduled.has('os-numbers')).toBe(true);
+      expect(notifications.scheduleCalls).toBe(4);
+      const byPrediction = new Map(all(notifications).map((r) => [r.data?.predictionId, r]));
+      expect(byPrediction.size).toBe(6);
+      expect(byPrediction.get(reworded.id)?.body).toBe('New words · You said 70%');
+      expect(byPrediction.get(without.id)?.body).toBe('Set without · You said 70%');
+      for (const rec of all(notifications)) {
+        expect(rec.categoryIdentifier).toBeUndefined();
+        expect(rec.data?.words === true || rec.data?.words === 1).toBe(true);
+      }
+    });
+
+    it('with the words off now: replaces one set with them', async () => {
+      const notifications = makeFakeNotifications(true);
+      const p = await make('Walk 30 minutes');
+      leave(notifications, 'os-words', { predictionId: p.id, fireAt: at7, words: true, answerable: false }, 'Walk 30 minutes · You said 70%');
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+
+      await initNotifications();
+
+      expect(notifications.cancelled).toEqual(['os-words']);
+      const [rec] = all(notifications);
+      expect(rec.body).toBe(reminderBodyWithoutWords(p.created_at, 70));
+      expect(rec.data?.words).toBe(false);
+    });
+
+    it('with the lock on and the switch on: replaces one set with the words', async () => {
+      useSettingsStore.setState({ reminderShowsWords: true, appLock: true });
+      const notifications = makeFakeNotifications(true);
+      const p = await make('Walk 30 minutes');
+      leave(notifications, 'os-words', { predictionId: p.id, fireAt: at7, words: true, answerable: false }, 'Walk 30 minutes · You said 70%');
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+
+      await initNotifications();
+
+      expect(notifications.cancelled).toEqual(['os-words']);
+      expect(all(notifications)[0].data?.words).toBe(false);
+    });
+
+    it.each([
+      ['on', true],
+      ['off', false],
+    ])('a relaunch with every reminder right cancels and sets nothing, words %s', async (_label, words) => {
+      useSettingsStore.setState({ reminderShowsWords: words });
+      const notifications = makeFakeNotifications(true);
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+      await initNotifications();
+      await make('Walk 30 minutes');
+      await make('Call the bank');
+      await settle();
+      expect(notifications.scheduleCalls).toBe(2);
+
+      // A relaunch: the module forgets its map; iOS keeps what it has.
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+      await initNotifications();
+      await settle();
+
+      expect(notifications.scheduleCalls).toBe(2);
+      expect(notifications.cancelled).toEqual([]);
+      expect(all(notifications).every((r) => r.data?.words === words)).toBe(true);
+    });
+  });
+
+  // Point 6: a scheduled reminder never carries old words.
+  describe('new words', () => {
+    it('with the words on, an edit of the title sets the reminder again with the new words, once', async () => {
+      useSettingsStore.setState({ reminderShowsWords: true });
+      const notifications = makeFakeNotifications(true);
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+      await initNotifications();
+      const p = await make('Ship it', 50);
+      await settle();
+      const [first] = all(notifications);
+      expect(first.body).toBe('Ship it · You said 50%');
+
+      await usePredictionStore.getState().update(p.id, {
+        title: 'Ship the beta',
+        category: 'health',
+        due_date: '2099-06-01T12:00:00.000Z',
+      });
+      await settle();
+
+      expect(notifications.cancelled).toEqual([first.id]);
+      expect(notifications.scheduleCalls).toBe(2);
+      expect(all(notifications)).toHaveLength(1);
+      expect(all(notifications)[0]).toMatchObject({
+        body: 'Ship the beta · You said 50%',
+        data: { predictionId: p.id, fireAt: at7, words: true, answerable: false },
+      });
+    });
+
+    it('with the words on, new words from another phone (a pull) set it again too', async () => {
+      useSettingsStore.setState({ reminderShowsWords: true });
+      const notifications = makeFakeNotifications(true);
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+      await initNotifications();
+      await make('Ship it', 50);
+      await settle();
+
+      const [open] = usePredictionStore.getState().pending;
+      usePredictionStore.setState({ pending: [{ ...open, title: 'Ship it on Friday' }] });
+      await settle();
+
+      expect(notifications.scheduleCalls).toBe(2);
+      expect(all(notifications).map((r) => r.body)).toEqual(['Ship it on Friday · You said 50%']);
+    });
+
+    it('with the words on, a category change alone leaves it be', async () => {
+      useSettingsStore.setState({ reminderShowsWords: true });
+      const notifications = makeFakeNotifications(true);
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+      await initNotifications();
+      const p = await make('Ship it', 50);
+      await settle();
+
+      await usePredictionStore.getState().update(p.id, {
+        title: 'Ship it',
+        category: 'work',
+        due_date: '2099-06-01T12:00:00.000Z',
+      });
+      await settle();
+
+      expect(notifications.scheduleCalls).toBe(1);
+      expect(notifications.cancelled).toEqual([]);
+    });
+
+    it('with the words off, then turned on after an edit: the reminder has the new words', async () => {
+      const notifications = makeFakeNotifications(true);
+      __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+      await initNotifications();
+      const p = await make('Ship it', 50);
+      await usePredictionStore.getState().update(p.id, {
+        title: 'Ship the beta',
+        category: 'health',
+        due_date: '2099-06-01T12:00:00.000Z',
+      });
+      await settle();
+      expect(notifications.scheduleCalls).toBe(1);
+
+      useSettingsStore.setState({ reminderShowsWords: true });
+      await settle();
+      expect(all(notifications).map((r) => r.body)).toEqual(['Ship the beta · You said 50%']);
+    });
+  });
+
+  // Point 7: a settings record read late (a return to the app after a failed
+  // read, a slow launch read) changes the switch through set(), and the
+  // reminders follow.
+  describe('a late settings read', () => {
+    afterEach(() => {
+      __setDepsForTests(null);
+      __setPersistenceForTests(null);
+    });
+
+    it('a record that reads only on a return to the app sets them again with the words, once', async () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      let readable = false;
+      __setPersistenceForTests({
+        load: async () => {
+          if (!readable) throw new Error('read failed');
+          return { reminderShowsWords: true, appLock: false };
+        },
+        save: async () => {},
+      });
+      await useSettingsStore.getState().hydrate();
+      // The private side meanwhile: the lock on, no words.
+      expect(useSettingsStore.getState()).toMatchObject({
+        loadFailed: true,
+        appLock: true,
+        reminderShowsWords: false,
+      });
+      const { notifications, dismiss } = withDelivered();
+      await initNotifications();
+      const p = await make('Finger exercises');
+      await settle();
+      expect(all(notifications)[0].body).toBe(reminderBodyWithoutWords(p.created_at, 70));
+      const calls = notifications.scheduleCalls;
+
+      readable = true;
+      await useSettingsStore.getState().retryLoad();
+      await settle();
+
+      expect(useSettingsStore.getState()).toMatchObject({
+        loadFailed: false,
+        appLock: false,
+        reminderShowsWords: true,
+      });
+      expect(notifications.scheduleCalls - calls).toBe(1);
+      expect(all(notifications).map((r) => r.body)).toEqual(['Finger exercises · You said 70%']);
+      // Words coming on take nothing away.
+      expect(dismiss).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
+
+    it('a launch read that lands after the scheduler started sets them again with the words', async () => {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      __setPersistenceForTests({
+        load: async () => {
+          await gate;
+          return { reminderShowsWords: true };
+        },
+        save: async () => {},
+      });
+      const { notifications } = withDelivered();
+      await initNotifications();
+      await make('Finger exercises');
+      await settle();
+      expect(all(notifications)[0].data?.words).toBe(false);
+
+      const reading = useSettingsStore.getState().hydrate();
+      release();
+      await reading;
+      await settle();
+
+      expect(useSettingsStore.getState().reminderShowsWords).toBe(true);
+      expect(all(notifications)).toHaveLength(1);
+      expect(all(notifications)[0]).toMatchObject({
+        body: 'Finger exercises · You said 70%',
+        data: expect.objectContaining({ words: true }),
+      });
+    });
+
+    it('a read that fails after one that held the words on sets them again without, and clears the delivered words', async () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      let readable = true;
+      __setPersistenceForTests({
+        load: async () => {
+          if (!readable) throw new Error('read failed');
+          return { reminderShowsWords: true };
+        },
+        save: async () => {},
+      });
+      await useSettingsStore.getState().hydrate();
+      const { notifications, presented, dismiss } = withDelivered();
+      await initNotifications();
+      await make('Finger exercises');
+      await settle();
+      expect(all(notifications)[0].data?.words).toBe(true);
+      const calls = notifications.scheduleCalls;
+
+      readable = false;
+      await useSettingsStore.getState().hydrate();
+      await settle();
+
+      expect(notifications.scheduleCalls - calls).toBe(1);
+      expect(all(notifications)[0].data?.words).toBe(false);
+      expect(all(notifications)[0].body).not.toContain('Finger');
+      expect(presented).toHaveBeenCalledTimes(1);
+      expect(dismiss.mock.calls.map(([id]) => id)).toEqual(['with-words']);
+      warn.mockRestore();
+    });
+  });
+
+  // What an older build delivered is handled as before, whatever the switch.
+  describe('reminders an older build delivered', () => {
+    const pending = () =>
+      loggedEarlier(() =>
+        usePredictionStore.getState().create({
+          title: 'Ship the prototype',
+          category: 'work',
+          confidence: 70,
+          due_date: '2099-06-01T12:00:00.000Z',
+        }),
+      );
+
+    it('with the words on, Happened still records and opens the answer', async () => {
+      useSettingsStore.setState({ reminderShowsWords: true });
+      const notifications = makeFakeNotifications(true);
+      const navigator = makeFakeNavigator();
+      __setDepsForTests({ notifications, navigator });
+      await initNotifications();
+      const p = await pending();
+
+      await notifications.triggerAction(p.id, 'happened', undefined, {
+        data: { fireAt: at7, words: true, answerable: true },
+      });
+
+      expect((await getPrediction(p.id))?.status).toBe('resolved_yes');
+      expect(navigator.pushed).toEqual([`/resolve/${p.id}?answer=happened`]);
+    });
+
+    it('with the words on and the lock on, Happened opens the question and records nothing', async () => {
+      useSettingsStore.setState({ reminderShowsWords: true, appLock: true });
+      const notifications = makeFakeNotifications(true);
+      const navigator = makeFakeNavigator();
+      __setDepsForTests({ notifications, navigator });
+      await initNotifications();
+      const p = await pending();
+
+      await notifications.triggerAction(p.id, 'happened', undefined, {
+        data: { fireAt: at7, words: true, answerable: true },
+      });
+
+      expect((await getPrediction(p.id))?.status).toBe('pending');
+      expect(navigator.pushed).toEqual([`/resolve/${p.id}`]);
     });
   });
 });

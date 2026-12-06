@@ -113,10 +113,28 @@ export interface StoredSettings {
    */
   appearance?: AppearanceChoice;
   // "Show the words in reminders" (`reminderWords`, D60 (b)) and "Hide the
-  // words" (`hideTitles`, D61) were removed on 2026-11-25 (the owner): every
-  // reminder now reads without its words, and every screen shows them. A
-  // record from an earlier build may still hold either; nothing reads it, and
+  // words" (`hideTitles`, D61) were removed on 2026-11-25 (D79, the owner):
+  // every screen shows the words. Both keys stay unread. A record from an
+  // earlier build may still hold either, `reminderWords: true` included, and
   // the next write leaves it out, since a write is always the whole snapshot.
+  // The reminder-words choice D87 brings back is stored under a new key,
+  // `reminderShowsWords` below, on purpose: since D79 the person has been told
+  // reminders never show the words, so a `reminderWords: true` left from
+  // before must never read as today's choice. "Hide the words" stays gone.
+  /**
+   * Whether a due-day reminder shows the prediction's words (roadmap D87, the
+   * owner's note #64, 2026-12-06, partly reversing D79). Off by default: only
+   * the person turns it on, with its switch in You. Off, a reminder reads
+   * "Your prediction from Nov 6 · You said 70%", as every reminder has since
+   * D79. Only the words come back: no Happened / Didn't, no "Hide the words".
+   * On this phone only, never synced; kept by sign-out, Erase and account
+   * deletion like the other settings. Read strictly: anything stored that
+   * isn't `true` reads as off, and while the record can't be read it is off,
+   * its private side (`hydrate`). The notification scheduler (L5) watches it,
+   * as it watches `dueReminderTime`, and sets the due-day reminders again
+   * when it changes.
+   */
+  reminderShowsWords: boolean;
   /**
    * Whether the app locks at launch and on a return after the "Lock after"
    * time away (`appLockGraceMinutes`, D75), with Face ID or the passcode asked
@@ -291,9 +309,9 @@ interface SettingsState extends StoredSettings {
    * threw twice, or what came back wasn't a settings object). Not set for a
    * fresh install, which has no record. Every privacy choice then reads as
    * its private side (security review, 2026-11-18), since the record may have
-   * held it: the app lock on (Face ID or the passcode opens it) and usage
-   * stats off. Each is the safe way to be wrong, and each can be changed back
-   * in You as usual.
+   * held it: the app lock on (Face ID or the passcode opens it), reminders
+   * without their words (D87) and usage stats off. Each is the safe way to be
+   * wrong, and each can be changed back in You as usual.
    */
   loadFailed: boolean;
   /**
@@ -334,6 +352,12 @@ interface SettingsState extends StoredSettings {
   setCoachEnabled: (enabled: boolean) => Promise<void>;
   setAnalyticsEnabled: (enabled: boolean) => Promise<void>;
   setStreakShown: (shown: boolean) => Promise<void>;
+  /**
+   * The reminder-words switch in You (D87): whether due-day reminders show
+   * the prediction's words. The person's own choice, stored like the other
+   * switches; the scheduler sets the reminders again from the new value.
+   */
+  setReminderShowsWords: (shown: boolean) => Promise<void>;
   /**
    * The person's appearance choice on You's Appearance page (D84): applied to
    * the app at once (before the write), then stored. Anything that isn't one
@@ -428,6 +452,8 @@ const DEFAULTS: HeldSettings = {
   analyticsChosen: false,
   streakShown: true,
   appearance: DEFAULT_APPEARANCE,
+  // Off until the person turns it on (D87), like the words before D79.
+  reminderShowsWords: false,
   appLock: false,
   appLockGraceMinutes: DEFAULT_LOCK_GRACE_MINUTES,
   appLockAwaySince: null,
@@ -497,7 +523,10 @@ type SettingsChange = (current: StoredSettings) => Partial<StoredSettings>;
  *                setDigestEnabled, setDueReminderTime, setDigestDay,
  *                setDigestTime, setAiRefineEnabled, setCoachEnabled,
  *                setAnalyticsEnabled, setStreakShown: You's switches and
- *                pickers (SettingsView, their only caller).
+ *                pickers (its pages in src/components/settings, their only
+ *                callers).
+ *                setReminderShowsWords: the reminder-words switch in You
+ *                (D87).
  *                setAppearance: You's Appearance page (D84).
  *                setAppLock: You's switch, through lockStore.setEnabled, and
  *                Continue on the lock screen of a phone with no passcode
@@ -756,6 +785,9 @@ function fromStored(stored: Partial<StoredSettings>): HeldSettings {
       typeof stored.streakShown === 'boolean' ? stored.streakShown : DEFAULTS.streakShown,
     // Anything that isn't one of the choices reads as following the phone (D84).
     appearance: isAppearanceChoice(stored.appearance) ? stored.appearance : DEFAULTS.appearance,
+    // On only when the record says so (D87). Never read from the retired
+    // `reminderWords`, which an earlier build may have left at true.
+    reminderShowsWords: stored.reminderShowsWords === true,
     appLock: typeof stored.appLock === 'boolean' ? stored.appLock : DEFAULTS.appLock,
     // Anything that isn't one of the choices reads as the default (D75).
     appLockGraceMinutes: isLockGraceMinutes(stored.appLockGraceMinutes)
@@ -901,6 +933,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
         //   - "Lock after" Immediately (D75), with no time away remembered:
         //     every trip to the background locks until the record reads or
         //     the person picks another time in You;
+        //   - reminders without their words (D87, already the default): a
+        //     record that held the switch on reads as off until it reads,
+        //     and the scheduler sets the reminders again then;
         //   - usage stats off: nothing is recorded or sent until they're turned
         //     back on. What was queued before stays queued, unsent: nobody
         //     asked for it to be deleted, and track() and flushEvents() both
@@ -919,6 +954,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
           appLock: true,
           appLockGraceMinutes: 0,
           appLockAwaySince: null,
+          reminderShowsWords: false,
           analyticsEnabled: false,
         });
         watchForeground();
@@ -995,6 +1031,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
 
     setStreakShown: async (shown) => {
       change(() => ({ streakShown: shown }));
+      await save('explicit');
+    },
+
+    setReminderShowsWords: async (shown) => {
+      change(() => ({ reminderShowsWords: shown === true }));
       await save('explicit');
     },
 
@@ -1234,6 +1275,7 @@ function settingsValues(
     coachEnabled: state.coachEnabled,
     analyticsEnabled: state.analyticsEnabled,
     streakShown: state.streakShown,
+    reminderShowsWords: state.reminderShowsWords,
     appLock: state.appLock,
     appLockGraceMinutes: state.appLockGraceMinutes,
     appLockAwaySince: state.appLockAwaySince,

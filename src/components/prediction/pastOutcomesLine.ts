@@ -17,7 +17,7 @@ export function pastOutcomesLine(past: PastOutcomes | null): string | null {
   if (answered === 1) {
     return happened === 1
       ? 'Answered once before: it happened.'
-      : "Answered once before: it didn't happen.";
+      : "Answered once before: it didn’t happen.";
   }
   const times = answered === 2 ? 'twice' : `${answered}${NBSP}times`;
   return `Answered ${times} before: happened ${happened}${NBSP}of${NBSP}${answered}.`;

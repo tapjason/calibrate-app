@@ -140,6 +140,8 @@ const RECORD: Partial<StoredSettings> = {
   notificationsEnabled: false,
   // "Lock after" (D75): a setting like the others, kept by all three.
   appLockGraceMinutes: 15,
+  // The words in reminders (D87), on: kept by all three, like the others.
+  reminderShowsWords: true,
   cardHiddenCategories: ['work'],
   streakMomentDay: 'Thu Nov 19 2026',
   usageNoticeShownAt: '2026-11-01T09:00:00.000Z',
@@ -232,7 +234,7 @@ describe('guest Erase takes everything on the phone', () => {
 
     await expect(useAuthStore.getState().eraseDeviceData()).resolves.toEqual({
       ok: false,
-      error: "Couldn't finish erasing your data. Try again.",
+      error: "Couldn’t finish erasing your data. Try again.",
     });
 
     expect(owedWipes()).toEqual([{ userId: 'owed-sign-out', reason: 'signOut' }]);
@@ -261,7 +263,7 @@ describe('guest Erase takes everything on the phone', () => {
   it('resets the card choices, the streak moment and the usage line, and keeps every other setting', async () => {
     guest();
     await expect(useAuthStore.getState().eraseDeviceData()).resolves.toEqual({ ok: true });
-    const kept = { notificationsEnabled: false, appLockGraceMinutes: 15 };
+    const kept = { notificationsEnabled: false, appLockGraceMinutes: 15, reminderShowsWords: true };
     expect(useSettingsStore.getState()).toMatchObject({ ...RESET, ...kept });
     expect(saves[saves.length - 1]).toMatchObject({ ...RESET, ...kept });
   });
@@ -275,7 +277,7 @@ describe('the settings when the account’s rows leave', () => {
     server.deleteAccountOnServer.mockResolvedValue({ ok: true, appleRevoked: false });
 
     await expect(useAuthStore.getState().deleteAccount()).resolves.toEqual({ ok: true, appleNotRevoked: false });
-    const kept = { notificationsEnabled: false, appLockGraceMinutes: 15 };
+    const kept = { notificationsEnabled: false, appLockGraceMinutes: 15, reminderShowsWords: true };
     expect(useSettingsStore.getState()).toMatchObject({ ...RESET, ...kept });
     expect(saves[saves.length - 1]).toMatchObject({ ...RESET, ...kept });
   });
@@ -433,7 +435,7 @@ describe('guest Erase finishes its cleanup when one step throws', () => {
 
     await expect(useAuthStore.getState().eraseDeviceData()).resolves.toEqual({
       ok: false,
-      error: "Couldn't finish erasing your data. Try again.",
+      error: "Couldn’t finish erasing your data. Try again.",
     });
 
     expect(wipeAll).toHaveBeenCalledTimes(1);
@@ -499,7 +501,7 @@ describe('guest Erase finishes its cleanup when one step throws', () => {
 
     await expect(useAuthStore.getState().eraseDeviceData()).resolves.toEqual({
       ok: false,
-      error: "Couldn't finish erasing your data. Try again.",
+      error: "Couldn’t finish erasing your data. Try again.",
     });
     expect(stored).not.toBeNull();
     expect(wipeAll).toHaveBeenCalledTimes(1);

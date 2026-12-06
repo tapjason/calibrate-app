@@ -4,7 +4,8 @@
 // - short title-style titles with no ending punctuation, sentence-case bodies;
 // - no instructions ("Tap to…") and no app name;
 // - a generic placeholder for people who hide previews, since a prediction
-//   title can be about health or money;
+//   title can be about health or money (a reminder shows its words only when
+//   the person turns them on, D87);
 // - an interruption level that matches the real urgency;
 // - never the streak: it counts resolutions, and a notification that nags
 //   about it is the guilt the design avoids.
@@ -38,7 +39,7 @@ export const REMINDER_ACTIONS: {
   },
   {
     identifier: REMINDER_ACTION_DIDNT,
-    buttonTitle: "Didn't",
+    buttonTitle: "Didn’t",
     options: { opensAppToForeground: true },
   },
 ];
@@ -49,13 +50,38 @@ export const DIGEST_PLACEHOLDER = 'Weekly check-in';
 export const REMINDER_TITLE = 'Did it happen';
 export const DIGEST_TITLE = 'Your week ahead';
 
+/** The longest a reminder's body with the words gets, in UTF-16 units. */
+const MAX_BODY = 80;
+
 /**
- * The reminder's body, never with the words (roadmap D60 (b); every reminder
- * since 2026-11-25): "Your prediction from Nov 6 · You said 70%". The day it
- * was made and the number are enough to tell which one it is, and nothing
- * written shows on the lock screen. The stated confidence is in it so that
- * someone who opens it from the notification still sees what they said before
- * they know the outcome (hindsight bias; DESIGN_SYSTEM §7.10).
+ * The reminder's body with the words (roadmap D87, the owner's note #64,
+ * 2026-12-06): "{title} · You said 70%". Only when the person has turned the
+ * words on in You and the app lock is off (the scheduler's
+ * `remindersShowWords`); otherwise `reminderBodyWithoutWords`. The stated
+ * confidence is in it so that someone who opens it from the notification
+ * still sees what they said before they know the outcome (hindsight bias;
+ * DESIGN_SYSTEM §7.10). The title is trimmed, never the number, with "…" so
+ * the whole body stays within MAX_BODY, and never through the middle of an
+ * emoji's two halves.
+ */
+export function reminderBody(title: string, confidence: number): string {
+  const suffix = ` · You said ${confidence}%`;
+  const room = MAX_BODY - suffix.length;
+  if (title.length <= room) return title + suffix;
+  let head = title.slice(0, room - 1);
+  // A cut after the first half of a surrogate pair would leave a broken glyph.
+  if (/[\uD800-\uDBFF]$/.test(head)) head = head.slice(0, -1);
+  return head.trimEnd() + '…' + suffix;
+}
+
+/**
+ * The reminder's body without the words: "Your prediction from Nov 6 · You
+ * said 70%". Every reminder unless the person has turned the words on and the
+ * app lock is off (D87); every reminder from 2026-11-25 (D79) until then, and
+ * the off side of D60 (b) before that. The day it was made and the number are
+ * enough to tell which one it is, and nothing written shows on the lock
+ * screen. The stated confidence is in it for the same reason as in
+ * `reminderBody` (hindsight bias; DESIGN_SYSTEM §7.10).
  */
 export function reminderBodyWithoutWords(createdIso: string, confidence: number): string {
   const made = new Date(createdIso);

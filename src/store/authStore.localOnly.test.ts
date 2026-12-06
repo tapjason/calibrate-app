@@ -297,7 +297,7 @@ describe('sign-in and sign-up under the rule (D70)', () => {
     await jest.advanceTimersByTimeAsync(1);
 
     await expect(call).resolves.toEqual({ ok: false, error: auth.AGE_PENDING_SIGN_IN });
-    expect(auth.AGE_PENDING_SIGN_IN).toBe("Sign-in isn't ready yet. Try again in a moment.");
+    expect(auth.AGE_PENDING_SIGN_IN).toBe("Sign-in isn’t ready yet. Try again in a moment.");
     // Refused in the store: the service was never called.
     expect(mockedAuth.signInWithEmail).not.toHaveBeenCalled();
     expect(touched).toEqual([]);
@@ -446,7 +446,7 @@ describe('a frozen account whose sign-out fails after the wipe', () => {
       error: SIGN_OUT_FAILED_AFTER_WIPE_LOCAL_ONLY,
     });
     expect(SIGN_OUT_FAILED_AFTER_WIPE_LOCAL_ONLY).toBe(
-      "Couldn't finish signing you out, so you're still signed in. Backup is off on this phone, so your " +
+      "Couldn’t finish signing you out, so you’re still signed in. Backup is off on this phone, so your " +
         "backed-up predictions stay on our server for now; anything you agreed to lose is gone.",
     );
     expect(wipe).toHaveBeenCalledWith('user-1', { deviceData: false, keepIntegrityCounts: true });
@@ -493,7 +493,7 @@ describe('a frozen account whose sign-out fails after the wipe', () => {
 
   it('is plain text and names no age', () => {
     expect(SIGN_OUT_FAILED_AFTER_WIPE_LOCAL_ONLY).not.toMatch(new RegExp(String.fromCharCode(0x2014)));
-    expect(SIGN_OUT_FAILED_AFTER_WIPE_LOCAL_ONLY).not.toMatch(/[‘’“”]/);
+    expect(SIGN_OUT_FAILED_AFTER_WIPE_LOCAL_ONLY).not.toMatch(/[‘“”]/);
     expect(SIGN_OUT_FAILED_AFTER_WIPE_LOCAL_ONLY).not.toMatch(/\d|under|child|kid|young|age range/i);
   });
 });

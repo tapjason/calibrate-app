@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { buildShareCard, shareLines } from '@/components/share/cardCopy';
 import { LensEmblem } from '@/components/ui/LensEmblem';
@@ -27,6 +27,37 @@ export function homeIdentity(
   return { ...shareLines(card), badge: best.badge_level };
 }
 
+/**
+ * Past the largest standard text size (1.353×); iOS's accessibility sizes
+ * start at 1.786×.
+ */
+const ACCESSIBILITY_SCALE = 1.5;
+
+/**
+ * Scripts written without spaces between words (Thai, Lao, Myanmar, Khmer,
+ * kana, Han), which break between characters by design.
+ */
+const UNSPACED_SCRIPT =
+  /[\u0E00-\u0EFF\u1000-\u109F\u1780-\u17FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF66-\uFF9F]/;
+
+/**
+ * The identity's words, one a line, at the accessibility text sizes (owner's
+ * note #43; the simulator passes of 2026-11-22 and 11-25). On a 375pt screen
+ * "Platinum" is wider than the line at title size from AX3, "finance" and
+ * "personal" from AX4 and "Bronze" at AX5, and each broke inside the word (a
+ * person's own names can be longer). Set one a line, and held to that many
+ * lines, a word too wide for its line would need one more, so iOS shrinks the
+ * whole line, evenly, until the longest word fits: every word whole, nothing
+ * clipped.
+ * Null below those sizes, where the line wraps as it always has, and for a
+ * name in a script written without spaces, which breaks between characters.
+ */
+function stackedWords(identity: string, fontScale: number): string[] | null {
+  if (fontScale <= ACCESSIBILITY_SCALE || UNSPACED_SCRIPT.test(identity)) return null;
+  const words = identity.split(' ').filter((w) => w.length > 0);
+  return words.length > 0 ? words : null;
+}
+
 interface IdentityLineProps {
   userStat: UserStat | null;
   categoryStats: CategoryStat[];
@@ -46,8 +77,10 @@ export function IdentityLine({ userStat, categoryStats, onPress }: IdentityLineP
   // The names come from the category store through the card's helpers: a
   // rename re-renders the line (playtest 2026-11-08b, finding 3).
   useCategoryStore((s) => s.defs);
+  const { fontScale } = useWindowDimensions();
   const line = homeIdentity(userStat, categoryStats);
   if (!line) return null;
+  const words = stackedWords(line.identity, fontScale);
   return (
     <Pressable
       onPress={onPress}
@@ -62,7 +95,15 @@ export function IdentityLine({ userStat, categoryStats, onPress }: IdentityLineP
         <View style={styles.emblem}>
           <LensEmblem tier={line.badge} size={30} />
         </View>
-        <Text style={styles.identity}>{line.identity}</Text>
+        {/* No cap: DESIGN_SYSTEM §3 caps only the display numbers, and this
+            is Title 1, which scales with the text. */}
+        <Text
+          style={styles.identity}
+          testID="home-identity-text"
+          {...(words ? { numberOfLines: words.length, adjustsFontSizeToFit: true } : {})}
+        >
+          {words ? words.join('\n') : line.identity}
+        </Text>
       </View>
       {line.contrast && <Text style={styles.contrast}>{line.contrast}</Text>}
     </Pressable>

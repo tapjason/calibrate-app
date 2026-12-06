@@ -157,7 +157,7 @@ export interface SignOutOptions {
  * it can't say what signing out would lose: nothing was changed.
  */
 export const SIGN_OUT_CHECK_FAILED =
-  "Couldn't check whether everything on this phone is backed up, so you're still signed in. Try again.";
+  "Couldn’t check whether everything on this phone is backed up, so you’re still signed in. Try again.";
 
 /**
  * The account's rows left this phone, but even this phone's copy of the
@@ -171,7 +171,7 @@ export const SIGN_OUT_CHECK_FAILED =
  * rows still here returns the session's own error.
  */
 export const SIGN_OUT_FAILED_AFTER_WIPE =
-  "Couldn't finish signing you out, so you're still signed in. Your backed-up predictions will come back to this phone; anything you agreed to lose is gone.";
+  "Couldn’t finish signing you out, so you’re still signed in. Your backed-up predictions will come back to this phone; anything you agreed to lose is gone.";
 
 /**
  * `SIGN_OUT_FAILED_AFTER_WIPE` for a frozen account (roadmap D70): the
@@ -181,7 +181,7 @@ export const SIGN_OUT_FAILED_AFTER_WIPE =
  * Names no age.
  */
 export const SIGN_OUT_FAILED_AFTER_WIPE_LOCAL_ONLY =
-  "Couldn't finish signing you out, so you're still signed in. Backup is off on this phone, so your backed-up predictions stay on our server for now; anything you agreed to lose is gone.";
+  "Couldn’t finish signing you out, so you’re still signed in. Backup is off on this phone, so your backed-up predictions stay on our server for now; anything you agreed to lose is gone.";
 
 /**
  * What every sign-in and sign-up returns while the under-13 rule applies
@@ -198,7 +198,7 @@ export const LOCAL_ONLY_SIGN_IN: string = AGE_RANGE_REFUSAL;
  * Erase didn't finish: the wipe failed (one transaction, so nothing was
  * removed) or a step after it did, or a sign-in was under way.
  */
-const ERASE_FAILED = "Couldn't finish erasing your data. Try again.";
+const ERASE_FAILED = "Couldn’t finish erasing your data. Try again.";
 
 interface AuthState {
   /**

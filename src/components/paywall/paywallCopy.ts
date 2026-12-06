@@ -242,23 +242,23 @@ export function trialTermsLine(plans: readonly PlusPlan[]): string {
 export function noticeText(notice: PaywallNotice): string | null {
   switch (notice) {
     case 'purchased':
-      return "You're on Plus. Coach is in You, under Fairly Sure Plus, when you want it.";
+      return "You’re on Plus. Coach is in You, under Fairly Sure Plus, when you want it.";
     // Apple charged, but the purchase went to the account signed in when it
     // started: the one on the phone changed while it finished (review round
     // 1, item 1). Decided copy.
     case 'purchased_elsewhere':
       return (
         'Your purchase went through, but the account on this phone changed while it finished. ' +
-        "Sign in to the account you were using to get Plus. If it doesn't show, tap Restore purchases."
+        "Sign in to the account you were using to get Plus. If it doesn’t show, tap Restore purchases."
       );
     case 'restored':
       return 'Your purchase is restored.';
     case 'nothing_to_restore':
       return 'No previous purchase found on this account.';
     case 'unavailable':
-      return "Plus isn't available on this build yet.";
+      return "Plus isn’t available on this build yet.";
     case 'failed':
-      return "That didn't go through. Nothing was charged.";
+      return "That didn’t go through. Nothing was charged.";
     // No default: a notice added without words here fails to compile
     // (review round 2, item 6).
     case null:
@@ -276,7 +276,7 @@ export function noticeText(notice: PaywallNotice): string | null {
  * longer asks for the paywall to be opened again.
  */
 export function noPlansText(billingAvailable: boolean): string {
-  return billingAvailable ? "Plans didn't load." : noticeText('unavailable') ?? '';
+  return billingAvailable ? "Plans didn’t load." : noticeText('unavailable') ?? '';
 }
 
 /**

@@ -70,8 +70,8 @@ export function unsyncedSignOutLine({
   if (unsynced > 0) {
     lines.push(
       unsynced === 1
-        ? "1 change hasn't reached the server yet and may not if you sign out now."
-        : `${localCount(unsynced)} changes haven't reached the server yet and may not if you sign out now.`,
+        ? "1 change hasn’t reached the server yet and may not if you sign out now."
+        : `${localCount(unsynced)} changes haven’t reached the server yet and may not if you sign out now.`,
     );
   }
   if (localCategories > 0) {
@@ -83,7 +83,7 @@ export function unsyncedSignOutLine({
   }
   return lines.length > 0
     ? lines.join(' ')
-    : "Something on this phone hasn't reached the server yet and may not if you sign out now.";
+    : "Something on this phone hasn’t reached the server yet and may not if you sign out now.";
 }
 
 // ---- The summary (rows 71–73) ----
@@ -157,11 +157,43 @@ export const PERMISSION_ASK_LINE = 'Reminders can’t reach you until you allow 
 export const PERMISSION_DENIED_LINE = `Notifications are off for ${APP_NAME} in iOS Settings.`;
 
 /**
- * Under "Due-day reminders" (row 44): what every reminder shows (2026-11-25:
- * always without the words, with no Happened / Didn't). The time is the row
- * under it.
+ * Under "Due-day reminders" (row 44): what a reminder shows while it shows no
+ * words (2026-11-25, D79: no words and no Happened / Didn't), which is
+ * whenever the words switch under it is off or the app lock is on (D87). The
+ * time is the row under it.
  */
 export const REMINDER_SHOWS = 'Each shows your number and the day you made it, never its words.';
+
+/** The same line while reminders do show the words (D87: the switch on, the lock off). */
+export const REMINDER_SHOWS_WORDS = 'Each shows your prediction and your number.';
+
+/**
+ * The line under "Due-day reminders" (D87), as the scheduler decides
+ * (src/notifications/scheduler.ts): the words only with the switch on and the
+ * app lock off.
+ */
+export function reminderShowsLine(showsWords: boolean, appLock: boolean): string {
+  return showsWords && !appLock ? REMINDER_SHOWS_WORDS : REMINDER_SHOWS;
+}
+
+/**
+ * The switch under "Reminder time" (roadmap D87, the owner's note #64,
+ * 2026-12-06): whether a due-day reminder shows the prediction's words. Off
+ * by default.
+ */
+export const REMINDER_WORDS_LABEL = 'Show the prediction in reminders';
+/** Under it with the app lock off: where the words will be. */
+export const REMINDER_WORDS_LINE = 'Its words will be on your lock screen.';
+/**
+ * Under it with the app lock on: the lock leaves the words out (D87). The
+ * switch still moves and keeps the choice, for when the lock is off.
+ */
+export const REMINDER_WORDS_LOCKED = 'Not while the app lock is on.';
+
+/** The words switch's line, by the app lock (D87). */
+export function reminderWordsLine(appLock: boolean): string {
+  return appLock ? REMINDER_WORDS_LOCKED : REMINDER_WORDS_LINE;
+}
 
 /** Under "Weekly digest", on or off (row 47); the day and time are the rows under it. */
 export const DIGEST_LINE = 'How many are open, never their words, once a week.';

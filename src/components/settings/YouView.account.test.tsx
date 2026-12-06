@@ -89,7 +89,7 @@ describe('You: the account', () => {
 
   // Security review, 2026-11-18: the store returns how the sign-out ended.
   describe('what sign-out says', () => {
-    const SIGN_OUT_FAILED = "Couldn't sign you out on this phone. Try again.";
+    const SIGN_OUT_FAILED = "Couldn’t sign you out on this phone. Try again.";
     let announce: jest.SpyInstance;
 
     beforeEach(() => {
@@ -267,7 +267,7 @@ describe('You: the account', () => {
       const { title, message, buttons } = lastAlert();
       expect(title).toBe('Sign out anyway?');
       expect(title).toBe(SIGN_OUT_ANYWAY_TITLE);
-      expect(message).toBe("3 changes haven't reached the server yet and may not if you sign out now.");
+      expect(message).toBe("3 changes haven’t reached the server yet and may not if you sign out now.");
       expect(buttons.map(({ text, style }) => ({ text, style }))).toEqual([
         { text: 'Cancel', style: 'cancel' },
         { text: 'Sign out', style: 'destructive' },
@@ -289,7 +289,7 @@ describe('You: the account', () => {
 
       await pressSignOutAndWaitForAlert();
       expect(lastAlert().message).toBe(
-        "1 change hasn't reached the server yet and may not if you sign out now.",
+        "1 change hasn’t reached the server yet and may not if you sign out now.",
       );
       chooseInAlert('Sign out');
 
@@ -434,7 +434,7 @@ describe('You: the account', () => {
 
       await pressSignOutAndWaitForAlert();
       expect(lastAlert().message).toBe(
-        "2 changes haven't reached the server yet and may not if you sign out now. 1 category you added or changed lives only on this phone and will be removed.",
+        "2 changes haven’t reached the server yet and may not if you sign out now. 1 category you added or changed lives only on this phone and will be removed.",
       );
       chooseInAlert('Sign out');
 
@@ -456,14 +456,14 @@ describe('You: the account', () => {
 
       await pressSignOutAndWaitForAlert();
       expect(lastAlert().message).toBe(
-        "1 change hasn't reached the server yet and may not if you sign out now.",
+        "1 change hasn’t reached the server yet and may not if you sign out now.",
       );
       chooseInAlert('Sign out');
 
       await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(2));
       expect(lastAlert().title).toBe(SIGN_OUT_ANYWAY_TITLE);
       expect(lastAlert().message).toBe(
-        "2 changes haven't reached the server yet and may not if you sign out now. 1 category you added or changed lives only on this phone and will be removed.",
+        "2 changes haven’t reached the server yet and may not if you sign out now. 1 category you added or changed lives only on this phone and will be removed.",
       );
       await waitFor(() =>
         expect(screen.getByTestId('settings-sign-out')).toHaveTextContent('Sign out'),
@@ -502,7 +502,7 @@ describe('You: the account', () => {
       chooseInAlert('Sign out');
       await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(2));
       expect(lastAlert().message).toBe(
-        "2 changes haven't reached the server yet and may not if you sign out now.",
+        "2 changes haven’t reached the server yet and may not if you sign out now.",
       );
       chooseInAlert('Cancel');
       await act(async () => {
@@ -571,7 +571,7 @@ describe('You: the account', () => {
 
         await waitFor(() =>
           expect(confirm).toHaveBeenCalledWith(
-            "Sign out anyway?\n\n5 changes haven't reached the server yet and may not if you sign out now.",
+            "Sign out anyway?\n\n5 changes haven’t reached the server yet and may not if you sign out now.",
           ),
         );
         expect(alertSpy).not.toHaveBeenCalled();

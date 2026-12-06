@@ -340,7 +340,7 @@ export function receiptLine(receipt: WrappedReceipt): string {
   const { low, high, said, happened } = receipt;
   const range = `${low}–${high}%`;
   if (said === 1) {
-    return `You said ${range} once. ${happened === 1 ? 'It happened.' : "It didn't."}`;
+    return `You said ${range} once. ${happened === 1 ? 'It happened.' : "It didn’t."}`;
   }
   const outcome =
     happened === said
@@ -371,7 +371,7 @@ function rangeNote(summary: WrappedSummary): string {
   if (n === 0) {
     // "Answered" (D62): an open 30% call logged an hour before made "nothing
     // under 40%" read as wrong (blind playtest 2026-11-13d, run 1).
-    return `Nothing under 40% answered ${when}. Log something you think won't happen.`;
+    return `Nothing under 40% answered ${when}. Log something you think won’t happen.`;
   }
   const plural = n === 1 ? 'call' : 'calls';
   return `${n} ${plural} under 40% ${when}. The unlikely end keeps your score honest.`;

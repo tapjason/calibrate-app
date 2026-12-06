@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 
 import {
@@ -13,6 +13,9 @@ import {
   PERMISSION_ASK_LINE,
   PERMISSION_DENIED_LINE,
   REMINDER_SHOWS,
+  REMINDER_SHOWS_WORDS,
+  REMINDER_WORDS_LINE,
+  REMINDER_WORDS_LOCKED,
   STREAK_LINE,
 } from './youCopy';
 
@@ -32,7 +35,12 @@ beforeEach(() => {
   answer.current = 'granted';
   openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
   __setPersistenceForTests({ load: async () => null, save: async () => {} });
-  useSettingsStore.setState({ notificationsEnabled: true, notificationPermission: null });
+  useSettingsStore.setState({
+    notificationsEnabled: true,
+    notificationPermission: null,
+    reminderShowsWords: false,
+    appLock: false,
+  });
 });
 
 afterEach(() => {
@@ -336,10 +344,137 @@ describe('Notifications: the streak and daily goal', () => {
   });
 });
 
+// Roadmap D87 (the owner's note #64, 2026-12-06): the words in due-day
+// reminders, a switch under Reminder time, off by default. The scheduler shows
+// them only with it on and the app lock off, and the page says the same.
+describe('Notifications: the words in reminders (D87)', () => {
+  const row = () => screen.getByTestId('toggle-reminder-shows-words-row');
+  const remindersRow = () => screen.getByTestId('toggle-reminders-row');
+  // The store's own action, put back after the test that stands in for it.
+  const realSetReminderShowsWords = useSettingsStore.getState().setReminderShowsWords;
+  // In act: this runs before the page is unmounted.
+  afterEach(() =>
+    act(() => useSettingsStore.setState({ setReminderShowsWords: realSetReminderShowsWords })),
+  );
+
+  it('sits directly under Reminder time, only while due-day reminders are on', () => {
+    useSettingsStore.setState({ remindersEnabled: true, digestEnabled: true });
+    const view = renderPage();
+    const ids = [
+      'toggle-reminders-row',
+      'settings-reminder-time',
+      'toggle-reminder-shows-words-row',
+      'toggle-digest-row',
+    ];
+    expect(order(...ids)).toEqual(ids);
+    view.unmount();
+
+    useSettingsStore.setState({ remindersEnabled: false });
+    const off = renderPage();
+    expect(screen.queryByTestId('toggle-reminder-shows-words-row')).toBeNull();
+    off.unmount();
+
+    // With the reminders row: gone with notifications off, there with iOS saying no.
+    useSettingsStore.setState({ remindersEnabled: true, notificationsEnabled: false });
+    const disabled = renderPage();
+    expect(screen.queryByTestId('toggle-reminder-shows-words-row')).toBeNull();
+    disabled.unmount();
+    useSettingsStore.setState({ notificationsEnabled: true, notificationPermission: 'denied' });
+    renderPage();
+    expect(row()).toBeTruthy();
+  });
+
+  it('shows off for a record that never held the choice', async () => {
+    __setPersistenceForTests({
+      load: async () => ({ notificationsEnabled: true, remindersEnabled: true }) as never,
+      save: async () => {},
+    });
+    useSettingsStore.setState({ reminderShowsWords: true });
+    await useSettingsStore.getState().hydrate();
+    renderPage();
+    expect(useSettingsStore.getState().reminderShowsWords).toBe(false);
+    expect(row().props.accessibilityState.checked).toBe(false);
+  });
+
+  it('calls setReminderShowsWords when flipped, each way', () => {
+    const setReminderShowsWords = jest.fn(async () => {});
+    useSettingsStore.setState({ remindersEnabled: true, setReminderShowsWords });
+    const view = renderPage();
+    fireEvent.press(row());
+    expect(setReminderShowsWords).toHaveBeenLastCalledWith(true);
+    view.unmount();
+    useSettingsStore.setState({ reminderShowsWords: true });
+    renderPage();
+    fireEvent.press(row());
+    expect(setReminderShowsWords).toHaveBeenLastCalledWith(false);
+    expect(setReminderShowsWords).toHaveBeenCalledTimes(2);
+  });
+
+  it('stores the choice through the store', async () => {
+    const saved: unknown[] = [];
+    __setPersistenceForTests({ load: async () => null, save: async (s) => void saved.push(s) });
+    useSettingsStore.setState({ remindersEnabled: true });
+    renderPage();
+    fireEvent.press(row());
+    await waitFor(() => expect(useSettingsStore.getState().reminderShowsWords).toBe(true));
+    expect(row().props.accessibilityState.checked).toBe(true);
+    await waitFor(() =>
+      expect(saved).toContainEqual(expect.objectContaining({ reminderShowsWords: true })),
+    );
+  });
+
+  it.each([
+    ['off, the lock off', false, false, REMINDER_SHOWS, REMINDER_WORDS_LINE],
+    ['on, the lock off', true, false, REMINDER_SHOWS_WORDS, REMINDER_WORDS_LINE],
+    ['on, the lock on', true, true, REMINDER_SHOWS, REMINDER_WORDS_LOCKED],
+    ['off, the lock on', false, true, REMINDER_SHOWS, REMINDER_WORDS_LOCKED],
+  ])('with the switch %s, says what reminders show under each switch', (_what, shows, lock, remindersLine, wordsLine) => {
+    useSettingsStore.setState({ remindersEnabled: true, reminderShowsWords: shows, appLock: lock });
+    renderPage();
+    // Printed under each label, and spoken after it.
+    expect(within(remindersRow()).getByText(remindersLine)).toBeTruthy();
+    expect(remindersRow().props.accessibilityHint).toBe(remindersLine);
+    expect(within(row()).getByText(wordsLine)).toBeTruthy();
+    expect(row().props.accessibilityHint).toBe(wordsLine);
+  });
+
+  it('still moves with the lock on, and keeps the choice for when it’s off', async () => {
+    useSettingsStore.setState({ remindersEnabled: true, appLock: true });
+    renderPage();
+    expect(row()).toBeEnabled();
+    fireEvent.press(row());
+    await waitFor(() => expect(useSettingsStore.getState().reminderShowsWords).toBe(true));
+    expect(row().props.accessibilityState.checked).toBe(true);
+    // No words while the lock is on: both lines say so.
+    expect(row().props.accessibilityHint).toBe(REMINDER_WORDS_LOCKED);
+    expect(remindersRow().props.accessibilityHint).toBe(REMINDER_SHOWS);
+    // The lock off: the choice holds, and the words come.
+    act(() => useSettingsStore.setState({ appLock: false }));
+    expect(row().props.accessibilityState.checked).toBe(true);
+    expect(row().props.accessibilityHint).toBe(REMINDER_WORDS_LINE);
+    expect(remindersRow().props.accessibilityHint).toBe(REMINDER_SHOWS_WORDS);
+  });
+
+  it('is one switch for VoiceOver, named, with its line and its state', () => {
+    useSettingsStore.setState({ remindersEnabled: true, reminderShowsWords: true });
+    renderPage();
+    expect(row().props.accessibilityRole).toBe('switch');
+    expect(row().props.accessibilityLabel).toBe('Show the prediction in reminders');
+    expect(row().props.accessibilityHint).toBe('Its words will be on your lock screen.');
+    expect(row().props.accessibilityState.checked).toBe(true);
+    // The inner switch is hidden from it, as on every row.
+    expect(
+      screen.getByTestId('toggle-reminder-shows-words', { includeHiddenElements: true }).props
+        .accessibilityElementsHidden,
+    ).toBe(true);
+  });
+});
+
 // The owner's removals of 2026-11-25: none of them comes back on the page,
-// for a record an older build stored with them on.
+// for a record an older build stored with them on. D87's switch is new, under
+// its own key: a `reminderWords: true` left from before never turns it on.
 describe('Notifications: the removed rows', () => {
-  it('has no switch for the words in reminders, and no practice or trivia reminder', async () => {
+  it('has no old switch for the words in reminders, and no practice or trivia reminder', async () => {
     __setPersistenceForTests({
       load: async () =>
         ({
@@ -356,6 +491,12 @@ describe('Notifications: the removed rows', () => {
     expect(screen.getByTestId('toggle-reminders-row')).toBeTruthy();
     expect(screen.queryByTestId('toggle-reminder-words-row')).toBeNull();
     expect(screen.queryByText('Show the words in reminders')).toBeNull();
+    // The new switch, off: the retired key isn't read as today's choice.
+    expect(useSettingsStore.getState().reminderShowsWords).toBe(false);
+    expect(
+      screen.getByTestId('toggle-reminder-shows-words-row').props.accessibilityState.checked,
+    ).toBe(false);
+    expect(screen.getByTestId('toggle-reminders-row').props.accessibilityHint).toBe(REMINDER_SHOWS);
     expect(screen.queryByTestId('settings-practice-reminder')).toBeNull();
     expect(screen.queryByText(/practice reminder|trivia reminder/i)).toBeNull();
     expect(screen.queryByTestId('toggle-hide-titles-row')).toBeNull();

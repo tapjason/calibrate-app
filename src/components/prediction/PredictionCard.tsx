@@ -50,11 +50,11 @@ function statusLabel(prediction: Prediction, now: Date): string {
     case 'resolved_yes':
       return answeredSameDay(prediction) ? 'Happened, not scored' : 'Happened';
     case 'resolved_no':
-      return answeredSameDay(prediction) ? "Didn't happen, not scored" : "Didn't happen";
+      return answeredSameDay(prediction) ? "Didn’t happen, not scored" : "Didn’t happen";
     // Named, not only "Not scored", which is also a same-day answer's
     // (playtest 2026-11-04b, run 5, took it for one).
     case 'skipped':
-      return "Can't tell, not scored";
+      return "Can’t tell, not scored";
     case 'pending':
       return isReadyToResolve(prediction, now) ? 'Ready to answer' : 'Open';
   }
@@ -122,7 +122,10 @@ export function PredictionCard({
       }
       style={({ pressed }) => [styles.row, edges[position], pressed && styles.pressed]}
     >
-      <View style={styles.main}>
+      <View
+        style={[styles.main, { flexBasis: MAIN_BASIS * Math.max(1, fontScale) }]}
+        testID="prediction-card-main"
+      >
         {/* Three lines, more at a larger text size, where the same title
             takes more lines: at 135% a 53-character one lost its last word,
             the day it was due (blind playtest 2026-11-04, third round). */}
@@ -170,11 +173,17 @@ export function PredictionCard({
       {/* Read out in the row's label above; drawn for the eye. */}
       <View
         style={styles.confidence}
+        testID="prediction-card-confidence"
         aria-hidden
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Text style={styles.percent}>{prediction.confidence}%</Text>
+        {/* One line: held to 44pt, the column split "30%" into "30" over "%"
+            from AX2, and stood "80%" in a column at the largest size (the
+            simulator passes of 2026-11-22). It grows with its number now. */}
+        <Text style={styles.percent} numberOfLines={1} testID="prediction-card-percent">
+          {`${prediction.confidence}%`}
+        </Text>
         <View style={styles.scale} testID={`confidence-scale-${prediction.id}`}>
           <View style={styles.scaleTrack} />
           <View style={[styles.scaleMark, { left: `${confidence}%` }]} />
@@ -185,6 +194,13 @@ export function PredictionCard({
 }
 
 const SCALE_WIDTH = 44;
+
+/**
+ * The words' room before the confidence column drops below them: about eight
+ * ems of body text, so it grows with the text size. At the largest sizes the
+ * words then take the whole row, and the column its own line under them.
+ */
+const MAIN_BASIS = 140;
 
 const styles = StyleSheet.create({
   row: {
@@ -201,8 +217,9 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: colors.surfaceSunken },
   // At large sizes the confidence column drops below the words instead of
-  // squeezing them to a few letters a line (playtest 2026-11-03, run 3).
-  main: { flexBasis: 140, flexGrow: 1, flexShrink: 1, gap: space.xs, minWidth: 0 },
+  // squeezing them to a few letters a line (playtest 2026-11-03, run 3): the
+  // basis (MAIN_BASIS) grows with the text, set where the row is drawn.
+  main: { flexGrow: 1, flexShrink: 1, gap: space.xs, minWidth: 0 },
   title: { ...type.body, color: colors.textPrimary },
   // The user's own words, quoted and quieter than the prediction they're about.
   reflection: { ...type.footnote, color: colors.textSecondary, fontStyle: 'italic' },
@@ -223,7 +240,9 @@ const styles = StyleSheet.create({
   meta: { ...type.footnote, color: colors.textSecondary, flexShrink: 1 },
   statusRow: { alignItems: 'center', flexDirection: 'row', gap: space.xs },
   status: { ...type.footnote, color: colors.textPrimary, fontWeight: '600' },
-  confidence: { alignItems: 'flex-end', gap: 6, paddingTop: 2, width: SCALE_WIDTH },
+  // As wide as its number, 44pt at least; at the end of the row, and at the
+  // right of its own line once it has dropped below the words.
+  confidence: { alignItems: 'flex-end', gap: 6, marginLeft: 'auto', minWidth: SCALE_WIDTH, paddingTop: 2 },
   percent: { ...type.headline, ...tabularNums, color: colors.textPrimary },
   scale: { height: 10, width: SCALE_WIDTH },
   scaleTrack: {

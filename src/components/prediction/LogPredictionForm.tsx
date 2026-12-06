@@ -373,7 +373,7 @@ export function LogPredictionForm({
       setError(
         closed
           ? 'The one this replaces was made before today now, so its number stays as it is.'
-          : "Couldn't save that. Try again.",
+          : "Couldn’t save that. Try again.",
       );
     } finally {
       submittingRef.current = false;
@@ -520,7 +520,7 @@ export function LogPredictionForm({
           // Short enough to fit at 320pt (checked in Inter, about 6% wider than
           // Instrument Sans, D33), and
           // dateless: the due date has its own chips and starts on Tomorrow.
-          placeholder="e.g. I'll finish the draft"
+          placeholder="e.g. I’ll finish the draft"
           // Wraps and grows, so a long prediction stays in view (playtest 2026-11-01).
           grows
           maxLength={TITLE_MAX_LENGTH}

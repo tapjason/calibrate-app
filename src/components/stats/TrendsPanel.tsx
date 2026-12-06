@@ -230,7 +230,7 @@ function Corrections({ trends }: { trends: TrendSummary }) {
             </Text>
           )}
           <Text style={styles.muted}>
-            How often each range came true, where you&apos;ve used it at least {MIN_N_BAND}{' '}
+            How often each range came true, where you’ve used it at least {MIN_N_BAND}{' '}
             times in one category.
           </Text>
           {rows.map((row) => (

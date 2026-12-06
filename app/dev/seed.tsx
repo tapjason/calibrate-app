@@ -68,7 +68,7 @@ export default function DevSeedScreen() {
       const state = useAgeStore.getState().localOnly
         ? 'This device is local-only (an under-13 age range).'
         : 'The under-13 rule is off (an 18+ age range is saved).';
-      setStatus(saved ? state : `The age range couldn't be saved. ${state}`);
+      setStatus(saved ? state : `The age range couldn’t be saved. ${state}`);
     } finally {
       setAgeBusy(false);
     }
@@ -157,7 +157,7 @@ export default function DevSeedScreen() {
           Each replaces all data on this device (as Erase all data does), finishes
           the Warm-up, then loads its record. Guest only. Open ones get reminders
           as usual. Erase all data before signing in with a real account: signing
-          in moves this device&apos;s predictions into the account and uploads them.
+          in moves this device’s predictions into the account and uploads them.
         </Text>
         {PLAYTEST_PROFILES.map((p) => (
           <View key={p.id} style={styles.profile}>

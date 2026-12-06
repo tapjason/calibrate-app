@@ -1,6 +1,7 @@
 import { Header } from '@react-navigation/elements';
 import type { ReactNode } from 'react';
 
+import { BarTitle } from '@/components/ui/BarTitle';
 import { FONT_FAMILY, type } from '@/constants/theme';
 
 interface YouHeaderProps {
@@ -28,6 +29,8 @@ export function YouHeader({ title, backTitle, right }: YouHeaderProps) {
       title={title}
       back={backTitle !== undefined ? { title: backTitle, href: undefined } : undefined}
       headerTitleStyle={{ fontFamily: FONT_FAMILY, fontWeight: type.headline.fontWeight }}
+      // Capped as the other tabs' titles are (owner's note #43).
+      headerTitle={(props) => <BarTitle {...props} />}
       headerBackTitleStyle={{ fontFamily: FONT_FAMILY }}
       headerRight={right ? () => right : undefined}
     />

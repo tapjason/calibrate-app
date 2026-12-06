@@ -295,7 +295,7 @@ export default function RootLayout() {
   if (error) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorTitle}>Couldn't start the app</Text>
+        <Text style={styles.errorTitle}>Couldn’t start the app</Text>
         <Text style={styles.errorBody}>{error}</Text>
       </View>
     );

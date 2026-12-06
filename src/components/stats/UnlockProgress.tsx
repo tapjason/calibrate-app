@@ -89,7 +89,19 @@ export function UnlockProgress({
       accessibilityLabel={`Calibrating. ${spokenLine}${firstLook ? ` ${firstLook}` : ''}${estimate ? ` ${estimate}` : ''}`}
       accessibilityValue={{ min: 0, max: total, now: done }}
     >
-      <Text style={styles.title}>Calibrating</Text>
+      {/* One word, kept whole: at the largest text sizes it was wider than
+          the line and broke inside itself, "Calibratin / g" (the simulator
+          passes of 2026-11-22 and 11-25; owner's note #43). On one line it
+          shrinks to fit only when it would overflow, which at the default
+          size it never comes near. The lead under it wraps by word. */}
+      <Text
+        style={styles.title}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        testID={testID ? `${testID}-title` : undefined}
+      >
+        Calibrating
+      </Text>
       {lead && (
         <Text style={styles.lead} testID={testID ? `${testID}-lead` : undefined}>
           {line}

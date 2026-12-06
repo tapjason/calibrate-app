@@ -1095,6 +1095,6 @@ describe('round 7 (L3): a session that could not end after the wipe says what we
 
   it('is plain text', () => {
     expect(SIGN_OUT_FAILED_AFTER_WIPE).not.toMatch(new RegExp(String.fromCharCode(0x2014)));
-    expect(SIGN_OUT_FAILED_AFTER_WIPE).not.toMatch(/[‘’“”]/);
+    expect(SIGN_OUT_FAILED_AFTER_WIPE).not.toMatch(/[‘“”]/);
   });
 });

@@ -48,7 +48,7 @@ describe('receiptLine', () => {
       'You said 60–80% once. It happened.',
     );
     expect(receiptLine({ low: 60, high: 80, said: 1, happened: 0 })).toBe(
-      "You said 60–80% once. It didn't.",
+      "You said 60–80% once. It didn’t.",
     );
     expect(receiptLine({ low: 40, high: 60, said: 2, happened: 2 })).toBe(
       'You said 40–60% 2 times. Both happened.',
@@ -307,7 +307,7 @@ describe('wrappedStory note', () => {
 
   it('asks for one when there were none, and never mentions a bonus', () => {
     const story = wrappedStory(summary([bucket(40, 3, 2, 50), bucket(80, 20, 18, 88)]));
-    expect(story.note).toBe("Nothing under 40% answered this year. Log something you think won't happen.");
+    expect(story.note).toBe("Nothing under 40% answered this year. Log something you think won’t happen.");
     expect(story.note).not.toMatch(/coin-flip|honest-uncertainty|35/);
   });
 });

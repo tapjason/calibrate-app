@@ -8,7 +8,9 @@ import { TimeSetting } from '@/components/settings/TimeSetting';
 import {
   DIGEST_LINE,
   notificationsSwitchOn,
-  REMINDER_SHOWS,
+  REMINDER_WORDS_LABEL,
+  reminderShowsLine,
+  reminderWordsLine,
   STREAK_LINE,
 } from '@/components/settings/youCopy';
 import { space } from '@/constants/theme';
@@ -38,6 +40,12 @@ interface NotificationsPageProps {
  * Under it, by the app's setting as before (roadmap D31, D38): due-day
  * reminders and their time, the weekly digest with its day and time. At the
  * foot, its own group, the streak and daily goal (decided 2026-12-04).
+ *
+ * Under "Reminder time", while due-day reminders are on, "Show the prediction
+ * in reminders" (roadmap D87, the owner's note #64), off by default. The
+ * scheduler shows the words only with it on and the app lock off, so with the
+ * lock on its line says so and the switch keeps the choice for later; the
+ * Due-day reminders line says what a reminder shows, by the same rule.
  */
 export function NotificationsPage({ onAskPermission }: NotificationsPageProps) {
   const enabled = useSettingsStore((s) => s.notificationsEnabled);
@@ -49,6 +57,10 @@ export function NotificationsPage({ onAskPermission }: NotificationsPageProps) {
   const setDigestEnabled = useSettingsStore((s) => s.setDigestEnabled);
   const dueReminderTime = useSettingsStore((s) => s.dueReminderTime);
   const setDueReminderTime = useSettingsStore((s) => s.setDueReminderTime);
+  // The words in due-day reminders (D87), which the app lock keeps out.
+  const reminderShowsWords = useSettingsStore((s) => s.reminderShowsWords);
+  const setReminderShowsWords = useSettingsStore((s) => s.setReminderShowsWords);
+  const appLock = useSettingsStore((s) => s.appLock);
   const digestDay = useSettingsStore((s) => s.digestDay);
   const setDigestDay = useSettingsStore((s) => s.setDigestDay);
   const digestTime = useSettingsStore((s) => s.digestTime);
@@ -85,7 +97,7 @@ export function NotificationsPage({ onAskPermission }: NotificationsPageProps) {
         <SettingsGroup>
           <SettingsToggleRow
             label="Due-day reminders"
-            description={REMINDER_SHOWS}
+            description={reminderShowsLine(reminderShowsWords, appLock)}
             value={remindersEnabled}
             onValueChange={(v) => void setRemindersEnabled(v)}
             testID="toggle-reminders"
@@ -101,6 +113,16 @@ export function NotificationsPage({ onAskPermission }: NotificationsPageProps) {
                 testID="reminder-time"
               />
             </View>
+          )}
+          {/* With the time: both are about the reminders themselves (D87). */}
+          {remindersEnabled && (
+            <SettingsToggleRow
+              label={REMINDER_WORDS_LABEL}
+              description={reminderWordsLine(appLock)}
+              value={reminderShowsWords}
+              onValueChange={(v) => void setReminderShowsWords(v)}
+              testID="toggle-reminder-shows-words"
+            />
           )}
         </SettingsGroup>
       )}

@@ -129,7 +129,7 @@ describe('signUpWithEmail', () => {
       error: WEAK_PASSWORD_TEXT,
     });
     expect(WEAK_PASSWORD_TEXT).toBe(
-      "That password isn't strong enough. It needs 8 or more characters, an uppercase letter, a lowercase letter and a number.",
+      "That password isn’t strong enough. It needs 8 or more characters, an uppercase letter, a lowercase letter and a number.",
     );
   });
 
@@ -173,7 +173,7 @@ describe('signUpWithEmail', () => {
     setSupabaseClientForTests(offline.client);
     await expect(signUpWithEmail('a@b.co', 'Longenough1')).resolves.toEqual({
       ok: false,
-      error: "Couldn't reach the server. Check your connection and try again.",
+      error: "Couldn’t reach the server. Check your connection and try again.",
     });
   });
 
@@ -259,7 +259,7 @@ describe('authErrorText', () => {
       'Load failed',
     ]) {
       expect(authErrorText(raw)).toBe(
-        "Couldn't reach the server. Check your connection and try again.",
+        "Couldn’t reach the server. Check your connection and try again.",
       );
     }
   });
@@ -275,7 +275,7 @@ describe('authErrorText', () => {
       'Unsupported provider: provider is not enabled',
     ]) {
       expect(authErrorText(raw)).toBe(
-        "This way of signing in isn't available right now. Sign in with your email instead.",
+        "This way of signing in isn’t available right now. Sign in with your email instead.",
       );
     }
   });
@@ -388,8 +388,8 @@ describe('signInWithGoogle', () => {
     'https://example.supabase.co/auth/v1/authorize?provider=google&redirect_to=fairlysure%3A%2F%2Fgoogle-auth&code_challenge=c&code_challenge_method=s256&prompt=select_account';
   const CODE = '8f0e3c52-6d1e-4a1b-9a57-5d0b8c1f2e33';
   const CANCELLED = 'Sign-in cancelled.';
-  const NO_CODE = "Google didn't return a sign-in code.";
-  const OFFLINE = "Couldn't reach the server. Check your connection and try again.";
+  const NO_CODE = "Google didn’t return a sign-in code.";
+  const OFFLINE = "Couldn’t reach the server. Check your connection and try again.";
 
   let signInWithOAuth: jest.Mock;
   let exchangeCodeForSession: jest.Mock;
@@ -495,7 +495,7 @@ describe('signInWithGoogle', () => {
 
   // If the provider is ever switched off on the project while the flag is on.
   it('says Google sign-in is unavailable when the provider is not enabled', async () => {
-    expect(GOOGLE_UNAVAILABLE).toBe("Google sign-in isn't available right now.");
+    expect(GOOGLE_UNAVAILABLE).toBe("Google sign-in isn’t available right now.");
 
     returns(
       `${GOOGLE_REDIRECT_URL}?error=invalid_request&error_code=validation_failed&error_description=Unsupported+provider%3A+provider+is+not+enabled`,

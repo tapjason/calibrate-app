@@ -240,7 +240,7 @@ describe('ResolvePrompt announcements', () => {
     render(<ResolvePrompt predictionId="p1" />);
     await waitFor(() => expect(screen.getByTestId('resolve-skip')).toBeTruthy());
     expect(screen.getByTestId('resolve-skip').props.accessibilityLabel).toMatch(
-      /^Can't tell \/ doesn't apply\. It won’t count toward your score\. You can still answer it until the end of \w{3}, \w{3} \d{1,2}\.$/,
+      /^Can’t tell \/ doesn’t apply\. It won’t count toward your score\. You can still answer it until the end of \w{3}, \w{3} \d{1,2}\.$/,
     );
   });
 });
@@ -584,8 +584,10 @@ describe('ResolvePrompt acknowledgement', () => {
     await insertPrediction(samplePending());
     render(<ResolvePrompt predictionId="p1" />);
     await waitFor(() => {
-      expect(screen.getByText("Can't tell / doesn't apply")).toBeTruthy();
+      expect(screen.getByText("Can’t tell / doesn’t apply")).toBeTruthy();
     });
+    // Curly, as the rest of Resolve (review, 1.2.0), in the label too.
+    expect(screen.getByTestId('resolve-skip').props.accessibilityLabel).not.toMatch(/'/);
     // And that it isn't final (D60 (f)): the last day it could be answered.
     expect(screen.getByTestId('resolve-skip-note').props.children).toMatch(
       /^It won’t count toward your score\. You can still answer it until /,
@@ -1557,8 +1559,19 @@ describe('ResolvePrompt — a badge taken back', () => {
 
   it('words the drop by the bar its low end fell under', () => {
     expect(tierDropLine(drop)).toBe(
-      "Back to Bronze in health: after this answer its score's low end is no longer above Silver's 70. A badge follows the record both ways.",
+      "Back to Bronze in health: after this answer its score’s low end is no longer above Silver’s 70. A badge follows the record both ways.",
     );
+  });
+
+  // The curly apostrophe at every tier, as the rest of Resolve (review,
+  // 1.2.0: the drop line had straight ones beside curly ones).
+  it.each([
+    ['forecaster', 'tracker'],
+    ['sharp', 'forecaster'],
+    ['oracle', 'sharp'],
+    ['oracle', 'tracker'],
+  ] as const)('writes the drop from %s to %s with curly apostrophes only', (from, to) => {
+    expect(tierDropLine({ category: 'health', from, to })).not.toMatch(/'/);
   });
 
   it.each(['resolve-yes', 'resolve-no'])('shows it after %s, and not after a correction', async (button) => {

@@ -124,7 +124,20 @@ export default function LogScreen() {
           // the swipe; a typed draft asks first.
           <View style={styles.header}>
             <View style={styles.titleBlock}>
-              <Text style={styles.title} accessibilityRole="header">
+              {/* Two words, two lines at most: at the largest text sizes
+                  "prediction" alone was wider than the line and broke inside
+                  itself, "New / predicti / on" (the simulator reports behind
+                  owner's note #43). A word that doesn't fit its own line would
+                  need a third, so iOS shrinks the title just enough to keep
+                  each word whole, and only then. At the default size it fits
+                  on one line with room to spare, so nothing there changes. */}
+              <Text
+                style={styles.title}
+                accessibilityRole="header"
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                testID="log-sheet-title"
+              >
                 {draft?.replaces ? 'Another number' : 'New prediction'}
               </Text>
               {draft?.replaces && (

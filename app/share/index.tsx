@@ -23,18 +23,19 @@ const TABS: ReadonlyArray<{ key: Tab; label: string }> = [
 
 /**
  * Share screen — the identity card and Calibration Wrapped, per the screen
- * list in CLAUDE.md. Reached from Insights, Today's identity line and You;
- * a sheet rather than a tab, since it is a thing you go do, not a place you
- * live.
+ * list in CLAUDE.md. Reached from Insights, the Warm-up's result and You's
+ * summary card; a sheet rather than a tab, since it is a thing you go do, not
+ * a place you live.
  *
  * Everything here is free. There is no entitlement check on this screen and
  * there should never be one: the free tier is the marketing budget.
  */
 export default function ShareScreen() {
   const router = useRouter();
-  // Insights' "See your week" opens on the recap (step 173): it was found only by
-  // luck under "Share my card", three rounds running (blind playtest
-  // 2026-11-12f, finding 10).
+  // A link can open on a tab (`/share?tab=week`). Nothing in the app passes one
+  // since 1.2.0: Insights' "See your week" (step 173) gave way to one Share
+  // button, which opens on the card with the week one tab along (the owner's
+  // notes #9 and #10).
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(
     TABS.some((t) => t.key === params.tab) ? (params.tab as Tab) : 'card',
@@ -57,7 +58,7 @@ export default function ShareScreen() {
               Your card
             </Text>
             <Text style={styles.body}>
-              Where your judgment holds up, and where it doesn&apos;t.
+              Where your judgment holds up, and where it doesn’t.
             </Text>
           </View>
           {/* The way out at the top (roadmap step 79). A bottom Done sat

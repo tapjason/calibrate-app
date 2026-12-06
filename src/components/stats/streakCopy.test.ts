@@ -49,7 +49,7 @@ describe('streakCopy', () => {
     expect(
       streakCopy(status({ streak: 13, today: 5, todayCounts: true, nextCheckpoint: 30 })),
     ).toMatchObject({
-      detail: "Today's goal met.\nNext milestone: 30\u00A0days",
+      detail: "Today’s goal met.\nNext milestone: 30\u00A0days",
       filled: 3,
     });
   });

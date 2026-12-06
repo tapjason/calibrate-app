@@ -22,12 +22,17 @@ export const APP_LOCK_FAILED = 'That didn’t go through, so nothing changed.';
 
 /**
  * What the lock leaves out (policy audit of step 180; CLAUDE.md D64 requires
- * the switch to say it): a reminder is on the lock screen, outside the app,
- * though never with a prediction's words. Since 1.2.0 the line's only sentence
- * (inventory row 31): when it locks is Lock after's line, and the rest is in
- * How scoring works.
+ * the switch to say it): a reminder is on the lock screen, outside the app.
+ * "While the lock is on" since D87, which brought back the switch for words in
+ * reminders (You, under Notifications): the scheduler drops the words from
+ * every reminder while the lock is on, whatever that switch says, but with the
+ * lock off they show if it's on. Privacy shows this line with the lock on or
+ * off, so it names the condition and is true in both. Since 1.2.0 the line's
+ * only sentence (inventory row 31): when it locks is Lock after's line, and
+ * the rest is in How scoring works.
  */
-export const APP_LOCK_REMINDERS = 'Reminders aren’t covered, but they never show a prediction’s words.';
+export const APP_LOCK_REMINDERS =
+  'Reminders aren’t covered, but they never show a prediction’s words while the lock is on.';
 
 /**
  * What the lock switch says under its name (inventory rows 31–34): the

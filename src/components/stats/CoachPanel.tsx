@@ -114,7 +114,7 @@ export function CoachPanel({
       <View style={styles.wrap} testID="coach-needs-account">
         <Text accessibilityRole="header" style={styles.heading}>Coach</Text>
         <Text style={styles.muted}>
-          Sign in to use Coach. It runs on our server, which needs to know it's
+          Sign in to use Coach. It runs on our server, which needs to know it’s
           you. Your predictions come with you.
         </Text>
         {onSignIn && (
@@ -187,7 +187,7 @@ export function CoachPanel({
 
       {nothingBacked && (
         <Text style={styles.muted} testID="coach-nothing-backed">
-          Coach didn't find anything it could back with your numbers this time. Try again
+          Coach didn’t find anything it could back with your numbers this time. Try again
           later.
         </Text>
       )}
@@ -198,7 +198,7 @@ export function CoachPanel({
         // "Get feedback" below is the way to try again. Not "Restore
         // purchases": the paywall shows a Plus user no Restore button.
         <Text style={styles.muted} testID="coach-not-confirmed">
-          Coach couldn't confirm your Plus subscription yet. Try again in a few
+          Coach couldn’t confirm your Plus subscription yet. Try again in a few
           minutes. If it keeps happening, use Help and support in You, under Help.
         </Text>
       )}
@@ -207,7 +207,7 @@ export function CoachPanel({
         // No request was made: the Coach reads scored answers only, and a
         // same-day answer isn't one (D41). Step 189; it read "unavailable".
         <Text style={styles.muted} testID="coach-nothing-scored">
-          Coach reads your scored answers, and you don't have one yet. An answer
+          Coach reads your scored answers, and you don’t have one yet. An answer
           counts from the day after you logged the prediction.
         </Text>
       )}

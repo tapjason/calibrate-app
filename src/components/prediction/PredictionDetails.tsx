@@ -130,7 +130,7 @@ export const CATEGORY_COUNTED_IF_ANSWERED =
  * 24). Only then, so it never points at swapping a number once the outcome
  * may be known (record audit 2026-11-13). Exported for tests.
  */
-export const EDIT_NUMBER_NOTE = "The number you said stays as it is: it's the record.";
+export const EDIT_NUMBER_NOTE = "The number you said stays as it is: it’s the record.";
 /**
  * On the day it was made (D62): the way to another number, one tap away. It
  * was "delete this one and log it again", 13 to 19 taps that three testers
@@ -281,7 +281,7 @@ export function PredictionDetails({
   if (!prediction || prediction.status !== 'pending') {
     return (
       <View style={styles.center} testID="details-missing">
-        <Text accessibilityRole="header" style={styles.heading}>This prediction isn't open</Text>
+        <Text accessibilityRole="header" style={styles.heading}>This prediction isn’t open</Text>
         <Text style={styles.body}>It may have been answered or deleted.</Text>
       </View>
     );
@@ -315,7 +315,7 @@ export function PredictionDetails({
     } catch (e) {
       // eslint-disable-next-line no-console
       console.warn('[details] save failed:', e);
-      setError("Couldn't save that. Try again.");
+      setError("Couldn’t save that. Try again.");
     } finally {
       setBusy(false);
     }
@@ -333,7 +333,7 @@ export function PredictionDetails({
     } catch (e) {
       // eslint-disable-next-line no-console
       console.warn('[details] delete failed:', e);
-      setError("Couldn't delete that. Try again.");
+      setError("Couldn’t delete that. Try again.");
       setBusy(false);
     }
   };
@@ -361,7 +361,7 @@ export function PredictionDetails({
   // (owner's list item 20), so the words still hold.
   const deleteNow = new Date();
   const deleteText = !deleteIsCounted(prediction, deleteNow)
-    ? "Delete this prediction? It won't count anywhere, and it can't be undone."
+    ? "Delete this prediction? It won’t count anywhere, and it can’t be undone."
     : canRenumber(prediction, deleteNow)
       ? 'Delete this prediction? It’s due, so Insights will count it as deleted. This can’t be undone.'
       : 'Delete this prediction? You logged it before today, so Insights will count it as deleted. This can’t be undone.';

@@ -71,7 +71,7 @@ describe('scoringCopy (roadmap step 29)', () => {
   it('says which deletions Insights counts, by the round 7 rule', () => {
     const text = allText();
     expect(text).toContain(
-      "If it had a scored answer, or was still open or Can't tell and either logged before the day it was deleted or already due, Insights says how many were, so a deleted miss is still counted.",
+      "If it had a scored answer, or was still open or Can’t tell and either logged before the day it was deleted or already due, Insights says how many were, so a deleted miss is still counted.",
     );
     expect(text).not.toContain('was due that day or the next');
   });
@@ -81,7 +81,7 @@ describe('scoringCopy (roadmap step 29)', () => {
   // clears them. Account deletion clears them too (re-review 2026-11-19).
   it('says what clears the counts, and claims no more than it keeps', () => {
     const text = allText();
-    expect(text).not.toContain("can't disappear without a trace");
+    expect(text).not.toMatch(/can['’]t disappear without a trace/);
     expect(text).toContain(
       'Only this phone keeps these counts; erasing your data here, deleting your account or deleting the app clears them.',
     );
@@ -95,9 +95,9 @@ describe('scoringCopy (roadmap step 29)', () => {
   it('names the moved answers Insights counts, before the slip the day it was logged', () => {
     const sentence =
       'Insights also counts a scored answer that ends up in a different category from the one it had at the end of the day it was logged; a category change made while it was open, that close to the due day, is counted once, as a late change.';
-    const slip = "A change on the day a prediction was logged isn't counted while it isn't due yet: that's fixing a slip.";
+    const slip = "A change on the day a prediction was logged isn’t counted while it isn’t due yet: that’s fixing a slip.";
     const counted = scoringSections()
-      .find((s) => s.title === "What doesn't count")
+      .find((s) => s.title === "What doesn’t count")
       ?.paragraphs.find((p) => p.includes(sentence));
     expect(counted).toBeDefined();
     expect(counted).toContain(
@@ -127,14 +127,14 @@ describe('scoringCopy (roadmap step 29)', () => {
     expect(text).toContain('another category, from the day before the due day');
     expect(text).toContain('a category change made while it was open, that close to the due day, is counted once, as a late change');
     // Never on the day it was logged while it isn't due yet.
-    expect(text).toContain("A change on the day a prediction was logged isn't counted while it isn't due yet");
+    expect(text).toContain("A change on the day a prediction was logged isn’t counted while it isn’t due yet");
   });
 
   // Rest days are said under Your streak, where the voice pass sends the
   // streak row's rest-day words (D76).
   it('explains rest days under Your streak', () => {
     const streak = scoringSections().find((s) => s.title === 'Your streak');
-    expect(streak?.paragraphs.join(' ')).toMatch(/save a rest day, up to \d+\. A day that doesn't count uses one/);
+    expect(streak?.paragraphs.join(' ')).toMatch(/save a rest day, up to \d+\. A day that doesn’t count uses one/);
   });
 
   // Roadmap D60: badges follow the record both ways, and the page says so
@@ -151,7 +151,7 @@ describe('scoringCopy (roadmap step 29)', () => {
     expect(DAILY_GOAL).toBe(3);
     // Spelled out: it starts the sentence (roadmap step 95).
     expect(allText()).toContain('Three a day is the daily goal.');
-    expect(allText()).toContain("the streak doesn't need it");
+    expect(allText()).toContain("the streak doesn’t need it");
   });
 
   // Decided 2026-10-07 (roadmap step 87): rest days, from the engine's constants.
@@ -255,11 +255,22 @@ describe('ScoringExplainer', () => {
 
   // Roadmap D60 (c): a tester from a friend's 🟩🟧 read them as Wordle (blind
   // playtest 2026-11-13b, run 5). Their meaning, in the key's own words.
-  it('says what the shared squares and the strip mean, and when they come', () => {
+  it('says what the shared squares mean, and when they come', () => {
     const squares = scoringSections().find((s) => s.title === 'The squares on a shared card');
     const text = squares?.paragraphs.join(' ') ?? '';
-    for (const part of ['🟩 no clear lean', '🟧 too sure', '🟦 too cautious', `⬜ a range with fewer than ${MIN_N_BAND}`, "They aren't right and wrong", '▼ too sure', '▲ too cautious']) {
+    for (const part of ['🟩 no clear lean', '🟧 too sure', '🟦 too cautious', `⬜ a range with fewer than ${MIN_N_BAND}`, "They aren’t right and wrong"]) {
       expect(text).toContain(part);
+    }
+  });
+
+  // The image lost its strip of marks in 1.2.0 (D86): it says its read in one
+  // sentence, so the strip's key went from here too.
+  it('says the image gives the same read in one sentence, with no strip', () => {
+    const squares = scoringSections().find((s) => s.title === 'The squares on a shared card');
+    const text = squares?.paragraphs.join(' ') ?? '';
+    expect(text).toContain('The image says the same in one sentence, like “I’m too sure at 80–100%.”');
+    for (const gone of ['strip', '○', '▼', '▲', '•', ' – none']) {
+      expect(text).not.toContain(gone);
     }
   });
 });

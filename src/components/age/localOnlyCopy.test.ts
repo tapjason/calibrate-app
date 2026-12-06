@@ -49,7 +49,7 @@ describe('localOnlyCopy', () => {
     // In words, as Delete account gives Sign in with Apple's path: no "→" in
     // the app's text (review 2026-11-19).
     expect(copy.LOCAL_ONLY_GUEST_WHERE).toBe(
-      "The age range comes from this iPhone's Apple Account. To see it, open Settings, tap your name, then Personal Information, then Age Range for Apps.",
+      "The age range comes from this iPhone’s Apple Account. To see it, open Settings, tap your name, then Personal Information, then Age Range for Apps.",
     );
     expect(copy.LOCAL_ONLY_FROZEN_FOOTER).toBe(
       'Backup is off on this phone because of the age range it shares with Fairly Sure, so new changes stay here. What was backed up before stays on our server until you delete the account. Signing out removes your predictions from this phone, so export them first if you want a copy.',
@@ -57,7 +57,7 @@ describe('localOnlyCopy', () => {
     expect(copy.LOCAL_ONLY_COACH).toBe(
       'Coach is off on this phone because of the age range it shares with Fairly Sure.',
     );
-    expect(copy.LOCAL_ONLY_PAYWALL_TITLE).toBe("Plus isn't offered on this phone");
+    expect(copy.LOCAL_ONLY_PAYWALL_TITLE).toBe("Plus isn’t offered on this phone");
     expect(copy.LOCAL_ONLY_PAYWALL_BODY).toBe(
       'Because of the age range this iPhone shares with Fairly Sure, purchases are off here. Your score, chart, badges and cards are free.',
     );

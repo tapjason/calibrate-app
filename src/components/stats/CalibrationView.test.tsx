@@ -818,7 +818,7 @@ describe('CalibrationView step 173', () => {
     expect(getByTestId('stats-furthest-off')).not.toHaveTextContent(/That gap/);
     fireEvent.press(getByTestId('stats-furthest-off-toggle'));
     expect(getByTestId('stats-furthest-off-detail')).toHaveTextContent(
-      "About 70% would have matched. That gap is already in its score, 80, which still clears Silver's 70 at its low end.",
+      "About 70% would have matched. That gap is already in its score, 80, which still clears Silver’s 70 at its low end.",
     );
   });
 });

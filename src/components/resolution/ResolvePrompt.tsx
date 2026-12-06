@@ -308,7 +308,7 @@ export function tierDropLine(drop: TierDrop): string {
   const why =
     bar === undefined
       ? 'after this answer it no longer clears the bar'
-      : `after this answer its score's low end is no longer above ${BADGE_META[above].label}'s ${bar}`;
+      : `after this answer its score’s low end is no longer above ${BADGE_META[above].label}’s ${bar}`;
   return `Back to ${to} in ${categoryLabel(drop.category)}: ${why}. A badge follows the record both ways.`;
 }
 
@@ -1009,12 +1009,12 @@ export function ResolvePrompt({
           accessibilityRole="button"
           // The note in the label, not only the hint, which screen readers can
           // skip (playtest 2026-11-08, finding 39).
-          accessibilityLabel={`Can't tell / doesn't apply. ${skipNote}`}
+          accessibilityLabel={`Can’t tell / doesn’t apply. ${skipNote}`}
           hitSlop={8}
           style={styles.skip}
           testID="resolve-skip"
         >
-          <Text style={styles.skipText}>Can't tell / doesn't apply</Text>
+          <Text style={styles.skipText}>Can’t tell / doesn’t apply</Text>
           <Text style={styles.skipNote} testID="resolve-skip-note">
             {skipNote}
           </Text>

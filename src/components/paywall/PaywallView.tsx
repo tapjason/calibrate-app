@@ -184,7 +184,7 @@ export function PaywallView({
   if (isPlus) {
     return (
       <View style={styles.wrap} testID="paywall-active">
-        <Text accessibilityRole="header" style={styles.title}>You're on {PLUS_NAME}</Text>
+        <Text accessibilityRole="header" style={styles.title}>You’re on {PLUS_NAME}</Text>
         <Text style={styles.body}>
           {entitlement.source === 'trial'
             ? 'Your trial is running. Coach and Trends are unlocked.'

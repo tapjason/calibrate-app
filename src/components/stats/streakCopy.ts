@@ -193,7 +193,7 @@ export function streakCopy(status: StreakStatus): StreakCopy | null {
     // (roadmap step 95).
     detail = `Today counts. ${goalLine(filled)}`;
   } else {
-    detail = `Today's goal met.\n${nextLine(nextCheckpoint)}`;
+    detail = `Today’s goal met.\n${nextLine(nextCheckpoint)}`;
   }
   const rest = restLine(status);
   // One sentence after another when spoken; the line break is for the eye.

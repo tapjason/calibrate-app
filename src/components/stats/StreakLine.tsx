@@ -202,7 +202,7 @@ export function StreakLine({
               style={[styles.goalName, copy.checkpoint && styles.onTint]}
               testID={`${testID}-goal-name`}
             >
-              {"Today's\ngoal"}
+              {"Today’s\ngoal"}
             </Text>
           </View>
         )}

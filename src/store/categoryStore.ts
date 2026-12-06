@@ -59,7 +59,7 @@ export class CategoryDeleteRefused extends Error {
 }
 
 /** A delete that failed part-way and was undone. */
-const DELETE_FAILED = "Couldn't delete that. Try again.";
+const DELETE_FAILED = "Couldn’t delete that. Try again.";
 
 /** Long enough for "Grad school" or "Side project", short enough for a chip. */
 export const CATEGORY_NAME_MAX = 24;
@@ -225,7 +225,7 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
       clean = { kind: 'emoji', emoji };
     } else if (icon?.kind === 'image') {
       if (!icon.uri.startsWith('data:image/') || icon.uri.length > CATEGORY_ICON_IMAGE_MAX_CHARS) {
-        throw new Error("That picture couldn't be used. Try another.");
+        throw new Error("That picture couldn’t be used. Try another.");
       }
     }
     await upsertCategoryDef({ ...currentDef(get().defs, id, userId), icon: clean });

@@ -71,7 +71,7 @@ describe('coachSample (roadmap D37)', () => {
       figure: '76%',
       label: 'came true at 60–80%',
       message:
-        "Your 60–80% calls came true more often than you said: 42 of 55. It's the range you use most, so it moves your rating most.",
+        "Your 60–80% calls came true more often than you said: 42 of 55. It’s the range you use most, so it moves your rating most.",
     });
   });
 
@@ -92,14 +92,14 @@ describe('coachSample (roadmap D37)', () => {
       chance_high: 0.74,
     };
     expect(coachSample([near], 10)?.message).toBe(
-      "Your 60–80% calls came true 131 of 200, against about\u00A0140 your numbers expected, within 5 points of what you said. It's the range you use most, so it holds your rating up.",
+      "Your 60–80% calls came true 131 of 200, against about\u00A0140 your numbers expected, within 5 points of what you said. It’s the range you use most, so it holds your rating up.",
     );
   });
 
   it('sets the counts against what the numbers expected for a range inside luck', () => {
     const inside = { ...bucket(60, 21, 12, 'calibrated'), stated_confidence_mean: 66, expected_yes: 13.86 };
     expect(coachSample([inside], 10)?.message).toBe(
-      "Your 60–80% calls came true 12 of 21, against about\u00A014 your numbers expected, within what luck moves. It's the range you use most, so it holds your rating up.",
+      "Your 60–80% calls came true 12 of 21, against about\u00A014 your numbers expected, within what luck moves. It’s the range you use most, so it holds your rating up.",
     );
   });
 });
@@ -118,15 +118,15 @@ describe('furthestOffLine with the badge it sits beside', () => {
   it('says the gap is already in the score, which still clears the tier', () => {
     expect(furthestOffLine(miss)).toBe('Furthest off: Health. You said about 88%, and 15 of 22 happened.');
     expect(furthestOffDetail(miss, { level: 'forecaster', score: 80, giveOrTake: 6 })).toBe(
-      'About 70% would have matched. That gap is already in its score, 80, which still clears Silver\'s 70 at its low end.',
+      'About 70% would have matched. That gap is already in its score, 80, which still clears Silver’s 70 at its low end.',
     );
   });
   it('says why it has only the Bronze badge', () => {
     expect(furthestOffDetail(miss, { level: 'tracker', score: 64, giveOrTake: 6 })).toMatch(
-      / Its score, 64, give or take 6, isn't above 70 at its low end yet, so it has the Bronze badge, which counts answers only\.$/,
+      / Its score, 64, give or take 6, isn’t above 70 at its low end yet, so it has the Bronze badge, which counts answers only\.$/,
     );
     expect(furthestOffDetail(miss, { level: 'tracker', score: 64, giveOrTake: 0 })).toMatch(
-      / Its score, 64, isn't above 70/,
+      / Its score, 64, isn’t above 70/,
     );
   });
 });
