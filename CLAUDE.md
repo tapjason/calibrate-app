@@ -229,7 +229,9 @@ while showing no skill over saying his own 64% every time.
 ### Leans: one rule everywhere (decided 2026-11-01, D35)
 Over or under is named only when the share that happened falls outside the central
 80% of what luck gives a perfectly calibrated person at that count and confidence
-(`chanceRange`, `LEAN_MASS`), **and** by at least 5 points (`classifyDirection`). The
+(`chanceRange`, `LEAN_MASS`), **and** by more than 5 points (`classifyDirection`; a gap
+of exactly 5 reads as calibrated, as the engine has always had it: the record audit of
+2026-12-06 found this line saying "at least 5"). The
 chart's dots, its grey bars (the same 80%), month summaries, Wrapped, trivia, the
 Warmup and the Coach's context all use it. Until D35 everything but the Warmup called
 a lean at any 5-point gap, so a dot could be "overconfident" on what the Warmup
@@ -591,7 +593,7 @@ See the authoritative section above.
 - **Insights while the rating is calibrating** (D85, 1.2.0, the owner's notes #2–#4): the
   progress block, then "Your chart and badges show up here once your score unlocks." and,
   from the first scored answer, a fold, "See what’s here so far", over the chart and the
-  category rows as they are; closed on every visit. One **Share** button sits under the
+  category rows as they are; closed again each time the person comes back from another tab (a sheet opened over Insights leaves it as it was). One **Share** button sits under the
   record, above the Plus card, which a free user sees only once the rating is unlocked
 - Calibration curve chart (stated vs. actual per bucket), with axis titles ("What you
   said", "What happened"), no n labels on the dots, and one line under it whenever a dot
@@ -755,7 +757,7 @@ Nothing that produces a shareable artifact is ever paywalled.
 All three follow the Notifications switch. Turning it on in You asks iOS when it hasn't been
 asked; once iOS has said no, a line under the switch opens iOS Settings (1.1.3, the owner, 2026-11-28). Since 1.2.0
 (his note #54, "one button switch") the switch shows on only when the app's setting is on and iOS allows them; turned
-on after iOS has said no, it opens iOS Settings at once, and it turns on by itself once iOS allows. Under it (D31), **Due-day reminders** and
+on after iOS has said no, it opens iOS Settings at once, and it turns on by itself once iOS allows. The rows under it show only while it reads on, and allowing notifications in iOS Settings starts the reminders and the digest on return, with no restart (the 1.2.0 gate, 2026-12-06). Under it (D31), **Due-day reminders** and
 **Weekly digest** each have their own switch, on by default; the reminders have a time (`dueReminderTime`) and the digest a day and
 time (`digestDay`, `digestTime`), each under its switch (D38). The trial-ending reminder
 follows the main switch alone.

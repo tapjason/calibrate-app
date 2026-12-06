@@ -50,7 +50,8 @@ Usage events (§2.3) are recorded on the device. A few of them, those that
 count how many people start and finish the warm-up, log, answer, share and
 practise, are sent to us, but only after the warm-up's first screen has shown
 you a line saying so and what they're for (to see how the app is used), with a
-switch to turn them off (the same switch as You → Usage stats). Until then they
+switch to turn them off (the same switch as You → Advanced → Usage stats; before
+version 1.2.0, You → Usage stats). Until then they
 wait on the phone. On an iPhone whose Region is set to Canada, or whose language
 is a Canadian one such as English (Canada), that switch starts off: no usage
 events are kept for sending and none are sent until you turn it on, there, in
@@ -67,7 +68,8 @@ device or install identifier, we have no way to find yours, so we can't delete
 them on request. The other events, and any of the few still waiting on the
 phone, are sent only if you later sign in or create an account, with it (§2.3).
 You can turn usage stats off at any time, on that warm-up screen or in You →
-Usage stats: that deletes the ones still on the device and stops all of them.
+Advanced → Usage stats: that deletes the ones still on the device and stops all
+of them.
 
 To know whether you have Fairly Sure Plus, the app asks RevenueCat, the
 service that manages subscriptions, each time it starts. On an iPhone running iOS 26
@@ -163,11 +165,12 @@ was shared. They tell us whether the app works for people. The full list:
 These are linked to your account. The sign-in screen says so before you sign
 in, including that events recorded before you signed in and still on the phone
 go with your account, and it has a switch to turn them off (the same switch as
-You → Usage stats); while they're off, it says none are sent. On an iPhone
+You → Advanced → Usage stats; before version 1.2.0, You → Usage stats); while
+they're off, it says none are sent. On an iPhone
 whose Region is set to Canada, or whose language is a Canadian one such as
 English (Canada), the switch starts off, so none are sent, before or after you
 sign in, until you turn it on. **You can turn them off** there or in You →
-Usage stats. (The few sent before you sign in
+Advanced → Usage stats. (The few sent before you sign in
 carry no account, device or install identifier, as described above, so they
 can't be found or deleted as yours.)
 
@@ -244,8 +247,8 @@ policies.
 
 Reminders are scheduled **on your device**. We don't collect a push token and
 we don't send notifications from a server. A due-day reminder shows the day you made
-the prediction and the confidence you gave it. From version 1.2.0 it also shows the
-prediction's words, but only if you turn on "Show the prediction in reminders" in
+the prediction and the confidence you gave it. From version 1.2.0 it can show the
+prediction's words in place of the day, but only if you turn on "Show the prediction in reminders" in
 You → Notifications (it is off by default), and never while the app lock is on.
 In versions 1.1.1 to 1.1.3 a reminder never showed the words. Before 1.1.1, a reminder
 showed the words only if "Show the words in reminders" was turned on (it was off by
@@ -405,7 +408,8 @@ Depending on where you live, you may have the right to see the personal data
 we hold about you, to have it corrected, to get a copy of it and to have it
 deleted. Examples are the CCPA in California, PIPEDA in Canada, and the
 Privacy Acts of Australia and New Zealand. You can export your predictions
-yourself as CSV (You → Export predictions), delete your account in the app
+yourself as CSV (You → Advanced → Export predictions; before version 1.2.0,
+You → Export predictions), delete your account in the app
 (§7), or ask us for any of these at tapjason-dev@gmail.com. We'll respond
 within 20 working days. We don't sell personal information as the CCPA
 defines it.
@@ -429,8 +433,9 @@ If the age range an iPhone shares with Fairly Sure (§2) includes ages under 13
 There is no signing in, no backup, no usage counts and no Coach, and Fairly Sure
 Plus isn't offered, so RevenueCat isn't started (§2 says what happens if it was
 already running when the range arrived). It doesn't ask for an App Store rating
-either. Everything else works as usual, and You → Export predictions keeps a
-copy. The app explains this in You without saying an age. If the range shared
+either. Everything else works as usual, and You → Advanced → Export predictions
+(before version 1.2.0: You → Export predictions) keeps a copy. The app
+explains this in You without saying an age. If the range shared
 later is 13 or over, the app goes back to working as the rest of this policy
 describes.
 
@@ -483,9 +488,10 @@ unlocked once since it was turned on, and it is never moved to another phone,
 even through a backup. If the Keychain can't be used, the app keeps the
 session in its own storage on the phone instead, as earlier versions did.
 
-If you turn on the app's lock (**You → Lock with Face ID**, named for how your
-iPhone unlocks), your iPhone does the checking, with Face ID, Touch ID or your
-passcode. Fairly Sure learns only whether the check passed and which of these
+If you turn on the app's lock (**You → Privacy → Lock with Face ID**, named for
+how your iPhone unlocks; before version 1.2.0, **You → Lock with Face ID**),
+your iPhone does the checking, with Face ID, Touch ID or your passcode.
+Fairly Sure learns only whether the check passed and which of these
 your iPhone has set up. It never sees your face, your fingerprint or your
 passcode, and nothing about the check is sent to us.
 

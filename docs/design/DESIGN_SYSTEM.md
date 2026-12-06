@@ -583,8 +583,8 @@ user sees the Plus card only once the rating is unlocked.
    D47, step 158; the fill alone was about 1.2:1) spans the central 80% of
    the binomial outcomes a perfectly calibrated forecaster would hit at that bucket's
    n (`BucketStat.chance_low/high`; the central half until D35, step 140). It is the
-   one lean rule: a dot is coloured as over or under only outside its bar, and by at
-   least 5 points, and only from 10 answers (`MIN_N_BAND`): under that it is
+   one lean rule: a dot is coloured as over or under only outside its bar, and by more
+   than 5 points, and only from 10 answers (`MIN_N_BAND`): under that it is
    `textSecondary`, whichever side it fell (D58, step 158: no lean mark under 10, as
    no lean word). The caption ("Grey bars: where a perfectly calibrated dot lands 8
    times in 10 with that many predictions. A dot inside its bar can't be told apart

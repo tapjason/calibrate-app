@@ -56,10 +56,13 @@ Status: filled in 2026-11-08
   Save waits for a title, a number and a category, and names the date ("Save, due in 3 days", D55, D78).
   An open prediction due today reads "due today by 11:59 PM" ("by 23:59" on a 24-hour phone, D80).
   Target: under 15 seconds.
-- **Resolve:** on the due day the 19:00 reminder (or the person's time, D38) says only "Your
-  prediction from Nov 6 · You said 70%", never the words, and has no Happened / Didn't (both
-  removed 2026-11-25, the owner; one an older build delivered keeps its buttons, still handled under
-  D8's rules); tapping it opens Resolve: Yes, No or "Can't tell / doesn't apply", and an optional
+- **Resolve:** on the due day the 19:00 reminder (or the person's time, D38) reads "Your
+  prediction from Nov 6 · You said 70%", unless the person has turned on "Show the prediction
+  in reminders" (You → Notifications, off by default) and the app lock is off, when it reads
+  "{the words} · You said 70%" (D87, `remindersShowWords` in `src/notifications/scheduler.ts`).
+  Either way it has no Happened / Didn't (removed 2026-11-25, the owner, with the words, which
+  D87 brought back behind the switch; one an older build delivered keeps its buttons, still
+  handled under D8's rules); tapping it opens Resolve: Yes, No or "Can't tell / doesn't apply", and an optional
   reflection. Yes and No get identical feedback. An open prediction not yet due opens its details
   (Edit, Delete, Answer it now, D25).
 - **Today** (tab): the identity line and rating (or the calibrating state) and the reminder ask, then
@@ -68,11 +71,23 @@ Status: filled in 2026-11-08
   After a save it scrolls to the new card when it isn't all on screen (D48).
 - **Insights** (tab): the rating, its bar (the give-or-take as its band) and one short line, with
   "What does this mean?" opening the rest in How scoring works (D76), the Brier line, the calibration chart with
-  the grey luck bars, the named pattern (D37), categories with badges, the Plus card.
+  the grey luck bars, the named pattern (D37), categories with badges, one Share button and, for a
+  free user once the rating is unlocked, the Plus card. While the rating is calibrating (D85, 1.2.0):
+  the progress block, one line, and from the first scored answer a fold over the chart and
+  categories, closed again whenever the person comes back from another tab.
 - **History** (tab): open predictions first, then everything answered, filterable (D26).
-- **You** (tab): Your card and the recaps (Share), Plus, Categories (D39, D40), the streak and
-  app-lock switches (D59, D64), notifications and their times, Coach, usage stats, CSV export, How
-  scoring works, account. ("Hide the words", D61, "Show the words in reminders", D60, and the practice
+- **You** (tab; since 1.2.0 a profile and a page map, `docs/design/YOU_REDESIGN.md`, a stack
+  inside the tab, `app/(tabs)/you/`): a summary card (the rating or the calibrating bar, the
+  streak and badges, who is signed in, and Share for Your card and the recaps); the Fairly Sure
+  Plus row, which opens the paywall for a free user and, for a subscriber, the Plus page (Coach,
+  Manage subscription, Restore purchases; no row on a local-only phone, D70); then rows that open
+  pages: Categories (a page per category, D39, D40; one the person added with nothing filed under
+  it can be deleted), Notifications (the one Notifications switch, then due-day reminders and
+  their time, the weekly digest, and the streak and daily goal, D31, D38, D59), Appearance (System, Light or
+  Dark, D84), Privacy (the app lock and "Lock after", D64, D75; no row where the phone can't
+  lock), Help (How scoring works, Help and support, the privacy policy, the terms) and Advanced
+  (usage stats, CSV export); the account at the bottom (Sign in or Sign out, then Delete account
+  or a guest's Erase). ("Hide the words", D61, "Show the words in reminders", D60, and the practice
   reminder were removed 2026-11-25, the owner. Since 1.2.0, D87, You → Notifications has "Show the
   prediction in reminders" again, off by default and without effect while the app lock is on.)
 - **Return paths:** due-day reminders, the weekly digest, the daily trivia (no reminder of its own
@@ -165,11 +180,15 @@ Layers, lowest first (`BUILD_PLAN.md`; an import arrow only points downward; L6 
   `src/analytics/`, `src/share/`, `src/export/`, `src/review/`, `src/age/`, `src/media/`,
   `src/lock/` (the app lock, D64). Every one
   fails silently; Log → Resolve → Stats works with all of them broken.
-- **L6 presentation:** `app/` (expo-router: `(tabs)/` index = Today, insights, history, you;
+- **L6 presentation:** `app/` (expo-router: `(tabs)/` index = Today, insights, history, and
+  `you/`, a stack since 1.2.0 whose index is You and whose pages are `categories/` (with `[id]`
+  and `new`), `notifications`, `appearance`, `privacy`, `help`, `advanced` and `plus`;
   `log`, `resolve/[id]`, `resolve/run`, `prediction/[id]`, `share/`, `warmup/`, `practice`,
-  `categories`, `scoring`, `paywall`, `account/`, `dev/seed`, `dev/celebrations`) and
-  `src/components/` (`ui/` primitives, then one folder per feature).
-- **Server:** `supabase/migrations/*.sql` (001–008, all applied to the live project),
+  `categories` (a sheet until 1.2.0, now a redirect to You's Categories page), `scoring`,
+  `paywall`, `account/`, `dev/seed`, `dev/celebrations`) and `src/components/` (`ui/`
+  primitives, then one folder per feature; You and its pages in `settings/`).
+- **Server:** `supabase/migrations/*.sql` (001–012, all applied to the live project: 010–012 by SQL, 2026-11-20, so the remote
+  migration history lists 001–009 only; never `supabase db push` without repairing it),
   `supabase/functions/` (`coach`, `revenuecat-webhook`, `delete-account` deployed; `refine` not).
 - **Builder agents** (they write code when delegated): `core-domain` (L1–L4), `services` (L5),
   `mobile-ui` (L6). The reviewing agents are read-only (`docs/agent-harness.md`).
@@ -185,7 +204,7 @@ Each one restates a rule in `CLAUDE.md`, which is authoritative.
 | R1 | Buckets `[0,20) [20,40) [40,60) [60,80) [80,100]`, lower bound inclusive, top closed; count-weighted mean absolute error; clamped to 0–100. The worked examples are required fixtures. | `CLAUDE.md` Calibration Engine |
 | R2 | Never a number built on noise: below `MIN_N_OVERALL` (20) no headline rating, below `MIN_N_CATEGORY` (20, D46, step 157) no category score; progress toward the gate instead. No badge above Bronze (`tracker`) while provisional. | Minimum-N gating |
 | R3 | A tier is earned at its low end (score minus its give-or-take clears the bar) and with its resolution minimum (20 / 50 / 100). Today and the share card name only tiers past the count gate (D27). | Badge Levels, D35 |
-| R4 | One lean rule everywhere: over or under only outside the central 80% of luck (`chanceRange`, `LEAN_MASS`) and by at least 5 points; no lean word or mark for a range under 10 (`MIN_N_BAND`, D58). The chart's grey bars show that 80%. | D35, D58 |
+| R4 | One lean rule everywhere: over or under only outside the central 80% of luck (`chanceRange`, `LEAN_MASS`) and by more than 5 points; no lean word or mark for a range under 10 (`MIN_N_BAND`, D58). The chart's grey bars show that 80%. | D35, D58 |
 | R5 | Same-day answers aren't scored (`isSameDayAnswer`, `scoredFrom`), both days read in the UTC offset stored when the prediction was logged or reworded, never in the zone of the answer (`isOnMadeDay`; with no stored offset, the phone's zone); the earliest picked due date is the next day. | D41, D69 (f) |
 | R6 | The score holes stay closed: new words are a new prediction (`title_edited_at`); deleted calls are counted (`deletionCounts`: a scored Yes or No, or an open one or a "Can't tell" (D72 (a)) deleted on any day after the day it was logged, or already due; `isOnLoggedDay`, which a rewording doesn't move, round 7); a scored answer that ends up in a different category from the one it had at the end of the day it was logged is counted (`refileCounts`, `answerCountedAsMoved`, D65, round 6), and a category change made while it was open, from the eve of its due day but not on the day it was logged, is counted once, as a late change (`categoryChangeCounts`, round 7); a "Can't tell" can be answered until 7 days after its due day (`SKIP_ANSWER_DAYS`), or to the end of the day after the skip if that's later (`skipLastDay`). | D45 |
 | R7 | Corrections: Yes ↔ No within 24 hours of the first answer (`CORRECTION_WINDOW_HOURS`); a Yes or No never becomes "Can't tell"; the confidence is never editable. | D34, D25 |
@@ -242,14 +261,19 @@ Each one restates a rule in `CLAUDE.md`, which is authoritative.
   built-in category ids (`work`, `health`, `finance`, `social`, `personal`) and the `c-` prefix of
   added ones, badge ids (`guesser` … `oracle`; "Getting started", "Bronze", "Silver", "Gold" and "Platinum" are only the labels, D80), card theme
   ids, settings keys (a removed setting's key is left unread, never reused: `hideTitles`,
-  `reminderWords`, `practiceReminder`, 2026-11-25), the notification identifiers and category
+  `reminderWords`, `practiceReminder`, 2026-11-25; D87's switch is a new key,
+  `reminderShowsWords`, so a `reminderWords: true` an older build left stays unread), the
+  notification identifiers and category
   (the Happened / Didn't actions, kept registered for reminders an older build delivered),
   the analytics event names.
 - **App identity, never changed after the first build:** everything in §1 "Identity values".
 - **Sync flags:** a column the live schema lacks stays out of the wire row behind its flag; the
-  owner applies the migration, then the flag flips. None is pending: 006 to 008 are live and their
+  owner applies the migration, then the flag flips. 006 to 008 are live and their
   flags are gone (2026-11-16), so an added category's id, `title_edited_at` and guests' funnel
-  counts all go up.
+  counts all go up. One flag is still off: `UTC_OFFSET_SYNC` (`src/constants/app.ts`), the logging
+  offset of D69 (f); its migration, 011, is live since 2026-11-20, and the flag has stayed off since
+  1.0 (HANDOFF, 2026-11-20); turning it on changes the privacy form's Coarse Location answer
+  (`docs/APP_PRIVACY.md` §1), so it is the owner's call.
 - **NO-GO checks against the last submitted tag (`/release-gate`):** an edited SQLite or Supabase
   migration; a changed id above; a changed identity value; a dropped column without a moving
   migration; an analytics property that can carry free text (`EVENT_PROPS` is closed: enum and
@@ -281,8 +305,9 @@ Each one restates a rule in `CLAUDE.md`, which is authoritative.
   an iPhone Apple is asked again at the next launch all the same, since the D70/D71
   review, and its answer replaces the seeded band if it differs), **Go to Today**
   (`dev-seed-home`); `/dev/celebrations` replays the celebration moments. A development build opened on `/dev/…`
-  skips the first-run redirect to the Warm-up, and You has a "Test data and playtest profiles"
-  row (`you-dev-seed`, development builds only), the way in on the iPhone.
+  skips the first-run redirect to the Warm-up, and You → Advanced has a "Test data and playtest
+  profiles (development only)" button (`you-dev-seed`, development builds only; on You itself
+  before 1.2.0), the way in on the iPhone.
 - **Playtest profiles** (`src/dev/playtestProfiles.ts`, on `/dev/seed`, added 2026-11-12): named
   start states, each replacing everything on the device (as Erase all data does, guest only),
   finishing the Warm-up, then writing its record. Two taps (`dev-seed-profile-<id>`, the first
@@ -678,7 +703,9 @@ tiers confirm a change, each only what it can show:
   `ui-rounded` numerals; Liquid Glass; native sheets (`formSheet`, page sheets) and their gestures;
   the iOS switch (63 × 28 pt on iOS 26, drawn exactly in its measured frame); the date and time
   pickers; local notifications, their permission dialog, the launch reconcile that sets an older
-  build's reminders again without words or buttons and cancels its practice reminders, and the
+  build's reminders again in today's form (no buttons; the words only while D87's switch is on
+  and the lock off) and cancels its practice reminders, a reminder with the words on the lock
+  screen and its removal when the switch goes off or the lock goes on (D87), and the
   Happened / Didn't actions on a reminder an older build delivered; Sign in
   with Apple; the Declared Age Range sheet and the under-13 band it can return (D70; the
   dev seed's `dev-seed-under13` shows the screens on web, not Apple's answer); the OS share
@@ -692,11 +719,13 @@ tiers confirm a change, each only what it can show:
     The practice sheet hit it too (2026-11-21, build 8: the progress bar on its title, the ×
     untappable) and now follows Share's shape, its title and × inside the scroll view
     (`PracticeScreen.test.tsx` pins it); Categories had the same shape, unreported, and was
-    moved to it the same day (`CategoriesScreen.test.tsx`).
+    moved to it the same day (`CategoriesScreen.test.tsx`, until 1.2.0, when Categories became
+    pages in the You tab's stack, `app/(tabs)/you/categories/`, no longer a sheet).
   - Yoga squashes an in-flow child inside a 0-height wrapper down to its padding where CSS
     wouldn't; a measured canvas lays out out of flow (`ScaledCanvas`, `position: 'absolute'`).
   - Centring a switch on a label plus a two-line description lines it up with neither; switch rows
-    put the switch on the label's line (`ToggleRow`, `ToggleSwitch`).
+    put the switch on the label's line (`SettingsToggleRow`, `ToggleSwitch`; `ToggleRow` inside
+    `SettingsView` before 1.2.0).
   - iOS asks before a Log draft is discarded (`useLogDraftGuard`); web has no action sheet.
   - Web shows times as "07:00 PM", the device as the system's locale ("19:00").
   - The JavaScript formatter doesn't carry the phone's 24-Hour Time switch on an English phone;

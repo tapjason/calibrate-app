@@ -67,7 +67,8 @@ There's no signing in or backup, no usage counts, no Coach and no Fairly Sure
 Plus. Your predictions, score, badges and cards work as usual. The age range
 comes from this iPhone's Apple Account; to see it, open iOS Settings → your name
 → Personal Information → Age Range for Apps. To keep a copy of your predictions,
-use You → Export predictions (CSV). If an account was already signed in, it
+use You → Advanced → Export predictions (CSV) (before version 1.2.0: You →
+Export predictions). If an account was already signed in, it
 stays signed in, but new changes stay on this phone: Sign out and Delete account
 still work, and signing out removes your predictions from this phone, so export
 them first.
@@ -78,10 +79,12 @@ them first.
 your name → Subscriptions → Fairly Sure. Cancel at least 24 hours before the
 period or trial ends.
 
-**Keep a copy of my predictions.** You → Export predictions (CSV).
+**Keep a copy of my predictions.** You → Advanced → Export predictions (CSV)
+(before version 1.2.0: You → Export predictions).
 
-**The lock won't open.** The lock (You → Lock with Face ID, named for how your
-iPhone unlocks) uses your iPhone's own
+**The lock won't open.** The lock (You → Privacy → Lock with Face ID, named for
+how your iPhone unlocks; before version 1.2.0, You → Lock with Face ID) uses your
+iPhone's own
 Face ID, Touch ID and passcode. Fairly Sure has no code of its own and can't open
 or reset it for you. If Face ID doesn't recognise you, tap Unlock and use your
 iPhone passcode when iOS offers it. If it still won't open, restart the iPhone and

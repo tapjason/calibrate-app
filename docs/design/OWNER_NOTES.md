@@ -125,6 +125,12 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 
 ## Change log
 
+- **2026-12-06, the gate:** the release gate for 1.2.0 ran (BUILT_LOG 221): one blocker found and fixed (#54's
+  switch turned on after allowing notifications in iOS Settings, but nothing was scheduled until a restart), the
+  documents brought to 1.2.0, the six screenshots retaken (#45; `screenshots/store/final-1206/`, with an optional
+  seventh of the You page for his call). Waiting on him: the exact `eas build` command, the phone checks, the
+  screenshots' upload and the policy's publish before Add for Review.
+
 - **2026-12-06, later:** his answer on the two open calls: "Go with your recommendations for my decisions."
   #64 is built for 1.2.0 as a switch, off by default (D87; never while the app lock is on, the main session's
   call); the survey and the Coach work (#49, #50, #52) wait for the version after 1.2.0. #43's rest and the

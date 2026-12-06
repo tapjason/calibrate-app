@@ -51,6 +51,20 @@ tags `submitted-1.1.2` and `submitted-1.1.3` on 2026-12-06.
   `docs/calibrate_CHECKPOINT_2026-12-06.md` is the dated summary he asked for. The survey and the Coach work (#49, #50, #52)
   wait for the version after 1.2.0 (his call). **Next: the release gate for 1.2.0** (he lifted the pause), then the
   screenshots retaken from the final screens; `eas build` waits for his word on the exact command.
+- **The release gate, 2026-12-06 (BUILT_LOG 221): GO for a production build to TestFlight once he confirms the
+  command; NO-GO for the App Store until his phone checks, the screenshots' upload and the policy's publish.**
+  `check.sh --release` passed on fe56c49; code review three rounds (one blocker, fixed: allowing notifications in iOS
+  Settings never started reminders until a restart; round 3 clean), record audit holds twice, policy audit: code
+  passes, documents fixed; release audit: JS only, bundle +1.4%; web playtest works. `check.sh` exit 0 on the fixed
+  tree (275 suites, 6,469 tests). The six screenshots are retaken (`screenshots/store/final-1206/`; optional
+  `07-you`, a guest's page with the red Erase row: his call). **Commands for him to confirm:**
+  `npx eas build --profile production --platform ios` (build 23 expected), and optionally first
+  `npx eas build --profile preview --platform ios` for a simulator pass (none has run on 1.2.0). **Before Add for
+  Review:** set PRIVACY_POLICY's Effective date in the commit he publishes and push `master` (the pages serve from
+  it; the live policy still says reminders never show words); upload the screenshots; paste What's New, the review
+  notes (3,959 of 4,000), the medal promo line; confirm the subtitle; re-seed the demo account. **Left for after
+  1.2.0:** the reviewers' nits in BUILT_LOG 221; the two old listing files still uncommitted in
+  `docs/design/research/` (not his current text: the promo line there says "Sharp").
 - **Left, known:** A new category
   whose icon was chosen first and whose name starts with an emoji takes three writes; a failure part-way isn't said.
   On the web the back control is an arrow with no word (iOS should show "‹ You": a phone check), the appearance

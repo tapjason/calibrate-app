@@ -1,6 +1,6 @@
 # Fairly Sure — App Privacy declarations
 
-**As of:** 2026-11-20 (revised for D73, step 206, on `builder/owner-list-19-30`: the on-device scan of titles and notes before a Coach request and the support card's set-aside list are removed; revised 2026-11-19 after the D70/D71 review of that day, its third round included, whose fixes are committed on `builder/owner-decisions` (`e77431e`, `b2557b0` and the round-three commit), and for the owner's decisions of that day on the form's IP address, Name and Location rows and on the launch storefronts; revised for the under-13 rule, D70, and D71's Erase, support-card set-aside and sign-in switch, in the same commits; revised after round 7 of the security review and the policy re-audit's W1–W4, uncommitted on `builder/review-2026-11-18` that day; revised after round 6, whose code was uncommitted on `builder/review-2026-11-18` that day, and after round 5, commit `7b5b0ea`; revised after the security and policy review of 2026-11-18; checked against the code after step 187; policy audit of step 180 on 2026-11-15; first written 2026-09-24) · Derived from the code, not from intent.
+**As of:** 2026-12-06 (revised for 1.2.0 on `builder/1.2.0`, in the release gate's policy audit of 2026-12-06: the You tab's pages move Usage stats to You → Advanced and the Coach switch to the Plus page, the Warm-up's usage line now ends ", under Advanced", D87 lets a due-day reminder show the prediction's words (§4), and §1 gains a Photos or Videos row for a category's picture; no answer on the form changes; revised 2026-11-20 for D73, step 206, on `builder/owner-list-19-30`: the on-device scan of titles and notes before a Coach request and the support card's set-aside list are removed; revised 2026-11-19 after the D70/D71 review of that day, its third round included, whose fixes are committed on `builder/owner-decisions` (`e77431e`, `b2557b0` and the round-three commit), and for the owner's decisions of that day on the form's IP address, Name and Location rows and on the launch storefronts; revised for the under-13 rule, D70, and D71's Erase, support-card set-aside and sign-in switch, in the same commits; revised after round 7 of the security review and the policy re-audit's W1–W4, uncommitted on `builder/review-2026-11-18` that day; revised after round 6, whose code was uncommitted on `builder/review-2026-11-18` that day, and after round 5, commit `7b5b0ea`; revised after the security and policy review of 2026-11-18; checked against the code after step 187; policy audit of step 180 on 2026-11-15; first written 2026-09-24) · Derived from the code, not from intent.
 
 **Answers that depend on owner steps or a build** (2026-11-19): the guest counts carry a
 hashed id and day-only times only once migration 010 is applied, and wait for the
@@ -13,6 +13,10 @@ are deleted after 13 months only once migration 012 is applied and its pg_cron j
 D70 and D71 change no answer below: the under-13 rule only stops collection on a phone it
 applies to, and holds only in a build that carries it and the D70/D71 review's fixes
 (JavaScript only).
+1.2.0 (2026-12-06) changes no answer either: D87's words go only into a local notification
+the phone schedules for itself (§4), a category's picture stays on the phone (§1, the
+Photos or Videos row, as it has since D40), and the You tab's new pages only move
+switches (Usage stats, the Coach, the app lock); nothing new leaves the phone.
 The Name row is **Yes** either way (below; the audit-log steps still
 matter for the privacy policy). The privacy policy's working notes (`PRIVACY_POLICY.notes.md`) list the same steps.
 
@@ -144,6 +148,7 @@ The short version:
 | Identifiers → Device ID / Advertising | **No** | — | — | — | no ad or attribution SDK in `package.json` |
 | Diagnostics (crash, performance) | **No** | — | — | — | no crash reporter in `package.json`. Apple's own crash reports reach App Store Connect from TestFlight testers ("automatically … regardless of the device settings") and from customers who share analytics with app developers ([Acquiring crash reports](https://developer.apple.com/documentation/xcode/acquiring-crash-reports-and-diagnostic-logs), read 2026-11-19); that is data Apple collects, and Apple: "You are not responsible for disclosing data collected by Apple." The privacy policy says Apple may share them (§2 there) |
 | Health, Financial Info, Location, Contacts, Browsing History, Sensitive Info | **No** (Location: until the UTC offsets are sent; then Coarse Location, the offsets row above. Precise Location stays No) | — | — | — | never requested, never collected; the app asks for no location permission |
+| User Content → **Photos or Videos** (a category's own picture, D40) | **No** | — | — | — | Chosen with the system photo picker (`launchImageLibraryAsync`, images only, a square crop: `src/media/iconImage.ts`:78–88), cropped to the centred square and shrunk to 120 px on the phone (`ICON_IMAGE_PX`, :22; `squarePng`, :89–108), and kept only as a PNG data URI in the local `categories` table (`icon_image`, SQLite migration `011_category_icons`; `pickIconImage`, :145–165, which also deletes the picker's and the manipulator's cache files however the pick ends, :162–164). Nothing that syncs, exports, shares, counts or asks the Coach reads it (no reference in `src/supabase/`, `src/export/`, `src/share/`, `src/analytics/` or `src/ai/`), and no share card shows it (D40). The photo-library line iOS shows says so: "Fairly Sure uses a picture you pick as a category icon. It stays on this phone." (`app.json`:53, `expo-image-picker`'s `photosPermission`; camera and microphone off, :54–55). The label counts only data that leaves the device; the privacy policy says it is never uploaded ("What we never collect") |
 | Other Data → age range | **No** | — | — | — | Asked of Apple on iOS 26+; only the band is stored on the device and never transmitted (`src/age/ageRange.ts`). Read on the phone for one thing, the under-13 rule (D70, §4a), which only stops collection |
 
 "Finance" and "health" are *prediction categories the user picks* — a label on
@@ -322,9 +327,11 @@ relay address — the app treats it as any other email).
 - **Nothing a guest records is sent before the notice** (round 5, D69 (b);
   guideline 5.1.1(ii) asks for consent "even if … anonymous"). The Warm-up's
   first screen carries "Fairly Sure sends a few usage counts, with no account or
-  device id, to see how the app is used. You can turn this off here or in You."
-  (`WARMUP_USAGE_NOTE`; since round 7 it names the purpose, policy re-audit L1:
-  consent asked without the purpose isn't informed) with the Usage stats switch
+  device id, to see how the app is used. You can turn this off here or in You,
+  under Advanced." (`WARMUP_USAGE_NOTE`, `src/components/warmup/UsageStatsNotice.tsx`:14;
+  ", under Advanced" since 1.2.0, when Usage stats moved to You's Advanced page, and
+  likewise in the Canada line, `WARMUP_USAGE_OFF_NOTE`, :23; since round 7 it names the
+  purpose, policy re-audit L1: consent asked without the purpose isn't informed) with the Usage stats switch
   (`UsageStatsNotice`), and the root layout flushes only when
   `usageCountsMayGoUp()` says so: signed in, or the notice seen. "Seen" is a saved
   stamp, `usageNoticeShownAt` in the settings store, written when the notice is
@@ -332,8 +339,9 @@ relay address — the app treats it as any other email).
   (TestFlight build 2) has no stamp, and the notice is on the Warm-up's first
   screen only, so it sends nothing until it signs in (policy re-audit L4). Erase
   and account deletion clear the stamp.
-- Users can turn it off: You → "Usage stats" (default on; off until chosen on a phone set
-  to Canada, D72 (b)), on that Warm-up
+- Users can turn it off: You → Advanced → "Usage stats" (since 1.2.0,
+  `src/components/settings/AdvancedPage.tsx`:42–51; directly in You before it; default on;
+  off until chosen on a phone set to Canada, D72 (b)), on that Warm-up
   screen, and on the sign-in screen, where the line says what goes up with the
   account, including what's already on the phone, and, while off, "Off. No usage
   counts are sent." (D71 (d), shortened in 1.1.2; `USAGE_NOTE` and
@@ -363,6 +371,17 @@ push (verified across `src/`, `app/`, `supabase/`).
 Two consequences:
 - **No push token is collected or transmitted** — declare nothing for it.
 - **No APNs key is needed.** One would be only if remote push were added.
+
+**Reminders that show the words (D87, 1.2.0).** With "Show the prediction in reminders"
+on (You → Notifications; `REMINDER_WORDS_LABEL`, `src/components/settings/youCopy.ts`:184;
+off by default, `reminderShowsWords: false` in `src/store/settingsStore.ts`) and the app
+lock off, a due-day reminder reads "{the words} · You said 70%" (`reminderBody` in
+`src/notifications/copy.ts`); otherwise "Your prediction from Nov 6 · You said 70%"
+(`reminderBodyWithoutWords`, the same file). One rule decides it, `remindersShowWords` in
+`src/notifications/scheduler.ts`: the switch `true` and the stored lock `false`.
+The words go only into a local notification the phone schedules for itself, as every
+reminder is: nothing is sent to our server or anyone else, so they are not collected.
+Nothing to declare.
 
 ---
 
@@ -476,8 +495,12 @@ with third parties, including with third-party AI, and obtain explicit
 permission before doing so". The Coach toggle is the explicit permission (off
 by default, an affirmative switch, nothing sent before it). The disclosure
 says a third-party AI writes the feedback in both places a user meets it: the
-switch in You ("…go through our server to a third-party AI service, which
-writes it") and the Coach panel above *Get feedback* until the first answer.
+Coach (AI) switch on the Plus page, You → Fairly Sure Plus → Coach (AI), a
+subscriber's page since 1.2.0 (`src/components/settings/PlusPage.tsx`:92–98, its
+line `COACH_DISCLOSURE`, `src/components/settings/youCopy.ts`:245–246: "…go through
+our server to a third-party AI service, which writes it"; the switch was in You itself
+before 1.2.0), and the Coach panel above *Get feedback* until the first answer
+(`src/components/stats/CoachPanel.tsx`:221–228).
 The app's words don't name the company (owner, 2026-11-17; they did from
 2026-10-04); the privacy policy's §3 names OpenAI.
 

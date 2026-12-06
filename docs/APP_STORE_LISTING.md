@@ -1,7 +1,10 @@
 # Fairly Sure — App Store Listing
 
-**As of:** 2026-11-30 · The source for the App Store Connect record's fields, drafted from
-`CLAUDE.md` and the code. What's New and the review notes' "New in" line were read against
+**As of:** 2026-12-06 · The source for the App Store Connect record's fields, drafted from
+`CLAUDE.md` and the code. What's New in 1.2.0, the 1.2.0 review notes (§4) and the
+promotional text's line to paste were read against `builder/1.2.0` on 2026-12-06, in the release gate's
+policy audit (two rounds; the notes gained "(allow notifications first)" in the second). For 1.1.3, What's New and the review notes' "New in"
+line were read against
 `builder/1.1.3` at f59b361 by the release audit of 2026-11-30 (1.1.3, ready to build); the rest was
 read against `master` for 1.1.2 (the review of 2026-11-25,
 after D79 and D80), not against build 7. Before that, the release gate of 2026-11-20 read it
@@ -76,17 +79,41 @@ Connect at the 1.1.1 submission;* the line above is the record's until then.
 
 **Promotional text** [170] (editable any time without review)
 
+**The line to paste** (2026-12-06; `docs/design/OWNER_NOTES.md` #11b, the main session's
+suggestion of 2026-11-25, the medals in the old line's shape; 152 of 170, counted by script,
+the line break included):
+
+> Log a prediction, say how sure you are, and find out if you were right to be.
+> Gold in health, Bronze with money? Your calibration score shows you where.
+
+**Superseded** (still the record's until the owner pastes the line above): the second line
+plays on the old tier name, and the app no longer says "sharp" (D80).
+
 > Log a prediction, say how sure you are, and find out if you were right to be.
 > Sharp in health, shaky with money? Your calibration score shows you where.
 
-*Needs the owner's word at 1.1.1:* the second line plays on the old tier name, and the app
-no longer says "sharp" (D80). **The main session's suggestion, for the owner to confirm**
-(2026-11-25), the medals in the same shape:
+His slogan above can take the second line's place instead ("Learn when to trust your gut,
+category by category." is one way).
 
-> Gold in health, Bronze with money? Your calibration score shows you where.
+**What's New in 1.2.0** [4000] (a draft for the owner, 2026-12-06, checked against
+`builder/1.2.0` at `fe56c49`: 853 characters, 869 bytes, counted by script, line breaks
+included; not entered anywhere)
 
-(152 of 170 with the first line.) His slogan above can take its place instead ("Learn
-when to trust your gut, category by category." is one way).
+> • You has a new look: your summary on top, then a page each for Categories, Notifications, Appearance, Privacy, Help and Advanced.
+> • Reminders can show your prediction: turn on "Show the prediction in reminders" in You, then Notifications. It's off unless you turn it on, and reminders never show it while the app lock is on.
+> • Pick Light, Dark or System in You, then Appearance.
+> • Each category has its own page, and you can delete one you added that has nothing filed under it.
+> • Subscribers get a Fairly Sure Plus page in You, with Coach, Manage subscription and Restore purchases. Usage stats and Export are under Advanced.
+> • Insights is simpler while your score gets started and has one Share button; the chart has axis titles and a line on how to read it.
+> • Your category card now says its read in one sentence.
+> • Better at the largest text sizes.
+
+Three changes from the main session's draft: "your summary on top" for "your card on
+top" (the top of You is a summary of the record, and "your card" is what Share makes);
+"Subscribers get a Fairly Sure Plus page" for "Fairly Sure Plus has its own page" (a free
+user's Plus row opens the paywall, not that page); and "and has one Share button" for ",
+with one Share button" (Insights has the one Share button in every state, not only while
+the score gets started).
 
 **What's New in 1.1.3** [4000] (a draft for the owner, 2026-11-30; line 3 reworded and line 5 added 2026-12-03 for build 22; not entered anywhere)
 
@@ -242,8 +269,8 @@ leaves that judgement to the developer), so getting it right first time matters.
 
 **The last two lines are required, not decoration.** Apple's subscription rules
 (Guideline 3.1.2) require a functional privacy policy link and terms of use
-(Apple's standard EULA is fine) in the metadata. The paywall and You link
-to both. That privacy URL is `docs/PRIVACY_POLICY.md` on GitHub Pages
+(Apple's standard EULA is fine) in the metadata. The paywall and You (under Help
+since 1.2.0) link to both. That privacy URL is `docs/PRIVACY_POLICY.md` on GitHub Pages
 (`permalink: /privacy/`, source `master` / `/docs`), live since 2026-11-15;
 `check.sh --release` checks that it loads.
 
@@ -273,7 +300,17 @@ at level 2 (same features, so this only orders upgrades and downgrades).
 
 ## 4. App Review notes
 
-Paste-ready for 1.1.3 (only the "New in" line changed from 1.1.2's, last on 2026-12-02 for #60: 3,960 characters, 3,986 bytes; 1.1.2's were 3,930 of Apple's 4,000 characters; 3,956 bytes as UTF-8, counted by script 2026-11-26, the block between the fences, line breaks included; the 1.1.1 notes were 3,972, and the 1.1.0 changes are dropped from the "New in" line since 1.1.1 is live;
+Paste-ready for 1.2.0 (2026-12-06, from the main session's draft, each claim checked against
+`builder/1.2.0` (2026-12-06, after the second audit round): 3,959 of Apple’s 4,000 characters, 3,997 bytes as UTF-8, counted
+by script, the block between the fences, line breaks included). Since 1.1.3's notes: a "New in
+1.2.0" line (the You tab's pages, D87's "Show the prediction in reminders", Appearance, deleting
+an added category, the Plus card on Insights only once the score unlocks); the paths 1.2.0
+moved (You → Fairly Sure Plus → Coach (AI), You → Advanced → Usage stats, You → Privacy → Lock
+with Face ID); the Warm-up's line ending ", under Advanced"; signed in to the demo account, the
+Plus row opens the Plus page (it said "You're on Fairly Sure Plus" instead of the plans); the age
+line's quote with the app's curly apostrophe ("isn’t", since 1.2.0's strings); and, to make
+room, no sentence on signing out, no "our server checks Plus per account" and no example
+prediction. 1.1.3's notes (only the "New in" line changed from 1.1.2's, last on 2026-12-02 for #60) were 3,960 characters, 3,986 bytes; 1.1.2's were 3,930 of Apple's 4,000 characters; 3,956 bytes as UTF-8, counted by script 2026-11-26, the block between the fences, line breaks included; the 1.1.1 notes were 3,972, and the 1.1.0 changes are dropped from the "New in" line since 1.1.1 is live;
 counted by script 2026-11-25, the block between the fences, line breaks included). Since build
 7's notes: + is on Today only, a "New in 1.1.1" line (Guideline 2.3.1(a)) that also names
 what 1.1.1 removes ("Hide the words", the practice reminder, "Got a friend's card?"; the
@@ -289,28 +326,38 @@ required"), never in these notes and never in the repo.
 ```text
 Fairly Sure works fully without an account. To try the core loop on a fresh install: log a prediction with + on Today, then tap it and choose Answer it now. A new prediction is due tomorrow at the earliest, and an answer given the day it was logged is kept but not scored, by design. The demo account shows a scored record.
 
-New in 1.1.3: "Answer it now" opens the Yes / No screen directly, with one line above it; turning Notifications on in You asks iOS for permission; Coach leads with the category furthest off and may suggest what to try next; a sharper Post share card.
+New in 1.2.0: You is a summary card and rows that open pages (Categories, Notifications, Appearance, Privacy, Help, Advanced; Fairly Sure Plus for a subscriber). New: You → Notifications (allow notifications first) → "Show the prediction in reminders" (off by default; never while the app lock is on; still local, still no action buttons); You → Appearance; deleting a category you added with nothing filed under it. Insights shows the Plus card only once the score unlocks.
 
-Fairly Sure Plus: before signing in, open You → Fairly Sure Plus and buy any plan with your sandbox account (Annual offers new subscribers a free month; Restore purchases is on the same screen). The demo account already has Plus, so while signed in to it that screen says "You're on Fairly Sure Plus" instead of the plans.
+Fairly Sure Plus: before signing in, open You → Fairly Sure Plus and buy any plan with your sandbox account (Annual offers new subscribers a free month; Restore purchases is on the same screen). The demo account already has Plus, so signed in to it that row opens the Plus page instead (Coach switch, Restore purchases).
 
-Coach: sign in with the demo account (You → Sign in; the email and password are under Sign-In Information). It holds 153 answered predictions and has Plus. Turn on You → Coach (AI), then Insights → Get feedback. The Coach needs an account: our server checks Plus per account. Creating an account by email is off for now, so the email form signs in to existing accounts only; Sign in with Apple and Continue with Google also work. Signing out removes the account's predictions from the phone; signing back in brings them back.
+Coach: sign in with the demo account (You → Sign in; the email and password are under Sign-In Information). It holds 153 answered predictions and has Plus. Turn on You → Fairly Sure Plus → Coach (AI), then Insights → Get feedback. The Coach needs an account. Creating an account by email is off for now, so the email form signs in to existing accounts only; Sign in with Apple and Continue with Google also work.
 
 Account deletion: You → Delete account (at the bottom, once signed in). Please test it with an account you create with Sign in with Apple, so the demo account stays available.
 
 Notifications are local reminders only; no push server is involved.
 
-The Coach sends only computed statistics (counts, scores and percentages), never the user's text or account id, to OpenAI through our server, and only after the user turns it on in You → Coach (AI), which says a third-party AI service writes the feedback (the privacy policy names OpenAI). Sign in with Apple asks for the email only. Continue with Google sits below Sign in with Apple; it opens Google in the system sign-in sheet (no Google SDK is in the app), and our database removes the name and picture Google sends as they arrive.
+The Coach sends only computed statistics (counts, scores and percentages), never the user's text or account id, to OpenAI through our server, and only after the user turns on Coach (AI), whose line says a third-party AI service writes the feedback (the privacy policy names OpenAI). Sign in with Apple asks for the email only. Continue with Google sits below Sign in with Apple; it opens Google in the system sign-in sheet (no Google SDK is in the app), and our database removes the name and picture Google sends as they arrive.
 
-At each launch, after the first screen appears, the app asks Apple's Declared Age Range API for an age band. Declining changes nothing. If the band includes ages under 13, the app keeps everything on the phone: no sign-in, backup, usage counts or Coach, and Plus isn't offered; You explains it under "Kept on this phone". Until Apple has answered at a launch with no band stored, sign-in ("Sign-in isn't ready yet. Try again in a moment.") and the Plus plans wait. To see it, set the device's Sandbox Apple Account to Under 13 (Settings → Developer → Sandbox Apple Account → Manage → Age Assurance), then, signed out, You → Erase your data on this phone if a band was already shared, and relaunch.
+At each launch, after the first screen appears, the app asks Apple's Declared Age Range API for an age band. Declining changes nothing. If the band includes ages under 13, the app keeps everything on the phone: no sign-in, backup, usage counts or Coach, and Plus isn't offered; You explains it under "Kept on this phone". Until Apple has answered at a launch with no band stored, sign-in ("Sign-in isn’t ready yet. Try again in a moment.") and the Plus plans wait. To see it, set the device's Sandbox Apple Account to Under 13 (Settings → Developer → Sandbox Apple Account → Manage → Age Assurance), then, signed out, You → Erase your data on this phone if a band was already shared, and relaunch.
 
-Usage counts: before any is sent from a phone without an account, the Warm-up's first screen says "Fairly Sure sends a few usage counts, with no account or device id, to see how the app is used. You can turn this off here or in You." with a switch (also in You → Usage stats). On a phone set to Canada the switch starts off and the line says so. The sign-in screen says what goes with an account, with the same switch.
+Usage counts: before any is sent from a phone without an account, the Warm-up's first screen says "Fairly Sure sends a few usage counts, with no account or device id, to see how the app is used. You can turn this off here or in You, under Advanced." with a switch (also You → Advanced → Usage stats). On a phone set to Canada the switch starts off and the line says so. The sign-in screen says what goes with an account, with the same switch.
 
-Optional app lock: You → Lock with Face ID (named for the phone's unlock method; off by default). "Lock after", under it, is 5 minutes by default; set it to Immediately to see the lock at once. It uses LocalAuthentication with LAPolicy.deviceOwnerAuthentication, so the device passcode is always offered as the alternative to Face ID. The app never receives biometric data or the passcode, only whether the check passed and which unlock methods the phone has set up, to name the switch.
+Optional app lock: You → Privacy → Lock with Face ID (off by default). "Lock after", under it, is 5 minutes by default; set it to Immediately to see the lock at once. It uses LAPolicy.deviceOwnerAuthentication, so the passcode is always offered as the alternative. The app never receives biometric data or the passcode, only whether the check passed and which unlock methods the phone has set up.
 
-There is no gambling, no stakes and no currency. Predictions are private notes about the user's own life ("I'll finish the report by Friday").
+There is no gambling, no stakes and no currency. Predictions are private notes about the user's own life.
 ```
 
-**What the lines rest on.** The Google sentence holds: `auth.audit_log_entries` read 0
+**What the lines rest on.** From 1.2.0 the paths follow You's pages (`YouView.tsx` and
+the routes in `app/(tabs)/you/index.tsx`): the Plus row opens the paywall for a free user and
+the Plus page for a subscriber, where Coach (AI) carries `COACH_DISCLOSURE` (`PlusPage.tsx`,
+`youCopy.ts`); Usage stats is on Advanced (`AdvancedPage.tsx`); the lock and "Lock after"
+(5 minutes by default, `DEFAULT_LOCK_GRACE_MINUTES`) are on Privacy (`PrivacyPage.tsx`, all in
+`src/components/settings/`); D87's switch is on Notifications, shown once the Notifications switch reads On (the app's
+setting on and iOS allowing them, so a fresh review phone has to allow notifications first)
+and Due-day reminders is on, and `remindersShowWords` (`src/notifications/scheduler.ts`) keeps
+the words out while the lock is on; a category the person added with nothing filed under it
+offers Delete category on its page (`CategoryPage.tsx`); the Plus card on Insights waits for the score to unlock
+(`app/(tabs)/insights.tsx`). The Google sentence holds: `auth.audit_log_entries` read 0
 rows on the live database on 2026-11-20 (read-only), consistent with the audit-log setting
 off and the table purged. As written 2026-11-18: "our database removes the name and
 picture Google sends as they arrive" is true only once the owner has turned off Supabase's
@@ -399,6 +446,12 @@ slogan), `02-curve` "See exactly where you’re overconfident", `03-log` "Say ho
 `05-card` "Gold in health. Bronze in finance." (the card shows both, all five categories on), `06-year` "Your year
 in predictions" (the light recap card). No old tier names, date words or footer anywhere. **For the owner:** look
 them over, then upload all six on the 1.1.3 version page. `final/` (1320 × 2868) was not regenerated.
+
+**2026-12-06: retake all six for 1.2.0.** 1.1.3 went to review without the retaken set (it
+passed review on 2026-12-06 without them). The set of 2026-12-03 in
+`screenshots/store/final-1206/` shows 1.1.3's screens. All six are to be retaken from the
+1.2.0 commit, the same shots, order and captions, and uploaded on the 1.2.0 version page
+before Add for Review.
 
 **The list below is what was wrong with the 11-20 set** (read
 2026-11-25): `01-today` has the old tier names ("Sharp in health", "Tracker in finance"),
