@@ -37,9 +37,12 @@ interface NotificationsPageProps {
  * front (permissionState.ts), so the switch turns on by itself. Turned off,
  * the app's setting goes off.
  *
- * Under it, by the app's setting as before (roadmap D31, D38): due-day
- * reminders and their time, the weekly digest with its day and time. At the
- * foot, its own group, the streak and daily goal (decided 2026-12-04).
+ * Under it, only while the switch shows on (roadmap D31, D38): due-day
+ * reminders and their time, the weekly digest with its day and time. With iOS
+ * saying no, or not yet asked, they wait with the switch, so VoiceOver never
+ * hears "Notifications, off" and then "Due-day reminders, on" (the review of
+ * 1.2.0). At the foot, its own group, the streak and daily goal, always
+ * (decided 2026-12-04).
  *
  * Under "Reminder time", while due-day reminders are on, "Show the prediction
  * in reminders" (roadmap D87, the owner's note #64), off by default. The
@@ -80,20 +83,22 @@ export function NotificationsPage({ onAskPermission }: NotificationsPageProps) {
   };
   // What the switch can't say on its own, right under it (1.1.3).
   const permissionLine = enabled && (permission === 'undetermined' || permission === 'denied');
+  // The rows under the switch follow what it shows, not the stored setting.
+  const switchOn = notificationsSwitchOn(enabled, permission);
 
   return (
     <View style={styles.wrap}>
       <SettingsGroup>
         <SettingsToggleRow
           label="Notifications"
-          value={notificationsSwitchOn(enabled, permission)}
+          value={switchOn}
           onValueChange={flip}
           testID="toggle-notifications"
         />
         {permissionLine && <NotificationPermissionRow onAsk={() => void onAskPermission()} />}
       </SettingsGroup>
 
-      {enabled && (
+      {switchOn && (
         <SettingsGroup>
           <SettingsToggleRow
             label="Due-day reminders"
@@ -127,7 +132,7 @@ export function NotificationsPage({ onAskPermission }: NotificationsPageProps) {
         </SettingsGroup>
       )}
 
-      {enabled && (
+      {switchOn && (
         <SettingsGroup>
           <SettingsToggleRow
             label="Weekly digest"

@@ -198,26 +198,25 @@ describe('Notifications: the one switch', () => {
 });
 
 describe('Notifications: the permission line', () => {
-  it('sits right under the switch, above Due-day reminders', async () => {
-    useSettingsStore.setState({ notificationPermission: 'undetermined' });
-    renderPage();
-    await waitFor(() => expect(screen.getByTestId('settings-notification-permission')).toBeTruthy());
-    expect(
-      order(
-        'toggle-notifications-row',
-        'settings-notification-permission',
-        'toggle-reminders-row',
-        'toggle-digest-row',
-        'toggle-streak-row',
-      ),
-    ).toEqual([
-      'toggle-notifications-row',
-      'settings-notification-permission',
-      'toggle-reminders-row',
-      'toggle-digest-row',
-      'toggle-streak-row',
-    ]);
-  });
+  // The review of 1.2.0: with the switch shown off, the rows under it wait
+  // too, so the line is followed by the streak group alone.
+  it.each(['undetermined', 'denied'] as const)(
+    'sits right under the switch, with only the streak group after it (%s)',
+    async (permission) => {
+      useSettingsStore.setState({ notificationPermission: permission });
+      renderPage();
+      await waitFor(() => expect(screen.getByTestId('settings-notification-permission')).toBeTruthy());
+      expect(
+        order(
+          'toggle-notifications-row',
+          'settings-notification-permission',
+          'toggle-reminders-row',
+          'toggle-digest-row',
+          'toggle-streak-row',
+        ),
+      ).toEqual(['toggle-notifications-row', 'settings-notification-permission', 'toggle-streak-row']);
+    },
+  );
 
   it('says reminders wait to be allowed, and Allow reminders asks iOS', async () => {
     useSettingsStore.setState({ notificationPermission: 'undetermined' });
@@ -272,15 +271,43 @@ describe('Notifications: reminders and the digest', () => {
     await waitFor(() => expect(useSettingsStore.getState().remindersEnabled).toBe(false));
   });
 
-  // Row 50; and by the app's setting, as before, whatever the switch shows.
-  it('hides them while the setting is off, and shows them while it is on with iOS saying no', () => {
-    useSettingsStore.setState({ notificationsEnabled: false });
-    const view = renderPage();
-    expect(screen.queryByTestId('toggle-reminders-row')).toBeNull();
-    expect(screen.queryByTestId('toggle-digest-row')).toBeNull();
-    view.unmount();
+  // Row 50; and, since the review of 1.2.0, by what the switch shows: with
+  // iOS saying no it read Off while VoiceOver went on to "Due-day reminders, on".
+  it.each([
+    ['the setting off', false, 'granted' as const, false],
+    ['the setting on, iOS saying no', true, 'denied' as const, false],
+    ['the setting on, iOS not yet asked', true, 'undetermined' as const, false],
+    ['the setting on, iOS allowing', true, 'granted' as const, true],
+    ['the setting on, the permission unknown, as on web', true, null, true],
+  ])('with %s, shows them only when the switch reads On', (_what, enabled, permission, shown) => {
+    useSettingsStore.setState({
+      notificationsEnabled: enabled,
+      notificationPermission: permission,
+      remindersEnabled: true,
+      digestEnabled: true,
+    });
+    renderPage();
+    expect(shownOn()).toBe(shown);
+    for (const id of [
+      'toggle-reminders-row',
+      'settings-reminder-time',
+      'toggle-reminder-shows-words-row',
+      'toggle-digest-row',
+      'settings-digest-when',
+      'settings-digest-time',
+    ]) {
+      expect(screen.queryByTestId(id) !== null).toBe(shown);
+    }
+    // The streak and daily goal stays, whatever the switch shows.
+    expect(screen.getByTestId('toggle-streak-row')).toBeTruthy();
+  });
+
+  it('shows them once iOS allows, as the switch turns on by itself', () => {
     useSettingsStore.setState({ notificationsEnabled: true, notificationPermission: 'denied' });
     renderPage();
+    expect(screen.queryByTestId('toggle-reminders-row')).toBeNull();
+    act(() => useSettingsStore.setState({ notificationPermission: 'granted' }));
+    expect(shownOn()).toBe(true);
     expect(screen.getByTestId('toggle-reminders-row')).toBeTruthy();
     expect(screen.getByTestId('toggle-digest-row')).toBeTruthy();
   });
@@ -374,12 +401,17 @@ describe('Notifications: the words in reminders (D87)', () => {
     expect(screen.queryByTestId('toggle-reminder-shows-words-row')).toBeNull();
     off.unmount();
 
-    // With the reminders row: gone with notifications off, there with iOS saying no.
+    // With the reminders row: gone with notifications off, and with iOS saying
+    // no (the switch reads Off then; the review of 1.2.0), there once allowed.
     useSettingsStore.setState({ remindersEnabled: true, notificationsEnabled: false });
     const disabled = renderPage();
     expect(screen.queryByTestId('toggle-reminder-shows-words-row')).toBeNull();
     disabled.unmount();
     useSettingsStore.setState({ notificationsEnabled: true, notificationPermission: 'denied' });
+    const refused = renderPage();
+    expect(screen.queryByTestId('toggle-reminder-shows-words-row')).toBeNull();
+    refused.unmount();
+    useSettingsStore.setState({ notificationPermission: 'granted' });
     renderPage();
     expect(row()).toBeTruthy();
   });

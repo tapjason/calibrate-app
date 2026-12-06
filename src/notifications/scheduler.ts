@@ -27,7 +27,10 @@
 //   2. We CHECK permission, never ask (roadmap step 38): the system alert
 //      belongs to the moment the user turns reminders on, not to launch,
 //      where it would land on the Warmup. Not granted → stay inactive until
-//      requestReminderPermission() is called from that moment.
+//      requestReminderPermission() is called from that moment, or until the
+//      stored permission (settingsStore.notificationPermission, read again on
+//      every return to the app) turns 'granted': allowed in iOS Settings
+//      while the app ran.
 //   3. Once granted, we install the tap handler. A tap on the notification
 //      body deep-links to /resolve/[id]. Happened / Didn't (roadmap D8), on
 //      a reminder an older build delivered, record that answer first, then
@@ -335,6 +338,8 @@ export function __setDepsForTests(next: Deps | null): void {
   initialized = false;
   permissionGranted = false;
   active = false;
+  activation = Promise.resolve();
+  rescheduling = Promise.resolve();
   notificationsEnabled = true;
   scheduledByPredictionId.clear();
   routedResponseIdentifiers.clear();
@@ -377,6 +382,13 @@ export function reminderTimeFor(
   const at = new Date(dueIso);
   at.setHours(time.hour, time.minute, 0, 0);
   return at;
+}
+
+/** Whether the prediction is in the open list now. */
+function isOpen(predictionId: string): boolean {
+  return usePredictionStore
+    .getState()
+    .pending.some((o) => o.id === predictionId && o.status === 'pending');
 }
 
 async function schedule(p: Prediction): Promise<void> {
@@ -433,12 +445,27 @@ async function schedule(p: Prediction): Promise<void> {
       await deps.notifications.cancelScheduledNotificationAsync(id).catch(() => {});
       return;
     }
-    // One set meanwhile for the same prediction would be left with iOS.
+    // Answered or deleted while this one was being set, or reminders turned
+    // off meanwhile (code review of 1.2.0's release gate): the change's
+    // cancel ran before this one had a map entry, so it found nothing to take
+    // back, and this one would fire for a prediction that's no longer open.
+    // rescheduleAll, which D87's switch and the app lock both start, cancels
+    // every entry first and then sets them again from a snapshot of the open
+    // list, so a prediction answered during its loop was always set again.
+    if (!notificationsEnabled || !isOpen(p.id)) {
+      await deps.notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+      return;
+    }
+    // Recorded at once, with no await since the check above, so an answer
+    // or a delete from here on finds it and takes it back (code review of
+    // 1.2.0's release gate, round 2: recorded after the await below, an
+    // answer during that await left it set for a closed prediction).
     const earlier = scheduledByPredictionId.get(p.id);
+    scheduledByPredictionId.set(p.id, id);
+    // One set meanwhile for the same prediction would be left with iOS.
     if (earlier !== undefined && earlier !== id) {
       await deps.notifications.cancelScheduledNotificationAsync(earlier).catch(() => {});
     }
-    scheduledByPredictionId.set(p.id, id);
   } catch (e) {
     // Never let scheduling failures bubble — the store transaction has
     // already committed and the user's data is safe.
@@ -487,13 +514,17 @@ function shownAnswerable(data: Record<string, unknown> | null | undefined): bool
  * reminders turned off). Then any open prediction without a reminder gets
  * one, in today's form. Requests without a predictionId (the weekly digest)
  * are left alone.
+ *
+ * Works from one snapshot of the open list, taken as it starts, and returns
+ * it: activate() takes it as the baseline for the store's changes, so
+ * whatever changed while this ran is applied as soon as it ends.
  */
-async function reconcile(): Promise<void> {
-  if (!deps || !deps.notifications) return;
-  const api = deps.notifications;
+async function reconcile(): Promise<Map<string, Prediction>> {
   const open = new Map(
     usePredictionStore.getState().pending.map((p) => [p.id, p] as const),
   );
+  if (!deps || !deps.notifications) return open;
+  const api = deps.notifications;
   const words = remindersShowWords();
 
   let existing: ScheduledRequest[] = [];
@@ -507,6 +538,9 @@ async function reconcile(): Promise<void> {
   for (const request of existing) {
     const predictionId = request.content.data?.predictionId;
     if (typeof predictionId !== 'string') continue;
+    // One this session set already (the switches can set some while this
+    // runs) is the reminder on record, never a duplicate.
+    if (scheduledByPredictionId.get(predictionId) === request.identifier) continue;
     const prediction = open.get(predictionId);
     const keep =
       notificationsEnabled &&
@@ -534,10 +568,11 @@ async function reconcile(): Promise<void> {
     }
   }
 
-  if (!notificationsEnabled) return;
-  for (const p of usePredictionStore.getState().pending) {
+  if (!notificationsEnabled) return open;
+  for (const p of open.values()) {
     if (!scheduledByPredictionId.has(p.id)) await schedule(p);
   }
+  return open;
 }
 
 /**
@@ -581,6 +616,51 @@ function rescheduleAll(): Promise<void> {
     }
     for (const p of usePredictionStore.getState().pending) await schedule(p);
   });
+  return rescheduling;
+}
+
+/**
+ * Permission granted again while the scheduler is already running: allowed
+ * in iOS Settings, withdrawn and allowed again in one session (code review
+ * of 1.2.0's release gate, round 2). iOS refused every request while
+ * notifications weren't allowed, so a prediction logged then, or one whose
+ * due date (or, with the words, title) changed then, or every one when the
+ * time or the words switch changed then, has none. Each open prediction with
+ * no reminder on record gets one, as when the switch goes back on
+ * (applyEnabled). A record iOS no longer holds is dropped first, so it is set
+ * too, whether or not iOS kept what was set before. Waits for activate()'s
+ * setup and runs in turn with rescheduleAll; with nothing missing it sets
+ * nothing.
+ */
+function catchUp(): Promise<void> {
+  rescheduling = rescheduling
+    .then(() => activation)
+    .catch(() => {})
+    .then(async () => {
+      if (!deps || !deps.notifications || !permissionGranted || !notificationsEnabled) return;
+      const api = deps.notifications;
+      if (api.getAllScheduledNotificationsAsync) {
+        // Only records made before the read can be judged by it.
+        const before = new Map(scheduledByPredictionId);
+        let held: Set<string> | null = null;
+        try {
+          held = new Set((await api.getAllScheduledNotificationsAsync()).map((r) => r.identifier));
+        } catch (e) {
+          // eslint-disable-next-line no-console
+          console.warn('[notifications] could not read scheduled reminders:', e);
+        }
+        if (held) {
+          for (const [predictionId, identifier] of before) {
+            if (!held.has(identifier) && scheduledByPredictionId.get(predictionId) === identifier) {
+              scheduledByPredictionId.delete(predictionId);
+            }
+          }
+        }
+      }
+      for (const p of usePredictionStore.getState().pending) {
+        if (!scheduledByPredictionId.has(p.id)) await schedule(p);
+      }
+    });
   return rescheduling;
 }
 
@@ -922,11 +1002,29 @@ export async function initNotifications(): Promise<void> {
   // or the change would cover only the ones still to come (security review,
   // 2026-11-18). Not the other way: words turned on take nothing away. Runs
   // whether or not notifications are allowed, since what was delivered before
-  // permission was withdrawn can still be showing.
+  // permission was withdrawn can still be showing. The same subscription starts
+  // reminders when permission arrives while the app runs (below).
   privacyUnsub = useSettingsStore.subscribe((state, prev) => {
     const lockOn = !prev.appLock && state.appLock;
     const wordsGone = remindersShowWords(prev) && !remindersShowWords(state);
     if (lockOn || wordsGone) void dismissDeliveredReminderWords();
+    // Permission granted while the app runs: the person allowed notifications
+    // in iOS Settings, which the Notifications switch sends them to once iOS
+    // has said no (the owner's note #54), and came back, where
+    // permissionState.ts reads it again. Start exactly as a launch with
+    // permission does (code review of 1.2.0's release gate: until then nothing
+    // was scheduled before the next cold launch, while the switch turned on by
+    // itself). activate() runs once, so the in-context ask, which starts it
+    // itself and then reads the answer back, sets nothing twice. Already
+    // running (withdrawn and allowed again in one session, or the launch's
+    // own read landing): catch up on what iOS refused meanwhile (round 2).
+    if (state.notificationPermission === 'granted' && prev.notificationPermission !== 'granted') {
+      const start = active ? catchUp() : activate();
+      start.catch((e: unknown) => {
+        // eslint-disable-next-line no-console
+        console.warn('[notifications] start after permission failed:', e);
+      });
+    }
   });
 
   // Foreground display behavior. Safe to call before permission check.
@@ -1068,14 +1166,39 @@ export async function requestReminderPermission(): Promise<ReminderPermission> {
 /**
  * Everything that needs permission: the tap handler, the hidden-preview
  * category, the settings and store subscriptions, and the launch-time
- * reconcile. Runs once, whether permission was already granted at launch or
- * granted later from the in-context prompt.
+ * reconcile. Runs once, whether permission was already granted at launch,
+ * granted later from the in-context prompt, or granted in iOS Settings while
+ * the app ran (the settings subscription in initNotifications).
+ *
+ * Permission withdrawn in iOS Settings while the app runs leaves it active,
+ * and nothing throws: every call is wrapped. iOS refuses a new request while
+ * notifications aren't allowed (code review of 1.2.0's release gate, round
+ * 2), so one for a prediction logged or moved meanwhile fails, and a failure
+ * is never recorded as set. Allowed again in the same session, catchUp()
+ * sets every open prediction that has no reminder on record. What the app
+ * promises follows the stored permission meanwhile: the Notifications switch
+ * shows off with its "Open Settings" line, and the screens that promise one
+ * (the paywall's timeline, a prediction's details) read
+ * `notificationPermission === 'granted'`.
  */
 async function activate(): Promise<void> {
   if (active || !deps || !deps.notifications) return;
   active = true;
   permissionGranted = true;
+  activation = runActivation();
+  return activation;
+}
 
+/**
+ * activate()'s setup, kept as a promise so that a catch-up waits for it: a
+ * grant read into the store at launch while it runs (permissionState's first
+ * read lands about then) would otherwise set reminders before the reconcile
+ * had adopted the ones iOS already holds, and before the switches were read.
+ */
+let activation: Promise<void> = Promise.resolve();
+
+async function runActivation(): Promise<void> {
+  if (!deps || !deps.notifications) return;
   installTapHandler();
   await registerCategory();
 
@@ -1106,17 +1229,20 @@ async function activate(): Promise<void> {
     }
   });
 
-  // Match the OS to the store before watching for changes, then take the
-  // reconciled snapshot as the baseline for the diff.
-  await reconcile();
-  lastPendingById = new Map(
-    usePredictionStore.getState().pending.map((p) => [p.id, p] as const),
-  );
+  // Match the OS to the store before watching for changes. The baseline for
+  // the diff is the snapshot the reconcile worked from, not the list as it
+  // ends, and the diff runs once right away: a prediction answered or deleted
+  // while it ran loses the reminder it set, one logged meanwhile gets one,
+  // and one whose due date (or, with the words, title) changed meanwhile is
+  // set again (code review of 1.2.0's release gate, round 2; with activate()
+  // now reachable mid-session, an answer during it is likelier).
+  lastPendingById = await reconcile();
 
   storeUnsub = usePredictionStore.subscribe((state, prev) => {
     if (state.pending === prev.pending) return; // referential equality fast-path
     handleStoreUpdate(state.pending);
   });
+  handleStoreUpdate(usePredictionStore.getState().pending);
 
   // The cold-start deep link (the tap that launched the app) is handled
   // separately by routeFromLaunchNotification(), which the root layout calls

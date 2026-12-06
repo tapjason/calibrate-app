@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LOCAL_ONLY_COACH } from '@/components/age/localOnlyCopy';
 import { Button } from '@/components/ui/Button';
+import { PLUS_NAME } from '@/constants/app';
 import { colors, FONT_FAMILY, radius, space, tabularNums, type } from '@/constants/theme';
 import { useAgeStore } from '@/store/ageStore';
 import { useAuthStore } from '@/store/authStore';
@@ -134,8 +135,7 @@ export function CoachPanel({
       <View style={styles.wrap} testID="coach-disabled">
         <Text accessibilityRole="header" style={styles.heading}>Coach</Text>
         <Text style={styles.muted}>
-          Turn Coach on in You, under Fairly Sure Plus, to get AI feedback on your
-          calibration.
+          {`Turn Coach on in You, under ${PLUS_NAME}, to get AI feedback on your calibration.`}
         </Text>
       </View>
     );

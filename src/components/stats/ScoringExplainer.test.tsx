@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { cardLeanLine } from '@/components/share/cardCopy';
+import { chartRead, chartReadTitle } from '@/components/stats/chartTakeaway';
 import { holdRanges } from '@/components/ui/holdRanges';
+import { computeCalibrationPoints } from '@/engine/calibration';
 import {
   DAILY_GOAL,
   MIN_N_BAND,
@@ -10,6 +13,7 @@ import {
   REST_DAYS_MAX,
   STREAK_CHECKPOINTS,
   STREAK_DAY_MIN,
+  type ShareCard,
 } from '@/types';
 
 import { BADGE_META } from '@/constants/badges';
@@ -264,12 +268,29 @@ describe('ScoringExplainer', () => {
   });
 
   // The image lost its strip of marks in 1.2.0 (D86): it says its read in one
-  // sentence, so the strip's key went from here too.
-  it('says the image gives the same read in one sentence, with no strip', () => {
+  // sentence, so the strip's key went from here too. The review of 1.2.0: the
+  // example quoted "too sure", which a one-sided card never prints, so it is
+  // now held to what the card's own functions word for a one-sided read.
+  it('says the image sums up its read in one sentence, quoting the card’s own words, with no strip', () => {
     const squares = scoringSections().find((s) => s.title === 'The squares on a shared card');
     const text = squares?.paragraphs.join(' ') ?? '';
-    expect(text).toContain('The image says the same in one sentence, like “I’m too sure at 80–100%.”');
-    for (const gone of ['strip', '○', '▼', '▲', '•', ' – none']) {
+    // One range too sure, through the engine, so the luck rule (D35) decides.
+    const buckets = computeCalibrationPoints(
+      Array.from({ length: 60 }, (_, i) => ({ confidence: 88, yes: i < 45 })),
+    ).buckets;
+    const read = chartRead(buckets);
+    expect(read?.kind).toBe('lean');
+    const said = `${chartReadTitle(read!, 'me')}.`;
+    // What the card itself prints over the same buckets.
+    const card: ShareCard = {
+      categories: [{ category: 'health', badge_level: 'sharp' }],
+      rating: 87,
+      total_resolved: 60,
+    };
+    expect(cardLeanLine(card, buckets)).toBe(said);
+    expect(text).toContain(`The image sums it up in one sentence, like “${said}”`);
+    expect(text).toContain('The image sums it up in one sentence, like “I’m overconfident at 80–100%.”');
+    for (const gone of ['strip', '○', '▼', '▲', '•', ' – none', 'The image says the same']) {
       expect(text).not.toContain(gone);
     }
   });

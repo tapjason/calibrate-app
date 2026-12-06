@@ -68,8 +68,11 @@ export function naturalFrequency(b: BucketStat): string {
 }
 
 /**
- * Whether what happened sits within 5 whole points of what was said: the line
- * between "well calibrated" and "no clear lean" for a read inside luck. The
+ * Whether what happened is fewer than 5 whole points from what was said, both
+ * rounded to whole percents first (exactly 5 apart reads "No clear lean"):
+ * the line between "well calibrated" and "no clear lean" for a read inside
+ * luck. Stricter than the lean rule's own floor (direction.ts), which calls
+ * a gap of up to and including 5 points calibrated. The
  * recaps' rule since 2026-11-04 ("well calibrated — 66% confident, right 81%"
  * read as a contradiction), and the chart's since D57, one helper for both.
  */
@@ -139,7 +142,8 @@ export function headlineRange<T extends Pick<BucketStat, 'bucket_error' | 'direc
 /**
  * What a chart's read says, before it is worded: both sides, the one range
  * the lean rule names, or inside luck everywhere (`close` when every range is
- * within 5 points of what was said). Over ranges with MIN_BUCKET_N_FOR_VERDICT
+ * fewer than 5 whole points from what was said, `closeToSaid`; exactly 5
+ * isn't close). Over ranges with MIN_BUCKET_N_FOR_VERDICT
  * answers or more; null when none has that many. Insights' chart title and
  * practice's headline both word this one read, so neither says "calibrated"
  * over a dot the rule colours (record audit 2026-11-23).
@@ -149,7 +153,7 @@ export type ChartRead =
   | { kind: 'lean'; range: BucketStat; direction: 'overconfident' | 'underconfident' }
   | {
       kind: 'calibrated';
-      /** Every range within 5 whole points of what was said. */
+      /** Every range fewer than 5 whole points from what was said (`closeToSaid`). */
       close: boolean;
       /** The range the read is about: the furthest off when not close. */
       shown: BucketStat;
@@ -171,10 +175,11 @@ export function chartRead(buckets: readonly BucketStat[]): ChartRead | null {
     return { kind: 'lean', range: worst, direction: worst.direction };
   }
 
-  // Inside luck. "Well calibrated" only within 5 points; a bigger gap luck
-  // still allows is "no clear lean", which claims less (roadmap D57: "well
-  // calibrated" over 12 of 21 at about 66% read as a contradiction, blind
-  // playtest 2026-11-10, runs 6 and 7). The expected count says how far.
+  // Inside luck. "Well calibrated" only under 5 whole points; a gap of 5 or
+  // more that luck still allows is "no clear lean", which claims less
+  // (roadmap D57: "well calibrated" over 12 of 21 at about 66% read as a
+  // contradiction, blind playtest 2026-11-10, runs 6 and 7). The expected
+  // count says how far.
   // Every range, not only the widest raw gap: rounded to whole percents, a
   // range with a smaller raw gap can still be 5 apart (record audit
   // 2026-11-10). The subtitle then names the range furthest off in whole

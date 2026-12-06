@@ -55,6 +55,12 @@ interface CategoryPageProps {
   onDeleted: () => void;
   /** No such category on this phone (deleted elsewhere, a stale link): back to the list. */
   onMissing: () => void;
+  /**
+   * Whether the page is the one in view (the route's `useIsFocused`). The You
+   * tab keeps its pages mounted, so what is filed is read again each time it
+   * comes back into view, not only on opening. True when left out.
+   */
+  focused?: boolean;
 }
 
 /**
@@ -65,10 +71,19 @@ interface CategoryPageProps {
  *
  * Every rule is the store's: the name's three problems, a built-in renamed to
  * its own word keeping no name of its own, the last one shown staying on,
- * the one-emoji rule, and whether Delete can be offered (read again here on
- * opening, `loadFiled`). A hidden category keeps its predictions and record.
+ * the one-emoji rule, and whether Delete can be offered (read again here each
+ * time the page comes into view, `loadFiled`; a delete the store refuses
+ * anyway says why in its own sentence). A hidden category keeps its
+ * predictions and record.
  */
-export function CategoryPage({ id, header, pickPicture, onDeleted, onMissing }: CategoryPageProps) {
+export function CategoryPage({
+  id,
+  header,
+  pickPicture,
+  onDeleted,
+  onMissing,
+  focused = true,
+}: CategoryPageProps) {
   useCategoryStore((s) => s.defs);
   useCategoryStore((s) => s.filed);
   const known = isCategory(id) && categoryOptions({ includeHidden: true }).includes(id);
@@ -83,7 +98,8 @@ export function CategoryPage({ id, header, pickPicture, onDeleted, onMissing }: 
   };
   const [nameError, setNameError] = useState<string | null>(null);
   const [shownError, setShownError] = useState(false);
-  const [deleteError, setDeleteError] = useState(false);
+  // A refusal's own sentence, or the generic failure; null for none.
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [titleShown, setTitleShown] = useState(false);
   const fieldBottom = useRef(0);
   const inputRef = useRef<TextInput | null>(null);
@@ -92,11 +108,19 @@ export function CategoryPage({ id, header, pickPicture, onDeleted, onMissing }: 
   const leaving = useRef(false);
 
   useEffect(() => {
+    // A delete's failure belongs to the visit it happened on: by the next one
+    // what blocked it may be gone, and Delete offered again right above it
+    // read as a contradiction (code review of 1.2.0, round 2). Cleared as the
+    // page is left, so it doesn't show for a moment on coming back.
+    setDeleteError(null);
+    // Each time the page comes into view: a prediction logged on Today since
+    // files something under it (review of 1.2.0).
+    if (!focused) return;
     useCategoryStore
       .getState()
       .loadFiled()
       .catch(() => undefined);
-  }, []);
+  }, [focused]);
 
   useEffect(() => {
     if (!known && !leaving.current) onMissing();
@@ -181,12 +205,18 @@ export function CategoryPage({ id, header, pickPicture, onDeleted, onMissing }: 
 
   const remove = async (name: string) => {
     leaving.current = true;
-    setDeleteError(false);
+    setDeleteError(null);
     try {
       await useCategoryStore.getState().remove(category);
     } catch (e) {
       leaving.current = false;
-      setDeleteError(true);
+      // A refusal says why ("Something is filed under it, so it can be hidden
+      // but not deleted."), not "Try again", which would change nothing.
+      const said = e instanceof CategoryDeleteRefused ? e.message : DELETE_FAILED;
+      setDeleteError(said);
+      // Said, as a delete that went through is: under VoiceOver the row can
+      // vanish and this sentence take its place (code review of 1.2.0, round 2).
+      AccessibilityInfo.announceForAccessibility(said);
       // Something was filed under it meanwhile: stop offering Delete.
       if (e instanceof CategoryDeleteRefused) {
         useCategoryStore
@@ -262,7 +292,7 @@ export function CategoryPage({ id, header, pickPicture, onDeleted, onMissing }: 
           pickPicture={pickPicture}
         />
 
-        {canDelete || deleteError ? (
+        {canDelete || deleteError !== null ? (
           <View style={styles.section}>
             {canDelete ? (
               <SettingsGroup footer={DELETE_FOOTER}>
@@ -275,9 +305,9 @@ export function CategoryPage({ id, header, pickPicture, onDeleted, onMissing }: 
                 />
               </SettingsGroup>
             ) : null}
-            {deleteError ? (
+            {deleteError !== null ? (
               <Text style={styles.error} testID="category-delete-error">
-                {DELETE_FAILED}
+                {deleteError}
               </Text>
             ) : null}
           </View>

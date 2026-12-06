@@ -13,10 +13,22 @@ import InsightsScreen from '../../../app/(tabs)/insights';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
-jest.mock('@react-navigation/native', () => ({ useScrollToTop: jest.fn() }));
+// The tab navigator's state: which tab the bar has chosen (index 0 is Insights).
+let mockTabIndex = 0;
+jest.mock('@react-navigation/native', () => ({
+  useScrollToTop: jest.fn(),
+  useRoute: () => ({ key: 'insights-1', name: 'insights' }),
+  useNavigationState: <T,>(pick: (s: { index: number; routes: { key: string }[] }) => T) =>
+    pick({ index: mockTabIndex, routes: [{ key: 'insights-1' }, { key: 'index-1' }] }),
+}));
 jest.mock('@/components/stats/CalibrationView', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { CalibrationView: () => <Text testID="calibration-view">record</Text> };
+  return {
+    // Says whether it was told Insights is the tab chosen (D85: its fold closes when it isn't).
+    CalibrationView: ({ focused }: { focused?: boolean }) => (
+      <Text testID="calibration-view">{focused ? 'record, in view' : 'record, away'}</Text>
+    ),
+  };
 });
 jest.mock('@/components/stats/PlusTeaser', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -56,8 +68,26 @@ function order(ids: string[]): number[] {
 
 afterEach(() => {
   mockPush.mockClear();
+  mockTabIndex = 0;
   useStatsStore.setState({ userStat: null });
   useEntitlementStore.setState({ isPlus: false });
+});
+
+// D85, the review of 1.2.0: the tab stays mounted, so the record's
+// calibrating fold is told when another tab is chosen, and closes. By the tab
+// bar's choice, not focus (round 2): a sheet over Insights isn't a new visit
+// (insightsTabs.test.tsx drives that through real navigation).
+describe('Insights: tells the record whether it is the tab chosen (D85)', () => {
+  it('passes the tab bar’s choice to the record, each way', () => {
+    const view = show(calibrating);
+    expect(screen.getByTestId('calibration-view')).toHaveTextContent('record, in view');
+    mockTabIndex = 1;
+    view.rerender(<InsightsScreen />);
+    expect(screen.getByTestId('calibration-view')).toHaveTextContent('record, away');
+    mockTabIndex = 0;
+    view.rerender(<InsightsScreen />);
+    expect(screen.getByTestId('calibration-view')).toHaveTextContent('record, in view');
+  });
 });
 
 describe('Insights: one Share button (owner’s notes #9, #10)', () => {

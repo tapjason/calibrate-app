@@ -12,7 +12,9 @@
 //   1. initDigest() runs once at app start, after auth/db init.
 //   2. We CHECK permission, never ask (roadmap step 38). Not granted → stay
 //      no-op until activateDigest() runs, right after the user allows
-//      reminders from the in-context prompt.
+//      reminders from the in-context prompt, or once the stored permission
+//      (settingsStore.notificationPermission, read again on every return to
+//      the app) turns 'granted': allowed in iOS Settings while the app ran.
 //   3. We schedule a single WEEKLY notification using a stable identifier
 //      (DIGEST_NOTIFICATION_ID) so we can re-schedule by passing the same id.
 //   4. We subscribe to predictionStore.pending. When the count changes we
@@ -90,6 +92,10 @@ let lastScheduledCount: number | null = null;
 let notificationsEnabled = true;
 let storeUnsub: (() => void) | null = null;
 let settingsUnsub: (() => void) | null = null;
+// Watches the stored permission from launch, granted or not (initDigest).
+let permissionUnsub: (() => void) | null = null;
+// activateDigest()'s setup, which a catch-up waits for.
+let activation: Promise<void> = Promise.resolve();
 
 function defaultNotificationsApi(): DigestNotificationsApi | null {
   if (Platform.OS === 'web') {
@@ -134,6 +140,7 @@ export function __setDepsForTests(next: Deps | null): void {
   initialized = false;
   permissionGranted = false;
   active = false;
+  activation = Promise.resolve();
   lastScheduledCount = null;
   notificationsEnabled = true;
   if (storeUnsub) {
@@ -143,6 +150,10 @@ export function __setDepsForTests(next: Deps | null): void {
   if (settingsUnsub) {
     settingsUnsub();
     settingsUnsub = null;
+  }
+  if (permissionUnsub) {
+    permissionUnsub();
+    permissionUnsub = null;
   }
 }
 
@@ -223,6 +234,25 @@ export async function initDigest(): Promise<void> {
     return;
   }
 
+  // Permission granted while the app runs (allowed in iOS Settings, where
+  // the Notifications switch sends someone iOS has told no, the owner's note
+  // #54; permissionState.ts reads it again on the return): start as a launch
+  // with permission does (code review of 1.2.0's release gate). Subscribed
+  // before the check below, so a grant read meanwhile isn't missed;
+  // activateDigest() runs once either way. Already running (withdrawn and
+  // allowed again in one session, or the launch's own read landing): set it
+  // again (round 2), since iOS refuses a request while notifications aren't
+  // allowed, and a count that changed meanwhile was never set.
+  permissionUnsub = useSettingsStore.subscribe((state, prev) => {
+    if (state.notificationPermission === 'granted' && prev.notificationPermission !== 'granted') {
+      const start = active ? catchUpDigest() : activateDigest();
+      start.catch((e: unknown) => {
+        // eslint-disable-next-line no-console
+        console.warn('[digest] start after permission failed:', e);
+      });
+    }
+  });
+
   // Check, don't ask: the scheduler's in-context prompt asks for both
   // (roadmap step 38), then calls activateDigest().
   let granted = false;
@@ -238,8 +268,12 @@ export async function initDigest(): Promise<void> {
 
 /**
  * Start the weekly digest once permission is granted: at launch for someone
- * who already allowed notifications, or straight after the in-context prompt.
- * Idempotent.
+ * who already allowed notifications, straight after the in-context prompt, or
+ * when the stored permission turns 'granted' while the app runs (iOS
+ * Settings, then back). Idempotent. Permission withdrawn while it runs leaves
+ * it running, and nothing here throws; iOS refuses to set the digest again
+ * meanwhile (a new count, day or time), and catchUpDigest() sets it once
+ * notifications are allowed again.
  */
 export async function activateDigest(): Promise<void> {
   if (active) return;
@@ -247,6 +281,25 @@ export async function activateDigest(): Promise<void> {
   if (!deps.notifications) return;
   active = true;
   permissionGranted = true;
+  activation = runActivation();
+  return activation;
+}
+
+/**
+ * Set the digest again once notifications are allowed again in the same
+ * session (code review of 1.2.0's release gate, round 2): iOS refused it
+ * meanwhile, and the request it holds, if any, may carry an old count, day
+ * or time. The same identifier replaces it. Waits for activateDigest()'s
+ * setup, so the switches are read first; off, it sets nothing.
+ */
+function catchUpDigest(): Promise<void> {
+  return activation
+    .catch(() => {})
+    .then(() => scheduleDigest(usePredictionStore.getState().pending.length, true));
+}
+
+async function runActivation(): Promise<void> {
+  if (!deps || !deps.notifications) return;
 
   // Best-effort: without it iOS falls back to its generic placeholder.
   try {

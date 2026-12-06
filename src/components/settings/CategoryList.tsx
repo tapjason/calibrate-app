@@ -40,6 +40,12 @@ interface CategoryListProps {
   onNew: () => void;
   /** The bar's right side: Edit, or Done while editing. */
   header: HeaderSlot;
+  /**
+   * Whether the list is the page in view (the route's `useIsFocused`). The
+   * You tab keeps its pages mounted, so what is filed is read again each
+   * time it comes back into view, not only on opening. True when left out.
+   */
+  focused?: boolean;
 }
 
 /**
@@ -54,10 +60,11 @@ interface CategoryListProps {
  * filed under it, Delete, are a swipe away, behind the Edit minus, on the
  * category's page and VoiceOver's custom actions. The last one shown has
  * none, and the footer says why. Delete waits for the store to read what is
- * filed (`loadFiled`, here on opening); until then the store says 'filed'
- * and nothing offers it.
+ * filed (`loadFiled`, here each time the list comes into view); until then
+ * the store says 'filed' and nothing offers it. A delete the store refuses
+ * anyway says why in the store's own sentence.
  */
-export function CategoryList({ onOpen, onNew, header }: CategoryListProps) {
+export function CategoryList({ onOpen, onNew, header, focused = true }: CategoryListProps) {
   // The helpers below read the store; these keep the list in step with it.
   useCategoryStore((s) => s.defs);
   useCategoryStore((s) => s.filed);
@@ -68,18 +75,33 @@ export function CategoryList({ onOpen, onNew, header }: CategoryListProps) {
   const busy = useRef(false);
 
   useEffect(() => {
-    // A failed read leaves `filed` unread: Delete simply isn't offered.
+    // A failure shown belongs to the visit it happened on: by the next one
+    // what blocked a delete may be gone, and Delete offered again right above
+    // "Something is filed under it…" read as a contradiction (code review of
+    // 1.2.0, round 2). Cleared as the list is left, so it doesn't show for a
+    // moment on coming back.
+    setError(null);
+    // Each time the list comes into view: a prediction logged on Today since
+    // files something (review of 1.2.0). A failed first read leaves `filed`
+    // unread, so Delete simply isn't offered; `remove` checks again anyway.
+    if (!focused) return;
     useCategoryStore
       .getState()
       .loadFiled()
       .catch(() => undefined);
-  }, []);
+  }, [focused]);
 
   const all = categoryOptions({ includeHidden: true });
   const shown = all.filter((c) => !isCategoryHidden(c));
   const hidden = all.filter((c) => isCategoryHidden(c));
 
-  const run = async (section: Section, failure: string, work: () => Promise<void>) => {
+  /** `sayFailure`: a failure is announced too, as a delete's outcome always is. */
+  const run = async (
+    section: Section,
+    failure: string,
+    work: () => Promise<void>,
+    sayFailure = false,
+  ) => {
     if (busy.current) return;
     busy.current = true;
     setOpenId(null);
@@ -87,7 +109,13 @@ export function CategoryList({ onOpen, onNew, header }: CategoryListProps) {
     try {
       await work();
     } catch (e) {
-      setError({ section, text: failure });
+      // A refusal says why ("Something is filed under it, so it can be hidden
+      // but not deleted."), not "Try again", which would change nothing.
+      const text = e instanceof CategoryDeleteRefused ? e.message : failure;
+      setError({ section, text });
+      // Said, as "Grad school deleted." is: under VoiceOver the row's Delete
+      // action vanishes and this sentence appears (code review of 1.2.0, round 2).
+      if (sayFailure) AccessibilityInfo.announceForAccessibility(text);
       // Something was filed under it after all: stop offering Delete.
       if (e instanceof CategoryDeleteRefused) {
         useCategoryStore
@@ -118,10 +146,15 @@ export function CategoryList({ onOpen, onNew, header }: CategoryListProps) {
       () => {
         // An alert can outlive the app lock coming up (appLocked.ts).
         if (appLocked()) return;
-        void run(section, DELETE_FAILED, async () => {
-          await useCategoryStore.getState().remove(c);
-          AccessibilityInfo.announceForAccessibility(`${name} deleted.`);
-        });
+        void run(
+          section,
+          DELETE_FAILED,
+          async () => {
+            await useCategoryStore.getState().remove(c);
+            AccessibilityInfo.announceForAccessibility(`${name} deleted.`);
+          },
+          true,
+        );
       },
       () => setOpenId(null),
     );

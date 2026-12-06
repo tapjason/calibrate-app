@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { chosenProps } from '@/components/ui/chosen';
 import { defaultCategorySymbol, emojiStyle, Icon } from '@/components/ui/Icon';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SUGGESTED_CATEGORY_EMOJI } from '@/constants/categoryIcons';
@@ -126,7 +127,7 @@ export function CategoryIconSection({
                   disabled={busy}
                   style={[styles.cell, selected && styles.cellSelected]}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected, checked: selected, disabled: busy }}
+                  {...chosenProps('radio', selected, busy)}
                   accessibilityLabel={emoji}
                   testID={`category-emoji-${emoji}`}
                 >

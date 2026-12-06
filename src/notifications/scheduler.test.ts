@@ -34,6 +34,7 @@ import {
   type Navigator,
 } from './scheduler';
 import { reminderBody, reminderBodyWithoutWords } from './copy';
+import { __resetPermissionStateForTests, refreshNotificationPermission } from './permissionState';
 import { loggedEarlier } from '../../jest/loggedEarlier';
 
 /** Let fire-and-forget schedule/cancel work settle. */
@@ -57,6 +58,13 @@ interface FakeNotifications extends NotificationsApi {
   cancelled: string[];
   scheduleCalls: number;
   cancelCalls: number;
+  /**
+   * Notifications allowed in iOS Settings, or not. While they aren't, iOS
+   * refuses every new request (UNErrorDomain code 1, "Notifications are not
+   * allowed"; code review of 1.2.0's release gate, round 2), as this fake
+   * does, and keeps what it already holds.
+   */
+  setGranted(next: boolean): void;
   /**
    * Fire the tap handler with a given prediction id, as if the user tapped
    * the notification body. Pass an explicit identifier to simulate the OS
@@ -118,10 +126,18 @@ function makeFakeNotifications(
       if (options.undetermined) return { granted: false, canAskAgain: true, status: 'undetermined' };
       return { granted, canAskAgain: granted, status: granted ? 'granted' : 'denied' };
     },
+    setGranted(next: boolean) {
+      options = { ...options, undetermined: undefined };
+      granted = next;
+    },
     async scheduleNotificationAsync(req) {
       fake.scheduleCalls++;
       if (options.scheduleThrows) {
         throw new Error('OS scheduling unavailable');
+      }
+      // iOS refuses a request while the app isn't allowed to notify.
+      if (!granted || options.undetermined) {
+        throw new Error('Notifications are not allowed for this application');
       }
       const id = `os-${nextId++}`;
       fake.scheduled.set(id, {
@@ -2580,5 +2596,626 @@ describe('scheduler: the words in reminders (D87)', () => {
       expect((await getPrediction(p.id))?.status).toBe('pending');
       expect(navigator.pushed).toEqual([`/resolve/${p.id}`]);
     });
+  });
+});
+
+// Code review of 1.2.0's release gate, finding 1: someone iOS had told no
+// allows notifications in iOS Settings (where the Notifications switch sends
+// them, the owner's note #54) and comes back. permissionState.ts reads
+// 'granted' into the store and the switch turns on by itself, but nothing
+// started reminders before the next cold launch.
+describe('scheduler: permission granted while the app runs', () => {
+  const at7 = '2099-06-01T19:00:00.000Z';
+  const settle = async () => {
+    for (let i = 0; i < 20; i += 1) await flush();
+  };
+  const make = (title: string, confidence = 70) =>
+    usePredictionStore.getState().create({
+      title,
+      category: 'health',
+      confidence,
+      due_date: '2099-06-01T12:00:00.000Z',
+    });
+  const all = (notifications: FakeNotifications) => Array.from(notifications.scheduled.values());
+
+  /**
+   * A launch where iOS has said no: the scheduler stays inactive, and the
+   * store holds 'denied', as permissionState's launch read leaves it.
+   * `allow()` is iOS Settings, then the return to the app: iOS says yes
+   * now, and the store reads it. `withdraw()` is the way back: iOS refuses
+   * new requests from then on, and the store reads 'denied'.
+   */
+  async function deniedAtLaunch() {
+    const notifications = makeFakeNotifications(false);
+    __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+    useSettingsStore.getState().setNotificationPermission('denied');
+    await initNotifications();
+    const allow = async () => {
+      notifications.setGranted(true);
+      useSettingsStore.getState().setNotificationPermission('granted');
+      await settle();
+    };
+    const withdraw = async () => {
+      notifications.setGranted(false);
+      useSettingsStore.getState().setNotificationPermission('denied');
+      await settle();
+    };
+    return { notifications, allow, withdraw };
+  }
+
+  afterEach(() => {
+    __resetPermissionStateForTests();
+    useSettingsStore.setState({ notificationPermission: null });
+    // A spy a failing test left can't fail the next one.
+    jest.restoreAllMocks();
+  });
+
+  it('sets the reminder for an open prediction, without the words, and watches the store from then on', async () => {
+    const { notifications, allow } = await deniedAtLaunch();
+    const p = await make('Walk 30 minutes');
+    await settle();
+    expect(notifications.scheduleCalls).toBe(0);
+
+    await allow();
+
+    expect(all(notifications)).toHaveLength(1);
+    expect(all(notifications)[0]).toMatchObject({
+      title: 'Did it happen',
+      body: reminderBodyWithoutWords(p.created_at, 70),
+      data: { predictionId: p.id, fireAt: at7, words: false, answerable: false },
+    });
+    expect(all(notifications)[0].categoryIdentifier).toBeUndefined();
+
+    // Started as a launch with permission is: new ones are set, answered
+    // ones taken back, and a tap opens Resolve.
+    const q = await make('Call the bank', 40);
+    await settle();
+    expect(all(notifications).map((r) => r.data?.predictionId).sort()).toEqual([p.id, q.id].sort());
+    await usePredictionStore.getState().resolve(q.id, 'resolved_no');
+    await settle();
+    expect(all(notifications).map((r) => r.data?.predictionId)).toEqual([p.id]);
+  });
+
+  it('with the words switch on and the lock off: the words, as the rule says', async () => {
+    useSettingsStore.setState({ reminderShowsWords: true });
+    const { notifications, allow } = await deniedAtLaunch();
+    const p = await make('Walk 30 minutes');
+
+    await allow();
+
+    expect(all(notifications)).toHaveLength(1);
+    expect(all(notifications)[0]).toMatchObject({
+      body: reminderBody('Walk 30 minutes', 70),
+      data: { predictionId: p.id, fireAt: at7, words: true, answerable: false },
+    });
+  });
+
+  it('with the words switch on and the lock on: no words', async () => {
+    useSettingsStore.setState({ reminderShowsWords: true, appLock: true });
+    const { notifications, allow } = await deniedAtLaunch();
+    const p = await make('Walk 30 minutes');
+
+    await allow();
+
+    expect(all(notifications)[0].body).toBe(reminderBodyWithoutWords(p.created_at, 70));
+    expect(all(notifications)[0].data?.words).toBe(false);
+  });
+
+  it('starts once: another grant, and the in-context ask, set nothing twice', async () => {
+    const { notifications, allow } = await deniedAtLaunch();
+    await make('Walk 30 minutes');
+    const setCategory = jest.fn(async () => undefined);
+    notifications.setNotificationCategoryAsync = setCategory;
+
+    await allow();
+    // Unreadable for a moment, then granted again.
+    useSettingsStore.getState().setNotificationPermission(null);
+    useSettingsStore.getState().setNotificationPermission('granted');
+    await settle();
+    // And the ask's own start, as askForReminders runs it.
+    notifications.requestPermissionsAsync = async () => ({ granted: true });
+    expect(await requestReminderPermission()).toBe('granted');
+    await settle();
+
+    expect(notifications.scheduleCalls).toBe(1);
+    expect(all(notifications)).toHaveLength(1);
+    expect(setCategory).toHaveBeenCalledTimes(1);
+  });
+
+  it('the in-context ask, then its read-back into the store: one reminder', async () => {
+    const notifications = makeFakeNotifications(false, { undetermined: { answer: true } });
+    __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+    useSettingsStore.getState().setNotificationPermission('undetermined');
+    await initNotifications();
+    await make('Walk 30 minutes');
+
+    expect(await requestReminderPermission()).toBe('granted');
+    useSettingsStore.getState().setNotificationPermission('granted');
+    await settle();
+
+    expect(notifications.scheduleCalls).toBe(1);
+    expect(all(notifications)).toHaveLength(1);
+  });
+
+  it('through the real read on the return to the app (permissionState)', async () => {
+    const { notifications } = await deniedAtLaunch();
+    await make('Walk 30 minutes');
+    notifications.setGranted(true);
+    __resetPermissionStateForTests({ getPermissionsAsync: async () => ({ granted: true, status: 'granted' }) });
+
+    await refreshNotificationPermission();
+    await settle();
+
+    expect(useSettingsStore.getState().notificationPermission).toBe('granted');
+    expect(all(notifications)).toHaveLength(1);
+  });
+
+  it('with due-day reminders off: nothing, until they go on', async () => {
+    useSettingsStore.setState({ remindersEnabled: false });
+    const { notifications, allow } = await deniedAtLaunch();
+    await make('Walk 30 minutes');
+
+    await allow();
+    expect(notifications.scheduleCalls).toBe(0);
+
+    // Started all the same: the switch is followed from then on.
+    useSettingsStore.setState({ remindersEnabled: true });
+    await settle();
+    expect(all(notifications)).toHaveLength(1);
+  });
+
+  it('with notifications off in the app: nothing', async () => {
+    useSettingsStore.setState({ notificationsEnabled: false });
+    const { notifications, allow } = await deniedAtLaunch();
+    await make('Walk 30 minutes');
+
+    await allow();
+
+    expect(notifications.scheduleCalls).toBe(0);
+  });
+
+  it('a grant that was already there at launch changes nothing', async () => {
+    const notifications = makeFakeNotifications(true);
+    __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+    await initNotifications();
+    await make('Walk 30 minutes');
+    await settle();
+
+    // permissionState's launch read lands after init.
+    useSettingsStore.getState().setNotificationPermission('granted');
+    await settle();
+
+    expect(notifications.scheduleCalls).toBe(1);
+    expect(notifications.cancelCalls).toBe(0);
+  });
+
+  // The launch's own read can land while activate() is still reconciling: the
+  // catch-up waits for it, so a reminder iOS already holds is adopted, not
+  // replaced (round 2).
+  it('a grant read while the launch is still reconciling replaces nothing', async () => {
+    const p = await make('Walk 30 minutes');
+    const notifications = makeFakeNotifications(true);
+    // Left by an earlier session, in today's form.
+    notifications.scheduled.set('earlier-1', {
+      id: 'earlier-1',
+      title: 'Did it happen',
+      body: reminderBodyWithoutWords(p.created_at, 70),
+      data: { predictionId: p.id, fireAt: at7, words: false, answerable: false },
+      date: new Date(at7),
+    });
+    const read = notifications.getAllScheduledNotificationsAsync!.bind(notifications);
+    let release!: () => void;
+    let first = true;
+    notifications.getAllScheduledNotificationsAsync = async () => {
+      const list = await read();
+      if (first) {
+        first = false;
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      }
+      return list;
+    };
+    __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+    void initNotifications();
+    await settle();
+
+    useSettingsStore.getState().setNotificationPermission('granted');
+    await settle();
+    release();
+    await settle();
+
+    expect(notifications.scheduleCalls).toBe(0);
+    expect(notifications.cancelCalls).toBe(0);
+    expect(all(notifications).map((r) => r.id)).toEqual(['earlier-1']);
+  });
+
+  // Round 2: iOS refuses every request while notifications aren't allowed.
+  // Withdrawn and allowed again in one session, what failed meanwhile is set
+  // as soon as they're allowed again, not at the next cold launch.
+  it('withdrawn while it runs, then allowed again: what iOS refused meanwhile is set, once each', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { notifications, allow, withdraw } = await deniedAtLaunch();
+    const p = await make('Walk 30 minutes');
+    await allow();
+    expect(all(notifications)).toHaveLength(1);
+
+    await withdraw();
+    // Logged, and moved, while iOS refuses: nothing throws.
+    const q = await make('Call the bank', 40);
+    await usePredictionStore.getState().update(p.id, {
+      title: 'Walk 30 minutes',
+      category: 'health',
+      due_date: '2099-06-08T12:00:00.000Z',
+    });
+    await settle();
+    // The old one went; neither new one was taken.
+    expect(all(notifications)).toHaveLength(0);
+
+    await allow();
+
+    expect(all(notifications).map((r) => [r.data?.predictionId, r.date.toISOString()]).sort()).toEqual(
+      [
+        [p.id, '2099-06-08T19:00:00.000Z'],
+        [q.id, at7],
+      ].sort(),
+    );
+
+    // And another grant sets nothing more.
+    const calls = notifications.scheduleCalls;
+    useSettingsStore.getState().setNotificationPermission(null);
+    useSettingsStore.getState().setNotificationPermission('granted');
+    await settle();
+    expect(notifications.scheduleCalls).toBe(calls);
+    expect(all(notifications)).toHaveLength(2);
+    warn.mockRestore();
+  });
+
+  it('withdrawn and allowed again with nothing missed: nothing set or cancelled, nothing throws', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { notifications, allow, withdraw } = await deniedAtLaunch();
+    await make('Walk 30 minutes');
+    await allow();
+    expect(notifications.scheduleCalls).toBe(1);
+
+    await withdraw();
+    expect(notifications.cancelCalls).toBe(0);
+    expect(all(notifications)).toHaveLength(1);
+
+    await allow();
+    expect(notifications.scheduleCalls).toBe(1);
+    expect(notifications.cancelCalls).toBe(0);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  // Whether iOS keeps what it held while notifications were off isn't
+  // something the app can count on: a record iOS no longer holds is set again.
+  it('allowed again after iOS let go of what it held: set again', async () => {
+    const { notifications, allow, withdraw } = await deniedAtLaunch();
+    const p = await make('Walk 30 minutes');
+    await allow();
+
+    await withdraw();
+    notifications.scheduled.clear();
+    await allow();
+
+    expect(all(notifications).map((r) => r.data?.predictionId)).toEqual([p.id]);
+    expect(notifications.scheduleCalls).toBe(2);
+  });
+
+  it('the words switch turned on while withdrawn: every reminder in the new form once allowed again', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { notifications, allow, withdraw } = await deniedAtLaunch();
+    await make('Walk 30 minutes');
+    await make('Call the bank');
+    await allow();
+
+    await withdraw();
+    useSettingsStore.setState({ reminderShowsWords: true });
+    await settle();
+    expect(all(notifications)).toHaveLength(0);
+
+    await allow();
+    expect(all(notifications).map((r) => r.body).sort()).toEqual([
+      'Call the bank · You said 70%',
+      'Walk 30 minutes · You said 70%',
+    ]);
+    warn.mockRestore();
+  });
+
+  it('allowed again with due-day reminders off: nothing, until they go on', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { notifications, allow, withdraw } = await deniedAtLaunch();
+    await allow();
+    await withdraw();
+    await make('Walk 30 minutes');
+    useSettingsStore.setState({ remindersEnabled: false });
+    await settle();
+
+    await allow();
+    expect(all(notifications)).toHaveLength(0);
+
+    useSettingsStore.setState({ remindersEnabled: true });
+    await settle();
+    expect(all(notifications)).toHaveLength(1);
+    warn.mockRestore();
+  });
+
+  it('on web, a grant in the store does nothing and throws nothing', async () => {
+    __setDepsForTests({ notifications: null, navigator: makeFakeNavigator() });
+    const debug = jest.spyOn(console, 'debug').mockImplementation(() => {});
+    await initNotifications();
+    expect(() => useSettingsStore.getState().setNotificationPermission('granted')).not.toThrow();
+    await settle();
+    debug.mockRestore();
+  });
+});
+
+// Code review of 1.2.0's release gate, finding 2: a reminder could be set
+// again for a prediction answered or deleted while it was being set. Its
+// cancel ran before the reminder had an entry to take back.
+describe('scheduler: a prediction that closes while its reminder is being set', () => {
+  const settle = async () => {
+    for (let i = 0; i < 20; i += 1) await flush();
+  };
+  const make = (title: string) =>
+    usePredictionStore.getState().create({
+      title,
+      category: 'work',
+      confidence: 70,
+      due_date: '2099-06-01T12:00:00.000Z',
+    });
+  const all = (notifications: FakeNotifications) => Array.from(notifications.scheduled.values());
+
+  /** A fake whose scheduling can be held, each held call released by hand. */
+  async function holding() {
+    const notifications = makeFakeNotifications(true);
+    const schedule = notifications.scheduleNotificationAsync;
+    const waiting: (() => void)[] = [];
+    const state = { hold: false };
+    notifications.scheduleNotificationAsync = async (req) => {
+      if (state.hold) await new Promise<void>((resolve) => waiting.push(resolve));
+      return schedule(req);
+    };
+    __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+    await initNotifications();
+    return { notifications, waiting, state };
+  }
+
+  it('answered while the words switch sets every reminder again: none comes back for it', async () => {
+    const { notifications, waiting, state } = await holding();
+    const a = await make('A');
+    const b = await make('B');
+    await settle();
+    expect(all(notifications)).toHaveLength(2);
+
+    state.hold = true;
+    useSettingsStore.setState({ reminderShowsWords: true }); // rescheduleAll
+    await settle();
+    // Both cancelled, and A's new one is being set.
+    expect(all(notifications)).toHaveLength(0);
+    expect(waiting).toHaveLength(1);
+
+    // B is answered during the loop: it has no entry to cancel.
+    await usePredictionStore.getState().resolve(b.id, 'resolved_yes');
+    waiting[0]();
+    await settle();
+    // The loop's snapshot still holds B, so it is set, and dropped.
+    expect(waiting).toHaveLength(2);
+    waiting[1]();
+    await settle();
+
+    expect(all(notifications).map((r) => r.data?.predictionId)).toEqual([a.id]);
+    expect(all(notifications)[0].body).toBe('A · You said 70%');
+  });
+
+  it('deleted while its reminder is being set: none is left', async () => {
+    const { notifications, waiting, state } = await holding();
+    state.hold = true;
+    const p = await make('A');
+    await settle();
+    expect(waiting).toHaveLength(1);
+
+    await usePredictionStore.getState().remove(p.id);
+    waiting[0]();
+    await settle();
+
+    expect(all(notifications)).toHaveLength(0);
+    expect(notifications.scheduleCalls).toBe(1);
+  });
+
+  it('answered while its reminder is being set: none is left', async () => {
+    const { notifications, waiting, state } = await holding();
+    state.hold = true;
+    const p = await make('A');
+    await settle();
+
+    await usePredictionStore.getState().resolve(p.id, 'resolved_no');
+    waiting[0]();
+    await settle();
+
+    expect(all(notifications)).toHaveLength(0);
+  });
+
+  it('due-day reminders turned off while one is being set: none is left', async () => {
+    const { notifications, waiting, state } = await holding();
+    state.hold = true;
+    await make('A');
+    await settle();
+
+    useSettingsStore.setState({ remindersEnabled: false });
+    waiting[0]();
+    await settle();
+
+    expect(all(notifications)).toHaveLength(0);
+  });
+
+  it('a prediction still open keeps the reminder set for it', async () => {
+    const { notifications, waiting, state } = await holding();
+    state.hold = true;
+    const p = await make('A');
+    const q = await make('B');
+    await settle();
+
+    await usePredictionStore.getState().remove(q.id);
+    for (const release of waiting) release();
+    await settle();
+
+    expect(all(notifications).map((r) => r.data?.predictionId)).toEqual([p.id]);
+  });
+});
+
+// Code review of 1.2.0's release gate, round 2, nit 2: a reminder replacing
+// one set meanwhile for the same prediction was recorded only after the
+// older one's cancel, so an answer during that cancel left it set.
+describe('scheduler: an answer while a duplicate is being taken back', () => {
+  const settle = async () => {
+    for (let i = 0; i < 20; i += 1) await flush();
+  };
+
+  it('takes back the reminder that replaced it', async () => {
+    const notifications = makeFakeNotifications(true);
+    const schedule = notifications.scheduleNotificationAsync;
+    const cancelOs = notifications.cancelScheduledNotificationAsync;
+    const waiting: (() => void)[] = [];
+    let holdSchedules = false;
+    let releaseCancel: (() => void) | null = null;
+    notifications.scheduleNotificationAsync = async (req) => {
+      if (holdSchedules) await new Promise<void>((resolve) => waiting.push(resolve));
+      return schedule(req);
+    };
+    notifications.cancelScheduledNotificationAsync = async (id) => {
+      // Hold the cancel of the first one, the duplicate.
+      if (id === 'os-1') await new Promise<void>((resolve) => (releaseCancel = resolve));
+      return cancelOs(id);
+    };
+    __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+    await initNotifications();
+
+    holdSchedules = true;
+    const p = await usePredictionStore.getState().create({
+      title: 'A',
+      category: 'work',
+      confidence: 70,
+      due_date: '2099-06-01T12:00:00.000Z',
+    });
+    // Off and on again while the first is being set: a second one starts.
+    useSettingsStore.setState({ remindersEnabled: false });
+    useSettingsStore.setState({ remindersEnabled: true });
+    await settle();
+    expect(waiting).toHaveLength(2);
+
+    waiting[0](); // os-1 lands and is recorded
+    await settle();
+    waiting[1](); // os-2 lands; os-1's cancel is held
+    await settle();
+    expect(releaseCancel).not.toBeNull();
+
+    // Answered while os-1's cancel is held.
+    await usePredictionStore.getState().resolve(p.id, 'resolved_yes');
+    await settle();
+    releaseCancel!();
+    await settle();
+
+    expect(Array.from(notifications.scheduled.values())).toHaveLength(0);
+  });
+});
+
+// Code review of 1.2.0's release gate, round 2, nit 3: the baseline for the
+// store's changes was taken after activate()'s reconcile, so what changed
+// while it ran was never applied. With activate() reachable mid-session, an
+// answer during it is likelier.
+describe('scheduler: changes while the reconcile runs', () => {
+  const at7 = '2099-06-01T19:00:00.000Z';
+  const settle = async () => {
+    for (let i = 0; i < 20; i += 1) await flush();
+  };
+  const make = (title: string) =>
+    usePredictionStore.getState().create({
+      title,
+      category: 'work',
+      confidence: 70,
+      due_date: '2099-06-01T12:00:00.000Z',
+    });
+  const all = (notifications: FakeNotifications) => Array.from(notifications.scheduled.values());
+
+  /**
+   * Open predictions `p` and `q` before launch; the launch's reconcile sets
+   * p's reminder and is held on q's. `release()` lets it finish.
+   */
+  async function heldOnSecond() {
+    const p = await make('P');
+    const q = await make('Q');
+    const notifications = makeFakeNotifications(true);
+    const schedule = notifications.scheduleNotificationAsync;
+    let release!: () => void;
+    let held = false;
+    notifications.scheduleNotificationAsync = async (req) => {
+      if (!held && req.content.data?.predictionId === q.id) {
+        held = true;
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      }
+      return schedule(req);
+    };
+    __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+    const started = initNotifications();
+    await settle();
+    expect(all(notifications).map((r) => r.data?.predictionId)).toEqual([p.id]);
+    expect(held).toBe(true);
+    return {
+      notifications,
+      p,
+      q,
+      release: async () => {
+        release();
+        await started;
+        await settle();
+      },
+    };
+  }
+
+  it('one answered after its reminder was set loses it', async () => {
+    const { notifications, p, q, release } = await heldOnSecond();
+    await usePredictionStore.getState().resolve(p.id, 'resolved_yes');
+    await release();
+    expect(all(notifications).map((r) => r.data?.predictionId)).toEqual([q.id]);
+  });
+
+  it('one deleted after its reminder was set loses it', async () => {
+    const { notifications, p, q, release } = await heldOnSecond();
+    await usePredictionStore.getState().remove(p.id);
+    await release();
+    expect(all(notifications).map((r) => r.data?.predictionId)).toEqual([q.id]);
+  });
+
+  it('one logged meanwhile gets one', async () => {
+    const { notifications, p, q, release } = await heldOnSecond();
+    const r = await make('R');
+    await release();
+    expect(all(notifications).map((n) => n.data?.predictionId).sort()).toEqual([p.id, q.id, r.id].sort());
+  });
+
+  it('one moved to another due day meanwhile is set again for it, once', async () => {
+    const { notifications, p, release } = await heldOnSecond();
+    await usePredictionStore.getState().update(p.id, {
+      title: 'P',
+      category: 'work',
+      due_date: '2099-06-08T12:00:00.000Z',
+    });
+    await release();
+    const forP = all(notifications).filter((n) => n.data?.predictionId === p.id);
+    expect(forP.map((n) => n.date.toISOString())).toEqual(['2099-06-08T19:00:00.000Z']);
+    expect(all(notifications)).toHaveLength(2);
+  });
+
+  it('with nothing changed, the launch sets each once and cancels nothing', async () => {
+    const { notifications, release } = await heldOnSecond();
+    await release();
+    expect(notifications.scheduleCalls).toBe(2);
+    expect(notifications.cancelCalls).toBe(0);
+    expect(all(notifications).every((n) => n.date.toISOString() === at7)).toBe(true);
   });
 });

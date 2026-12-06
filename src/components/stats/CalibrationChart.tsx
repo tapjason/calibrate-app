@@ -505,7 +505,7 @@ export function CalibrationChart({
             playtest 2026-11-13d, run 6). Position and the region words carry
             it too, never colour alone. */}
         {buckets.some((b) => b.total_resolved >= MIN_N_BAND) &&
-          ' Orange, below the line: too sure. Blue, above it: too cautious. Green: no clear lean, within luck or under 5 points off.'}
+          ' Orange, below the line: too sure. Blue, above it: too cautious. Green: no clear lean, within luck or no more than 5 points off.'}
         {buckets.some((b) => b.total_resolved < MIN_N_BAND) &&
           ' A grey dot has fewer than 10 answers, too few to read yet.'}
       </Text>

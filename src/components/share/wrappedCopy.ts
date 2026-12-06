@@ -270,7 +270,8 @@ function verdictLine(
   // tilts the same way and only the total has enough answers to show it.
   if (worst.direction === 'calibrated') {
     // As Insights (D57): "well calibrated" only when every well-evidenced band
-    // is within 5 whole points; averages close enough could otherwise call a
+    // is fewer than 5 whole points off (`closeToSaid`; exactly 5 reads "no
+    // clear lean"); averages close enough could otherwise call a
     // record "well calibrated" that Insights reads as "no clear lean" (record
     // audit 2026-11-10).
     const allClose = solid.every((b) => closeToSaid(b.stated_confidence_mean, b.actual_rate * 100));

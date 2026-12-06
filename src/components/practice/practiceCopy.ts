@@ -75,8 +75,9 @@ const pct = (fraction: number) => `${Math.round(fraction * 100)}%`;
  *  1. A range the lean rule names, over ranges with 10 answers or more
  *     (`chartRead`, Insights' chart title rule): both sides in Insights' words,
  *     or the one range.
- *  2. "Close to calibrated" only when every such range is within 5 points of
- *     what was said and the pooled answers are too (`closeToSaid`, as the
+ *  2. "Close to calibrated" only when every such range is fewer than 5 whole
+ *     points from what was said (exactly 5 isn't close) and the pooled
+ *     answers are too (`closeToSaid`, as the
  *     recaps' verdict asks): two ranges on the line beside a 95% range of
  *     nine with four right read "close to calibrated" over "71% sure, right
  *     55%" (code review 2026-11-23, round 2).

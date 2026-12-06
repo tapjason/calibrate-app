@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { LOCAL_ONLY_COACH } from '@/components/age/localOnlyCopy';
+import { PLUS_NAME } from '@/constants/app';
 import { __resetAgeStoreForTests, useAgeStore } from '@/store/ageStore';
 import { useAuthStore } from '@/store/authStore';
 import { useCategoryStore } from '@/store/categoryStore';
@@ -89,6 +90,13 @@ describe('CoachPanel — gating', () => {
     render(<CoachPanel />);
 
     expect(screen.getByTestId('coach-disabled')).toBeTruthy();
+    // The tier by its one name (`PLUS_NAME`), as You's row shows it.
+    expect(
+      screen.getByText(
+        `Turn Coach on in You, under ${PLUS_NAME}, to get AI feedback on your calibration.`,
+      ),
+    ).toBeTruthy();
+    expect(PLUS_NAME).toBe('Fairly Sure Plus');
     expect(screen.queryByTestId('coach-ask')).toBeNull();
   });
 

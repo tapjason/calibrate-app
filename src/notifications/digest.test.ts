@@ -20,6 +20,7 @@ import {
   initDigest,
   type DigestNotificationsApi,
 } from './digest';
+import { __resetPermissionStateForTests, refreshNotificationPermission } from './permissionState';
 
 /** Let fire-and-forget schedule/cancel work settle. */
 const flush = () => new Promise((r) => setImmediate(r));
@@ -39,6 +40,12 @@ interface FakeDigestNotifications extends DigestNotificationsApi {
   cancelled: string[];
   scheduleCalls: number;
   cancelCalls: number;
+  /**
+   * Notifications allowed in iOS Settings, or not. While they aren't, iOS
+   * refuses every new request (UNErrorDomain code 1; code review of 1.2.0's
+   * release gate, round 2), as this fake does, and keeps what it holds.
+   */
+  setGranted(next: boolean): void;
 }
 
 function makeFakeNotifications(
@@ -53,10 +60,17 @@ function makeFakeNotifications(
     async getPermissionsAsync() {
       return { granted };
     },
+    setGranted(next: boolean) {
+      granted = next;
+    },
     async scheduleNotificationAsync(req) {
       fake.scheduleCalls++;
       if (options.scheduleThrows) {
         throw new Error('OS scheduling unavailable');
+      }
+      // iOS refuses a request while the app isn't allowed to notify.
+      if (!granted) {
+        throw new Error('Notifications are not allowed for this application');
       }
       // Mirror the real SDK: passing an existing identifier replaces it.
       fake.scheduled.set(req.identifier, {
@@ -420,7 +434,9 @@ describe('digest: permission in context', () => {
     await initDigest();
     expect(notifications.scheduleCalls).toBe(0);
 
-    // The scheduler's prompt got a yes and calls this.
+    // The scheduler's prompt got a yes and calls this. iOS allows them now:
+    // while it didn't, it would have refused the request (round 2).
+    notifications.setGranted(true);
     await activateDigest();
     expect(notifications.scheduled.has('calibrate-weekly-digest')).toBe(true);
 
@@ -444,5 +460,204 @@ describe('digest: a chosen day and time', () => {
     expect(notifications.scheduled.size).toBe(1);
     [rec] = Array.from(notifications.scheduled.values());
     expect(rec).toMatchObject({ weekday: 7, hour: 19, minute: 15 }); // Saturday
+  });
+});
+
+// Code review of 1.2.0's release gate, finding 1: notifications allowed in
+// iOS Settings while the app ran (the Notifications switch sends there once
+// iOS has said no, the owner's note #54) started no digest before the next
+// cold launch. permissionState.ts reads 'granted' into the store on the
+// return to the app; the digest starts from that.
+describe('digest: permission granted while the app runs', () => {
+  const settle = async () => {
+    for (let i = 0; i < 10; i += 1) await flush();
+  };
+
+  /**
+   * A launch where iOS has said no; `allow()` is iOS Settings, then back, and
+   * `withdraw()` the way back: iOS refuses new requests from then on.
+   */
+  async function deniedAtLaunch() {
+    const notifications = makeFakeNotifications(false);
+    __setDepsForTests({ notifications });
+    useSettingsStore.getState().setNotificationPermission('denied');
+    await initDigest();
+    const allow = async () => {
+      notifications.setGranted(true);
+      useSettingsStore.getState().setNotificationPermission('granted');
+      await settle();
+    };
+    const withdraw = async () => {
+      notifications.setGranted(false);
+      useSettingsStore.getState().setNotificationPermission('denied');
+      await settle();
+    };
+    return { notifications, allow, withdraw };
+  }
+
+  afterEach(() => {
+    __resetPermissionStateForTests();
+    useSettingsStore.setState({ notificationPermission: null });
+    // A spy a failing test left can't fail the next one.
+    jest.restoreAllMocks();
+  });
+
+  it('sets the digest, on the chosen day and time, with the open count', async () => {
+    await usePredictionStore.getState().create({
+      title: 'A',
+      category: 'work',
+      confidence: 50,
+      due_date: '2099-06-01T12:00:00.000Z',
+    });
+    const { notifications, allow } = await deniedAtLaunch();
+    expect(notifications.scheduleCalls).toBe(0);
+
+    await allow();
+
+    expect(notifications.scheduled.get('calibrate-weekly-digest')).toMatchObject({
+      title: 'Your week ahead',
+      body: '1 prediction is open.',
+      data: { kind: 'digest' },
+      weekday: 1,
+      hour: 18,
+      minute: 0,
+    });
+    // And follows the open count from then on.
+    await usePredictionStore.getState().create({
+      title: 'B',
+      category: 'work',
+      confidence: 50,
+      due_date: '2099-06-02T12:00:00.000Z',
+    });
+    await settle();
+    expect(notifications.scheduled.get('calibrate-weekly-digest')?.body).toBe('2 predictions are open.');
+  });
+
+  it('through the real read on the return to the app (permissionState)', async () => {
+    const { notifications } = await deniedAtLaunch();
+    notifications.setGranted(true);
+    __resetPermissionStateForTests({ getPermissionsAsync: async () => ({ granted: true, status: 'granted' }) });
+
+    await refreshNotificationPermission();
+    await settle();
+
+    expect(notifications.scheduled.has('calibrate-weekly-digest')).toBe(true);
+  });
+
+  // A later grant sets the digest again (round 2: iOS may have refused it
+  // meanwhile), under the same identifier, so there is still one; the setup
+  // itself runs once.
+  it('starts once: another grant, and the in-context ask, leave one digest and set up once', async () => {
+    const { notifications, allow } = await deniedAtLaunch();
+    const setCategory = jest.fn(async () => undefined);
+    notifications.setNotificationCategoryAsync = setCategory;
+
+    await allow();
+    expect(notifications.scheduleCalls).toBe(1);
+    useSettingsStore.getState().setNotificationPermission(null);
+    useSettingsStore.getState().setNotificationPermission('granted');
+    await settle();
+    await activateDigest(); // askForReminders' own start
+    await settle();
+
+    expect(notifications.scheduleCalls).toBe(2);
+    expect(Array.from(notifications.scheduled.keys())).toEqual(['calibrate-weekly-digest']);
+    expect(setCategory).toHaveBeenCalledTimes(1);
+  });
+
+  // The launch's own read can land while activateDigest() is still setting
+  // up, before it has read the switches: the catch-up waits for it, so a
+  // digest that's off stays off (round 2).
+  it('a grant read while the launch is still setting up keeps a digest that is off, off', async () => {
+    useSettingsStore.setState({ digestEnabled: false });
+    const notifications = makeFakeNotifications(true);
+    let release!: () => void;
+    notifications.setNotificationCategoryAsync = () =>
+      new Promise<unknown>((resolve) => {
+        release = () => resolve(undefined);
+      });
+    __setDepsForTests({ notifications });
+    void initDigest();
+    await settle();
+
+    useSettingsStore.getState().setNotificationPermission('granted');
+    await settle();
+    release();
+    await settle();
+
+    expect(notifications.scheduleCalls).toBe(0);
+  });
+
+  it('with the weekly digest off: none, until it goes on', async () => {
+    useSettingsStore.setState({ digestEnabled: false });
+    const { notifications, allow } = await deniedAtLaunch();
+
+    await allow();
+    expect(notifications.scheduleCalls).toBe(0);
+
+    useSettingsStore.setState({ digestEnabled: true });
+    await settle();
+    expect(notifications.scheduled.has('calibrate-weekly-digest')).toBe(true);
+  });
+
+  it('with notifications off in the app: none', async () => {
+    useSettingsStore.setState({ notificationsEnabled: false });
+    const { notifications, allow } = await deniedAtLaunch();
+
+    await allow();
+
+    expect(notifications.scheduleCalls).toBe(0);
+  });
+
+  // Round 2: iOS refuses the digest while notifications aren't allowed, so a
+  // count, day or time that changed meanwhile was never set. Allowed again in
+  // the same session, it is set at once, with the count as it is then.
+  it('withdrawn while it runs, then allowed again: the digest as it should be now, nothing thrown', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { notifications, allow, withdraw } = await deniedAtLaunch();
+    await allow();
+    expect(notifications.scheduled.get('calibrate-weekly-digest')?.body).toMatch(/No open predictions/);
+
+    await withdraw();
+    // Logged, and the day moved, while iOS refuses.
+    await usePredictionStore.getState().create({
+      title: 'A',
+      category: 'work',
+      confidence: 50,
+      due_date: '2099-06-01T12:00:00.000Z',
+    });
+    useSettingsStore.setState({ digestDay: 3 });
+    await settle();
+    expect(notifications.scheduled.get('calibrate-weekly-digest')?.body).toMatch(/No open predictions/);
+
+    await allow();
+
+    expect(notifications.scheduled.get('calibrate-weekly-digest')).toMatchObject({
+      body: '1 prediction is open.',
+      weekday: 4,
+    });
+    expect(notifications.cancelCalls).toBe(0);
+    warn.mockRestore();
+  });
+
+  it('withdrawn and allowed again with the weekly digest off: none', async () => {
+    const { notifications, allow, withdraw } = await deniedAtLaunch();
+    await allow();
+    await withdraw();
+    useSettingsStore.setState({ digestEnabled: false });
+    await settle();
+
+    await allow();
+
+    expect(notifications.scheduled.has('calibrate-weekly-digest')).toBe(false);
+  });
+
+  it('on web, a grant in the store does nothing', async () => {
+    __setDepsForTests({ notifications: null });
+    const debug = jest.spyOn(console, 'debug').mockImplementation(() => {});
+    await initDigest();
+    expect(() => useSettingsStore.getState().setNotificationPermission('granted')).not.toThrow();
+    await settle();
+    debug.mockRestore();
   });
 });

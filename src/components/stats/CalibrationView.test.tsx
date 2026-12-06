@@ -1481,6 +1481,44 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
     expect(second.queryByTestId('chart-takeaway')).toBeNull();
   });
 
+  // D85, the review of 1.2.0: the tab stays mounted, so the fold stayed open
+  // after a trip to another tab and back.
+  it('closes when Insights is left, so it is closed on coming back', () => {
+    const props = {
+      userStat: userStat({ total_resolved: 1 }),
+      calibration: ONE_SCORED,
+      categoryStats: [health],
+      nextBadges: {},
+    };
+    const view = early(render(<CalibrationView {...props} focused />));
+    expect(view.getByTestId('insights-early-toggle')).toHaveTextContent('Show less');
+    expect(view.getByTestId('chart-takeaway')).toBeTruthy();
+
+    view.rerender(<CalibrationView {...props} focused={false} />);
+    view.rerender(<CalibrationView {...props} focused />);
+    const toggle = view.getByTestId('insights-early-toggle');
+    expect(toggle).toHaveTextContent('See what’s here so far');
+    expect(toggle.props.accessibilityState).toEqual({ expanded: false });
+    expect(sectionsShown(view)).toEqual([]);
+
+    // Still a fold that opens.
+    fireEvent.press(view.getByTestId('insights-early-toggle'));
+    expect(sectionsShown(view)).toEqual(SECTION_IDS);
+  });
+
+  it('stays open while Insights stays in view', () => {
+    const props = {
+      userStat: userStat({ total_resolved: 1 }),
+      calibration: ONE_SCORED,
+      categoryStats: [health],
+      nextBadges: {},
+    };
+    const view = early(render(<CalibrationView {...props} focused />));
+    view.rerender(<CalibrationView {...props} focused pendingCount={2} />);
+    expect(view.getByTestId('insights-early-toggle')).toHaveTextContent('Show less');
+    expect(sectionsShown(view)).toEqual(SECTION_IDS);
+  });
+
   it('shows the line alone before stats are read, whatever the chart holds', () => {
     const view = render(
       <CalibrationView userStat={null} calibration={ONE_SCORED} categoryStats={[health]} nextBadges={{}} />,

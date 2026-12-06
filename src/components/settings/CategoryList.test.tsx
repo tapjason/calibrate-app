@@ -5,10 +5,15 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { AccessibilityInfo, Alert, View } from 'react-native';
 
 import { setDbForTests } from '@/db/client';
-import { insertPrediction } from '@/db/predictions';
+import { insertPrediction, updatePrediction } from '@/db/predictions';
 import { createTestDb } from '@/db/testing';
 import { useAuthStore } from '@/store/authStore';
-import { categoryOptions, isCategoryHidden, useCategoryStore } from '@/store/categoryStore';
+import {
+  CategoryDeleteRefused,
+  categoryOptions,
+  isCategoryHidden,
+  useCategoryStore,
+} from '@/store/categoryStore';
 import { useLockStore } from '@/store/lockStore';
 import { __setLogDraftPersistenceForTests } from '@/store/logDraftStore';
 import type { Category, Prediction } from '@/types';
@@ -426,7 +431,9 @@ describe('Delete', () => {
     await waitFor(() => expect(categoryOptions({ includeHidden: true })).not.toContain(id));
   });
 
-  it('says a refused delete under the group, deletes nothing, and stops offering it', async () => {
+  // The review of 1.2.0: a refusal said "Couldn’t delete that. Try again.",
+  // though trying again could only be refused again. It says why instead.
+  it('says a refused delete under the group in the refusal’s own words, deletes nothing, and stops offering it', async () => {
     const id = await store().add('Grad school');
     await renderList();
     swipe(id, -200);
@@ -434,10 +441,74 @@ describe('Delete', () => {
     // Something is filed under it before the alert is answered.
     await insertPrediction(prediction('p1', id));
     await press('Delete');
-    expect(await screen.findByTestId('categories-error')).toHaveTextContent(DELETE_FAILED);
-    expect(DELETE_FAILED).toBe('Couldn’t delete that. Try again.');
+    expect(await screen.findByTestId('categories-error')).toHaveTextContent(
+      new CategoryDeleteRefused('filed').message,
+    );
+    expect(screen.getByTestId('categories-error')).toHaveTextContent(
+      'Something is filed under it, so it can be hidden but not deleted.',
+    );
+    expect(screen.queryByText(DELETE_FAILED)).toBeNull();
+    // Said as well as shown, as a delete that goes through is (round 2).
+    expect(announce).toHaveBeenCalledWith(
+      'Something is filed under it, so it can be hidden but not deleted.',
+    );
+    expect(announce).not.toHaveBeenCalledWith('Grad school deleted.');
     expect(categoryOptions({ includeHidden: true })).toContain(id);
     await waitFor(() => expect(actionNames(id)).toEqual(['hide']));
+  });
+
+  // Round 2 of the review of 1.2.0: a refusal shown on one visit was still
+  // under the group on the next, right below a Delete offered again.
+  it('clears a refusal once the list is left, and offers Delete again once nothing is filed', async () => {
+    const id = await store().add('Grad school');
+    const props = { onOpen: jest.fn(), onNew: jest.fn(), header };
+    useCategoryStore.setState({ filed: null });
+    const view = render(<CategoryList {...props} focused />);
+    await waitFor(() => expect(actionNames(id)).toEqual(['hide', 'delete']));
+    swipe(id, -200);
+    fireEvent.press(screen.getByTestId(`category-delete-${id}`));
+    await insertPrediction(prediction('p1', id));
+    await press('Delete');
+    expect(await screen.findByTestId('categories-error')).toHaveTextContent(
+      new CategoryDeleteRefused('filed').message,
+    );
+    await waitFor(() => expect(actionNames(id)).toEqual(['hide']));
+
+    // Away: the prediction moves to another category, and the line goes.
+    view.rerender(<CategoryList {...props} focused={false} />);
+    expect(screen.queryByTestId('categories-error')).toBeNull();
+    const p = prediction('p1', id);
+    await updatePrediction('p1', { title: p.title, category: 'work', due_date: p.due_date });
+
+    // Back: Delete is offered again, with no refusal above or below it.
+    view.rerender(<CategoryList {...props} focused />);
+    await waitFor(() => expect(actionNames(id)).toEqual(['hide', 'delete']));
+    expect(screen.queryByTestId('categories-error')).toBeNull();
+  });
+
+  // The review of 1.2.0: the You tab keeps the list mounted, so a prediction
+  // logged on Today under a category it offered to delete went unseen until
+  // the delete was refused.
+  it('reads what is filed again each time the list comes back into view', async () => {
+    const id = await store().add('Grad school');
+    const read = jest.spyOn(useCategoryStore.getState(), 'loadFiled');
+    useCategoryStore.setState({ filed: null });
+    const props = { onOpen: jest.fn(), onNew: jest.fn(), header };
+    const view = render(<CategoryList {...props} focused />);
+    await waitFor(() => expect(store().filed).not.toBeNull());
+    expect(actionNames(id)).toEqual(['hide', 'delete']);
+    expect(read).toHaveBeenCalledTimes(1);
+
+    // Away (another tab), something is filed under it, and nothing is read.
+    view.rerender(<CategoryList {...props} focused={false} />);
+    await insertPrediction(prediction('p1', id));
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(actionNames(id)).toEqual(['hide', 'delete']);
+
+    // Back: read again, and Delete is no longer offered.
+    view.rerender(<CategoryList {...props} focused />);
+    await waitFor(() => expect(actionNames(id)).toEqual(['hide']));
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   it('says a failed delete under the group and deletes nothing', async () => {
@@ -453,6 +524,8 @@ describe('Delete', () => {
     });
     await press('Delete');
     expect(await screen.findByTestId('categories-error')).toHaveTextContent(DELETE_FAILED);
+    // Said as well as shown (round 2).
+    expect(announce).toHaveBeenCalledWith(DELETE_FAILED);
     expect(within(screen.getByTestId('category-row-' + id)).getByText('Grad school')).toBeTruthy();
   });
 

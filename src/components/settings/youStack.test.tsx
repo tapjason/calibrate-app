@@ -8,14 +8,17 @@
 import 'react-native-reanimated';
 import { Text } from 'react-native';
 import { router, Tabs } from 'expo-router';
-import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { setDbForTests } from '@/db/client';
+import { insertPrediction } from '@/db/predictions';
 import { createTestDb } from '@/db/testing';
 import { useAuthStore } from '@/store/authStore';
 import { useCategoryStore } from '@/store/categoryStore';
+import type { Category, Prediction } from '@/types';
 
 import YouLayout, { unstable_settings } from '../../../app/(tabs)/you/_layout';
+import CategoryScreen from '../../../app/(tabs)/you/categories/[id]';
 import CategoriesScreen from '../../../app/(tabs)/you/categories/index';
 import CategoriesRedirect from '../../../app/categories';
 
@@ -147,4 +150,89 @@ describe('Categories in You’s stack (1.2.0)', () => {
       expect(screen.getAllByText('Categories')).toHaveLength(1);
     });
   });
+
+  // The review of 1.2.0: the You tab keeps its pages mounted, so Delete was
+  // still offered for a category something had been filed under on Today.
+  describe('what is filed, read again on coming back to the tab', () => {
+    function TwoTabs() {
+      return (
+        <Tabs>
+          <Tabs.Screen name="you" options={{ title: 'You', headerShown: false }} />
+          <Tabs.Screen name="today" options={{ title: 'Today' }} />
+        </Tabs>
+      );
+    }
+    const twoTabs = {
+      ...routes,
+      '(tabs)/_layout': TwoTabs,
+      '(tabs)/today': page('today'),
+      '(tabs)/you/categories/index': CategoriesScreen,
+      '(tabs)/you/categories/[id]': CategoryScreen,
+    };
+    let id: Category;
+
+    beforeEach(async () => {
+      setDbForTests(await createTestDb());
+      useAuthStore.getState().reset();
+      useCategoryStore.setState({ defs: [], filed: null });
+      await useAuthStore.getState().initialize();
+      id = await useCategoryStore.getState().add('Grad school');
+      useCategoryStore.setState({ filed: null });
+    });
+    afterEach(() => setDbForTests(null));
+
+    /**
+     * To Today and back by the tab bar, something logged under the category
+     * there. The tab's button, as a person taps it: `router.navigate('/you')`
+     * would take You back to its top page.
+     */
+    async function logOnToday() {
+      fireEvent.press(screen.getByLabelText('Today, tab, 2 of 2'));
+      expect(screen.getByTestId('page-today')).toBeTruthy();
+      await insertPrediction(filedUnder(id));
+      fireEvent.press(screen.getByLabelText('You, tab, 1 of 2'));
+    }
+
+    it('stops offering Delete on the list', async () => {
+      renderRouter(twoTabs, { initialUrl: '/you/categories' });
+      const actions = () =>
+        (screen.getByTestId(`category-row-${id}`).props.accessibilityActions ?? []).map(
+          (a: { name: string }) => a.name,
+        );
+      await waitFor(() => expect(actions()).toEqual(['hide', 'delete']));
+      // Left in Edit, to show it is the same list on coming back, not a new one.
+      fireEvent.press(screen.getByTestId('categories-edit'));
+      await logOnToday();
+      expect(screen.getByTestId('categories-edit')).toHaveTextContent('Done');
+      await waitFor(() => expect(actions()).toEqual(['hide']));
+    });
+
+    it('stops offering Delete on the category’s page', async () => {
+      renderRouter(twoTabs, { initialUrl: '/you/categories' });
+      act(() => router.push(`/you/categories/${id}` as never));
+      expect(await screen.findByTestId('category-delete')).toBeTruthy();
+      // A name typed and left in the field, to show it is the same page on coming back.
+      fireEvent.changeText(screen.getByTestId('category-name-input'), 'Thesis');
+      await logOnToday();
+      expect(screen.getByTestId('category-name-input').props.value).toBe('Thesis');
+      await waitFor(() => expect(screen.queryByTestId('category-delete')).toBeNull());
+    });
+  });
 });
+
+/** An open prediction filed under `category`. */
+function filedUnder(category: Category): Prediction {
+  return {
+    id: 'p1',
+    user_id: useAuthStore.getState().userId as string,
+    title: 'Finish the chapter',
+    category,
+    confidence: 70,
+    created_at: '2026-11-01T09:00:00.000Z',
+    due_date: '2026-11-03T12:00:00.000Z',
+    status: 'pending',
+    resolved_at: null,
+    reflection: null,
+    integrity_bonus: false,
+  };
+}

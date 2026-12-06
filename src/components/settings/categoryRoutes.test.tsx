@@ -7,10 +7,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Alert } from 'react-native';
 
 import { setDbForTests } from '@/db/client';
+import { insertPrediction } from '@/db/predictions';
 import { createTestDb } from '@/db/testing';
 import { useAuthStore } from '@/store/authStore';
 import { categoryOptions, useCategoryStore } from '@/store/categoryStore';
 import { __setLogDraftPersistenceForTests } from '@/store/logDraftStore';
+import type { Category, Prediction } from '@/types';
 
 import CategoryScreen from '../../../app/(tabs)/you/categories/[id]';
 import CategoriesScreen from '../../../app/(tabs)/you/categories/index';
@@ -25,6 +27,8 @@ const mockRouter = {
   canGoBack: jest.fn(() => true),
 };
 let mockParams: Record<string, string | undefined> = {};
+// Whether the route is the page in view: the You tab keeps its pages mounted.
+let mockFocused = true;
 const mockRedirect = jest.fn();
 jest.mock('expo-router', () => {
   const React = require('react');
@@ -32,6 +36,7 @@ jest.mock('expo-router', () => {
   return {
     useRouter: () => mockRouter,
     useLocalSearchParams: () => mockParams,
+    useIsFocused: () => mockFocused,
     Redirect: (props: { href: string; withAnchor?: boolean }) => {
       mockRedirect(props);
       return null;
@@ -57,6 +62,7 @@ const realActions = { ...useCategoryStore.getState() };
 beforeEach(async () => {
   jest.clearAllMocks();
   mockParams = {};
+  mockFocused = true;
   setDbForTests(await createTestDb());
   useAuthStore.getState().reset();
   useCategoryStore.setState({ ...realActions, defs: [], filed: null });
@@ -78,6 +84,23 @@ afterEach(() => {
 
 const bar = () => within(screen.getByTestId('screen-options'));
 
+/** An open prediction filed under `category`. */
+function filedUnder(category: Category): Prediction {
+  return {
+    id: 'p1',
+    user_id: useAuthStore.getState().userId as string,
+    title: 'Finish the chapter',
+    category,
+    confidence: 70,
+    created_at: '2026-11-01T09:00:00.000Z',
+    due_date: '2026-11-03T12:00:00.000Z',
+    status: 'pending',
+    resolved_at: null,
+    reflection: null,
+    integrity_bonus: false,
+  };
+}
+
 describe('the Categories list route', () => {
   it('puts Edit in the bar, and pushes a category’s page and New category in the tab', async () => {
     render(<CategoriesScreen />);
@@ -91,6 +114,28 @@ describe('the Categories list route', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/you/categories/new');
     fireEvent.press(bar().getByTestId('categories-edit'));
     expect(bar().getByTestId('categories-edit')).toHaveTextContent('Done');
+  });
+
+  // The review of 1.2.0: the list reads what is filed each time it is back in view.
+  it('passes whether it is in view, so the list reads what is filed again on coming back', async () => {
+    const id = await useCategoryStore.getState().add('Grad school');
+    const read = jest.spyOn(useCategoryStore.getState(), 'loadFiled');
+    const view = render(<CategoriesScreen />);
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.getByTestId(`category-row-${id}`).props.accessibilityActions).toHaveLength(2),
+    );
+    mockFocused = false;
+    view.rerender(<CategoriesScreen />);
+    await insertPrediction(filedUnder(id));
+    mockFocused = true;
+    view.rerender(<CategoriesScreen />);
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.getByTestId(`category-row-${id}`).props.accessibilityActions).toEqual([
+        { name: 'hide', label: 'Hide' },
+      ]),
+    );
   });
 });
 
@@ -124,6 +169,21 @@ describe('a category’s route', () => {
     await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/you/categories'));
     expect(mockRouter.dismissTo).toHaveBeenCalledTimes(1);
     expect(categoryOptions({ includeHidden: true })).not.toContain(id);
+  });
+
+  // The review of 1.2.0: the page reads what is filed each time it is back in view.
+  it('passes whether it is in view, so the page reads what is filed again on coming back', async () => {
+    const id = await useCategoryStore.getState().add('Grad school');
+    mockParams = { id };
+    const view = render(<CategoryScreen />);
+    expect(await screen.findByTestId('category-delete')).toBeTruthy();
+    mockFocused = false;
+    view.rerender(<CategoryScreen />);
+    await insertPrediction(filedUnder(id));
+    expect(screen.getByTestId('category-delete')).toBeTruthy();
+    mockFocused = true;
+    view.rerender(<CategoryScreen />);
+    await waitFor(() => expect(screen.queryByTestId('category-delete')).toBeNull());
   });
 });
 

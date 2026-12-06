@@ -4,6 +4,7 @@ import { CalibrationChart, xTickLabel } from '@/components/stats/CalibrationChar
 import { haptics } from '@/components/ui/haptics';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { palettes, svgFontFamily, type Palette } from '@/constants/theme';
+import { classifyDirection } from '@/engine/direction';
 import type { BucketStat } from '@/types';
 
 /**
@@ -486,10 +487,20 @@ describe('CalibrationChart chance capsules', () => {
     // the page (code review 2026-11-23, round 2).
     expect(drawn.getByTestId('chart-caption')).toHaveTextContent(/can’t be told apart from perfect calibration\. /);
     expect(drawn.getByTestId('chart-caption')).not.toHaveTextContent(/'/);
-    // What the colours mean, once a dot has 10 (D62).
+    // What the colours mean, once a dot has 10 (D62). "No more than 5": the
+    // lean rule calls a gap of exactly 5 points calibrated (the review of 1.2.0).
     expect(drawn.getByTestId('chart-caption')).toHaveTextContent(
-      /Orange, below the line: too sure\. Blue, above it: too cautious\. Green: no clear lean, within luck or under 5 points off\./,
+      /Orange, below the line: too sure\. Blue, above it: too cautious\. Green: no clear lean, within luck or no more than 5 points off\./,
     );
+    expect(drawn.getByTestId('chart-caption')).not.toHaveTextContent(/under 5 points/);
+  });
+
+  // The review of 1.2.0: the key's boundary is the engine's. A range exactly
+  // 5 points off, outside its luck range, is green, so "no more than 5" holds.
+  it('draws a range exactly 5 points off as green, as its key says', () => {
+    const atFive = classifyDirection(75, 0.7, 2000);
+    expect(atFive).toBe('calibrated');
+    expect(classifyDirection(76, 0.7, 2000)).toBe('overconfident');
   });
 });
 

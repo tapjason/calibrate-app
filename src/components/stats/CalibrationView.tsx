@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { BucketDots } from '@/components/stats/BucketDots';
@@ -120,6 +120,14 @@ interface CalibrationViewProps {
   unlockEstimate?: string | null;
   /** Plain counts over every category, for the first look at 10 (D62). */
   overallCounts?: CategoryCounts | null;
+  /**
+   * Whether Insights is the tab chosen in the tab bar (the route reads it from
+   * the tab navigator). The tab stays mounted, so "See what’s here so far"
+   * closes when another tab is chosen, and is closed on every visit (D85). A
+   * sheet over Insights isn't a visit elsewhere: it stays true under one, and
+   * the fold stays as it was. True when left out.
+   */
+  focused?: boolean;
 }
 
 /**
@@ -158,6 +166,7 @@ export function CalibrationView({
   categoryCounts = {},
   unlockEstimate = null,
   overallCounts = null,
+  focused = true,
 }: CalibrationViewProps) {
   // Re-render on a rename (roadmap D39): "Furthest off" kept the old name
   // until something else redrew Insights (blind playtest 2026-11-12d, run 2).
@@ -174,8 +183,12 @@ export function CalibrationView({
   const [showFurthest, setShowFurthest] = useState(false);
   // While the rating calibrates, the chart and the badges wait behind one
   // line and a fold (owner's note #2: Insights was too much for a new user).
-  // Not stored: closed on every visit.
+  // Not stored, and closed on every visit (D85): the tab stays mounted, so it
+  // closes when another tab is chosen, before the next visit can show it open.
   const [showEarly, setShowEarly] = useState(false);
+  useEffect(() => {
+    if (!focused) setShowEarly(false);
+  }, [focused]);
   const calibrating = !headline || headline.provisional;
   // The fold only once there's a dot to show, and only once stats are read.
   const canPeek = !!userStat && calibration.buckets.length > 0;

@@ -123,9 +123,11 @@ export function scoringSections(): ScoringSection[] {
       // orange wrong, and nothing in the app said otherwise (blind playtest
       // 2026-11-13b, run 5). The image lost its strip of marks for one
       // sentence, Insights' chart title in the first person (D86, 1.2.0).
+      // Its example is the card's own one-sided sentence (`cardLeanLine`):
+      // "too sure" is only in the two-sided one (the review of 1.2.0).
       title: 'The squares on a shared card',
       paragraphs: [
-        `Shared as text, your card carries five squares, one for each range, low to high: 🟩 no clear lean, 🟧 too sure, 🟦 too cautious, and ⬜ a range with fewer than ${MIN_N_BAND} scored answers. The image says the same in one sentence, like “I’m too sure at 80–100%.”`,
+        `Shared as text, your card carries five squares, one for each range, low to high: 🟩 no clear lean, 🟧 too sure, 🟦 too cautious, and ⬜ a range with fewer than ${MIN_N_BAND} scored answers. The image sums it up in one sentence, like “I’m overconfident at 80–100%.”`,
         `They aren’t right and wrong. A range is 🟩 when its calls came true about as often as you said, or near enough that luck could explain the gap, misses and all. The squares come once your rating unlocks and a range holds ${MIN_N_BAND} scored answers.`,
       ],
     },
