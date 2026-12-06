@@ -6,7 +6,8 @@ calls: "Looks good for now, I will take another look before release." The calls 
 `docs/design/YOU_REDESIGN.md`, "Decided, 2026-12-04"; the platform check (all JS only, no new development build) is
 above it. **1.1.3 passed review ("ready for distribution", his word, 2026-12-06), submitted without the six new
 screenshots (#45's gate not met; the store still shows the old set until 1.2.0).** Tagged `submitted-1.1.3` at
-47824a4 (build 22's commit) and `master` fast-forwarded to `builder/1.1.3` (47f2c36), both local, not pushed.
+47824a4 (build 22's commit) and `master` fast-forwarded to `builder/1.1.3` (47f2c36); he pushed `master` and the
+tags `submitted-1.1.2` and `submitted-1.1.3` on 2026-12-06.
 - **Built** (`core-domain`, `services` and two `mobile-ui` runs, all on Opus at xhigh; commits 73f7e6b, d1d7be9):
   You is a stack under `app/(tabs)/you/` with the app's own header (`YouHeader`); the top page (`YouView`: summary
   card, Plus row, six rows with their values, Account groups, "Fairly Sure 1.2.0"); pages Notifications (one switch,
@@ -41,7 +42,7 @@ screenshots (#45's gate not met; the store still shows the old set until 1.2.0).
   Unseen anywhere: the Privacy page's contents, signed-in and under-13 states, "Off in iOS Settings", the picture
   picker, a real swipe. A machine note: a background `check.sh` was stopped twice for low memory; foreground runs pass.
 - **His next:** confirm 1.1.3's status in App Store Connect (Ready for Distribution is live; Pending Developer
-  Release needs his "Release This Version"); `git push origin master --tags`; his look at the web shots. **Paused by him (12-05) until right before 1.2.0's submission:** the release audit,
+  Release needs his "Release This Version"); his look at the web shots. **Paused by him (12-05) until right before 1.2.0's submission:** the release audit,
   `/build production` for a 1.2.0 TestFlight build, and his phone checks (HUMAN_VERIFICATION, the two 1.2.0
   sections). Still unbuilt for 1.2.0: #43 on Today, the straight apostrophes; undecided: #50, D81–D83, #17.
   **The campaign follows 1.2.0 (#63); the six screenshots are retaken for it.**
