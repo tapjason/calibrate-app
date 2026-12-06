@@ -1957,3 +1957,14 @@ Built from `docs/design/YOU_REDESIGN.md` ("Decided, 2026-12-04"). Seen on the we
 - [ ] **Account:** Sign in, Sign out (with its confirmation) and Delete account or Erase are at the bottom and work as before.
 - Not asked of him (his call, 2026-12-02): VoiceOver. The custom actions for Hide, Show and Delete are untested on a device.
 - [ ] **The footer** at the bottom of You reads "Fairly Sure 1.2.0".
+
+## 1.2.0, reminders with words and the largest text (2026-12-06, `builder/1.2.0`; JS only, the same TestFlight build as the You page)
+
+- [ ] **The switch:** You → Notifications, with Due-day reminders on: "Show the prediction in reminders" sits under Reminder time, off, with "Its words will be on your lock screen." Turn it on: the line above reads "Each shows your prediction and your number."
+- [ ] **A reminder with words:** with the switch on, log a prediction due tomorrow (or set the reminder time a few minutes ahead on one due today), lock the phone and wait: the reminder reads "Did it happen" over your words and "· You said 70%", with no Happened / Didn't. Tapping it opens the question.
+- [ ] **Off again:** turn the switch off while that reminder is still on the lock screen: it leaves the lock screen and Notification Centre. The next reminder reads "Your prediction from Dec 6 · You said 70%".
+- [ ] **Edited words:** with the switch on, change an open prediction's words; its reminder, when it comes, shows the new words.
+- [ ] **With the app lock on:** turn on Lock with Face ID. The switch's line reads "Not while the app lock is on.", a reminder comes without the words, and one already delivered with words is gone. Privacy's line reads "Reminders aren’t covered, but they never show a prediction’s words while the lock is on."
+- [ ] **After a restart:** close the app from the app switcher and reopen it; a reminder still arrives once, in the form the switch says.
+- [ ] **The largest text size** (Settings → Accessibility → Display & Text Size → Larger Text, all the way up): the titles "Today", "Insights", "History" and "You" sit whole inside the bar; "Calibrating" and Log's "New prediction" don't break mid-word; a card's "70%" stays on one line; a named badge on Today ("Gold in health") stacks its words without splitting one. Back at the usual size everything looks as before.
+- [ ] **Apostrophes:** "Can’t tell" on Resolve and "Didn’t happen" read with curly apostrophes, like the rest.

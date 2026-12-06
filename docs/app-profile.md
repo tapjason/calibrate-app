@@ -73,7 +73,8 @@ Status: filled in 2026-11-08
 - **You** (tab): Your card and the recaps (Share), Plus, Categories (D39, D40), the streak and
   app-lock switches (D59, D64), notifications and their times, Coach, usage stats, CSV export, How
   scoring works, account. ("Hide the words", D61, "Show the words in reminders", D60, and the practice
-  reminder were removed 2026-11-25, the owner.)
+  reminder were removed 2026-11-25, the owner. Since 1.2.0, D87, You → Notifications has "Show the
+  prediction in reminders" again, off by default and without effect while the app lock is on.)
 - **Return paths:** due-day reminders, the weekly digest, the daily trivia (no reminder of its own
   since 2026-11-25), the weekly reveal on Wrapped.
 - **Trivia** (sheet from Today; "practice" in the code, its route `practice` and its table

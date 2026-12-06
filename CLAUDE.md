@@ -667,7 +667,8 @@ See the authoritative section above.
   only a phone with no passcode left opens, saying so and turning the lock off. Nothing
   locks on a build that can't (`src/lock/appLock.ts` is the only module that talks to
   `expo-local-authentication`, loaded lazily). Reminders aren't covered, and the switch
-  says so: they never show the words (D79); a reminder an older build delivered, with
+  says so: while the lock is on they never show the words, whatever "Show the prediction
+  in reminders" says (D79, D87); a reminder an older build delivered, with
   Happened / Didn't, opens the question behind the lock while it is on and records nothing.
 - **The streak can be hidden** (D59): a switch in You, "Streak and daily goal", on by
   default. Off hides the streak row and its goal, the checkpoints, the streak on the recap
@@ -725,9 +726,17 @@ Nothing that produces a shareable artifact is ever paywalled.
 ### 7. Notification Service
 - **Resolution reminder** — fires at 19:00 local on the due day (due dates are stored at
   noon, which was before most outcomes were known), or at the time the person picks in
-  You (D38). Every reminder reads "Your prediction from Nov 6 · You said 70%", so nothing
+  You (D38). A reminder reads "Your prediction from Nov 6 · You said 70%", so nothing
   written is on the lock screen, and has no Happened / Didn't (D79); tapping it opens the
-  question, and "Can't tell" stays in the app. A reminder an older build already delivered
+  question, and "Can't tell" stays in the app. **The words are a choice** (D87, 1.2.0, the
+  owner's note #64, 2026-12-06): "Show the prediction in reminders" on You → Notifications,
+  off by default, makes it read "{the words} · You said 70%" (80 characters at most, the
+  words trimmed), still with no Happened / Didn't, and never while the app lock is on
+  (`remindersShowWords`, `src/notifications/scheduler.ts`, the one rule). The setting is
+  `reminderShowsWords`, on this phone only; the switch an older build had (`reminderWords`)
+  is never read, so it starts off for everyone. Turning it off, or the lock on, takes
+  delivered reminders that show words off the lock screen, and new words on an open
+  prediction redo its reminder. A reminder an older build already delivered
   keeps its **Happened** and **Didn't**, which record that answer and open the app on the
   resolved state (D8), except while the app lock is on (D64): it then opens the question
   and records nothing. Such a reminder that no longer matches its prediction (set for

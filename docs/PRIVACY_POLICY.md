@@ -243,11 +243,13 @@ policies.
 ## 5. Notifications
 
 Reminders are scheduled **on your device**. We don't collect a push token and
-we don't send notifications from a server. From version 1.1.1, a due-day reminder shows only
-the day you made the prediction and the confidence you gave it, never its words.
-Before 1.1.1, a reminder showed the words only if "Show the words in reminders" was
-turned on (it was off by default), and reminders an earlier version already scheduled
-change to the new form the first time you open 1.1.1.
+we don't send notifications from a server. A due-day reminder shows the day you made
+the prediction and the confidence you gave it. From version 1.2.0 it also shows the
+prediction's words, but only if you turn on "Show the prediction in reminders" in
+You → Notifications (it is off by default), and never while the app lock is on.
+In versions 1.1.1 to 1.1.3 a reminder never showed the words. Before 1.1.1, a reminder
+showed the words only if "Show the words in reminders" was turned on (it was off by
+default); that earlier choice isn't carried over, so the new switch starts off for everyone.
 The weekly digest shows only how many predictions are open.
 
 ## 6. How long we keep it

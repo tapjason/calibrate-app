@@ -1299,14 +1299,23 @@ the same thing, no instructions, title-style titles without ending punctuation.
 
 | Notification | Title | Body | `previewPlaceholder` | `interruptionLevel` |
 |---|---|---|---|---|
-| Resolution reminder | Did it happen | Your prediction from Nov 6 · You said 70% (every reminder since 2026-11-25, the owner; until then `{title} · You said 70%` while "Show the words in reminders" was on, D60) | A prediction is ready to resolve | `active` |
+| Resolution reminder | Did it happen | Your prediction from Nov 6 · You said 70% (every reminder from 2026-11-25, the owner, until 1.2.0; since D87, `{title} · You said 70%` while "Show the prediction in reminders" is on and the app lock is off) | A prediction is ready to resolve | `active` |
 | Digest, open > 0 | Your week ahead | 3 predictions are coming due. | Weekly check-in | `passive` |
 | Digest, open = 0 | Your week ahead | Nothing open. What do you think will happen this week? | Weekly check-in | `passive` |
 | Trial ending (D16) | Your free trial ends Thursday | Plus then renews for a year at $34.99. | About your Plus trial | default |
 
 - The confidence goes in the reminder so that opening it from the notification still
-  puts the stated number first (§7.10). The words never do (2026-11-25): nothing
-  written shows on a lock screen, and no switch puts them back.
+  puts the stated number first (§7.10). The words go in only by choice (D87, 1.2.0;
+  between 2026-11-25 and then no switch put them back): "Show the prediction in
+  reminders" on You → Notifications, off by default, under "Reminder time". On, and
+  with the app lock off, the body is `{title} · You said 70%`, 80 characters at most
+  with the title trimmed, and still no actions. Under the switch: "Its words will be on
+  your lock screen.", or "Not while the app lock is on." while the lock is on, when the
+  switch keeps its place and changes nothing. The line under Due-day reminders reads
+  "Each shows your prediction and your number." while reminders show the words, and
+  "Each shows your number and the day you made it, never its words." otherwise. A
+  reminder with words has no category, so with previews hidden iOS shows its own
+  generic text, not the placeholder.
 - **Never mention the streak** in a notification.
 - **Permission in context** (roadmap step 38). Launch only checks; it never shows the
   iOS alert (HIG: "Avoid requesting permission at launch unless the data or resource
@@ -1573,7 +1582,7 @@ name the page ("in You, under Privacy").
   (read at launch, on every return to the app and after every ask), the copy the
   details' reminder clause (§7.23) and the paywall's trial line read, so once iOS answers
   all of them agree at once. **Show the words in
-  reminders** (D60) and the practice reminder were removed, 2026-11-25) · **AI Refine** (hidden while `REFINE_ENABLED` is false), *Coach
+  reminders** (D60) and the practice reminder were removed, 2026-11-25; since 1.2.0, D87, "Show the prediction in reminders" is on the Notifications page, §7.15) · **AI Refine** (hidden while `REFINE_ENABLED` is false), *Coach
   (AI)* and *Usage stats* (switches, the whole group gone under the under-13 rule, below;
   without Plus, Coach's line starts "Plus only.",
   and once it's on, "On for when you have Plus. Nothing is sent before then.", step
@@ -1788,7 +1797,9 @@ for a built-in as much as for an added category. Tapping it again, or Done, clos
   ID" or "Lock with iPhone passcode". It never names a method the phone lacks or isn't using,
   and it is hidden on a build that can't lock. Its line ends by saying reminders aren't
   covered, though they never show a prediction's words ("Reminders aren’t covered, but
-  they never show a prediction’s words.", 2026-11-25).
+  they never show a prediction’s words.", 2026-11-25). Since D87 (1.2.0) it ends "while
+  the lock is on.": reminders then leave the words out whatever the Notifications switch
+  says, and the line is shown in both lock states, so it has to be true in both.
 - **The lock screen and the cover** are the launch page (§7.19, D66): the mark and the app's name, and when locked a line and an
   **Unlock** button under them, in the page's fixed colours (the app's own primary is ink in
   the light appearance and would vanish on it). The cover (the app not in front while the

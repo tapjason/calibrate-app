@@ -1,6 +1,6 @@
 # Handoff
 
-**Now, 2026-12-05: `builder/1.2.0`, from `builder/1.1.3` (398bc4d), committed, not merged or pushed. The You page
+**Now, 2026-12-06: `builder/1.2.0`, from `builder/1.1.3` (398bc4d), committed, not merged or pushed. The You page
 redesign is built; nothing has run on a phone.** The owner, 2026-12-04, on the mock and the main session's five
 calls: "Looks good for now, I will take another look before release." The calls and the smaller ones are in
 `docs/design/YOU_REDESIGN.md`, "Decided, 2026-12-04"; the platform check (all JS only, no new development build) is
@@ -35,6 +35,22 @@ tags `submitted-1.1.2` and `submitted-1.1.3` on 2026-12-06.
   main session) found no defects. Not seen: the trivia record's chart, "Share as text" (nothing shows on web), the
   Ink, Forest and Ember cards beyond a capture, anything on a device. Left: `cardThemes.test.ts` still checks strip
   marks no card draws; a stale comment at `app/share/index.tsx:35`. #7 is done (he saw three prices on the live app).
+- **Added 12-06, on his word** ("Go with your recommendations for my decisions. Finish up the planned leftovers and go
+  on with next steps up until 6"): **#64 / D87, a reminder can show the prediction's words** (step 219): a switch on
+  You → Notifications, off by default, never while the app lock is on (the main session's call), no Happened / Didn't;
+  `reminderShowsWords` (a new key, so an older build's choice isn't read), `remindersShowWords()` in the scheduler, the
+  lock's line now ends "while the lock is on." **#43 and the leftovers** (step 220): tab title bars capped (`BarTitle`),
+  "Calibrating", Log's title, a card's confidence and Today's identity line at the largest sizes; curly apostrophes in
+  every user-visible string (about 105); How scoring works says the image carries a sentence; the dead strip checks
+  are gone. Builders: `core-domain`, `services` and three `mobile-ui` runs on Opus at xhigh; one general-purpose run on
+  Sonnet (the apostrophes outside the screens). `bash scripts/check.sh` exit 0 (274 suites, 6,401 tests;
+  `.tooling/check-1.2.0-d87.log`). **Seen nowhere:** no web pass, simulator or device on any of it; the large-text
+  fixes can only be seen on a simulator or the phone. Docs: D87 in CLAUDE.md, DESIGN_SYSTEM §7.15 and §7.25,
+  UI_ROADMAP, app-profile; PRIVACY_POLICY §5 and SUPPORT reworded for him to publish with 1.2.0 (the policy's
+  Effective date still reads November 26: set it when it is published); HUMAN_VERIFICATION has the phone checks;
+  `docs/calibrate_CHECKPOINT_2026-12-06.md` is the dated summary he asked for. The survey and the Coach work (#49, #50, #52)
+  wait for the version after 1.2.0 (his call). **Next: the release gate for 1.2.0** (he lifted the pause), then the
+  screenshots retaken from the final screens; `eas build` waits for his word on the exact command.
 - **Left, known:** A new category
   whose icon was chosen first and whose name starts with an emoji takes three writes; a failure part-way isn't said.
   On the web the back control is an arrow with no word (iOS should show "‹ You": a phone check), the appearance
@@ -44,7 +60,7 @@ tags `submitted-1.1.2` and `submitted-1.1.3` on 2026-12-06.
 - **His next:** confirm 1.1.3's status in App Store Connect (Ready for Distribution is live; Pending Developer
   Release needs his "Release This Version"); his look at the web shots. **Paused by him (12-05) until right before 1.2.0's submission:** the release audit,
   `/build production` for a 1.2.0 TestFlight build, and his phone checks (HUMAN_VERIFICATION, the two 1.2.0
-  sections). Still unbuilt for 1.2.0: #43 on Today, the straight apostrophes; undecided: #50, D81–D83, #17.
+  sections). Undecided, after 1.2.0: #50, D81–D83, #17.
   **The campaign follows 1.2.0 (#63); the six screenshots are retaken for it.**
 
 **Before, 2026-11-30: `builder/1.1.3`, from `master` (9aae79b), committed, not merged or pushed.** 1.1.2 (build 20)
