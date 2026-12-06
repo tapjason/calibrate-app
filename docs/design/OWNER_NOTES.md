@@ -19,7 +19,7 @@ deployed").
   line to the change log at the bottom. HANDOFF.md points here; it doesn't repeat the list.
 - Phone checks live in `docs/HUMAN_VERIFICATION.md`; a row turns *Verified* only when he reports it.
 
-**Live on the App Store: 1.1.2 (build 20), by 2026-12-04 (his word).** Ready to submit: 1.1.3 (build 22 on TestFlight, 2026-12-03; `builder/1.1.3`). Next: 1.2.0, the You page, and the campaign after it (#63).
+**1.1.3 (build 22) passed review, "ready for distribution" (his word, 2026-12-06), without the new screenshots; 1.1.2 (build 20) was live by 2026-12-04.** Next: 1.2.0, the You page, with the retaken screenshots on its version page, and the campaign after it (#63).
 
 ---
 
@@ -53,6 +53,7 @@ deployed").
 | 61 | Share card: the strip under "scored answers" (0%, the blue and orange triangles, 100%) is "a little ambiguous"; the categories are readable | Owner, 12-02 (build 21) | **In 1.2.0** (the owner, 12-05: "Sure you can add these"; built 12-05; web only, not on a phone) | **Decided 12-05 (the main session's call, for his look before release): the card drops the strip and its key and says the read in one sentence under the receipt, Insights' chart title in the first person ("I’m too sure at 80–100% and too cautious at 60–80%."), with the strip's gate. The text share keeps its squares.** Before: the strip shows each confidence range, low to high, and which way it leans; its key sits under it (D59). What's unclear is likely what the strip is, since nothing names it. To try in a mock: a short label on the strip ("How sure you said, low to high"), or dropping the strip from the card when the category lines already carry the story. Not in 1.1.3. |
 | 62 | The weekly and yearly recap cards show fully bright in dark mode (their text amount is good) | Owner, 12-02 (build 21) | **In 1.1.3; verified on his iPhone, build 22, 2026-12-03** ("The fixes are all good") | The recap's free look was light on purpose (D33) whatever the phone's appearance. Now, with no Plus theme chosen, it follows the phone: the light card in light mode, the category card's dark look in dark mode (the main session's call). A chosen Plus theme applies in both, as before. |
 | 63 | 1.1.2 is live "but has garnered no installs or impressions at all. I definitely need a campaign once the UI is revamped, specifically with the You page" | Owner, 12-04 | **Planned: the campaign after 1.2.0 is live** (Owner) | The campaign's gate moves from 1.1.3 to 1.2.0 (the You page). 1.1.3 still goes out now with the new screenshots (the live set shows the old badge names); the set is retaken once more for 1.2.0. Before any campaign: a real download shows three prices (#7). The numbers: App Store Connect's figures run a day or more behind, and with no promotion there is nothing yet to send people to the page; the plan is `GROWTH_AND_MONETIZATION.md` §0 and §7. |
+| 64 | Notifications should show the actual content of the prediction | Owner, 12-06 | Open; **his call first** (it reverses #23 and #30, his notes of 11-25, shipped 1.1.1 as D79) | Proposed (the main session): one switch on You → Notifications, "Show the prediction in reminders", off by default, since the words would be on the lock screen and the app lock doesn't cover reminders; the lock's line ("they never show the words") is reworded. JS only. Can go into 1.2.0 if he says yes; not needed for the campaign. |
 | 8 | You: remove all the excessive text | Owner, 11-25 | **In 1.2.0** (built 12-05; web only, not on a phone) | One line per row at most. Spec: `YOU_REDESIGN.md`. |
 | 9 | "See your week" and share card above the Plus ad | Owner, 11-25 | **In 1.2.0** on You (built 12-05) and on Insights (built 12-05; web only, not on a phone) | On You, in the profile summary above the Plus row; on Insights, one Share button above the Plus card (his call, 11-25). |
 | 10 | Two buttons open the same Share sheet: condense | Owner, 11-25 | **In 1.2.0** on You (built 12-05) and on Insights (built 12-05; web only, not on a phone) | One "Share"; the week is its second slide (his call, 11-25). |
@@ -75,7 +76,7 @@ deployed").
 | 21 | Categories replace Insights for now? | Owner, 11-25 | Open, with #5 | |
 | 44 | Coach can still say "highest tier", "next tier", "medalist", "trophy" | Review, 11-25 | **In 1.1.3** (built; server side live on his deploy) | Both validators drop tier, rank, medalist, trophy, podium, leaderboard, "level up", "next level". |
 | 11b | Subtitle and promotional text to the new slogan | Owner, 11-25 | Owner | Paste at the next submission ("Learn when to trust your gut"; promo line 2, e.g. "Gold in health, Bronze with money?"). |
-| 45 | Retake the six App Store screenshots | Owner, 11-26; "before releasing 1.1.3, so we can start the campaign" (11-29) | **Owner, a gate on 1.1.3's release; the new six made 2026-12-03** (`screenshots/store/final-1206/`, for his look and upload) | The live set is from 11-21 (no Warm-up intro, the old Sign in, the old badge names). Screenshots can only be changed while a version is being prepared, so the new set goes on the 1.1.3 version page before Add for Review. The campaign no longer starts with 1.1.3: it waits for 1.2.0's You page (#63, 12-04), with a real download showing prices. Shot list: `APP_STORE_LISTING.md` §5. |
+| 45 | Retake the six App Store screenshots | Owner, 11-26; "before releasing 1.1.3, so we can start the campaign" (11-29) | **Owner; not met on 1.1.3** (it went to review without them, 12-06); **now a gate on 1.2.0's submission**: retaken from the 1.2.0 screens and uploaded on its version page before Add for Review | The six of 2026-12-03 (`screenshots/store/final-1206/`) show 1.1.3's screens; 1.2.0 changes the card, the chart and Insights, so they are retaken. The live set is from 11-21 (no Warm-up intro, the old Sign in, the old badge names). Screenshots can only be changed while a version is being prepared, so the new set goes on the 1.1.3 version page before Add for Review. The campaign no longer starts with 1.1.3: it waits for 1.2.0's You page (#63, 12-04), with a real download showing prices. Shot list: `APP_STORE_LISTING.md` §5. |
 
 **Won't do (for now)**
 
@@ -114,7 +115,7 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 ## Release plan
 
 1. **1.1.2 (live, build 20):** #7 (products attached), #36, #37, #39–#42, #46–#48, #51.
-2. **1.1.3 (build 22, ready to submit):** #54 (You's notifications line), #55 (answering early in one step), #49 (Coach's order and voice), #44, #57 and #58 (the Post card), #60 (Coach's suggestion without a number, replacing #38), #62 (the recap cards in dark mode).
+2. **1.1.3 (build 22, passed review 2026-12-06, without the screenshots):** #54 (You's notifications line), #55 (answering early in one step), #49 (Coach's order and voice), #44, #57 and #58 (the Post card), #60 (Coach's suggestion without a number, replacing #38), #62 (the recap cards in dark mode).
    **Gate: the new App Store screenshots (#45) go in with its submission.**
 3. **1.2.0, the You page and Insights for new users:** #8, 9, 10, 13, 14, 15, 16, 25, 26, 27, 29, 31, 32, 34, 43,
    and since 12-05 (his "Sure you can add these") #2, #3 with #4, #61, with #9 and #10 on Insights. **The campaign
@@ -123,6 +124,15 @@ reach working; that isn't a phone check. Phone checks: HUMAN_VERIFICATION "Phase
 4. **Then the tab question:** #5, #21.
 
 ## Change log
+
+- **2026-12-06:** 1.1.3 (build 22) passed review ("ready for distribution", his word) without the six new
+  screenshots, so #45 moves to 1.2.0's version page. `submitted-1.1.3` tagged at 47824a4; `master` at
+  `builder/1.1.3`, pushed by him. He re-sent four notes: the page before the Warm-up (#51, shipped 1.1.2 and
+  verified on his iPhone 11-28; re-checked, nothing to do), the start survey with Coach's focus (#52, D83 still
+  waits for his call), Coach more personalized (#49, order and voice in 1.1.3; the richer numbers are D81 (b)) and
+  the Coach's cards (#50, D82 waits for his look at a mock). One is new: #64, reminders showing the prediction's
+  words, which reverses #23 and #30. For the campaign none of the five is needed; the gate is 1.2.0 live with the
+  retaken screenshots.
 
 - **2026-12-05, later:** his answers. Yes to `npx expo install @react-navigation/elements` (declared, 3329f59). #7
   done: the live 1.1.2's Plus page "showed the 3 correct prices", and he won't check again. #2–#4 and #61 join 1.2.0
