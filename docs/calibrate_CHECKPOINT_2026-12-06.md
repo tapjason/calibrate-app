@@ -156,3 +156,12 @@ with words on a real lock screen, and every large-text fix (web has no Dynamic T
 | Warm-up length (#53) | Decide from real install data. |
 | The privacy policy's effective date | Set when the 1.2.0 wording is published. |
 | Two old listing files uncommitted in the tree | `store-listing-draft-1.0.1.md` (a promo edit) and `store-listing-paste-1.1.0.txt`; left as found. |
+
+## Addendum, later on 2026-12-06 (sections 3 and 5 predate this)
+
+- **The 1.2.0 release gate ran** (`docs/design/BUILT_LOG.md` row 221). One blocker was fixed: allowing notifications
+  in iOS Settings started no reminders until a restart. `check.sh` exit 0 after (275 suites); no simulator pass.
+- **Build 1.2.0 (23)** was built by the owner from be4a9ef and uploaded to App Store Connect on 2026-12-06.
+- **The six screenshots were retaken** from the 1.2.0 screens (`screenshots/store/final-1206/`).
+- **What remains is the owner's:** the phone checks on build 23 (`docs/HUMAN_VERIFICATION.md`), publishing the
+  policy and support pages, uploading the screenshots and store text, then Add for Review.
