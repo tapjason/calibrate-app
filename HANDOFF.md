@@ -65,6 +65,10 @@ tags `submitted-1.1.2` and `submitted-1.1.3` on 2026-12-06.
   notes (3,959 of 4,000), the medal promo line; confirm the subtitle; re-seed the demo account. **Left for after
   1.2.0:** the reviewers' nits in BUILT_LOG 221; the two old listing files still uncommitted in
   `docs/design/research/` (not his current text: the promo line there says "Sharp").
+- **Production build 1.2.0 (23)** (`c27062ad`, from be4a9ef on `builder/1.2.0`; he ran
+  `npx eas build --profile production --platform ios` himself, 2026-12-06; finished). **His next:**
+  `npx eas submit --profile production --platform ios`, then the three 1.2.0 sections of HUMAN_VERIFICATION on
+  TestFlight build 23. No simulator pass was run on 1.2.0.
 - **Left, known:** A new category
   whose icon was chosen first and whose name starts with an emoji takes three writes; a failure part-way isn't said.
   On the web the back control is an arrow with no word (iOS should show "‹ You": a phone check), the appearance
