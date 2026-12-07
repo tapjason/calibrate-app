@@ -66,8 +66,10 @@ tags `submitted-1.1.2` and `submitted-1.1.3` on 2026-12-06.
   1.2.0:** the reviewers' nits in BUILT_LOG 221; the two old listing files still uncommitted in
   `docs/design/research/` (not his current text: the promo line there says "Sharp").
 - **Production build 1.2.0 (23)** (`c27062ad`, from be4a9ef on `builder/1.2.0`; he ran
-  `npx eas build --profile production --platform ios` himself, 2026-12-06; finished). **His next:**
-  `npx eas submit --profile production --platform ios`, then the three 1.2.0 sections of HUMAN_VERIFICATION on
+  `npx eas build --profile production --platform ios` himself, 2026-12-06; finished). **Uploaded to App Store
+  Connect by him the same day** (submission 45dc8593; `eas submit` needs `--id <build> --non-interactive` from the
+  `!` shell, which can't answer its prompt). **His next:** once Apple has processed it,
+  the three 1.2.0 sections of HUMAN_VERIFICATION on
   TestFlight build 23. No simulator pass was run on 1.2.0.
 - **Left, known:** A new category
   whose icon was chosen first and whose name starts with an emoji takes three writes; a failure part-way isn't said.
