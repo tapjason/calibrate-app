@@ -2,42 +2,61 @@
 
 What a new session needs to pick up the work. Overwritten each PR; the history is in git.
 
-## Now (2026-12-06)
+## Now (2026-12-07)
 
 - Branch `builder/1.2.0`, committed, not merged or pushed.
-- Live: 1.1.3 (build 22) passed App Review on 2026-12-06. `master` = `origin/master` = 1.1.3's
-  branch tip (47f2c36); tags `submitted-1.1.2` and `submitted-1.1.3` (47824a4) are pushed.
-- 1.2.0 is built: the You page with pages (D84, Appearance, Categories as an iOS list), Insights
-  for a new user (D85), the card's one sentence (D86), reminders that can show the words (D87: a
-  switch, off by default, never with the app lock on), the largest text sizes (#43), curly
-  apostrophes. JS only, no migration. Its release gate ran 2026-12-06 (BUILT_LOG 221).
-- Production build 1.2.0 (23) (EAS `c27062ad`, from be4a9ef) is uploaded to App Store Connect by
-  the owner. Nothing in 1.2.0 has run on a phone or a simulator.
-- After 1.2.0 is live: the campaign (#63; `GROWTH_AND_MONETIZATION.md` §0, §7). Then his calls:
-  #49, #50, #52 (Coach personalisation, Coach cards, start survey; D81-D83), #17, #5 with #21, #53.
+- Live: 1.1.3 (build 22). `master` = `origin/master` = 47f2c36; tags `submitted-1.1.2`, `submitted-1.1.3`
+  (47824a4) pushed. Local tag `docs-full-2026-12-06` (7572efd) holds every document in full before the
+  compaction.
+- 1.2.0 is built: the You page with pages (D84, Appearance, Categories as an iOS list), Insights for a new user
+  (D85), the card's one sentence (D86), reminders that can show the words (D87), the largest text sizes (#43).
+  JS only, no migration.
+- **Build 23 is uploaded but must not be submitted.** The final review (12-06/07) found a record rule broken in
+  Trends (a month score and a "better calibrated" line shown while calibrating, live since before 1.2.0, Plus and
+  trial only), a reminder race (a reworded prediction could keep its old words until the next launch) and a
+  dozen alignment faults. All fixed, reviewed (code review 2 rounds, record audit 4 rounds) and committed; they
+  need **build 24**. Nothing in 1.2.0 has run on a phone or a simulator.
+- After 1.2.0 is live: the campaign (#63; `GROWTH_AND_MONETIZATION.md` §0, §7), once his campaign decisions
+  below are made. Then his calls: #49, #50, #52 (D81-D83), #17, #5 with #21, #53, and the lean-level question
+  under "Known and left".
 
 ## The owner's next steps, in order
 
-1. Confirm 1.1.3 is released (if Pending Developer Release, "Release This Version").
-2. Once Apple has processed build 23: the three "1.2.0" sections at the end of
-   `docs/HUMAN_VERIFICATION.md`, on TestFlight. Results come back through `/device-check`.
-3. Publish the 1.2.0 privacy policy and support page: Pages serve `master`'s `docs/`, so they go
-   to `master` in a commit that sets `docs/PRIVACY_POLICY.md`'s Effective date (now November 26)
-   to the push day; he runs `git push origin master`. The live policy says reminders never show
-   words.
-4. Upload `01` to `06` from `screenshots/store/final-1206/` (git-ignored) on the 1.2.0 version
-   page; `07-you` is optional, his call.
-5. Paste from `docs/APP_STORE_LISTING.md`: What's New in 1.2.0, the review notes (§4), the new
-   promotional line. Confirm the subtitle: the store has "Know when to trust your gut", his line
-   is "Learn when to trust your gut".
-6. Re-seed the demo account: `node scripts/seed-demo-sql.mjs <user-uuid>`, SQL into Supabase's
-   SQL editor (same id replaces the demo rows; dates are relative to the run).
-7. Add for Review with build 23 and the Plus products. Then the main session tags
-   `submitted-1.2.0` on be4a9ef and merges into `master`; he pushes both.
+1. Build 24: `npx eas build --profile production --platform ios`, then
+   `npx eas submit --profile production --platform ios --id <build id> --non-interactive`.
+2. Phone checks on TestFlight build 24: "This build" in `docs/HUMAN_VERIFICATION.md` (install over the App
+   Store's 1.1.3 first). Check Apple's email for build 24 for any ITMS-91xxx privacy-manifest warning. Results
+   come back through `/device-check`.
+3. Publish the 1.2.0 privacy policy and support page: the main session commits them to `master` with
+   `docs/PRIVACY_POLICY.md`'s Effective date set to the push day; he runs `git push origin master`. The live
+   policy says reminders never show words, and three of its menu paths no longer exist.
+4. App Privacy: ask RevenueCat whether it keeps the `X-Apple-Device-Identifier` header (the IDFV) beyond the
+   request. Without a clear no, declare Device ID (Collected, Linked, not tracking, App Functionality); the
+   policy gets one clause in the same publish (`docs/APP_PRIVACY.md`, Device ID row). Labels change without a
+   build; before the campaign at the latest.
+5. On the 1.2.0 version page: upload `01` to `06` from `screenshots/store/final-1206/` into "iPhone with
+   Dynamic Island (medium display)", replacing the old six (not `screenshots/store/final/`, the stale 11-20 set;
+   leave out `07-you`, a web capture without the Privacy row).
+6. Paste from `docs/APP_STORE_LISTING.md`, from a rendered view: the **description (§2)** (the live one still
+   says "SHARP IN HEALTH" and "practice questions"), What's New in 1.2.0, the promo line, keywords, the review
+   notes (§4). Subtitle (App Information): "Learn when to trust your gut" (recommended; it matches the
+   screenshots and cards).
+7. Walk the age-rating questionnaire against the draft (4+; Apple's list now has about ten questions the
+   listing's table lacks). Confirm in Supabase that `COACH_ALLOW_UNENTITLED` and `REVENUECAT_IGNORE_SANDBOX` are
+   absent and the delete-account secrets are set.
+8. Re-seed the demo account (`node scripts/seed-demo-sql.mjs <user-uuid>`, SQL editor), confirm its Lifetime
+   grant in RevenueCat, sign in once and tap Insights → Get feedback.
+9. Add for Review with build 24 and the Plus products. Then the main session tags `submitted-1.2.0` and merges
+   into `master`; he pushes both.
+10. Before the campaign: decide paid installs or not (GROWTH §0 says none while revenue per install is below
+    cost); counsel on the under-13 rule and Supabase Pro (both "before the public release": do or waive);
+    storefront availability matching "no EU or UK" and trader status; the OpenAI $20 limit (the Coach fails
+    silently for paying users if hit).
 
 ## Not verified
 
-1.2.0 has run only in Jest and the web build. Only the phone, or a simulator (his
+1.2.0 has run only in Jest and the web build (build 24's alignment fixes measured on web at 320, 375 and
+402 pt). Only the phone, or a simulator (his
 `npx eas build --profile preview --platform ios`), can show the largest text sizes, Appearance's
 override, "‹ You", swipes, the picture picker, the switch's trip to iOS Settings, reminders with
 words, Manage subscription. Never run on any build: VoiceOver (not his priority), a cold-start
@@ -47,6 +66,15 @@ baseline. See `docs/HUMAN_VERIFICATION.md`.
 
 Most consequential first.
 
+- **Which level decides a category's lean** (his call; a `/design` note after 1.2.0). Range by range (chart,
+  recaps, Trends) or pooled (Furthest off, the Coach context) disagree when ranges cancel: the Coach can call a
+  compressor category "well calibrated" while Trends says "leans both ways"; the chart and card can say "well
+  calibrated overall" beside thin far-off ranges the recap calls overconfident; the yearly recap says "well
+  calibrated" from pooled numbers when no range has 10. All live since before 1.2.0. Probes:
+  the record auditor's `probe3`-`probe5` (scratchpad, not kept).
+- Trends after unlock: the recent-versus-earlier line is removed until it has a give-or-take (D37); the
+  correction table still names a leaning range from 10 answers (§7.16). The paywall's "month by month" stays.
+- Reminders: a failed iOS cancel leaves an orphan reminder until the next launch.
 - Remote migration history lists 001-009 though 010-012 are applied (SQL, 2026-11-20). No
   `supabase db push` until he repairs it (`supabase/README.md`, "Applying a new migration", 6).
 - Counsel not yet asked, with the app live in the US: the under-13 rule (D70;
@@ -62,9 +90,7 @@ Most consequential first.
 - Coach: the drift and weekday cards have no luck gate and may be noise at 20 answers (D81 (a)).
   Validators read word lists: other phrasings pass, one "lower" or "trust" counts, "be more
   realistic" reads as down.
-- Reminders (gate 12-06): an edit while a reminder is being scheduled can leave the old one until
-  the next launch (one check in `schedule()` closes it); `schedule()` checks the prediction is
-  open only after iOS accepts; the digest's on/off copy has a two-call window at setup.
+- Reminders: the digest's on/off copy has a two-call window at setup.
 - Record (gate 12-06 and earlier): a leaning dot's rounded subtitle can show a gap under 5 (D57's
   rounding, ~130 answers in a range); comments in `src/engine/direction.ts`, `coachValidate` and
   the server contract say "at least 5", the engine "more than 5"; a deleted category's id from

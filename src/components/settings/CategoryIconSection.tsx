@@ -1,5 +1,13 @@
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  type LayoutChangeEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { chosenProps } from '@/components/ui/chosen';
 import { defaultCategorySymbol, emojiStyle, Icon } from '@/components/ui/Icon';
@@ -60,6 +68,15 @@ export function CategoryIconSection({
   const busyRef = useRef(false);
   const typedProblem = typed.trim().length > 0 ? categoryEmojiProblem(typed) : null;
   const symbol = defaultCategorySymbol(category);
+  // The cells' own width, as many to a row as fit, so the grid sits centred
+  // in its card: left-aligned, an iPhone 17 (402pt) had 8pt on the left and
+  // 28 on the right, 49 at 375 (the review of 1.2.0). Null until the card is
+  // measured.
+  const [gridWidth, setGridWidth] = useState<number | null>(null);
+  const onGridLayout = (e: LayoutChangeEvent) => {
+    const next = emojiGridWidth(e.nativeEvent.layout.width - 2 * GRID_PADDING);
+    setGridWidth((was) => (was === next ? was : next));
+  };
 
   const run = async (work: () => Promise<void>) => {
     if (busyRef.current) return;
@@ -109,34 +126,49 @@ export function CategoryIconSection({
 
   return (
     <View>
-      <SectionHeader title="Icon" testID="category-icon-header" />
+      <SectionHeader title="Icon" inset testID="category-icon-header" />
       <View style={styles.section}>
         <SettingsGroup separatorInset={ICON_ROW_INSET} footer={PICTURE_FOOTER} testID="category-icon">
           <View
             key="grid"
-            style={styles.grid}
+            style={styles.gridArea}
+            onLayout={onGridLayout}
             accessibilityRole="radiogroup"
             accessibilityLabel="Suggested emoji"
+            testID="category-emoji-grid"
           >
-            {SUGGESTED_CATEGORY_EMOJI.map((emoji) => {
-              const selected = current?.kind === 'emoji' && current.emoji === emoji;
-              return (
-                <Pressable
-                  key={emoji}
-                  onPress={() => void run(() => onChoose({ kind: 'emoji', emoji }))}
-                  disabled={busy}
-                  style={[styles.cell, selected && styles.cellSelected]}
-                  accessibilityRole="radio"
-                  {...chosenProps('radio', selected, busy)}
-                  accessibilityLabel={emoji}
-                  testID={`category-emoji-${emoji}`}
-                >
-                  <Text allowFontScaling={false} style={EMOJI}>
-                    {emoji}
-                  </Text>
-                </Pressable>
-              );
-            })}
+            <View
+              style={[styles.grid, gridWidth !== null && { alignSelf: 'center', width: gridWidth }]}
+              testID="category-emoji-cells"
+            >
+              {SUGGESTED_CATEGORY_EMOJI.map((emoji) => {
+                const selected = current?.kind === 'emoji' && current.emoji === emoji;
+                return (
+                  <Pressable
+                    key={emoji}
+                    onPress={() => void run(() => onChoose({ kind: 'emoji', emoji }))}
+                    disabled={busy}
+                    style={[styles.cell, selected && styles.cellSelected]}
+                    accessibilityRole="radio"
+                    {...chosenProps('radio', selected, busy)}
+                    accessibilityLabel={emoji}
+                    testID={`category-emoji-${emoji}`}
+                  >
+                    {/* Untouchable, so a tap lands on the cell it is in: the
+                        glyph's text frame is wider than the cell (§7.24), and
+                        on the New Architecture iOS hit-tests a child that
+                        spills past its parent, so a tap at a cell's right edge
+                        or in the gap went to the emoji to its right, which
+                        saved at once (the review of 1.2.0). */}
+                    <View pointerEvents="none" style={styles.glyph} testID={`category-emoji-glyph-${emoji}`}>
+                      <Text allowFontScaling={false} style={EMOJI}>
+                        {emoji}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
 
           <View key="any" style={styles.anyRow}>
@@ -205,6 +237,19 @@ export function CategoryIconSection({
 }
 
 const CELL = 44;
+const CELL_GAP = space.xs;
+const GRID_PADDING = space.sm;
+
+/**
+ * How wide the suggested emoji's grid is in `room` points: as many 44pt cells
+ * to a row as fit, with their gaps, so it can be centred while its last row
+ * still starts at its left edge. Exported for tests.
+ */
+export function emojiGridWidth(room: number): number {
+  const perRow = Math.max(1, Math.floor((room + CELL_GAP) / (CELL + CELL_GAP)));
+  return perRow * CELL + (perRow - 1) * CELL_GAP;
+}
+
 /**
  * A suggested emoji at 24pt in its cell, through the icons' own emoji style:
  * a frame wider than the glyph, so the iPhone never cuts one (§7.24).
@@ -213,7 +258,8 @@ const EMOJI = emojiStyle(30, colors.textPrimary);
 
 const styles = StyleSheet.create({
   section: { gap: space.sm },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, padding: space.sm },
+  gridArea: { padding: GRID_PADDING },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: CELL_GAP },
   cell: {
     alignItems: 'center',
     borderColor: 'transparent',
@@ -223,6 +269,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: CELL,
   },
+  glyph: { alignItems: 'center', justifyContent: 'center' },
   cellSelected: { borderColor: colors.action },
   anyRow: {
     alignItems: 'flex-start',

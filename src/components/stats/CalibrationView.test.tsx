@@ -441,16 +441,17 @@ describe('CalibrationView first badge', () => {
       />,
     ));
 
-  it('says a first badge comes at 20 answered in a category', () => {
-    // D76's words.
-    expect(view([]).getByTestId('badges-first')).toHaveTextContent(
-      'Each category earns its first badge at 20 scored answers.',
-    );
-    expect(view([cat('health', 19)]).getByTestId('badges-first')).toBeTruthy();
-  });
-
-  it('stops once a category has one', () => {
-    expect(view([cat('health', 19), cat('work', 20)]).queryByTestId('badges-first')).toBeNull();
+  // The review of 1.2.0: "Each category earns its first badge at 20 scored
+  // answers." sat right under the intro, which already says Bronze comes with
+  // 20 scored answers.
+  it('says when a first badge comes once, in the intro, not again under it', () => {
+    for (const stats of [[], [cat('health', 19)], [cat('health', 19), cat('work', 20)]]) {
+      const v = view(stats);
+      expect(v.getByTestId('badges-intro')).toHaveTextContent(/Bronze comes with 20 scored answers/);
+      expect(v.queryByTestId('badges-first')).toBeNull();
+      expect(v.queryByText(/first badge at 20/)).toBeNull();
+      v.unmount();
+    }
   });
 
   // Roadmap D80: one plain line where badges are introduced, whatever the
@@ -1342,7 +1343,6 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
     'coverage-row',
     'chart-table-toggle',
     'badges-intro',
-    'badges-first',
     'category-health',
   ];
   const sectionsShown = (view: ReturnType<typeof render>) =>
@@ -1403,7 +1403,10 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
 
     fireEvent.press(closed);
     const open = view.getByTestId('insights-early-toggle');
-    expect(open).toHaveTextContent('Show less');
+    // Its own undo, not a second "Show less" under the fine print's (the
+    // review of 1.2.0).
+    expect(open).toHaveTextContent('Hide what’s here so far');
+    expect(open.props.accessibilityRole).toBe('button');
     expect(open.props.accessibilityState).toEqual({ expanded: true });
     expect(chevron(open, 'chevron.up')).toBe(true);
     expect(sectionsShown(view)).toEqual(SECTION_IDS);
@@ -1436,6 +1439,24 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
     const words = (n: typeof fold) =>
       StyleSheet.flatten(n.findAll((c: { type: unknown }) => c.type === 'Text')[0].props.style);
     expect(words(fold)).toEqual(words(more));
+  });
+
+  // The review of 1.2.0: both open, two identical "Show less" links stacked.
+  it('names each fold’s undo apart when both are open', () => {
+    const view = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 1 })}
+        calibration={ONE_SCORED}
+        categoryStats={[]}
+        nextBadges={{}}
+        answeredCount={1}
+      />,
+    );
+    fireEvent.press(view.getByTestId('stats-fine-toggle'));
+    fireEvent.press(view.getByTestId('insights-early-toggle'));
+    expect(view.getByTestId('stats-fine-toggle')).toHaveTextContent('Show less');
+    expect(view.getByTestId('insights-early-toggle')).toHaveTextContent('Hide what’s here so far');
+    expect(view.getAllByText('Show less')).toHaveLength(1);
   });
 
   it('comes after the summary and its fine print', () => {
@@ -1491,7 +1512,7 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
       nextBadges: {},
     };
     const view = early(render(<CalibrationView {...props} focused />));
-    expect(view.getByTestId('insights-early-toggle')).toHaveTextContent('Show less');
+    expect(view.getByTestId('insights-early-toggle')).toHaveTextContent('Hide what’s here so far');
     expect(view.getByTestId('chart-takeaway')).toBeTruthy();
 
     view.rerender(<CalibrationView {...props} focused={false} />);
@@ -1515,7 +1536,7 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
     };
     const view = early(render(<CalibrationView {...props} focused />));
     view.rerender(<CalibrationView {...props} focused pendingCount={2} />);
-    expect(view.getByTestId('insights-early-toggle')).toHaveTextContent('Show less');
+    expect(view.getByTestId('insights-early-toggle')).toHaveTextContent('Hide what’s here so far');
     expect(sectionsShown(view)).toEqual(SECTION_IDS);
   });
 

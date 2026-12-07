@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { haptics } from '@/components/ui/haptics';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { localDayKey } from '@/components/ui/useLocalDay';
+import { colors, type } from '@/constants/theme';
 import { setDbForTests } from '@/db/client';
 import { getPrediction, insertPrediction, resolvePrediction } from '@/db/predictions';
 import { getUserStat } from '@/db/stats';
@@ -242,6 +243,19 @@ describe('ResolvePrompt announcements', () => {
     expect(screen.getByTestId('resolve-skip').props.accessibilityLabel).toMatch(
       /^Can’t tell \/ doesn’t apply\. It won’t count toward your score\. You can still answer it until the end of \w{3}, \w{3} \d{1,2}\.$/,
     );
+  });
+
+  // The review of 1.2.0: the label was centred and its note left at the
+  // gutter, two things instead of one.
+  it("centres Can't tell's note under its centred label", async () => {
+    await insertPrediction(samplePending());
+    render(<ResolvePrompt predictionId="p1" />);
+    await waitFor(() => expect(screen.getByTestId('resolve-skip')).toBeTruthy());
+    expect(StyleSheet.flatten(screen.getByTestId('resolve-skip').props.style).alignItems).toBe('center');
+    const note = StyleSheet.flatten(screen.getByTestId('resolve-skip-note').props.style);
+    expect(note.textAlign).toBe('center');
+    expect(note.fontSize).toBe(type.footnote.fontSize);
+    expect(note.color).toEqual(colors.textSecondary);
   });
 });
 

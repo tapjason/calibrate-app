@@ -96,7 +96,9 @@ const styles = StyleSheet.create({
   // touched (1 px apart, playtest 2026-11-08, finding 9), and at xs they were
   // still about 3 px apart, too close for a tremor or a stylus (blind
   // playtest 2026-11-12, finding 10).
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, marginTop: space.sm },
+  // No margin of its own: the page's row padding spaces it, the same above
+  // and below (the review of 1.2.0: 20 over it, 12 under).
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   chip: {
     alignItems: 'center',
     backgroundColor: colors.surface,

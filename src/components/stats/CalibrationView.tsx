@@ -421,7 +421,10 @@ export function CalibrationView({
               testID="insights-early-toggle"
             >
               <Text style={styles.tableToggleText}>
-                {showEarly ? 'Show less' : 'See what’s here so far'}
+                {/* Its own undo, not "Show less": open under an open "More
+                    about your record", two "Show less" sat one above the
+                    other (the review of 1.2.0). */}
+                {showEarly ? 'Hide what’s here so far' : 'See what’s here so far'}
               </Text>
               <Icon
                 sf={showEarly ? 'chevron.up' : 'chevron.down'}
@@ -543,21 +546,14 @@ export function CalibrationView({
               )}
             </>
           )}
-          {/* When a first badge can come (roadmap D36): a first-timer saw a tier
-              name and nothing about when another could arrive. */}
+          {/* When a first badge can come (roadmap D36) is the intro's second
+              sentence, "Bronze comes with 20 scored answers", right above:
+              "Each category earns its first badge at 20 scored answers." under
+              it said it twice (the review of 1.2.0). */}
           {/* Spread thin: why no badge yet (step 173). */}
           {spread !== null && (
             <Text style={styles.empty} testID="badges-spread">
               {spread}
-            </Text>
-          )}
-          {spread === null && categoryStats.every((c) => c.predictions_resolved < FIRST_BADGE_AT) && (
-            <Text style={styles.empty} testID="badges-first">
-              {/* "First badge", not "Bronze": Silver needs 20 too (blind
-                  playtest 2026-11-12e, run 5 went from Getting started to
-                  Forecaster, Silver since D80). What each tier takes is in How
-                  scoring works (D76). */}
-              Each category earns its first badge at {FIRST_BADGE_AT} scored answers.
             </Text>
           )}
           {categoryStats.length === 0 ? null : (

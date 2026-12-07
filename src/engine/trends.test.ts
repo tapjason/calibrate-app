@@ -1,7 +1,9 @@
+import { computeRatingRange } from './calibration';
 import { __setTimeZoneForTests } from './localTime';
-import type { Category, Prediction } from '@/types';
+import { MIN_N_OVERALL, type Category, type Prediction } from '@/types';
 
 import {
+  MIN_N_HALF,
   MIN_N_PERIOD,
   buildTrendSummary,
   categoryTrends,
@@ -82,6 +84,27 @@ describe('monthlyTrend', () => {
     expect(thick.provisional).toBe(false);
   });
 
+  // D35 (record audit of 1.2.0, round 3): a score shows how far luck could
+  // move it. The rating's own bootstrap over the month's answers, seeded.
+  it('gives a scored month its give-or-take, and a thin one none', () => {
+    const rows = [...month('2026-01', 20, 16, 80), ...month('2026-02', 19, 15, 80)];
+    const [jan, feb] = monthlyTrend(rows);
+    expect(jan.give_or_take).toBe(computeRatingRange(month('2026-01', 20, 16, 80))!.giveOrTake);
+    expect(jan.give_or_take).toBeGreaterThan(0);
+    expect(monthlyTrend(rows)[0].give_or_take).toBe(jan.give_or_take); // same answers, same number
+    expect(feb.provisional).toBe(true);
+    expect(feb.give_or_take).toBeNull();
+  });
+
+  // Record audit of 1.2.0: a month scored from 8 answers while every other
+  // score needs 20 (R2).
+  it('holds a month to the rating’s own floor of 20', () => {
+    expect(MIN_N_PERIOD).toBe(MIN_N_OVERALL);
+    expect(MIN_N_PERIOD).toBe(20);
+    const [month19] = monthlyTrend(month('2026-03', 19, 17));
+    expect(month19.provisional).toBe(true);
+  });
+
   it('ignores skipped and pending predictions', () => {
     const rows = month('2026-01', 4, 4);
     const skipped: Prediction = { ...rows[0], id: 'skip', status: 'skipped' };
@@ -122,6 +145,23 @@ describe('categoryTrends', () => {
     expect(first.category).toBe('health');
     expect(second.category).toBe('finance');
     expect(second.provisional).toBe(true);
+  });
+
+  // Record audit of 1.2.0 (BLOCKER): a row read its lean off pooled averages,
+  // where opposite leans cancel. The ranges travel with the row for its read.
+  it('carries each range’s own lean, which the pooled answers cancel', () => {
+    const rows = [
+      ...month('2026-01', 15, 7, 85, 'finance'), // 47% happened: too sure
+      ...month('2026-01', 20, 18, 65, 'finance'), // 90% happened: too cautious
+    ];
+    const [finance] = categoryTrends(rows);
+    expect(Math.round(finance.score)).toBe(69);
+    // Pooled: about 74% said, 71% happened, inside luck.
+    expect(finance.direction).toBe('calibrated');
+    expect(finance.buckets.map((b) => [b.low, b.total_resolved, b.direction])).toEqual([
+      [60, 20, 'underconfident'],
+      [80, 15, 'overconfident'],
+    ]);
   });
 });
 
@@ -173,27 +213,45 @@ describe('confidenceCoverage', () => {
 describe('overallDelta', () => {
   it('is positive when the recent half is better calibrated', () => {
     const rows = [
-      ...month('2026-01', 6, 3, 90), // early: overconfident
-      ...month('2026-06', 6, 6, 90), // later: on the money
+      ...month('2026-01', 20, 10, 90), // early: overconfident
+      ...month('2026-06', 20, 18, 90), // later: on the money
     ];
     expect(overallDelta(rows)!).toBeGreaterThan(0);
   });
 
   it('is negative when calibration is getting worse', () => {
-    const rows = [...month('2026-01', 6, 6, 90), ...month('2026-06', 6, 2, 90)];
+    const rows = [...month('2026-01', 20, 18, 90), ...month('2026-06', 20, 10, 90)];
     expect(overallDelta(rows)!).toBeLessThan(0);
   });
 
   it('is null below the minimum sample', () => {
     expect(overallDelta(month('2026-01', 4, 2))).toBeNull();
   });
+
+  // Record audit of 1.2.0: halves of 6 told about two perfectly calibrated
+  // people in three of a 5-point change. Each half needs 20 scored answers,
+  // the Coach's drift floor; the older half is the smaller on an odd count.
+  it('waits for 20 scored answers in each half', () => {
+    expect(MIN_N_HALF).toBe(20);
+    const at = (n: number, ym: string) => month(ym, n, Math.round(n * 0.9), 90);
+    // 39 answers: halves of 19 and 20.
+    expect(overallDelta([...at(19, '2026-01'), ...at(20, '2026-06')])).toBeNull();
+    // 40 answers: halves of 20.
+    expect(overallDelta([...at(20, '2026-01'), ...at(20, '2026-06')])).not.toBeNull();
+  });
+
+  it('counts only scored yes/no answers toward each half', () => {
+    const rows = [...month('2026-01', 20, 18, 90), ...month('2026-06', 19, 17, 90)];
+    const skipped = { ...rows[0], id: 'skip', status: 'skipped' as const };
+    expect(overallDelta([...rows, skipped])).toBeNull();
+  });
 });
 
 describe('buildTrendSummary', () => {
   it('assembles every section in one call', () => {
     const summary = buildTrendSummary([
-      ...month('2026-01', 10, 9, 90, 'work'),
-      ...month('2026-02', 10, 5, 70, 'finance'),
+      ...month('2026-01', 20, 18, 90, 'work'),
+      ...month('2026-02', 20, 10, 70, 'finance'),
     ]);
     expect(summary.periods).toHaveLength(2);
     expect(summary.categories).toHaveLength(2);
@@ -346,13 +404,32 @@ describe('horizonTrends (roadmap step 21)', () => {
     expect(rows[1]).toMatchObject({ resolved: 20, direction: 'calibrated', provisional: false });
   });
 
+  // As a category's (record audit of 1.2.0): the ranges, for the row's read.
+  it('carries each horizon’s ranges with their own leans', () => {
+    const [week] = horizonTrends([...ahead(15, 7, 3, 85), ...ahead(20, 18, 3, 65)]);
+    expect(week.direction).toBe('calibrated');
+    expect(week.buckets.map((b) => [b.low, b.direction])).toEqual([
+      [60, 'underconfident'],
+      [80, 'overconfident'],
+    ]);
+  });
+
   // Same rule as a category: under 20 is counts, not a score (D46).
   it('marks a thin horizon provisional', () => {
     expect(horizonTrends(ahead(19, 9, 5))[0]).toMatchObject({
       horizon: 'week',
       resolved: 19,
       provisional: true,
+      give_or_take: null,
     });
+  });
+
+  // D35: a horizon's score carries its own give-or-take, as a category's does.
+  it('gives a scored horizon its give-or-take from its own answers', () => {
+    const calls = ahead(20, 16, 3);
+    const [week] = horizonTrends([...calls, ...ahead(5, 5, 40)]);
+    expect(week.give_or_take).toBe(computeRatingRange(calls)!.giveOrTake);
+    expect(week.give_or_take).toBeGreaterThan(0);
   });
 
   it('counts calendar days in local time', () => {

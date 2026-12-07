@@ -6,7 +6,7 @@
 // First, so the mock below is the one cached before expo-router's testing
 // library registers its own.
 import 'react-native-reanimated';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { router, Tabs } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
@@ -67,6 +67,11 @@ describe('You’s stack', () => {
     expect(screen.getByTestId('page-top')).toBeTruthy();
     expect(view.getPathname()).toBe('/you');
     expect(screen.queryByLabelText('You, back')).toBeNull();
+    // No inert arrow either: a header given a back button draws it with
+    // nowhere to go, and VoiceOver called it "Go back" (the review of 1.2.0).
+    expect(screen.queryByTestId('you-back', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByLabelText('Go back', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByLabelText(/back$/i, { includeHiddenElements: true })).toBeNull();
   });
 
   it('pushes a page with its own title and "‹ You", one header, and goes back', () => {
@@ -83,11 +88,33 @@ describe('You’s stack', () => {
     expect(screen.getByTestId('page-top')).toBeTruthy();
   });
 
+  // The review of 1.2.0: the library's iOS back button is 37pt tall.
+  it('gives the back control a 44pt-tall target', () => {
+    renderRouter(routes, { initialUrl: '/you' });
+    act(() => router.push('/you/notifications' as never));
+    const back = screen.getByTestId('you-back');
+    expect(back.props.accessibilityLabel ?? back.props['aria-label']).toBe('You, back');
+    expect(StyleSheet.flatten(back.props.style).minHeight).toBeGreaterThanOrEqual(44);
+  });
+
   it('lands a deep link on a page with the top page under it', () => {
     renderRouter(routes, { initialUrl: '/you/plus' });
     expect(screen.getByTestId('page-plus')).toBeTruthy();
     expect(screen.getAllByText('Fairly Sure Plus')).toHaveLength(1);
     expect(router.canGoBack()).toBe(true);
+    // Its back control, the tall one, goes to the top page.
+    expect(screen.getByTestId('you-back')).toBeTruthy();
+    expect(screen.getByLabelText('You, back')).toBeTruthy();
+  });
+
+  it('takes the back control away again on returning to the top page', () => {
+    renderRouter(routes, { initialUrl: '/you' });
+    act(() => router.push('/you/help' as never));
+    expect(screen.getByTestId('you-back')).toBeTruthy();
+    act(() => router.back());
+    expect(screen.getByTestId('page-top')).toBeTruthy();
+    expect(screen.queryByTestId('you-back')).toBeNull();
+    expect(screen.queryByLabelText('Go back')).toBeNull();
   });
 });
 

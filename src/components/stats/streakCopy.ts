@@ -181,12 +181,16 @@ export function streakCopy(status: StreakStatus): StreakCopy | null {
   const name = checkpointName(nextCheckpoint);
   const reaches = `${localCount(streak + 1)}: ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
   let detail: string;
+  // The figure held to the word before it, as "day 7" is: where the line
+  // wraps, it was left alone under it ("…makes it / 150", the review of
+  // 1.2.0). Only "it 150": all of "makes it 1,000" could be wider than the
+  // line at the largest text on a 375pt phone, and iOS then breaks a word.
   if (checkpoint !== null) {
     detail = `${checkpointName(checkpoint)}.\n${nextLine(nextCheckpoint)}`;
   } else if (!todayCounts) {
-    detail = `One prediction today makes it ${eve ? reaches : localCount(streak + 1)}`;
+    detail = `One prediction today makes it\u00A0${eve ? reaches : localCount(streak + 1)}`;
   } else if (eve) {
-    detail = `Today counts. Tomorrow can make it ${reaches}`;
+    detail = `Today counts. Tomorrow can make it\u00A0${reaches}`;
   } else if (toGoal > 0) {
     // Short enough for one line at 375pt; the pips show the same count. At
     // 320pt it wraps after "Today counts.", never inside "Goal: 2 of 3"

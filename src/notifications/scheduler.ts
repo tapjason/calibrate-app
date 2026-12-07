@@ -384,11 +384,24 @@ export function reminderTimeFor(
   return at;
 }
 
-/** Whether the prediction is in the open list now. */
-function isOpen(predictionId: string): boolean {
+/** The prediction as the open list holds it now, or undefined once it's no longer open. */
+function openNow(predictionId: string): Prediction | undefined {
   return usePredictionStore
     .getState()
-    .pending.some((o) => o.id === predictionId && o.status === 'pending');
+    .pending.find((o) => o.id === predictionId && o.status === 'pending');
+}
+
+/**
+ * What a due-day reminder for `p` says: its words and the number when they
+ * show (D87), else the day it was made and the number. The one place the body
+ * is chosen: schedule() sets it and checks it again once iOS has the request,
+ * and the launch reconcile keeps a reminder with the words only when it says
+ * this.
+ */
+function reminderBodyFor(p: Prediction, words: boolean): string {
+  return words
+    ? reminderBody(p.title, p.confidence)
+    : reminderBodyWithoutWords(p.created_at, p.confidence);
 }
 
 async function schedule(p: Prediction): Promise<void> {
@@ -408,6 +421,7 @@ async function schedule(p: Prediction): Promise<void> {
   // They're on Home's "Ready to answer" list already.
   if (fireDate.getTime() <= Date.now()) return;
   const words = remindersShowWords();
+  const body = reminderBodyFor(p, words);
   try {
     const id = await deps.notifications.scheduleNotificationAsync({
       content: {
@@ -416,9 +430,7 @@ async function schedule(p: Prediction): Promise<void> {
         // off (D87): "Ship the beta · You said 70%". Otherwise the day
         // Resolve's "On Nov 6 you said 70%" names, and the number, so nothing
         // written shows on a lock screen.
-        body: words
-          ? reminderBody(p.title, p.confidence)
-          : reminderBodyWithoutWords(p.created_at, p.confidence),
+        body,
         // fireAt lets the launch reconcile spot a reminder set for another
         // time (one from before D9 fired at noon) and set it again. `words`
         // tells it from one set when the rule said otherwise (D87), and
@@ -436,23 +448,36 @@ async function schedule(p: Prediction): Promise<void> {
       },
       trigger: { type: 'date', date: fireDate },
     });
-    // The rule changed while this one was being set (the switch or the lock
-    // moved meanwhile): it is in the old form. The change started a
-    // rescheduleAll, which sets this prediction's reminder in the new form,
-    // before or after this one lands; this one goes, so it can't take that
-    // one's place.
-    if (words !== remindersShowWords()) {
-      await deps.notifications.cancelScheduledNotificationAsync(id).catch(() => {});
-      return;
-    }
-    // Answered or deleted while this one was being set, or reminders turned
-    // off meanwhile (code review of 1.2.0's release gate): the change's
-    // cancel ran before this one had a map entry, so it found nothing to take
-    // back, and this one would fire for a prediction that's no longer open.
-    // rescheduleAll, which D87's switch and the app lock both start, cancels
-    // every entry first and then sets them again from a snapshot of the open
-    // list, so a prediction answered during its loop was always set again.
-    if (!notificationsEnabled || !isOpen(p.id)) {
+    // One check, now that iOS has it: is this still the reminder the
+    // prediction gets, as the store and the settings are now? If anything
+    // changed while it was being set, it goes, and is never recorded, so it
+    // can't cancel the reminder that replaces it:
+    // - answered or deleted, or reminders turned off (code review of 1.2.0's
+    //   release gate): the change's cancel ran before this one had a map
+    //   entry, so it found nothing to take back;
+    // - the words rule moved (D87: the switch, or the app lock): it is in the
+    //   old form, and the change's rescheduleAll sets the new one;
+    // - what it says or when it fires moved: new words while the words show
+    //   (final code review before build 24: a rewording that landed while
+    //   rescheduleAll or catchUp looped over its snapshot, or two requests
+    //   iOS finished out of order, left the old words on the lock screen
+    //   until the next cold launch), a new due date, or a new reminder time.
+    // Each of those starts a request of its own from the new state
+    // (handleStoreUpdate for the words and the due date, rescheduleAll for
+    // the time and the rule), so this one is never the only one. The body is
+    // compared whole, so the number and the day it was made count too; they
+    // never change under one id ("Use another number" makes a new one).
+    // Whichever request matches the state when iOS returns it is recorded,
+    // and replaces any recorded before it (below); with no await between this
+    // read and that record, nothing can change in between.
+    const now = openNow(p.id);
+    if (
+      !notificationsEnabled ||
+      now === undefined ||
+      words !== remindersShowWords() ||
+      body !== reminderBodyFor(now, words) ||
+      reminderTimeFor(now.due_date).getTime() !== fireDate.getTime()
+    ) {
       await deps.notifications.cancelScheduledNotificationAsync(id).catch(() => {});
       return;
     }
@@ -555,7 +580,7 @@ async function reconcile(): Promise<Map<string, Prediction>> {
       // With the words, the words it has now: the title can change while
       // nothing here watches (a pull before this ran, an edit while
       // notifications weren't allowed), and the reminder would show the old.
-      (!words || request.content.body === reminderBody(prediction.title, prediction.confidence));
+      (!words || request.content.body === reminderBodyFor(prediction, true));
     if (keep) {
       scheduledByPredictionId.set(predictionId, request.identifier);
       continue;

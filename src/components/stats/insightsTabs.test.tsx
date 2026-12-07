@@ -112,7 +112,7 @@ function openInsights() {
   renderRouter(routes, { initialUrl: '/insights' });
   expect(fold()).toHaveTextContent('See what’s here so far');
   fireEvent.press(fold());
-  expect(fold()).toHaveTextContent('Show less');
+  expect(fold()).toHaveTextContent('Hide what’s here so far');
   expect(screen.getByTestId('chart-takeaway')).toBeTruthy();
 }
 
@@ -125,10 +125,10 @@ describe('the calibrating fold on Insights (D85)', () => {
     // VoiceOver there, as a screen under a sheet is.
     expect(
       screen.getByTestId('insights-early-toggle', { includeHiddenElements: true }),
-    ).toHaveTextContent('Show less');
+    ).toHaveTextContent('Hide what’s here so far');
     act(() => router.back());
     expect(screen.queryByTestId('page-scoring')).toBeNull();
-    expect(fold()).toHaveTextContent('Show less');
+    expect(fold()).toHaveTextContent('Hide what’s here so far');
     expect(fold().props.accessibilityState).toEqual({ expanded: true });
     expect(screen.getByTestId('chart-takeaway')).toBeTruthy();
   });

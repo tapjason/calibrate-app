@@ -1076,7 +1076,9 @@ const styles = StyleSheet.create({
   answer: { flex: 1 },
   skip: { alignItems: 'center', marginTop: space.lg, minHeight: 44, paddingVertical: space.sm },
   skipText: { ...type.subhead, color: colors.actionText, fontWeight: '600' },
-  skipNote: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs },
+  // Centred under its centred label, one unit: left at the gutter it read as
+  // a line apart from the button it explains (the review of 1.2.0).
+  skipNote: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs, textAlign: 'center' },
   beforeNote: { ...type.footnote, color: colors.textSecondary, marginBottom: space.md },
   recordedRow: {
     alignItems: 'center',

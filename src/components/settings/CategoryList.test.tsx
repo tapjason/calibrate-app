@@ -2,8 +2,9 @@
 // list in each state, Edit, the swipe, VoiceOver's custom actions and Delete.
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo, Alert, View } from 'react-native';
+import { AccessibilityInfo, Alert, StyleSheet, View } from 'react-native';
 
+import { space } from '@/constants/theme';
 import { setDbForTests } from '@/db/client';
 import { insertPrediction, updatePrediction } from '@/db/predictions';
 import { createTestDb } from '@/db/testing';
@@ -192,6 +193,10 @@ describe('the list', () => {
     expect(rowIds(hidden)).toEqual(['social']);
     expect(hidden.getByText(HIDDEN_FOOTER)).toBeTruthy();
     expect(screen.getByTestId('categories-hidden-header')).toHaveTextContent('Hidden');
+    // At the cards' footer inset, not the card's edge (the review of 1.2.0).
+    expect(StyleSheet.flatten(screen.getByTestId('categories-hidden-header').props.style)).toMatchObject({
+      paddingHorizontal: space.lg,
+    });
   });
 
   it('gives the last one shown no actions, no minus, and says why in the footer', async () => {
@@ -247,6 +252,23 @@ describe('Edit', () => {
     fireEvent.press(screen.getByTestId('categories-edit'));
     expect(screen.getByTestId('categories-edit')).toHaveTextContent('Edit');
     expect(screen.queryByTestId('category-minus-work')).toBeNull();
+  });
+
+  // The review of 1.2.0: in Edit the rows move right for their minus, and New
+  // category, with none, fell out of line. Hidden while editing, as Reminders
+  // hides Add List.
+  it('takes New category away while editing and brings it back on Done', async () => {
+    const { onNew } = await renderList();
+    const shown = () => within(screen.getByTestId('categories-shown'));
+    expect(shown().getByTestId('categories-new')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('categories-edit'));
+    expect(screen.queryByTestId('categories-new')).toBeNull();
+    // The rows and the footer stay.
+    expect(rowIds(shown())).toEqual(['work', 'health', 'finance', 'social', 'personal']);
+    expect(shown().getByText(LIST_FOOTER)).toBeTruthy();
+    fireEvent.press(screen.getByTestId('categories-edit'));
+    fireEvent.press(shown().getByTestId('categories-new'));
+    expect(onNew).toHaveBeenCalledTimes(1);
   });
 
   it('hides from the minus: it opens the row’s actions, then Hide', async () => {

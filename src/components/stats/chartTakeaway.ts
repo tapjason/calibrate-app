@@ -191,6 +191,53 @@ export function chartRead(buckets: readonly BucketStat[]): ChartRead | null {
   return { kind: 'calibrated', close, shown, one: solid.length === 1 };
 }
 
+/** A record's answers taken together: what they averaged, and their lean (D35). */
+export interface PooledAnswers {
+  /** Mean stated confidence, 0–100. */
+  statedPercent: number;
+  /** How often they happened, 0–100. */
+  happenedPercent: number;
+  /** The lean rule over all of them at once (classifyDirection). */
+  direction: Direction;
+}
+
+/**
+ * A record's read when its pooled answers are on hand as well as its ranges:
+ * the chart's read (`chartRead`), with two changes, so a read that has both
+ * can't call "close" what the pooled numbers beside it show apart.
+ *  - `calibrated.close` also needs the pooled answers fewer than 5 whole
+ *    points apart (`closeToSaid`): two ranges on the line beside a range of
+ *    nine far off read "close" over "71% sure, right 55%" (code review
+ *    2026-11-23, round 2).
+ *  - With no range at MIN_BUCKET_N_FOR_VERDICT, `pooled`: the pooled lean
+ *    and closeness, the only read left.
+ * Ranges first: averages alone cancel, so a record too sure at 80–100% and
+ * too cautious at 60–80% pools to "well calibrated" (record audit of 1.2.0,
+ * Trends). Trivia's headline, the recaps' verdict and Trends' rows word this;
+ * Insights' chart and the share card word `chartRead`, having no pooled line.
+ */
+export type RecordRead =
+  | Exclude<ChartRead, { kind: 'calibrated' }>
+  | {
+      kind: 'calibrated';
+      /** Every range, and the pooled answers, fewer than 5 whole points off. */
+      close: boolean;
+      shown: BucketStat;
+      one: boolean;
+    }
+  | { kind: 'pooled'; direction: Direction; close: boolean };
+
+export function recordRead(
+  buckets: readonly BucketStat[],
+  pooled: PooledAnswers,
+): RecordRead {
+  const read = chartRead(buckets);
+  const pooledClose = closeToSaid(pooled.statedPercent, pooled.happenedPercent);
+  if (!read) return { kind: 'pooled', direction: pooled.direction, close: pooledClose };
+  if (read.kind === 'calibrated') return { ...read, close: read.close && pooledClose };
+  return read;
+}
+
 /** Who a read speaks for: Insights' chart to the person, a share card as them. */
 export type ReadVoice = 'you' | 'me';
 

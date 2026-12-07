@@ -71,7 +71,7 @@ describe('coachSample (roadmap D37)', () => {
       figure: '76%',
       label: 'came true at 60–80%',
       message:
-        "Your 60–80% calls came true more often than you said: 42 of 55. It’s the range you use most, so it moves your rating most.",
+        "Your 60–80% calls came true more often than you said: 42 of 55. It’s the range you use most, so it weighs most in your rating.",
     });
   });
 
@@ -92,15 +92,26 @@ describe('coachSample (roadmap D37)', () => {
       chance_high: 0.74,
     };
     expect(coachSample([near], 10)?.message).toBe(
-      "Your 60–80% calls came true 131 of 200, against about\u00A0140 your numbers expected, within 5 points of what you said. It’s the range you use most, so it holds your rating up.",
+      "Your 60–80% calls came true 131 of 200, against about\u00A0140 your numbers expected, within 5 points of what you said. It’s the range you use most, so it weighs most in your rating.",
     );
   });
 
   it('sets the counts against what the numbers expected for a range inside luck', () => {
     const inside = { ...bucket(60, 21, 12, 'calibrated'), stated_confidence_mean: 66, expected_yes: 13.86 };
     expect(coachSample([inside], 10)?.message).toBe(
-      "Your 60–80% calls came true 12 of 21, against about\u00A014 your numbers expected, within what luck moves. It’s the range you use most, so it holds your rating up.",
+      "Your 60–80% calls came true 12 of 21, against about\u00A014 your numbers expected, within what luck moves. It’s the range you use most, so it weighs most in your rating.",
     );
+  });
+
+  // Record audit of 1.2.0: "so it holds your rating up" could be false, as a
+  // range with no lean can still carry most of the rating's miss. One sentence
+  // for every read, true of the most-used range in a count-weighted rating.
+  it('says the most-used range weighs most, whichever way it reads', () => {
+    for (const direction of ['overconfident', 'underconfident', 'calibrated'] as const) {
+      const message = coachSample([bucket(60, 30, 20, direction)], 10)?.message;
+      expect(message).toMatch(/It’s the range you use most, so it weighs most in your rating\.$/);
+      expect(message).not.toContain('holds your rating up');
+    }
   });
 });
 

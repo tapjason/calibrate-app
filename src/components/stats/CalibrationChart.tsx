@@ -53,14 +53,34 @@ const DOT_FADE_MS = 200;
 // y; padding leaves room for the axis ticks, and above and below them for the
 // axis titles (owner's note #3: titles on the axes instead of words in the
 // key). The plot is as wide and as tall as it was before the titles; the
-// drawing grows by their two bands.
+// drawing grows by their two bands, and by the room a full-size dot at 0%
+// needs over the x ticks.
 const PAD_LEFT = 34;
 const PAD_RIGHT = 12;
-/** Over the plot: room for a dot at 100% and the "100" tick's top half. */
-const PLOT_PAD_TOP = 12;
-/** Under the plot: room for the x ticks. */
-const PLOT_PAD_BOTTOM = 28;
 const TICK_FONT = type.caption.fontSize; // DESIGN_SYSTEM §3: 12pt is the chart minimum.
+/** A dot's radius runs from the smallest range's to the largest's (by n). */
+const DOT_R_MIN = 4;
+const DOT_R_MAX = 10;
+const DOT_STROKE = 1.5;
+/** How far the largest dot reaches past its centre, its outline included. */
+const DOT_REACH = DOT_R_MAX + DOT_STROKE / 2;
+/** Over the plot: room for a full-size dot at 100% and the "100" tick's top half. */
+const PLOT_PAD_TOP = 12;
+/**
+ * The x ticks' baseline under the plot: the tops of their figures (about
+ * three quarters of the size up) 2 below a full-size dot at 0% happened,
+ * which sits on the plot's bottom edge. At 17 such a dot covered "80%" (the
+ * review of 1.2.0).
+ */
+const X_TICK_BASELINE = Math.ceil(DOT_REACH + 2 + TICK_FONT * 0.75);
+/** Under the plot: room for that dot and the x ticks under it. */
+const PLOT_PAD_BOTTOM = X_TICK_BASELINE + 11;
+/**
+ * The plot is this much shorter than the chart is wide, as it was when the
+ * drawing was square (12 over it, 28 under it): a dot keeps its place on
+ * every chart, and the room the dots need is added to the drawing.
+ */
+const PLOT_HEIGHT_SHORTFALL = 40;
 /** The axis titles, a point over the ticks. */
 const AXIS_TITLE_FONT = TICK_FONT + 1;
 /** The band above the plot for "What happened", its baseline in that band. */
@@ -68,7 +88,7 @@ const Y_TITLE_BAND = 22;
 const Y_TITLE_BASELINE = AXIS_TITLE_FONT + 1;
 /** The band below the x ticks for "What you said", its baseline under the plot. */
 const X_TITLE_BAND = 16;
-const X_TITLE_BASELINE = 37;
+const X_TITLE_BASELINE = X_TICK_BASELINE + 20;
 const PAD_TOP = PLOT_PAD_TOP + Y_TITLE_BAND;
 const PAD_BOTTOM = PLOT_PAD_BOTTOM + X_TITLE_BAND;
 /** The y ticks end 5 left of the plot; their numbers, set right-aligned. */
@@ -156,11 +176,11 @@ export function CalibrationChart({
   const [showKey, setShowKey] = useState(false);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
-  // The plot as tall as it was when the drawing was square, and the two
-  // title bands added to the drawing's height.
-  const height = width + Y_TITLE_BAND + X_TITLE_BAND;
+  // The plot as tall as it was when the drawing was square, and the bands
+  // over and under it added to the drawing's height.
   const innerW = Math.max(0, width - PAD_LEFT - PAD_RIGHT);
-  const innerH = Math.max(0, height - PAD_TOP - PAD_BOTTOM);
+  const innerH = Math.max(0, width - PLOT_HEIGHT_SHORTFALL);
+  const height = innerH + PAD_TOP + PAD_BOTTOM;
 
   const xOf = (conf: number) => PAD_LEFT + (conf / 100) * innerW;
   const yOf = (rate: number) => PAD_TOP + (1 - rate) * innerH;
@@ -187,7 +207,7 @@ export function CalibrationChart({
   }, [animateIn, drawn, dotCount, reduceMotion]);
 
   const maxN = points.reduce((m, b) => Math.max(m, b.total_resolved), 1);
-  const radiusOf = (n: number) => 4 + (n / maxN) * 6; // 4–10 px
+  const radiusOf = (n: number) => DOT_R_MIN + (n / maxN) * (DOT_R_MAX - DOT_R_MIN);
 
   const coords = points.map((b) => [xOf(b.stated_confidence_mean), yOf(b.actual_rate)]);
   const polyline = coords.map(([x, y]) => `${x},${y}`).join(' ');
@@ -298,8 +318,9 @@ export function CalibrationChart({
                 )}
                 {tickLabelled(i, tickGapX) && (
                 <SvgText
+                  testID={`x-tick-${t}`}
                   x={xOf(t)}
-                  y={bottom + 17}
+                  y={bottom + X_TICK_BASELINE}
                   fontSize={TICK_FONT}
                   fontFamily={svgFontFamily}
                   fill={colors.textTertiary}
@@ -450,7 +471,7 @@ export function CalibrationChart({
                     // that thin is grey, whichever side of its bar it fell.
                     fill={b.total_resolved < MIN_N_BAND ? colors.textSecondary : MARK[b.direction]}
                     stroke={colors.surface}
-                    strokeWidth={1.5}
+                    strokeWidth={DOT_STROKE}
                   />
                 </DotGroup>
               );
@@ -516,9 +537,11 @@ export function CalibrationChart({
 }
 
 const styles = StyleSheet.create({
-  // About square (its height is its width plus the axis titles' bands), so
-  // cap it: on a tablet or wide web window a full-width chart would push
-  // everything else below the fold.
+  // About square (its height is its width plus PAD_TOP + PAD_BOTTOM −
+  // PLOT_HEIGHT_SHORTFALL: 43 at 12 pt ticks, the axis titles' two bands and
+  // the room a full-size dot at 0% needs over the x ticks), so cap it: on a
+  // tablet or wide web window a full-width chart would push everything else
+  // below the fold.
   wrap: { width: '100%', maxWidth: 480, alignSelf: 'center' },
   caption: { ...type.footnote, color: colors.textSecondary, marginTop: 4 },
   glance: { ...type.footnote, color: colors.textSecondary, marginTop: space.xs },

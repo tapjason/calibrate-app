@@ -9,24 +9,34 @@
 // its own `resolved` count and a `provisional` flag, so the UI can show the
 // shape of a trend without asserting a score that three resolutions produced.
 
-import { computeCalibrationPoints, type CalibrationPoint } from './calibration';
+import { computeCalibrationPoints, computeRatingRange, type CalibrationPoint } from './calibration';
 import { localDayNumber, localParts } from './localTime';
 import { classifyDirection } from './patterns';
 import {
   MIN_N_BAND,
   MIN_N_CATEGORY,
+  MIN_N_OVERALL,
+  type BucketStat,
   type Category,
   type Direction,
   type Prediction,
 } from '@/types';
 
 /**
- * Below this, a period's score is shape, not a number to headline. Lower than
- * MIN_N_OVERALL (20) on purpose: a month is a small window by construction,
- * and requiring 20 resolutions per month would leave every period provisional
- * for all but the heaviest users. The flag is what keeps it honest.
+ * Below this, a month's score is withheld and the month shows its count. The
+ * rating's own floor, as every other score has (R2): at 8 a month got a score
+ * that luck alone moves by double digits (record audit of 1.2.0). Most
+ * months stay counts for most people; that is the honest reading of a month.
  */
-export const MIN_N_PERIOD = 8;
+export const MIN_N_PERIOD = MIN_N_OVERALL;
+
+/**
+ * Scored answers each half needs before the halves are compared, the Coach's
+ * drift floor (DRIFT_HALF_MIN_N) applied to the whole record. At 4 in all a
+ * perfectly calibrated person was told of a 5-point change about two times in
+ * three (record audit of 1.2.0).
+ */
+export const MIN_N_HALF = MIN_N_OVERALL;
 
 /** One month of scored answers. */
 export interface PeriodStat {
@@ -40,6 +50,12 @@ export interface PeriodStat {
   direction: Direction;
   /** True while `resolved` < MIN_N_PERIOD — do not headline the score. */
   provisional: boolean;
+  /**
+   * How far the score could move on the same habits with different luck,
+   * whole points (`computeRatingRange`, the rating's own bootstrap, D35);
+   * null while provisional, when no score is shown.
+   */
+  give_or_take: number | null;
 }
 
 /** A category's standing, plus how it is moving. */
@@ -49,7 +65,16 @@ export interface CategoryTrend {
   score: number;
   mean_confidence: number;
   hit_rate: number;
+  /** The pooled answers' lean: the read when no range leans on its own. */
   direction: Direction;
+  /**
+   * The category's non-empty ranges, ascending, each with its own lean (D35).
+   * A read comes from these first, as the recaps' does: pooled, opposite
+   * leans cancel, and 15 at 85% (7 happened) with 20 at 65% (18 happened)
+   * read "well calibrated" (record audit of 1.2.0). Its give-or-take is the
+   * stats store's (`categoryRanges`), the number Insights shows.
+   */
+  buckets: BucketStat[];
   provisional: boolean;
 }
 
@@ -81,9 +106,14 @@ export interface HorizonStat {
   score: number;
   mean_confidence: number;
   hit_rate: number;
+  /** The pooled answers' lean: the read when no range leans on its own. */
   direction: Direction;
+  /** The horizon's non-empty ranges, ascending, for its read (as a category's). */
+  buckets: BucketStat[];
   /** True while `resolved` < MIN_N_CATEGORY — counts, not a score. */
   provisional: boolean;
+  /** As a month's (`computeRatingRange`); null while provisional. */
+  give_or_take: number | null;
 }
 
 /**
@@ -127,7 +157,10 @@ export interface TrendSummary {
   /** Sorted worst score first — the drill-down starts where the problem is. */
   categories: CategoryTrend[];
   coverage: CoverageStat;
-  /** Change in score between the older and newer half of all history. */
+  /**
+   * Change in score between the older and newer half of all history; null
+   * until each half holds MIN_N_HALF scored answers.
+   */
   delta_recent: number | null;
   /** By how far ahead the call was made, nearest first; empty horizons left out. */
   horizons: HorizonStat[];
@@ -168,8 +201,9 @@ function summarize(points: CalibrationPoint[]): {
   mean_confidence: number;
   hit_rate: number;
   direction: Direction;
+  buckets: BucketStat[];
 } {
-  const { rating } = computeCalibrationPoints(points);
+  const { rating, buckets } = computeCalibrationPoints(points);
   const meanConfidence =
     points.reduce((sum, pt) => sum + pt.confidence, 0) / points.length;
   const hitRate = points.filter((pt) => pt.yes).length / points.length;
@@ -178,6 +212,7 @@ function summarize(points: CalibrationPoint[]): {
     mean_confidence: meanConfidence,
     hit_rate: hitRate,
     direction: classifyDirection(meanConfidence, hitRate, points.length),
+    buckets,
   };
 }
 
@@ -189,22 +224,39 @@ function summarize(points: CalibrationPoint[]): {
  * where nothing happened.
  */
 export function monthlyTrend(resolved: readonly Prediction[]): PeriodStat[] {
-  const byMonth = new Map<string, CalibrationPoint[]>();
+  const byMonth = new Map<string, Prediction[]>();
   for (const p of timeline(resolved)) {
     const key = monthKey(p.resolved_at!);
     const list = byMonth.get(key) ?? [];
-    list.push(toPoint(p));
+    list.push(p);
     byMonth.set(key, list);
   }
 
   return [...byMonth.entries()]
     .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([period, points]) => ({
-      period,
-      resolved: points.length,
-      ...summarize(points),
-      provisional: points.length < MIN_N_PERIOD,
-    }));
+    .map(([period, list]) => {
+      // A month row shows a score or a count, never a read: no ranges kept.
+      const { buckets: _ranges, ...stat } = summarize(list.map(toPoint));
+      const provisional = list.length < MIN_N_PERIOD;
+      return {
+        period,
+        resolved: list.length,
+        ...stat,
+        provisional,
+        give_or_take: giveOrTakeOf(list, provisional),
+      };
+    });
+}
+
+/**
+ * A scored slice's give-or-take: the rating's own bootstrap over the slice's
+ * answers (`computeRatingRange`, seeded, so the same answers give the same
+ * number). Null for a provisional slice, which shows no score; not worked
+ * out for it either, since each is hundreds of resamples.
+ */
+function giveOrTakeOf(list: readonly Prediction[], provisional: boolean): number | null {
+  if (provisional) return null;
+  return computeRatingRange(list)?.giveOrTake ?? null;
 }
 
 /**
@@ -273,17 +325,22 @@ export function confidenceCoverage(resolved: readonly Prediction[]): CoverageSta
 
 /**
  * Score over the newer half of history minus the older half. Positive means
- * improving. Null below `minResolved` — the same shape as categoryDrift in
- * patterns.ts, applied to everything rather than one category.
+ * improving. Null until each half holds `minHalf` scored answers — the same
+ * shape as categoryDrift in patterns.ts, applied to everything rather than
+ * one category, and the Coach's floor for it (DRIFT_HALF_MIN_N). On an odd
+ * count the newer half takes the extra one, so the older half is the one
+ * held to the floor.
+ * Not shown in 1.2.0: without a give-or-take on the difference it is luck
+ * at this count (D37's since-last-week has one); Trends waits for that.
  */
 export function overallDelta(
   resolved: readonly Prediction[],
-  minResolved = 8,
+  minHalf = MIN_N_HALF,
 ): number | null {
   const ordered = timeline(resolved);
-  if (ordered.length < minResolved) return null;
-
   const mid = Math.floor(ordered.length / 2);
+  if (mid < minHalf) return null;
+
   const earlier = computeCalibrationPoints(ordered.slice(0, mid).map(toPoint));
   const recent = computeCalibrationPoints(ordered.slice(mid).map(toPoint));
   return recent.rating - earlier.rating;
@@ -307,7 +364,7 @@ export function horizonFor(daysAhead: number): Horizon {
  * before it was logged, is left out rather than guessed at.
  */
 export function horizonTrends(resolved: readonly Prediction[]): HorizonStat[] {
-  const byHorizon = new Map<Horizon, CalibrationPoint[]>();
+  const byHorizon = new Map<Horizon, Prediction[]>();
   for (const p of resolved.filter(isYesNo)) {
     const created = new Date(p.created_at);
     const due = new Date(p.due_date);
@@ -316,17 +373,19 @@ export function horizonTrends(resolved: readonly Prediction[]): HorizonStat[] {
     if (days < 0) continue;
     const key = horizonFor(days);
     const list = byHorizon.get(key) ?? [];
-    list.push(toPoint(p));
+    list.push(p);
     byHorizon.set(key, list);
   }
 
   return HORIZON_ORDER.filter((h) => byHorizon.has(h)).map((horizon) => {
-    const points = byHorizon.get(horizon)!;
+    const list = byHorizon.get(horizon)!;
+    const provisional = list.length < MIN_N_CATEGORY;
     return {
       horizon,
-      resolved: points.length,
-      ...summarize(points),
-      provisional: points.length < MIN_N_CATEGORY,
+      resolved: list.length,
+      ...summarize(list.map(toPoint)),
+      provisional,
+      give_or_take: giveOrTakeOf(list, provisional),
     };
   });
 }

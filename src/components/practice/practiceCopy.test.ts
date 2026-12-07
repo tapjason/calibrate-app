@@ -177,6 +177,44 @@ describe('practiceRecordCopy', () => {
       ).toBe('In trivia, you’re close to calibrated at 60–80%');
     });
 
+    // The headline's order now comes from `recordRead` (chartTakeaway), shared
+    // with the recaps and Trends' rows (record audit of 1.2.0). These pin its
+    // strings so the shared helper can't drift from what trivia said.
+    it('reads a range at exactly 10 answers (recordRead)', () => {
+      const answers = [
+        ...Array.from({ length: 10 }, (_, i) => answer(90, i < 4)),
+        ...Array.from({ length: 10 }, (_, i) => answer(50, i < 5)),
+      ];
+      expect(practiceRecordCopy(scorePractice(answers)).headline).toBe(
+        'In trivia, you run overconfident at 80–100%',
+      );
+    });
+
+    it('names both sides while the pooled answers sit inside luck (recordRead)', () => {
+      // 15 at 85% with 7 right, 20 at 65% with 18: 74% sure, right 71% pooled.
+      const answers = [
+        ...Array.from({ length: 15 }, (_, i) => answer(85, i < 7)),
+        ...Array.from({ length: 20 }, (_, i) => answer(65, i < 18)),
+      ];
+      const r = scorePractice(answers);
+      expect(r.direction).toBe('calibrated');
+      expect(practiceRecordCopy(r).headline).toBe(
+        'In trivia, you’re too sure at 80–100% and too cautious at 60–80%',
+      );
+    });
+
+    it('names the pooled lean when no range has 10 (recordRead)', () => {
+      // 7 at 90% with 2 right, 7 at 70% with 2, 6 at 50% with 1: 71% sure, right 25%.
+      const answers = [
+        ...Array.from({ length: 7 }, (_, i) => answer(90, i < 2)),
+        ...Array.from({ length: 7 }, (_, i) => answer(70, i < 2)),
+        ...Array.from({ length: 6 }, (_, i) => answer(50, i < 1)),
+      ];
+      const r = scorePractice(answers);
+      expect(r.direction).toBe('overconfident');
+      expect(practiceRecordCopy(r).headline).toBe('In trivia, you run overconfident');
+    });
+
     it('names a single leaning range beside one inside luck', () => {
       // 20 at 30% with 12 right (luck gives 3 to 9): too cautious there; 10
       // at 70% with 7 right: on the line.

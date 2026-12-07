@@ -3,8 +3,9 @@
 // what CategoryManager.test.tsx pinned for the sheet it replaces.
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo, Alert, Text } from 'react-native';
+import { AccessibilityInfo, Alert, StyleSheet, Text } from 'react-native';
 
+import { space } from '@/constants/theme';
 import { setDbForTests } from '@/db/client';
 import { insertPrediction, updatePrediction } from '@/db/predictions';
 import { createTestDb } from '@/db/testing';
@@ -31,7 +32,7 @@ import {
   SAVE_FAILED,
   SHOW_SWITCH_LINE,
 } from './categoryCopy';
-import type { PickPicture } from './CategoryIconSection';
+import { emojiGridWidth, type PickPicture } from './CategoryIconSection';
 import { CategoryPage } from './CategoryPage';
 import type { PageHeader } from './pageHeader';
 
@@ -374,6 +375,46 @@ describe('the icon', () => {
     await waitFor(() => expect(screen.getByTestId('category-picture')).toBeEnabled());
     expect(categoryIcon('finance')).toBeNull();
     expect(screen.queryByTestId('category-picture-sub')).toBeNull();
+  });
+
+  // The review of 1.2.0: each glyph's text frame is wider than its 44pt cell,
+  // and on the New Architecture iOS hit-tests a child past its parent, so a
+  // tap at a cell's right edge chose the emoji to its right, which saves at once.
+  it('keeps the glyphs out of hit-testing, so a tap chooses the cell it lands in', async () => {
+    await renderPage('work');
+    for (const emoji of ['💻', '🎓']) {
+      const glyph = screen.getByTestId(`category-emoji-glyph-${emoji}`);
+      expect(glyph.props.pointerEvents).toBe('none');
+      // Inside its own cell.
+      expect(screen.getByTestId(`category-emoji-${emoji}`)).toContainElement(glyph);
+    }
+  });
+
+  // The review of 1.2.0: left-aligned, the grid left 8pt on the left of an
+  // iPhone 17's card (402pt wide) and 28 on the right (49 at 375).
+  it('centres the grid in its card, its last row still starting at the grid’s left', async () => {
+    await renderPage('work');
+    const cells = () => StyleSheet.flatten(screen.getByTestId('category-emoji-cells').props.style);
+    // Before the card is measured, the cells simply wrap.
+    expect(cells().width).toBeUndefined();
+    // An iPhone 17, 402pt: the card's inside is 368 wide, 352 inside the
+    // grid's padding; seven to a row, 332, so 18 either side.
+    fireEvent(screen.getByTestId('category-emoji-grid'), 'layout', {
+      nativeEvent: { layout: { width: 368, height: 200, x: 0, y: 0 } },
+    });
+    expect(cells()).toMatchObject({ alignSelf: 'center', width: 7 * 44 + 6 * 4, flexWrap: 'wrap' });
+    expect(cells().justifyContent).toBeUndefined();
+    expect(emojiGridWidth(352)).toBe(332);
+    // A 393pt phone (the iPhone 16): seven too, 332 of 343.
+    expect(emojiGridWidth(343)).toBe(332);
+    // A 375pt phone: six to a row, 284 of 325.
+    expect(emojiGridWidth(325)).toBe(6 * 44 + 5 * 4);
+    // Never under one cell.
+    expect(emojiGridWidth(10)).toBe(44);
+    // Its heading at the card's footer inset, not the card's edge.
+    expect(StyleSheet.flatten(screen.getByTestId('category-icon-header').props.style)).toMatchObject({
+      paddingHorizontal: space.lg,
+    });
   });
 
   it('says an icon that couldn’t be saved under the card', async () => {

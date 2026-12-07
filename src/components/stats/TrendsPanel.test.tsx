@@ -1,13 +1,21 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { holdRanges } from '@/components/ui/holdRanges';
 import { __setFileExportDepsForTests, type FileExportDeps } from '@/export/file';
+import { computeRatingRange } from '@/engine/calibration';
 import { buildTrendSummary } from '@/engine/trends';
 import { useCategoryStore } from '@/store/categoryStore';
 import { useEntitlementStore } from '@/store/entitlementStore';
 import { usePredictionStore } from '@/store/predictionStore';
 import { useStatsStore } from '@/store/statsStore';
-import { FREE_ENTITLEMENT, type Category, type Prediction } from '@/types';
+import {
+  FREE_ENTITLEMENT,
+  MIN_N_OVERALL,
+  type Category,
+  type Prediction,
+  type RatingRange,
+  type UserStat,
+} from '@/types';
 
 import { TrendsPanel } from './TrendsPanel';
 
@@ -42,10 +50,36 @@ function history(): Prediction[] {
   return rows;
 }
 
+const day = (ym: string, i: number) => `${ym}-${String(i + 1).padStart(2, '0')}T12:00:00.000Z`;
+
+/** n calls in one month at one confidence, the first `hits` happening. */
+function monthOf(ym: string, n: number, hits: number, confidence: number): Prediction[] {
+  return Array.from({ length: n }, (_, i) => p(confidence, i < hits, day(ym, i % 28)));
+}
+
+/** n calls in one category at one confidence, the first `hits` happening. */
+function calls(n: number, hits: number, confidence: number, category: Category): Prediction[] {
+  return Array.from({ length: n }, (_, i) => p(confidence, i < hits, day('2026-09', i % 28), category));
+}
+
+/** The user stat the store would build: provisional under MIN_N_OVERALL scored. */
+function statFor(resolved: Prediction[]): UserStat {
+  const total = resolved.filter((r) => r.status !== 'skipped').length;
+  return {
+    user_id: 'u1',
+    calibration_rating: 80,
+    total_predictions: resolved.length,
+    total_resolved: total,
+    current_streak: 0,
+    rating_is_provisional: total < MIN_N_OVERALL,
+  };
+}
+
 function seed({
   isPlus = true,
   resolved = history(),
-}: { isPlus?: boolean; resolved?: Prediction[] } = {}) {
+  userStat = statFor(resolved),
+}: { isPlus?: boolean; resolved?: Prediction[]; userStat?: UserStat | null } = {}) {
   useEntitlementStore.setState({
     entitlement: isPlus
       ? { is_plus: true, source: 'annual', expires_at: null }
@@ -54,8 +88,29 @@ function seed({
     hydrated: true,
   });
   usePredictionStore.setState({ pending: [], resolved });
-  useStatsStore.setState({ trends: buildTrendSummary(resolved) });
+  useStatsStore.setState({
+    trends: buildTrendSummary(resolved),
+    userStat,
+    categoryRanges: rangesFor(resolved),
+  });
 }
+
+/** Each category's give-or-take, as the stats store works it out for Insights. */
+function rangesFor(resolved: Prediction[]): Partial<Record<Category, RatingRange>> {
+  const out: Partial<Record<Category, RatingRange>> = {};
+  for (const category of new Set(resolved.map((r) => r.category))) {
+    const range = computeRatingRange(resolved.filter((r) => r.category === category));
+    if (range) out[category] = range;
+  }
+  return out;
+}
+
+/**
+ * A scored row's text: its label, score, a give-or-take (a whole number, from
+ * the bootstrap) and its read, the range held as it's drawn.
+ */
+const scored = (label: string, score: number, read: string) =>
+  new RegExp(`^${label}${score}, give or take \\d+, ${holdRanges(read)}$`);
 
 function fileDeps(overrides: Partial<FileExportDeps> = {}): FileExportDeps {
   return {
@@ -109,6 +164,9 @@ describe('TrendsPanel — free', () => {
       seed({ isPlus: false });
       render(<TrendsPanel />);
       expect(screen.getByText(/3 months on file/)).toBeTruthy();
+      // Trends has rows, not a chart (record audit of 1.2.0, round 4).
+      expect(screen.getByText(/^Plus tracks your calibration month by month/)).toBeTruthy();
+      expect(screen.queryByText(/charts/)).toBeNull();
 
       seed({ isPlus: false, resolved: [p(70, true, '2026-11-02T12:00:00.000Z')] });
       render(<TrendsPanel />);
@@ -143,7 +201,7 @@ describe('TrendsPanel — Plus', () => {
     render(<TrendsPanel />);
 
     const row = screen.getByTestId('trend-period-2026-07');
-    expect(row).toHaveTextContent(/1 scored$/);
+    expect(row).toHaveTextContent('Jul 20261 scored answer, too few for a score');
     expect(row).not.toHaveTextContent('·');
   });
 
@@ -237,14 +295,283 @@ describe('TrendsPanel — Plus', () => {
     seed({ resolved: [...nextDay, ...farOut] });
     render(<TrendsPanel />);
 
+    // 80% said, 16 of 20 happened: under 5 points, so "well calibrated" (D57)
+    // at its one range, with its own give-or-take, as a score has (D35).
     expect(screen.getByTestId('trend-horizon-next_day')).toHaveTextContent(
-      /^Next day or sooner\d+, calibrated$/,
+      scored('Next day or sooner', 100, 'well calibrated at 80–100%'),
     );
     expect(screen.getByTestId('trend-horizon-longer')).toHaveTextContent(
       'Further out3 scored answers, too few for a score',
     );
     expect(screen.queryByTestId('trend-horizon-week')).toBeNull();
   });
+
+  // Record audit of 1.2.0: a row inside luck read "89, calibrated" off 77%
+  // said and 67% happened. "Well calibrated" only under 5 points, else "no
+  // clear lean", as the chart and the recaps say it (D57, closeToSaid).
+  it('says "well calibrated" only under 5 points, else "no clear lean"', () => {
+    const at = '2026-09-20T12:00:00.000Z';
+    // 77% said, 14 of 20 happened (70%): inside luck, 7 points off.
+    const work = Array.from({ length: 20 }, (_, i) => p(77, i < 14, at, 'work'));
+    // 80% said, 16 of 20 happened (80%): on the line.
+    const health = Array.from({ length: 20 }, (_, i) => p(80, i < 16, at, 'health'));
+    seed({ resolved: [...work, ...health] });
+    const summary = useStatsStore.getState().trends;
+    // Both inside luck by the engine's rule, so the words are the panel's.
+    expect(summary.categories.every((c) => c.direction === 'calibrated')).toBe(true);
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-category-work')).toHaveTextContent(scored('Work', 93, 'no clear lean'));
+    expect(screen.getByTestId('trend-category-health')).toHaveTextContent(
+      scored('Health', 100, 'well calibrated at 80–100%'),
+    );
+    expect(screen.queryByText(/\d, calibrated$/)).toBeNull();
+  });
+});
+
+// Record audit of 1.2.0 (BLOCKER): a row read its lean off pooled averages,
+// where opposite leans cancel. Each row now reads its ranges, as Insights'
+// chart, the recaps and trivia do (recordRead, the one lean rule, D35).
+describe('TrendsPanel — each row reads its ranges', () => {
+  // The audit's case: 15 at 85% (7 happened), 20 at 65% (18 happened). Pooled,
+  // 74% said and 71% happened: it read "Finance 69, well calibrated".
+  it('says a compressor leans both ways, as the table under it shows', () => {
+    seed({ resolved: [...calls(15, 7, 85, 'finance'), ...calls(20, 18, 65, 'finance')] });
+    const [finance] = useStatsStore.getState().trends.categories;
+    expect(finance.direction).toBe('calibrated');
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(
+      scored('Finance', 69, 'leans both ways'),
+    );
+    // A horizon reads its ranges the same way: every call here was due the day it was made.
+    expect(screen.getByTestId('trend-horizon-next_day')).toHaveTextContent(
+      scored('Next day or sooner', 69, 'leans both ways'),
+    );
+    expect(screen.queryByText(/well calibrated/)).toBeNull();
+    // The ranges it leans in are rows of the correction table below.
+    expect(screen.getByTestId('trend-correction-finance-80')).toHaveTextContent(
+      holdRanges('Finance at 80–100%47%, 7 of 15'),
+    );
+    expect(screen.getByTestId('trend-correction-finance-60')).toHaveTextContent(
+      holdRanges('Finance at 60–80%90%, 18 of 20'),
+    );
+  });
+
+  // One range too sure, the other inside luck: pooled, 54% said and 50%
+  // happened read "well calibrated". The range is named, as the recap and
+  // the chart name it.
+  it('names the one side a range leans to, and the range', () => {
+    seed({ resolved: [...calls(20, 13, 90, 'health'), ...calls(30, 12, 30, 'health')] });
+    const [health] = useStatsStore.getState().trends.categories;
+    expect(health.direction).toBe('calibrated');
+    expect(health.buckets.map((b) => b.direction)).toEqual(['calibrated', 'overconfident']);
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-category-health')).toHaveTextContent(
+      scored('Health', 84, 'overconfident at 80–100%'),
+    );
+  });
+
+  // Record audit of 1.2.0, round 3: "66, underconfident" read as the whole
+  // category's lean while Furthest off said finance runs too sure. 12 at 70%
+  // (11 happened) lean cautious; the 9 at 90% (3) and 9 at 50% (2) have too
+  // few for a lean word of their own and pull the pooled answers too sure.
+  it('says which range leans, so it isn’t read as the whole category', () => {
+    seed({
+      resolved: [...calls(12, 11, 70, 'finance'), ...calls(9, 3, 90, 'finance'), ...calls(9, 2, 50, 'finance')],
+    });
+    const [finance] = useStatsStore.getState().trends.categories;
+    expect(finance.direction).toBe('overconfident');
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(
+      scored('Finance', 66, 'underconfident at 60–80%'),
+    );
+  });
+
+  it('says "well calibrated" when every range with 10 is under 5 points off', () => {
+    // 70% said, 8 of 12 (67%); 90% said, 18 of 20 (90%).
+    seed({ resolved: [...calls(12, 8, 70, 'work'), ...calls(20, 18, 90, 'work')] });
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-category-work')).toHaveTextContent(scored('Work', 99, 'well calibrated'));
+  });
+
+  it('says "no clear lean" when a range inside luck is 5 or more points off', () => {
+    // 77% said, 14 of 20 (70%): inside luck, 7 points off.
+    seed({ resolved: calls(20, 14, 77, 'social') });
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-category-social')).toHaveTextContent(scored('Social', 93, 'no clear lean'));
+  });
+
+  // Record audit of 1.2.0, round 3: a range of 12 on the line beside one of 8
+  // far off (too few for its own lean word, D58): pooled, 78% said and 50%
+  // happened, a lean by the engine's rule. The row says it, as the yearly
+  // recap ("you ran overconfident") and Furthest off do; it said "no clear
+  // lean".
+  it('names the pooled lean when no range leans on its own', () => {
+    seed({ resolved: [...calls(12, 8, 70, 'personal'), ...calls(8, 2, 90, 'personal')] });
+    const [personal] = useStatsStore.getState().trends.categories;
+    expect(personal.direction).toBe('overconfident');
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-category-personal')).toHaveTextContent(
+      scored('Personal', 72, 'overconfident'),
+    );
+  });
+
+  // R11 (D35): the give-or-take beside a category's score is the one Insights'
+  // badge row shows, from the stats store, not a second bootstrap.
+  it('gives a category the give-or-take Insights shows', () => {
+    const health = [...calls(20, 13, 90, 'health'), ...calls(30, 12, 30, 'health')];
+    seed({ resolved: health });
+    const insights = useStatsStore.getState().categoryRanges.health!.giveOrTake;
+    expect(insights).toBeGreaterThan(0);
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-category-health')).toHaveTextContent(
+      holdRanges(`Health84, give or take ${insights}, overconfident at 80–100%`),
+    );
+    // Without one (give or take 0), the score stands alone, as on Insights.
+    act(() => useStatsStore.setState({ categoryRanges: {} }));
+    expect(screen.getByTestId('trend-category-health')).toHaveTextContent(
+      holdRanges('Health84, overconfident at 80–100%'),
+    );
+  });
+
+  // DESIGN_SYSTEM §8: a number and its label are one element.
+  it('is one VoiceOver element per row, its label then its figure', () => {
+    seed({ resolved: calls(20, 14, 77, 'social') });
+    render(<TrendsPanel />);
+    const row = screen.getByTestId('trend-category-social');
+    expect(row.props.accessible).toBe(true);
+    expect(row.props.accessibilityLabel).toMatch(/^Social, 93, give or take \d+, no clear lean$/);
+  });
+
+  // With no range at 10, the pooled answers can name a lean, never "well
+  // calibrated": no range has enough to vouch for it (record audit of 1.2.0,
+  // round 4).
+  it('reads a pooled lean when no range has 10, and no "well calibrated"', () => {
+    // 7 at 90%, 7 at 70%, 6 at 50%: 71% said, 5 of 20 happened.
+    const overconfident = [
+      ...calls(7, 2, 90, 'finance'),
+      ...calls(7, 2, 70, 'finance'),
+      ...calls(6, 1, 50, 'finance'),
+    ];
+    // 7 at 30%, 7 at 50%, 6 at 70%: 49% said, 10 of 20 happened.
+    const onTheLine = [
+      ...calls(7, 2, 30, 'social'),
+      ...calls(7, 4, 50, 'social'),
+      ...calls(6, 4, 70, 'social'),
+    ];
+    seed({ resolved: [...overconfident, ...onTheLine] });
+    const summary = useStatsStore.getState().trends;
+    expect(summary.categories.every((c) => c.buckets.every((b) => b.total_resolved < 10))).toBe(true);
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(
+      scored('Finance', 54, 'overconfident'),
+    );
+    expect(screen.getByTestId('trend-category-social')).toHaveTextContent(
+      scored('Social', 96, 'no clear lean'),
+    );
+  });
+
+  // The auditor's case (round 4): 7 at 90% (4 happened, 57%), 7 at 50% (6,
+  // 86%), 6 at 70% (4). Pooled, 70% said and 70% happened: it read "75, give
+  // or take 12, well calibrated" over two ranges far off either way.
+  it('says "no clear lean" over a thin compressor whose pooled answers match', () => {
+    seed({
+      resolved: [...calls(7, 4, 90, 'finance'), ...calls(7, 6, 50, 'finance'), ...calls(6, 4, 70, 'finance')],
+    });
+    const [finance] = useStatsStore.getState().trends.categories;
+    expect(finance.direction).toBe('calibrated');
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(
+      scored('Finance', 75, 'no clear lean'),
+    );
+    expect(screen.queryByText(/well calibrated/)).toBeNull();
+  });
+
+  // The auditor's case (round 4): one range of 10 on the line (70%, 7
+  // happened) beside 9 at 95% (4) and 9 at 30% (7). The chart says "well
+  // calibrated at 60–80%"; the row said it of the whole category.
+  it('names the range when only one range has 10 and it is close', () => {
+    seed({
+      resolved: [...calls(10, 7, 70, 'finance'), ...calls(9, 4, 95, 'finance'), ...calls(9, 7, 30, 'finance')],
+    });
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(
+      scored('Finance', 68, 'well calibrated at 60–80%'),
+    );
+  });
+});
+
+// Record audit of 1.2.0: at 20 answers a half, luck alone told 55% of
+// perfectly calibrated people of a 5-point change between the halves. No
+// recent-versus-earlier line in 1.2.0; it returns with a give-or-take on the
+// difference, as Insights' since-last-week has (D37).
+describe('TrendsPanel — no recent-versus-earlier line', () => {
+  it.each([
+    // 90% said, 10 of 20 (60); then 18 of 20 (100): 40 points.
+    ['a 40-point change', 10, 18, 90],
+    // 90% said, 18 of 20 (100); then 84% said, 16 of 20 (96): 4 points.
+    ['a 4-point change', 18, 16, 84],
+  ])('says nothing of %s between halves of 20', (_case, earlier, later, laterSaid) => {
+    seed({
+      resolved: [...monthOf('2026-08', 20, earlier, 90), ...monthOf('2026-09', 20, later, laterSaid)],
+    });
+    // The engine still works it out; the panel doesn't show it.
+    expect(useStatsStore.getState().trends.delta_recent).not.toBeNull();
+    render(<TrendsPanel />);
+
+    expect(screen.queryByTestId('trends-delta')).toBeNull();
+    expect(screen.queryByText(/recent calls|earlier ones|points (better|worse)|about the same/)).toBeNull();
+    expect(screen.queryByTestId('trends-calibrating')).toBeNull();
+    expect(screen.getByTestId('trend-period-2026-09')).toHaveTextContent(
+      /^Sep 2026\d+, give or take \d+, from 20 scored$/,
+    );
+  });
+});
+
+describe('TrendsPanel — the range you use', () => {
+  const spread = (each: number) =>
+    [10, 30, 50, 70, 90].flatMap((c) =>
+      Array.from({ length: each }, (_, i) => p(c, i < Math.round((each * c) / 100), day('2026-09', i))),
+    );
+
+  // Record audit of 1.2.0: it praised the whole range as what "makes the
+  // score trustworthy", before there was a score (round 1) and after one
+  // answer in a range (round 4). The count alone says it, unlocked or not.
+  it('says only the count when all five ranges are used', () => {
+    seed({ resolved: spread(2) }); // 10 scored: calibrating
+    const first = render(<TrendsPanel />);
+    expect(screen.getByText('5 of 5 ranges of how sure.')).toBeTruthy();
+    first.unmount();
+
+    // 16 at 90% and one call each at 10, 30, 50 and 70%: 20 scored, unlocked.
+    const once = [...calls(16, 14, 90, 'work'), ...[10, 30, 50, 70].map((c) => p(c, c > 40, day('2026-09', 1)))];
+    seed({ resolved: once });
+    render(<TrendsPanel />);
+    expect(screen.getByText('5 of 5 ranges of how sure.')).toBeTruthy();
+    expect(screen.queryByText(/trustworthy|all five ranges/)).toBeNull();
+  });
+
+  it('names the ranges not used yet, unlocked or not', () => {
+    seed({ resolved: calls(4, 2, 90, 'work') });
+    render(<TrendsPanel />);
+    expect(screen.getByTestId('trends-coverage')).toHaveTextContent(
+      holdRanges('Nothing yet in 0–20%, 20–40%, 40–60%, 60–80% — a score only covers the range you actually use.'),
+      { exact: false },
+    );
+  });
+});
+
+describe('TrendsPanel — Plus, empty and export', () => {
 
   it('says so when there is nothing to chart yet', () => {
     seed({ resolved: [] });
@@ -292,6 +619,112 @@ describe('TrendsPanel — Plus', () => {
 
     await waitFor(() =>
       expect(screen.getByTestId('trends-export-message')).toBeTruthy(),
+    );
+  });
+});
+
+// Record audit of 1.2.0 (R2): Trends had no unlock gate, so a Plus user with
+// 12 scored answers, all in one month, read the provisional rating as that
+// month's score, and a comparison of halves built on 6 answers each.
+describe('TrendsPanel — Plus, while the rating calibrates', () => {
+  const twelve = () =>
+    Array.from({ length: 12 }, (_, i) =>
+      p(90, i < 6 || i === 6, `2026-12-${String(i + 1).padStart(2, '0')}T12:00:00.000Z`),
+    );
+
+  it('shows each month as a count, with no score and no comparison', () => {
+    seed({ resolved: twelve() });
+    render(<TrendsPanel />);
+
+    // A month under 20 reads as a category under 20 does.
+    expect(screen.getByTestId('trend-period-2026-12')).toHaveTextContent(
+      'Dec 202612 scored answers, too few for a score',
+    );
+    expect(screen.queryByText(/, from \d+ scored/)).toBeNull();
+    expect(screen.queryByTestId('trends-delta')).toBeNull();
+    expect(screen.queryByText(/points (better|worse) calibrated|about the same/)).toBeNull();
+    expect(screen.getByTestId('trends-calibrating')).toHaveTextContent(
+      'Scores by month show up here once your score unlocks and a month holds 20.',
+    );
+    expect(screen.getByTestId('trend-category-work')).toHaveTextContent(
+      'Work12 scored answers, too few for a score',
+    );
+  });
+
+  // The panel's own gate, apart from the engine's floors: a month of 40 has a
+  // score and the halves a comparison, and neither shows while the rating
+  // reads provisional.
+  it('withholds a month’s score and the comparison while the rating calibrates', () => {
+    const forty = monthOf('2026-12', 40, 36, 90);
+    seed({ resolved: forty, userStat: { ...statFor(forty), rating_is_provisional: true } });
+    const summary = useStatsStore.getState().trends;
+    expect(summary.periods[0]?.provisional).toBe(false);
+    expect(summary.delta_recent).not.toBeNull();
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-period-2026-12')).toHaveTextContent('Dec 202640 scored answers');
+    expect(screen.queryByTestId('trends-delta')).toBeNull();
+    expect(screen.getByTestId('trends-calibrating')).toBeTruthy();
+    expect(screen.getByTestId('trend-category-work')).toHaveTextContent('Work40 scored answers');
+  });
+
+  // The lead names the worst leaning range: a verdict, which waits for the
+  // unlock as the chart's title does (chartTakeaway). The rows' counts stay.
+  it('names no leaning range above the correction rows', () => {
+    const at = '2026-12-05T12:00:00.000Z';
+    // 12 at 90% in finance, 5 happened: leans by the engine's rule.
+    const finance = Array.from({ length: 12 }, (_, i) => p(90, i < 5, at, 'finance'));
+    seed({ resolved: finance });
+    const rows = useStatsStore.getState().trends.corrections;
+    expect(rows.some((r) => r.direction !== 'calibrated')).toBe(true);
+    render(<TrendsPanel />);
+
+    expect(screen.queryByTestId('trends-corrections-lead')).toBeNull();
+    expect(screen.queryByText(/has come true/)).toBeNull();
+    expect(screen.getByTestId('trend-correction-finance-80')).toHaveTextContent(
+      holdRanges('Finance at 80–100%42%, 5 of 12'),
+    );
+  });
+
+  // Insights' own rule: no user stat yet reads as calibrating. Then even a
+  // category with 20 shows its count alone, not "too few".
+  it('reads no user stat yet as calibrating, as Insights does', () => {
+    seed({ resolved: history(), userStat: null });
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-period-2026-08')).toHaveTextContent(
+      'Aug 202610 scored answers, too few for a score',
+    );
+    expect(screen.queryByTestId('trends-delta')).toBeNull();
+    expect(screen.getByTestId('trends-calibrating')).toBeTruthy();
+    expect(screen.getByTestId('trend-category-work')).toHaveTextContent('Work20 scored answers');
+  });
+
+  it('shows the scores once the rating unlocks', () => {
+    seed({ resolved: [...monthOf('2026-08', 20, 18, 90), ...monthOf('2026-09', 20, 10, 50)] });
+    render(<TrendsPanel />);
+
+    // A month's score with its own give-or-take (D35), as the engine's
+    // bootstrap gives it.
+    const [aug] = useStatsStore.getState().trends.periods;
+    expect(aug.give_or_take).toBeGreaterThan(0);
+    expect(screen.getByTestId('trend-period-2026-08')).toHaveTextContent(
+      `Aug 2026${Math.round(aug.score)}, give or take ${aug.give_or_take}, from 20 scored`,
+    );
+    expect(screen.queryByTestId('trends-calibrating')).toBeNull();
+  });
+
+  // Record audit of 1.2.0: a month scored from 8 while every other score
+  // needs 20 (R2). Unlocked, a thinner month reads as a thin category does.
+  it('scores a month only from 20, once unlocked', () => {
+    seed({ resolved: [...monthOf('2026-08', 19, 17, 90), ...monthOf('2026-09', 20, 18, 90)] });
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-period-2026-08')).toHaveTextContent(
+      'Aug 202619 scored answers, too few for a score',
+    );
+    expect(screen.getByTestId('trend-period-2026-09')).toHaveTextContent(
+      /^Sep 2026\d+, give or take \d+, from 20 scored$/,
     );
   });
 });

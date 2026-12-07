@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { colors, space } from '@/constants/theme';
 
-import { CloseButton } from './CloseButton';
+import { CloseButton, SHEET_CLOSE_TOP } from './CloseButton';
 
 interface SheetCloseBarProps {
   onPress: () => void;
@@ -36,7 +36,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     paddingBottom: space.xs,
     paddingHorizontal: space.lg,
-    paddingTop: space.md,
+    // The one top inset every sheet's × has.
+    paddingTop: SHEET_CLOSE_TOP,
     zIndex: 1,
   },
   scrolled: { borderBottomColor: colors.hairline },

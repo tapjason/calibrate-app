@@ -3219,3 +3219,278 @@ describe('scheduler: changes while the reconcile runs', () => {
     expect(all(notifications).every((n) => n.date.toISOString() === at7)).toBe(true);
   });
 });
+
+// Final code review before 1.2.0's build 24: with the words on (D87), a
+// reminder could show a prediction's old words after a rewording, until the
+// next cold launch. The rewording's reschedule set the new words; then a
+// reminder set from an older copy of the prediction (a loop's snapshot, or a
+// request iOS finished later) landed, was recorded, and cancelled the new one.
+describe('scheduler: a prediction that changes while its reminder is being set', () => {
+  const at7 = '2099-06-01T19:00:00.000Z';
+  const settle = async () => {
+    for (let i = 0; i < 20; i += 1) await flush();
+  };
+  const make = (title: string) =>
+    usePredictionStore.getState().create({
+      title,
+      category: 'health',
+      confidence: 70,
+      due_date: '2099-06-01T12:00:00.000Z',
+    });
+  const all = (notifications: FakeNotifications) => Array.from(notifications.scheduled.values());
+  const forPrediction = (notifications: FakeNotifications, id: string) =>
+    all(notifications).filter((r) => r.data?.predictionId === id);
+
+  /** New words by hand: Edit's save. */
+  const reword = (id: string, title: string) =>
+    usePredictionStore.getState().update(id, {
+      title,
+      category: 'health',
+      due_date: '2099-06-01T12:00:00.000Z',
+    });
+  /** New words from another phone: a foreground pull replaces the open list. */
+  const pull = (id: string, title: string) =>
+    usePredictionStore.setState({
+      pending: usePredictionStore.getState().pending.map((o) => (o.id === id ? { ...o, title } : o)),
+    });
+
+  interface Held {
+    body: string;
+    date: string;
+    release: () => void;
+  }
+
+  /**
+   * A fake whose scheduling can be held: each held request waits, in the
+   * order made, with what it would show, until released by hand.
+   */
+  function holding(granted = true) {
+    const notifications = makeFakeNotifications(granted);
+    const schedule = notifications.scheduleNotificationAsync;
+    const waiting: Held[] = [];
+    const state = { hold: false };
+    notifications.scheduleNotificationAsync = async (req) => {
+      if (state.hold) {
+        await new Promise<void>((resolve) =>
+          waiting.push({
+            body: req.content.body,
+            date: req.trigger.date.toISOString(),
+            release: resolve,
+          }),
+        );
+      }
+      return schedule(req);
+    };
+    __setDepsForTests({ notifications, navigator: makeFakeNavigator() });
+    return { notifications, waiting, state };
+  }
+
+  afterEach(() => {
+    __resetPermissionStateForTests();
+    useSettingsStore.setState({ notificationPermission: null });
+  });
+
+  // (a) The words switch turned on sets every reminder again from one
+  // snapshot of the open list; B is reworded by hand while A's is being set.
+  it.each([
+    ['the new words land first', true],
+    ['the old words land first', false],
+  ])('new words during the words switch’s reset: one reminder, the new words (%s)', async (_label, newFirst) => {
+    const { notifications, waiting, state } = holding();
+    await initNotifications();
+    const a = await make('A');
+    const b = await make('B');
+    await settle();
+    expect(all(notifications)).toHaveLength(2);
+
+    state.hold = true;
+    useSettingsStore.setState({ reminderShowsWords: true }); // rescheduleAll
+    await settle();
+    expect(all(notifications)).toHaveLength(0);
+    expect(waiting.map((w) => w.body)).toEqual(['A · You said 70%']);
+
+    await reword(b.id, 'B, reworded');
+    await settle();
+    expect(waiting.map((w) => w.body)).toEqual(['A · You said 70%', 'B, reworded · You said 70%']);
+
+    if (newFirst) {
+      waiting[1].release();
+      await settle();
+    }
+    waiting[0].release();
+    await settle();
+    // The loop reaches its copy of B, with the old words.
+    expect(waiting.map((w) => w.body)).toEqual([
+      'A · You said 70%',
+      'B, reworded · You said 70%',
+      'B · You said 70%',
+    ]);
+    waiting[2].release();
+    await settle();
+    if (!newFirst) {
+      waiting[1].release();
+      await settle();
+    }
+
+    expect(forPrediction(notifications, a.id).map((r) => r.body)).toEqual(['A · You said 70%']);
+    expect(forPrediction(notifications, b.id).map((r) => r.body)).toEqual(['B, reworded · You said 70%']);
+    expect(all(notifications)).toHaveLength(2);
+    expect(all(notifications).every((r) => r.data?.words === true && r.date.toISOString() === at7)).toBe(true);
+
+    // And the one left is the one on record: an answer takes it back.
+    await usePredictionStore.getState().resolve(b.id, 'resolved_yes');
+    await settle();
+    expect(forPrediction(notifications, b.id)).toHaveLength(0);
+  });
+
+  // (b) Allowed again in iOS Settings after iOS let go of what it held: the
+  // catch-up sets each open prediction from one snapshot; B's new words
+  // arrive in a pull while A's is being set, and their reminder is still
+  // being set when the loop reaches its old copy of B.
+  it('new words during the catch-up after notifications are allowed again: one reminder, the new words', async () => {
+    useSettingsStore.setState({ reminderShowsWords: true });
+    const { notifications, waiting, state } = holding();
+    await initNotifications();
+    const a = await make('A');
+    const b = await make('B');
+    await settle();
+    expect(all(notifications)).toHaveLength(2);
+
+    // Withdrawn in iOS Settings, and iOS lets go of what it held.
+    notifications.setGranted(false);
+    useSettingsStore.getState().setNotificationPermission('denied');
+    await settle();
+    notifications.scheduled.clear();
+
+    state.hold = true;
+    notifications.setGranted(true);
+    useSettingsStore.getState().setNotificationPermission('granted'); // catchUp
+    await settle();
+    expect(waiting.map((w) => w.body)).toEqual(['A · You said 70%']);
+
+    pull(b.id, 'B, from the other phone');
+    await settle();
+    expect(waiting.map((w) => w.body)).toEqual([
+      'A · You said 70%',
+      'B, from the other phone · You said 70%',
+    ]);
+
+    waiting[0].release();
+    await settle();
+    // B has nothing on record yet, so the loop sets its old copy.
+    expect(waiting.map((w) => w.body)).toEqual([
+      'A · You said 70%',
+      'B, from the other phone · You said 70%',
+      'B · You said 70%',
+    ]);
+    // iOS finishes the new words first, then the old.
+    waiting[1].release();
+    await settle();
+    waiting[2].release();
+    await settle();
+
+    expect(forPrediction(notifications, a.id).map((r) => r.body)).toEqual(['A · You said 70%']);
+    expect(forPrediction(notifications, b.id).map((r) => r.body)).toEqual([
+      'B, from the other phone · You said 70%',
+    ]);
+    expect(all(notifications)).toHaveLength(2);
+
+    await usePredictionStore.getState().remove(b.id);
+    await settle();
+    expect(forPrediction(notifications, b.id)).toHaveLength(0);
+  });
+
+  // (c) Two requests for one prediction, the second made after a change, that
+  // iOS finishes in either order. With the words, new words; with or without
+  // them, a new due date.
+  it.each([
+    ['new words', 'the new one first', true],
+    ['new words', 'the old one first', false],
+    ['a new due date', 'the new one first', true],
+    ['a new due date', 'the old one first', false],
+  ])('two requests for one prediction, after %s, finished in either order (%s): one reminder, the new one', async (change, _label, newFirst) => {
+    useSettingsStore.setState({ reminderShowsWords: true });
+    const { notifications, waiting, state } = holding();
+    await initNotifications();
+
+    state.hold = true;
+    const p = await make('Ship it');
+    await settle();
+    expect(waiting).toHaveLength(1);
+    if (change === 'new words') {
+      await reword(p.id, 'Ship the beta');
+    } else {
+      await usePredictionStore.getState().update(p.id, {
+        title: 'Ship it',
+        category: 'health',
+        due_date: '2099-06-08T12:00:00.000Z',
+      });
+    }
+    await settle();
+    expect(waiting).toHaveLength(2);
+
+    const [older, newer] = waiting;
+    for (const held of newFirst ? [newer, older] : [older, newer]) {
+      held.release();
+      await settle();
+    }
+
+    const left = forPrediction(notifications, p.id);
+    expect(left).toHaveLength(1);
+    expect(all(notifications)).toHaveLength(1);
+    if (change === 'new words') {
+      expect(left[0]).toMatchObject({ body: 'Ship the beta · You said 70%', data: expect.objectContaining({ fireAt: at7 }) });
+    } else {
+      expect(left[0].body).toBe('Ship it · You said 70%');
+      expect(left[0].date.toISOString()).toBe('2099-06-08T19:00:00.000Z');
+    }
+
+    await usePredictionStore.getState().resolve(p.id, 'resolved_no');
+    await settle();
+    expect(all(notifications)).toHaveLength(0);
+  });
+
+  // The reminder time (D38) is in the trigger too: one set for the old time
+  // while the time changed doesn't take the place of one set for the new.
+  it('a reminder set for the old time while the time changed: one reminder, at the new time', async () => {
+    const { notifications, waiting, state } = holding();
+    await initNotifications();
+
+    state.hold = true;
+    const p = await make('Walk 30 minutes');
+    await settle();
+    useSettingsStore.setState({ dueReminderTime: { hour: 20, minute: 0 } }); // rescheduleAll
+    await settle();
+    expect(waiting.map((w) => w.date)).toEqual([at7, '2099-06-01T20:00:00.000Z']);
+
+    waiting[1].release();
+    await settle();
+    waiting[0].release();
+    await settle();
+
+    const left = forPrediction(notifications, p.id);
+    expect(left.map((r) => r.date.toISOString())).toEqual(['2099-06-01T20:00:00.000Z']);
+    expect(all(notifications)).toHaveLength(1);
+  });
+
+  // With the words off the body doesn't quote the title, so new words alone
+  // don't make a reminder being set stale: it stays, once.
+  it('with the words off, new words while one is being set leave it be', async () => {
+    const { notifications, waiting, state } = holding();
+    await initNotifications();
+
+    state.hold = true;
+    const p = await make('Ship it');
+    await settle();
+    await reword(p.id, 'Ship the beta');
+    await settle();
+    expect(waiting).toHaveLength(1);
+
+    waiting[0].release();
+    await settle();
+
+    expect(forPrediction(notifications, p.id)).toHaveLength(1);
+    expect(forPrediction(notifications, p.id)[0].data?.words).toBe(false);
+    expect(notifications.cancelCalls).toBe(0);
+  });
+});

@@ -54,9 +54,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: space.sm,
     justifyContent: 'space-between',
-    marginTop: space.sm,
   },
-  label: { ...type.subhead, color: colors.textSecondary, flexShrink: 1 },
+  // The row-label style the switches above and below it use (SettingsToggleRow):
+  // in subhead grey it read as a footnote to them, not a setting of its own
+  // (the review of 1.2.0).
+  label: { ...type.callout, color: colors.textPrimary, flexShrink: 1, fontWeight: '500' },
   button: {
     borderColor: colors.controlBorder,
     borderRadius: radius.sm,

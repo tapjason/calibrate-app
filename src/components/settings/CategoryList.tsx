@@ -253,15 +253,20 @@ export function CategoryList({ onOpen, onNew, header, focused = true }: Category
             testID="categories-shown"
           >
             {shown.map((c) => row(c, 'shown'))}
-            <SettingsRow
-              key="new"
-              label="New category"
-              icon={{ sf: 'plus.circle', ion: 'add-circle-outline' }}
-              tone="action"
-              chevron={false}
-              onPress={() => tap(onNew)}
-              testID="categories-new"
-            />
+            {/* Not while editing, as Reminders hides Add List in Edit: the
+                rows move right for their minus and New category, which has
+                none, fell out of line with them (the review of 1.2.0). */}
+            {!editing && (
+              <SettingsRow
+                key="new"
+                label="New category"
+                icon={{ sf: 'plus.circle', ion: 'add-circle-outline' }}
+                tone="action"
+                chevron={false}
+                onPress={() => tap(onNew)}
+                testID="categories-new"
+              />
+            )}
           </SettingsGroup>
           {error?.section === 'shown' && (
             <Text style={styles.error} testID="categories-error">
@@ -272,7 +277,7 @@ export function CategoryList({ onOpen, onNew, header, focused = true }: Category
 
         {hidden.length > 0 && (
           <View>
-            <SectionHeader title="Hidden" testID="categories-hidden-header" />
+            <SectionHeader title="Hidden" inset testID="categories-hidden-header" />
             <View style={styles.section}>
               <SettingsGroup separatorInset={inset} footer={HIDDEN_FOOTER} testID="categories-hidden">
                 {hidden.map((c) => row(c, 'hidden'))}

@@ -68,10 +68,12 @@ describe('CalibrationChart', () => {
 
 // Geometry. At a faked 300-wide layout the plot math is fully determined, so
 // we can pin actual pixel positions rather than just "a circle exists". The
-// drawing is 300 + 22 + 16 = 338 tall: the plot as it was when the drawing was
-// square, and a band for each axis title (owner's note #3). Padding (from the
-// component): left 34, right 12, top 12 + 22 = 34, bottom 28 + 16 = 44 →
-//   innerW = 300 - 34 - 12 = 254, innerH = 338 - 34 - 44 = 260 (as before)
+// plot is 300 - 40 = 260 tall, as it was when the drawing was square; over it
+// a band for the y axis's title (owner's note #3), under it room for a
+// full-size dot at 0% over the x ticks (the review of 1.2.0) and the x axis's
+// title. Padding (from the component): left 34, right 12, top 12 + 22 = 34,
+// bottom 33 + 16 = 49, so the drawing is 260 + 34 + 49 = 343 tall →
+//   innerW = 300 - 34 - 12 = 254, innerH = 260 (as before)
 //   xOf(conf) = 34 + (conf/100) * 254      (confidence → px, left→right)
 //   yOf(rate) = 34 + (1 - rate) * 260      (rate → px, flipped: 1 is at top)
 describe('CalibrationChart geometry', () => {
@@ -261,9 +263,11 @@ describe('CalibrationChart axis titles', () => {
       .join('');
   const PAD_TOP = 34;
   const BOTTOM = 294; // 34 + 260, at 300 wide
-  const HEIGHT = 338;
+  const HEIGHT = 343;
   const TITLE_FONT = 13;
   const TICK_FONT = 12;
+  /** The x ticks' baseline under the plot, clear of a full-size dot at 0%. */
+  const X_TICK_BASELINE = 22;
 
   it('names the y axis over its top left and the x axis under its ticks', () => {
     const view = render(<CalibrationChart buckets={[bucket({ low: 60 })]} />);
@@ -281,11 +285,43 @@ describe('CalibrationChart axis titles', () => {
     // Starting at the left of the tick numbers, not inside the plot.
     expect(Number(y.props.x)).toBeGreaterThanOrEqual(0);
     expect(Number(y.props.x)).toBeLessThan(34 - 5 - TICK_FONT);
-    // Under the x ticks (baseline 17 below the plot), inside the drawing.
-    expect(Number(x.props.y) - TITLE_FONT * 0.75).toBeGreaterThan(BOTTOM + 17 + 3);
+    // Under the x ticks, inside the drawing.
+    expect(Number(x.props.y) - TITLE_FONT * 0.75).toBeGreaterThan(BOTTOM + X_TICK_BASELINE + 3);
     expect(Number(x.props.y) + TITLE_FONT * 0.25).toBeLessThanOrEqual(HEIGHT);
     // Centred under the plot.
     expect(Number(x.props.x)).toBeCloseTo((34 + 288) / 2);
+  });
+
+  // The review of 1.2.0: a dot at 0% happened was drawn over the "80%" under
+  // it. The full-size dot (radius 10, a 1.5 outline) at either edge: its
+  // bottom clears the x ticks' tops at 0%, its top stays inside the drawing
+  // and under the y axis's title at 100%. The dots keep their places.
+  it('keeps a full-size dot at 0% or 100% off the labels and inside the drawing', () => {
+    const view = render(
+      <CalibrationChart
+        buckets={[
+          bucket({ low: 80, high: 100, stated_confidence_mean: 85, actual_rate: 0, total_resolved: 40 }),
+          bucket({ low: 20, high: 40, stated_confidence_mean: 25, actual_rate: 1, total_resolved: 40 }),
+        ]}
+      />,
+    );
+    layout(view);
+    const low = view.getByTestId('point-80', opts).props;
+    const high = view.getByTestId('point-20', opts).props;
+    const reach = (p: { r: unknown; strokeWidth: unknown }) => Number(p.r) + Number(p.strokeWidth) / 2;
+    expect(reach(low)).toBeCloseTo(10.75);
+    // Where they always were.
+    expect(Number(low.cy)).toBeCloseTo(BOTTOM);
+    expect(Number(high.cy)).toBeCloseTo(PAD_TOP);
+    for (const t of [0, 20, 40, 60, 80, 100]) {
+      const tick = view.getByTestId(`x-tick-${t}`, opts);
+      expect(Number(tick.props.y)).toBe(BOTTOM + X_TICK_BASELINE);
+      // The figures' tops, about three quarters of the size up.
+      expect(Number(tick.props.y) - TICK_FONT * 0.75).toBeGreaterThanOrEqual(Number(low.cy) + reach(low) + 2);
+    }
+    const yTitle = view.getByTestId('axis-title-y', opts);
+    expect(Number(high.cy) - reach(high)).toBeGreaterThan(Number(yTitle.props.y) + TITLE_FONT * 0.25);
+    expect(Number(high.cy) - reach(high)).toBeGreaterThanOrEqual(0);
   });
 
   it('sets them in the ticks’ family, a point larger, in textSecondary', () => {

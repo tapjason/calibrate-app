@@ -12,7 +12,8 @@ phone schedules for itself (§4); a category's picture stays on the phone (§1, 
 as since D40); the You tab's new pages only move switches (Usage stats to You → Advanced, the
 Coach to the Plus page, the app lock to You → Privacy). Nothing new leaves the phone. **D70 and
 D71 change no answer either**: the under-13 rule only stops collection on a phone it applies to.
-**D73** removed an on-device check that sent nothing: nothing to declare.
+**D73** removed an on-device check that sent nothing: nothing to declare. **Open, for every
+build:** the Device ID row (§1), RevenueCat's IDFV header, found 2026-12-06.
 
 **The server.** Migrations 010–012 are applied live (2026-11-20): guest counts carry a hashed id
 and day-only times (010); the offset columns exist (011), unused while `UTC_OFFSET_SYNC` is off;
@@ -46,7 +47,8 @@ The short version:
   of the app's own, no cross-app linkage; `package.json` has no analytics or attribution
   dependency. **No ATT prompt.** Apple's own crash reports reach App Store Connect, and Apple:
   "You are not responsible for disclosing data collected by Apple."
-- **From someone who never signs in, only a few usage counts, with no id.** The core loop runs
+- **From someone who never signs in: a few usage counts with no id, and RevenueCat's launch
+  check** (its anonymous id, the IP address and the vendor identifier, §2). The core loop runs
   offline against SQLite. Eight funnel events (`GUEST_EVENT_NAMES`, `src/analytics/events.ts`,
   sent by `flush.ts`) go to `guest_analytics_events` with no user, install or device id (D43),
   and only after the Warm-up's first screen has shown the line about them and the Usage stats
@@ -72,11 +74,10 @@ The short version:
     Apple answers.
   - After a background under-13 answer, a request in flight completes, and RevenueCat stays
     configured for that run, refreshing on its own; never from the next launch.
-  - With Google, Supabase has created or found the user at its callback before the app re-checks
-    the rule; an email sign-in sent before a background under-13 answer goes through, then is
-    frozen.
-  - On a waiting launch, a signed-in sync goes ahead after 60 s (`AGE_SYNC_WAIT_MS`) and
-    sign-out's last push after 5 s (`AGE_ANSWER_WAIT_MS`); the per-request check stops them.
+  - With Google, Supabase has made or found the user before the app re-checks the rule; an email
+    sign-in sent before a background under-13 answer goes through, then is frozen.
+  - On a waiting launch, a signed-in sync goes ahead after 60 s (`AGE_SYNC_WAIT_MS`), sign-out's
+    last push after 5 s (`AGE_ANSWER_WAIT_MS`); the per-request check stops them.
   - A sign-out while RevenueCat isn't running leaves that account's id and purchase status in
     RevenueCat's cache on the phone until it next starts (`dropCachedAccount`); Erase doesn't clear
     it. Nothing leaves the phone.
@@ -97,14 +98,13 @@ The short version:
 | Usage Data → **Product Interaction** | Yes | Yes | No | Analytics, App Functionality (the Coach's daily request count, `supabase/migrations/002_coach_usage.sql`) | `src/analytics/events.ts`: a closed catalogue of numbers, yes/no values and fixed labels (§3); `warmup_completed` carries the Warm-up's 0–100 score and `practice_completed` the number right, guests included. Guests: the short version and §3. The sign-in screen says what goes up and carries the same switch (D71 (d); `USAGE_NOTE` in `src/components/account/SignInView.tsx`). Nothing is queued or sent while local-only; on a launch that waits for Apple's answer nothing is sent before it, and what is recorded meanwhile waits in the phone's queue, which an under-13 answer clears (D70; `track.ts`, `flush.ts`; `src/age/localOnly.ts`). Before reading its queue and before every request the flush checks again that uploads may start, Usage stats is on and, for a guest, that the notice was shown (`maySend`). Linked: a signed-in person's are. Kept 13 months (D69; `supabase/migrations/012_usage_counts_retention.sql`: a daily `pg_cron` job by `received_at`, at most 100,000 rows per account, and a 400 MB storage ceiling; a refused insert, `PT429`, stays queued on the phone) |
 | **IP address** (declared as Diagnostics → **Other Diagnostic Data**) | **Yes** (owner, 2026-11-19, as corrected) | Yes | No | App Functionality (security, keeping the service running) | Supabase's request and sign-in logs (1 day on Free, 7 on Pro); `auth.sessions.ip` with `user_agent`, written on every token refresh and kept while the session lasts, which by default is until a sign-out with a connection or the account's deletion ([Supabase sessions](https://supabase.com/docs/guides/auth/sessions): "By default, it lasts indefinitely"); the gateway's `edge_logs` can record the country (`cf_ipcountry`, [Log fields](https://supabase.com/docs/guides/observability/log-field-reference)), which nothing reads. Apple: declare IP address "based on how you use" it. Nothing derives a location or uses it for ads, so Location stays No. RevenueCat's requests also carry one |
 | Purchases → **Purchase History** | Yes | Yes | No | App Functionality, Analytics (`purchase_completed` carries the plan and trial flags) | Apple IAP via RevenueCat; `supabase/functions/revenuecat-webhook/` |
-| Identifiers → Device ID / Advertising | **No** | — | — | — | no ad or attribution SDK in `package.json` |
+| Identifiers → **Device ID** | **Open.** Recommended until RevenueCat answers: **Yes** (the stricter answer, as for Name) | Recommended: Yes | No | Recommended: App Functionality | RevenueCat's SDK sends the vendor identifier (IDFV) as the header `X-Apple-Device-Identifier` on every request, signed-out launches included (§2). "Collected?" depends on whether RevenueCat keeps it beyond the request, which only RevenueCat can say; the owner is asking them. No advertising identifier (IDFA) is read: no ad or attribution SDK in `package.json` |
 | Diagnostics (crash, performance) | **No** | — | — | — | no crash reporter in `package.json`. Apple's crash reports from TestFlight testers and customers who share analytics are Apple's collection ([Acquiring crash reports](https://developer.apple.com/documentation/xcode/acquiring-crash-reports-and-diagnostic-logs)); the policy's §2 says Apple may share them |
 | Health, Financial Info, Location, Contacts, Browsing History, Sensitive Info | **No** (Location: until the offsets are sent, then Coarse Location above; Precise stays No) | — | — | — | never requested; the app asks for no location permission |
 | User Content → **Photos or Videos** (a category's picture, D40) | **No** | — | — | — | `src/media/iconImage.ts`: the system picker (`launchImageLibraryAsync`, images only, square crop), cropped and shrunk to 120 px on the phone (`ICON_IMAGE_PX`, `squarePng`), kept only as a PNG data URI in the local `categories` table (`icon_image`, SQLite `011_category_icons`); `pickIconImage` deletes the picker's and manipulator's cache files. Nothing in `src/supabase/`, `src/export/`, `src/share/`, `src/analytics/` or `src/ai/` reads it, and no share card shows it. iOS's line: "…It stays on this phone." (`photosPermission`, `app.json`; camera and microphone off). The label counts only data that leaves the device |
 | Other Data → age range | **No** | — | — | — | Asked of Apple on iOS 26+; only the band is stored, on the device, never sent (`src/age/ageRange.ts`; §4a). Read for the under-13 rule alone, which only stops collection |
 
-"Finance" and "health" are category labels the person picks, not financial or health data in
-Apple's sense: no accounts, HealthKit or transactions.
+"Finance" and "health" are category labels, not financial or health data in Apple's sense.
 
 **The Coach's summary.** Our server stores none of it (only the daily count, `coach_usage`), and
 OpenAI receives no account id (`supabase/functions/coach/index.ts`, the `messages` it sends). But
@@ -168,10 +168,15 @@ account out before reading any entitlement (`dropCachedAccount`). Guest Erase do
 RevenueCat, so its anonymous install id stays (the policy's §7). **Signed
 out**, it is still configured at launch to read the entitlement (`appUserIdFor`): the SDK mints a
 random per-install `$RCAnonymousID` and sends it with the usual request details (app version,
-locale; RevenueCat "does not collect precise or coarse location data, only locale and currency
-code", [Apple App Privacy](https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy)).
-Not a device identifier, not tracking: no row. Its webhook writes the entitlement to
-`public.entitlements`, so the server gates Plus without trusting the client.
+locale; no location, [RevenueCat](https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy)).
+**Every request, signed in or out, also carries the vendor identifier**: `react-native-purchases`
+10.9.0 pins `PurchasesHybridCommon` 18.33.1 (`node_modules/react-native-purchases/RNPurchases.podspec`),
+which pins RevenueCat (purchases-ios) 5.87.1, whose `HTTPClient.swift` sets
+`X-Apple-Device-Identifier` to `UIDevice.current.identifierForVendor` (`SystemInfo.swift`). The pods
+are fetched at build time, so this was read from purchases-ios 5.87.1's public source by the
+policy audit of 2026-12-06. Not tracking; whether it is collected is open (§1, Device ID). Its
+webhook writes the entitlement to `public.entitlements`, so the server gates Plus without
+trusting the client.
 
 ### Apple
 IAP and, if chosen, Sign in with Apple (a private relay address is treated as any other email).
@@ -303,11 +308,17 @@ don't name the company (owner, 2026-11-17); the policy's §3 names OpenAI.
 
 ## 6. iOS privacy manifests
 
-The packages that use required-reason APIs ship their own `PrivacyInfo.xcprivacy` in
-`node_modules` (React Native, AsyncStorage, `expo-application`, `expo-constants`,
-`expo-file-system`, `expo-notifications`, `expo-localization`: UserDefaults, CA92.1).
-`react-native-purchases` ships none in `node_modules`: its native code comes from RevenueCat's
-`PurchasesHybridCommon` pod (18.33.1) at build time, not read here. `expo-age-range`,
+What the packages' own `PrivacyInfo.xcprivacy` files declare (in `node_modules`; none declares
+collected data):
+- React Native (`React/Resources`): FileTimestamp C617.1, UserDefaults CA92.1.
+- AsyncStorage and `expo-application`: FileTimestamp C617.1.
+- `expo-constants`, `expo-notifications`, `expo-localization`: UserDefaults CA92.1.
+- `expo-file-system`: FileTimestamp 0A2A.1, 3B52.1; DiskSpace E174.1, 85F4.1.
+
+`react-native-purchases` ships none in `node_modules`; its native pods, fetched at build time, do
+(read from their public sources by the policy audit of 2026-12-06): `PurchasesHybridCommon`
+18.33.1, UserDefaults CA92.1, no data, no tracking; RevenueCat 5.87.1, UserDefaults CA92.1 and
+Purchase History, not linked, App Functionality, no tracking. `expo-age-range`,
 `expo-local-authentication`, `expo-secure-store` and `expo-crypto` ship none and need none: the
 Keychain, LocalAuthentication, the age-range API, random bytes and SHA-256 aren't required-reason
 types.

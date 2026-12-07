@@ -9,6 +9,7 @@ import { render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { CLOSE_BUTTON_SIZE } from '@/components/ui/CloseButton';
 import { type } from '@/constants/theme';
 import { usePredictionStore } from '@/store/predictionStore';
 import type { Prediction } from '@/types';
@@ -88,6 +89,24 @@ describe('Log’s title at the largest text sizes', () => {
     expect(title.props.maxFontSizeMultiplier).toBeUndefined();
     // The note under it still wraps freely.
     expect(screen.getByTestId('log-renumber-note').props.numberOfLines).toBeUndefined();
+  });
+});
+
+// The review of 1.2.0: the title's line sat 8 above the ×'s centre.
+describe('Log’s title beside the ×', () => {
+  it('starts the title 8 down at the default size, so its first line is centred on the ×', () => {
+    const dims = jest
+      .spyOn(require('react-native/Libraries/Utilities/useWindowDimensions'), 'default')
+      .mockReturnValue({ width: 402, height: 874, scale: 3, fontScale: 1 });
+    try {
+      render(<LogScreen />);
+      const block = StyleSheet.flatten(screen.getByTestId('log-sheet-title-block').props.style);
+      // (44 − 28) / 2: the ×'s centre at 22, the title's line 8 to 36.
+      expect(block.paddingTop).toBe((CLOSE_BUTTON_SIZE - type.title2.lineHeight) / 2);
+      expect(block.paddingTop).toBe(8);
+    } finally {
+      dims.mockRestore();
+    }
   });
 });
 

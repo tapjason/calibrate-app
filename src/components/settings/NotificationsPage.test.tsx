@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import {
   __setPersistenceForTests,
@@ -344,6 +344,24 @@ describe('Notifications: reminders and the digest', () => {
     // Named as shown, for Voice Control (blind playtest 2026-11-12, finding 2).
     expect(screen.getByTestId('digest-day-3').props.accessibilityLabel).toBe('Wed');
     expect(screen.getByTestId('digest-day-3').props.accessibilityHint).toBe('Weekly digest on Wednesday');
+  });
+
+  // The review of 1.2.0: the times and days sat 20 under the row above and 12
+  // over the next, and "Reminder time" was grey subhead beside ink row labels.
+  it('spaces the times and days evenly, and labels the times as the switches are labelled', () => {
+    useSettingsStore.setState({ remindersEnabled: true, digestEnabled: true });
+    renderPage();
+    const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+    for (const id of ['reminder-time', 'digest-time', 'digest-day']) {
+      expect(flat(id).marginTop).toBeUndefined();
+    }
+    const rowLabel = StyleSheet.flatten(screen.getByText('Due-day reminders').props.style);
+    for (const words of ['Reminder time', 'Digest time']) {
+      const label = StyleSheet.flatten(screen.getByText(words).props.style);
+      for (const key of ['fontFamily', 'fontSize', 'lineHeight', 'fontWeight', 'color'] as const) {
+        expect(label[key]).toEqual(rowLabel[key]);
+      }
+    }
   });
 
   // Off, no day or time that reads as still coming (blind playtest 2026-11-13, run 7).

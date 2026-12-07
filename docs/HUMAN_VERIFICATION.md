@@ -5,9 +5,11 @@ Batch C (every build), D (what changed), the runbook and E (each release), A and
 A box is ticked only when the owner reports it. Past results and retired sections cited elsewhere (C2, the old
 D5–D9 steps) are in git history; results also in `docs/design/OWNER_NOTES.md`.
 
-## This build: 1.2.0 (23)
+## This build: 1.2.0 (24)
 
-JS only; none of 1.2.0 has run on a phone or simulator. Reply by number: pass, or fail with a screenshot.
+JS only; none of 1.2.0 has run on a phone or simulator. Build 23 was not submitted; build 24 adds the final
+review's fixes (24–29 below). Install it over the App Store's 1.1.3 first (don't delete the app): your data,
+settings and Plus stay, each reminder comes once. Reply by number: pass, or fail with a screenshot.
 
 ### If you only have ten minutes
 
@@ -45,7 +47,7 @@ JS only; none of 1.2.0 has run on a phone or simulator. Reply by number: pass, o
 
 - [ ] **15. New user.** Fresh install, not signed in, Warm-up, one prediction: "Calibrating", the bar, "Your chart
   and badges show up here once your score unlocks.", Share; no chart, no Plus card.
-- [ ] **16. The fold.** After a scored answer, "See what’s here so far" opens, "Show less" closes. Share opened and
+- [ ] **16. The fold.** After a scored answer, "See what’s here so far" opens, "Hide what’s here so far" closes. Share opened and
   closed (or swiped down) leaves it open; Today and back closes it.
 - [ ] **17. The chart.** "What happened" above the left edge, clear of "100"; "What you said" below; "Each dot is
   one range…" under it; no "n=". Warm-up result too.
@@ -62,6 +64,23 @@ JS only; none of 1.2.0 has run on a phone or simulator. Reply by number: pass, o
 - [ ] **22. Account.** Sign in, Sign out (confirmed), Delete account or Erase work. Footer "Fairly Sure 1.2.0".
   Curly apostrophes in "Can’t tell", "Didn’t happen".
 - [ ] **23. Under 13** (if there's time): D4 on the new You.
+
+### Build 24's fixes
+
+- [ ] **24. Emoji edges.** On a category's page, tap the right edge of an emoji cell, then the gap between two:
+  the edge picks that cell, the gap picks nothing. The grid sits centred in its card.
+- [ ] **25. Back controls.** You's top page has no "‹" at the top left. A pushed page's "‹ You" is easy to hit and
+  swipe-back still works.
+- [ ] **26. Sheets.** Log, Share, trivia and the paywall: the × sits on the title's line; Resolve, details and How
+  scoring works: the × at the same height as on Log. Largest text: titles clear of the ×.
+- [ ] **27. Small layout.** Categories → Edit: no "New category" row. "Hidden" and "Icon" headings line up with the
+  text under the cards. Notifications' time rows even, labels like the switches'. Resolve's "Can’t tell" note
+  centred under it. Today's "Today’s goal" on one line.
+- [ ] **28. Reminder rewording** (words on): reword a prediction due today and wait for its reminder without
+  force-quitting: the new words, once.
+- [ ] **29. Trends** (Plus, on a record still calibrating): counts only, "Scores by month show up here once your
+  score unlocks and a month holds 20."; no score, no "better calibrated" line. On the demo: rows like "84, give
+  or take 7, overconfident at 80–100%".
 
 Optional: VoiceOver on Categories' actions (D14).
 

@@ -9,7 +9,7 @@
 // fewer than PRACTICE_MIN_N answers, and compares a day in counts, as Wrapped
 // and a resolve run do, rather than with a hit rate.
 
-import { chartRead, closeToSaid, rangeLabel, type ChartRead } from '@/components/stats/chartTakeaway';
+import { rangeLabel, recordRead, type RecordRead } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
 import { PRACTICE_MIN_N, type PracticeDayTally, type PracticeRecord } from '@/types';
 
@@ -86,26 +86,27 @@ const pct = (fraction: number) => `${Math.round(fraction * 100)}%`;
  *  4. Otherwise no clear lean.
  * The pooled answers alone read "close to calibrated" over a too-sure dot and
  * a too-cautious one (ten at 10% all right, ten at 90% all wrong), and over
- * "70% sure, right 55%" (record audit 2026-11-23).
+ * "70% sure, right 55%" (record audit 2026-11-23). This order is
+ * `recordRead`'s, shared with the recaps and Trends' rows.
  */
-function practiceHeadline(read: ChartRead | null, record: PracticeRecord): string {
-  if (read?.kind === 'both') {
+function practiceHeadline(read: RecordRead): string {
+  if (read.kind === 'both') {
     return `In trivia, you’re too sure at ${rangeLabel(read.sure)} and too cautious at ${rangeLabel(read.cautious)}`;
   }
-  if (read?.kind === 'lean') {
+  if (read.kind === 'lean') {
     return `In trivia, you run ${read.direction} at ${rangeLabel(read.range)}`;
   }
-  if (read?.kind === 'calibrated') {
-    const pooledClose = closeToSaid(record.mean_confidence, record.accuracy * 100);
-    if (read.close && pooledClose) {
+  if (read.kind === 'calibrated') {
+    // `close` covers the pooled answers too (recordRead).
+    if (read.close) {
       return read.one
         ? `In trivia, you’re close to calibrated at ${rangeLabel(read.shown)}`
         : 'In trivia, you’re close to calibrated';
     }
     return 'In trivia, no clear lean yet';
   }
-  if (record.direction === 'overconfident' || record.direction === 'underconfident') {
-    return `In trivia, you run ${record.direction}`;
+  if (read.direction === 'overconfident' || read.direction === 'underconfident') {
+    return `In trivia, you run ${read.direction}`;
   }
   return 'In trivia, no clear lean yet';
 }
@@ -129,7 +130,13 @@ export function practiceRecordCopy(record: PracticeRecord): { headline: string; 
   const said = `${Math.round(record.mean_confidence)}%`;
   const right = pct(record.accuracy);
   return {
-    headline: practiceHeadline(chartRead(record.buckets), record),
+    headline: practiceHeadline(
+      recordRead(record.buckets, {
+        statedPercent: record.mean_confidence,
+        happenedPercent: record.accuracy * 100,
+        direction: record.direction,
+      }),
+    ),
     detail: `${answered}: ${said} sure on average, right ${right} of the time.`,
   };
 }

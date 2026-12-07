@@ -58,6 +58,18 @@ describe('scoringCopy (roadmap step 29)', () => {
     expect(text).toContain(`until it holds ${MIN_N_BAND}`);
   });
 
+  // Record audit of 1.2.0: the lean rule has two halves (direction.ts):
+  // outside luck's 80% and more than 5 points off (exactly 5 is calibrated).
+  // Both places that state the rule state all of it.
+  it('says a lean needs more than luck gives and more than 5 points', () => {
+    expect(allText()).toContain(
+      'A range leans when its calls came true clearly more or less often than you said, by more than luck gives and by more than 5 points.',
+    );
+    expect(allText()).toContain(
+      'the app calls a lean only for a dot outside it and more than 5 points from what you said.',
+    );
+  });
+
   // D69 (e): another category close to the due day is counted on Insights,
   // beside a late move and new words, so the page names all three. Round 7:
   // "that close" pointed back at the delete's old window, which is gone, so
