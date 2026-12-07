@@ -22,8 +22,8 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 
 ## The owner's next steps, in order
 
-1. Build 24: `npx eas build --profile production --platform ios`, then
-   `npx eas submit --profile production --platform ios --id <build id> --non-interactive`.
+1. Build 24 is built (EAS `1f5a2033-ffce-4910-a9d2-19f93a4c0e34`, from 905dbe4, 2026-12-07). Upload it:
+   `npx eas submit --profile production --platform ios --id 1f5a2033-ffce-4910-a9d2-19f93a4c0e34 --non-interactive`.
 2. Phone checks on TestFlight build 24: "This build" in `docs/HUMAN_VERIFICATION.md` (install over the App
    Store's 1.1.3 first). Check Apple's email for build 24 for any ITMS-91xxx privacy-manifest warning. Results
    come back through `/device-check`.
