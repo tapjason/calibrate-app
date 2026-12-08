@@ -463,8 +463,7 @@ $4.99/month, $34.99/year (anchored, shown first), $79.99 lifetime, in App Store 
 paid installs while revenue per install is far below cost (§2.4). **Trial: one free month on the annual
 plan**, auto-renewing unless cancelled (inside the measured 42.5%-conversion band of 17–32 days; Plus
 shows its worth once predictions resolve). Store-side: show the store's trial per plan in its units ("1
-month", not "30 days"); offered only to an Apple ID still eligible, and named to anyone else ("Includes 1
-month free for new subscribers.", D88). The paywall says the trial converts and cancelling needs **24 hours'** notice.
+month", not "30 days"). The paywall says the trial converts and cancelling needs **24 hours'** notice.
 Open: net revenue hangs on Apple's link-out commission (§2.3; ≈ $29.74 of $34.99 at the Small Business
 rate); IAP only, no web checkout until a court rules; re-verify revenue figures; go-to-market gates in
 GROWTH §0, §7. The paywall never touches the core loop or shareables. Under 13 (D70): no Plus; that page

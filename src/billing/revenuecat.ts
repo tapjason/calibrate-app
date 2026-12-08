@@ -140,29 +140,8 @@ export interface PlusPlan {
    * this is the one screen where being three days off is a billing claim
    * rather than a rounding error. Copy reads this; arithmetic reads
    * `trialDays`.
-   *
-   * The trial **this person gets**: null, like `trialDays`, unless
-   * `trialEligibility` is `eligible` (D62). Everything that offers a trial
-   * (the badge, the price line, the timeline, the button, the trial terms)
-   * reads this, so a used or unknown trial is never offered.
    */
   trialPeriod: TrialPeriod | null;
-  /**
-   * The free trial the store sells this plan with, whoever is asking: the
-   * same as `trialPeriod` for someone who can take it, and still here for
-   * someone who can't, so the paywall can say the plan has one for new
-   * subscribers without offering it (TestFlight build 24, the owner: a used
-   * trial left Annual saying nothing of its free month). Null when the plan
-   * has no free intro offer. Absent (a plan built by hand): read as null.
-   */
-  storeTrialPeriod?: TrialPeriod | null;
-  /**
-   * Where this customer stands on `storeTrialPeriod`, null exactly when it is
-   * null. Only `eligible` fills `trialPeriod`; `used` and `unknown` read as no
-   * trial wherever one is offered and show only the paywall's line for new
-   * subscribers. Absent: read as null.
-   */
-  trialEligibility?: TrialEligibility | null;
   /**
    * The store's own per-month figure for a subscription ("$2.50" for $29.99 a
    * year), localized by RevenueCat. Shown under the annual price, smaller,
@@ -208,43 +187,6 @@ export type TrialUnit = 'DAY' | 'WEEK' | 'MONTH' | 'YEAR';
 export interface TrialPeriod {
   count: number;
   unit: TrialUnit;
-}
-
-/**
- * Where this customer stands on a plan's free trial (D62).
- *
- * - `eligible`: the store will give it.
- * - `used`: the store says this customer can't have it (INELIGIBLE): they
- *   have had an introductory offer in the subscription group, or subscribed
- *   in it before without one (Apple allows one introductory offer per
- *   subscription group, guideline 3.1.2(a)). The name is short for "the
- *   chance is used up"; the paywall says "has subscribed before", true either
- *   way.
- * - `unknown`: the store couldn't say, or the check failed. RevenueCat's
- *   advice is the price without the offer, so it is never offered; the App
- *   Store sheet shows the real terms at checkout.
- */
-export type TrialEligibility = 'eligible' | 'used' | 'unknown';
-
-/**
- * The SDK seam's answer for one product: a `TrialEligibility`, or `none` when
- * the store says the product has no introductory offer at all.
- */
-export type IntroEligibility = TrialEligibility | 'none';
-
-/** The eligibility check's answer, keyed by product id. */
-export type IntroEligibilityAnswer = Readonly<Record<string, IntroEligibility | undefined>>;
-
-/**
- * RevenueCat's `INTRO_ELIGIBILITY_STATUS` values that mean something here, as
- * the SDK numbers them (`Purchases.INTRO_ELIGIBILITY_STATUS`). Anything else
- * (`INTRO_ELIGIBILITY_STATUS_UNKNOWN`, or a value a later SDK adds) reads as
- * unknown.
- */
-export interface RcIntroStatusValues {
-  INTRO_ELIGIBILITY_STATUS_ELIGIBLE: number;
-  INTRO_ELIGIBILITY_STATUS_INELIGIBLE: number;
-  INTRO_ELIGIBILITY_STATUS_NO_INTRO_OFFER_EXISTS: number;
 }
 
 /** The subset of RevenueCat's CustomerInfo we read. */
@@ -296,14 +238,11 @@ export interface BillingDeps {
   /** True when the thrown error is the user dismissing the store sheet. */
   isCancelledError(e: unknown): boolean;
   /**
-   * Where this customer stands on each product's free trial (Apple: one
-   * introductory offer per subscription group), keyed by product id. A product
-   * left out of the answer reads as `unknown`. Optional so a test fake can
-   * leave it out, which shows every trial as the customer's to take (the
-   * store's product-level offer, as before D62's check); the real SDK always
-   * has it.
+   * The product ids this customer may still take the free trial on (Apple:
+   * one introductory offer per subscription group). Optional so a test fake
+   * can leave it out; the real SDK always has it.
    */
-  introEligibility?(productIds: string[]): Promise<IntroEligibilityAnswer>;
+  introEligibleProducts?(productIds: string[]): Promise<ReadonlySet<string>>;
   /**
    * Whether the SDK's current app user id is one it made itself (anonymous)
    * rather than one this app gave it (`Purchases.isAnonymous`). Optional so a
@@ -537,9 +476,14 @@ function defaultDeps(): BillingDeps | null {
     async showManageSubscriptions() {
       await Purchases.showManageSubscriptions();
     },
-    async introEligibility(productIds) {
+    async introEligibleProducts(productIds) {
       const result = await Purchases.checkTrialOrIntroductoryPriceEligibility(productIds);
-      return introEligibilityFromSdk(result, Purchases.INTRO_ELIGIBILITY_STATUS);
+      const eligible = Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE;
+      return new Set(
+        Object.entries(result)
+          .filter(([, e]) => e?.status === eligible)
+          .map(([id]) => id),
+      );
     },
     isCancelledError(e) {
       return Boolean(
@@ -677,71 +621,16 @@ export function trialProductIds(offerings: unknown): string[] {
 }
 
 /**
- * Translate RevenueCat's eligibility answer
- * (`checkTrialOrIntroductoryPriceEligibility`) into ours, per product:
- * ELIGIBLE → `eligible`, INELIGIBLE → `used`, NO_INTRO_OFFER_EXISTS → `none`,
- * and UNKNOWN, a value this app doesn't know or a malformed entry →
- * `unknown`. `statuses` is the SDK's own enum, passed in so this stays pure.
- * Total: a malformed answer is an empty one, which reads as unknown for every
- * product asked about.
- */
-export function introEligibilityFromSdk(
-  result: unknown,
-  statuses: RcIntroStatusValues,
-): Record<string, IntroEligibility> {
-  const out: Record<string, IntroEligibility> = {};
-  if (!result || typeof result !== 'object') return out;
-  for (const [productId, entry] of Object.entries(result as Record<string, unknown>)) {
-    const status = (entry as { status?: unknown } | null | undefined)?.status;
-    out[productId] =
-      status === statuses.INTRO_ELIGIBILITY_STATUS_ELIGIBLE
-        ? 'eligible'
-        : status === statuses.INTRO_ELIGIBILITY_STATUS_INELIGIBLE
-          ? 'used'
-          : status === statuses.INTRO_ELIGIBILITY_STATUS_NO_INTRO_OFFER_EXISTS
-            ? 'none'
-            : 'unknown';
-  }
-  return out;
-}
-
-/**
- * Where this customer stands on one product's free trial, given that the
- * product carries one. No check at all (a seam without it): `eligible`, the
- * store's product-level offer, as before D62's check. A product the check
- * didn't answer for: `unknown`. `none` (the store says there is no intro
- * offer): null, so nothing is said of a trial.
- */
-function trialEligibilityFor(
-  productId: string,
-  answer: IntroEligibilityAnswer | null | undefined,
-): TrialEligibility | null {
-  if (!answer) return 'eligible';
-  const status = Object.prototype.hasOwnProperty.call(answer, productId)
-    ? answer[productId]
-    : undefined;
-  if (status === 'none') return null;
-  if (status === 'eligible' || status === 'used') return status;
-  return 'unknown';
-}
-
-/**
  * Normalize an offerings payload into our plan list, in PLAN_ORDER.
- *
- * `eligibility`: where this customer stands on each product's free trial
+ * `eligible`: the products this customer may still take the free trial on
  * (D62, policy audit: a lapsed subscriber saw "Start 1 month free" and would
  * have been charged at once; Apple allows one introductory offer per
- * subscription group, guideline 3.1.2(a)). `trialPeriod` is filled only for
- * `eligible`; `storeTrialPeriod` and `trialEligibility` keep the store's
- * trial and the standing for every product that has one, so the paywall can
- * say it exists for new subscribers (TestFlight build 24). A product the
- * answer leaves out reads as `unknown` (an empty answer: the check failed).
- * Left out altogether, every trial reads as `eligible` (the store's
- * product-level offer, as before the check).
+ * subscription group, guideline 3.1.2(a)). A trial shows only for those.
+ * Left out, every trial shows (the store's product-level offer, as before).
  */
 export function plansFromOfferings(
   offerings: unknown,
-  eligibility?: IntroEligibilityAnswer | null,
+  eligible?: ReadonlySet<string> | null,
 ): PlusPlan[] {
   const packages = (offerings as RcOfferings | null)?.current?.availablePackages;
   if (!Array.isArray(packages)) return [];
@@ -755,18 +644,13 @@ export function plansFromOfferings(
     // cannot describe.
     if (!plan) continue;
     if (typeof pkg.product.priceString !== 'string') continue;
-    const storeTrial = trialPeriodFor(pkg);
-    const standing = storeTrial ? trialEligibilityFor(productId, eligibility) : null;
-    // The trial this person gets: only one the store will give them.
-    const trial = standing === 'eligible' ? storeTrial : null;
+    const trial = eligible && !eligible.has(productId) ? null : trialPeriodFor(pkg);
     plans.push({
       packageId: pkg.identifier,
       plan,
       priceString: pkg.product.priceString,
       trialDays: trialDaysFor(trial),
       trialPeriod: trial,
-      storeTrialPeriod: standing === null ? null : storeTrial,
-      trialEligibility: standing,
       pricePerMonthString:
         typeof pkg.product.pricePerMonthString === 'string'
           ? pkg.product.pricePerMonthString
@@ -1060,27 +944,24 @@ export async function fetchTrialStatus(): Promise<TrialStatus | null | undefined
 }
 
 /**
- * Where this customer stands on each trial product (D62). An error, or a
- * malformed answer, is an empty answer, which reads as `unknown` for every
- * trial product: RevenueCat's advice for an unknown status is the price
- * without the offer, so the screen never offers a trial the store won't give,
- * and says only that new subscribers get one. Undefined only when the SDK
- * seam has no check (a test fake).
+ * Which trial products this customer may still use (D62). Unknown or an error
+ * reads as none: RevenueCat's advice for an unknown status is the price
+ * without the offer, so the screen never promises a trial the store won't
+ * give. Undefined only when the SDK seam has no check (a test fake).
  */
 async function trialEligibility(
   d: BillingDeps,
   offerings: unknown,
-): Promise<IntroEligibilityAnswer | undefined> {
-  if (!d.introEligibility) return undefined;
+): Promise<ReadonlySet<string> | undefined> {
+  if (!d.introEligibleProducts) return undefined;
   const ids = trialProductIds(offerings);
-  if (ids.length === 0) return {};
+  if (ids.length === 0) return new Set();
   try {
-    const answer: unknown = await d.introEligibility(ids);
-    return answer && typeof answer === 'object' ? (answer as IntroEligibilityAnswer) : {};
+    return await d.introEligibleProducts(ids);
   } catch (e) {
     // eslint-disable-next-line no-console
     console.warn('[billing] trial eligibility failed:', e);
-    return {};
+    return new Set();
   }
 }
 

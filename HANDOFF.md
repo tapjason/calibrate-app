@@ -11,19 +11,17 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 - 1.2.0 is built: the You page with pages (D84, Appearance, Categories as an iOS list), Insights for a new user
   (D85), the card's one sentence (D86), reminders that can show the words (D87), the largest text sizes (#43).
   JS only, no migration.
-- **Build 24 passed his phone checks (2026-12-07) except note #65:** the paywall said nothing about Annual's
-  free month to an Apple ID that can't take it (D62 hid it; his sandbox ID has subscribed before). Fixed (D88):
-  the card names it without offering it. That needs **build 25**; submit neither 23 nor 24.
+- **Build 24 passed his phone checks (2026-12-07)** and is the one to submit (not 23). His note #65 (the
+  paywall shows no free month to an Apple ID that has subscribed before) stays as D62 has it, his call.
 - After 1.2.0 is live: the campaign (#63; `GROWTH_AND_MONETIZATION.md` §0, §7), once his campaign decisions
   below are made. Then his calls: #49, #50, #52 (D81-D83), #17, #5 with #21, #53, and the lean-level question
   under "Known and left".
 
 ## The owner's next steps, in order
 
-1. Build 25: `npx eas build --profile production --platform ios`, then `eas submit` with its id. Choose build
-   25 on the version page, not 23 or 24.
-2. Phone checks on TestFlight build 25: "This build" in `docs/HUMAN_VERIFICATION.md` (three checks; install over
-   build 24). Check Apple's email for any ITMS-91xxx privacy-manifest warning.
+1. Build 24 (EAS `1f5a2033`, from 905dbe4) is uploaded to App Store Connect (submission `ecbc64aa`,
+   2026-12-07); Apple's processing email comes next. Choose build 24, not 23, on the version page.
+2. Phone checks: passed on build 24 (12-07). Check Apple's email for build 24 for any ITMS-91xxx warning.
 3. Publish the 1.2.0 privacy policy and support page: the main session commits them to `master` with
    `docs/PRIVACY_POLICY.md`'s Effective date set to the push day; he runs `git push origin master`. The live
    policy says reminders never show words, and three of its menu paths no longer exist.
@@ -43,7 +41,7 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
    absent and the delete-account secrets are set.
 8. Re-seed the demo account (`node scripts/seed-demo-sql.mjs <user-uuid>`, SQL editor), confirm its Lifetime
    grant in RevenueCat, sign in once and tap Insights → Get feedback.
-9. Add for Review with build 25 and the Plus products. Then the main session tags `submitted-1.2.0` and merges
+9. Add for Review with build 24 and the Plus products. Then the main session tags `submitted-1.2.0` and merges
    into `master`; he pushes both.
 10. Before the campaign: decide paid installs or not (GROWTH §0 says none while revenue per install is below
     cost); counsel on the under-13 rule and Supabase Pro (both "before the public release": do or waive);
@@ -52,9 +50,8 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 
 ## Not verified
 
-Build 24 passed his phone checks 1–29 (12-07). Build 25's plan-card line (D88) has run only in Jest: the
-wording Apple's real answer picks (ineligible or unknown) and its wrap at the largest text are his checks 1–2.
-Never run on any build: VoiceOver (not his priority), a cold-start baseline.
+Build 24 passed his phone checks 1–29 (12-07). Never run on any build: VoiceOver (not his priority), a
+cold-start baseline.
 
 ## Known and left
 

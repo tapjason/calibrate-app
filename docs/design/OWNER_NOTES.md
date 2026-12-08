@@ -14,8 +14,8 @@ release. Read it before planning any release. Started 2026-11-25 (#1–#34); eac
 - The main session updates it with every release, review and new note, with a line in the change log.
   HANDOFF.md points here. Phone checks: `docs/HUMAN_VERIFICATION.md`; *Verified* only when he reports it.
 
-**Now (2026-12-07):** 1.2.0 build 24 passed his phone checks except #65 (the paywall's free month), which needs
-build 25. The campaign follows once 1.2.0 is live (#63).
+**Now (2026-12-07):** 1.2.0 build 24 passed his phone checks; his store steps and Add for Review next. The
+campaign follows once 1.2.0 is live (#63).
 
 ---
 
@@ -30,7 +30,6 @@ build 25. The campaign follows once 1.2.0 is live (#63).
 | 59 | Categories more iOS-like: Edit, a page per category, swipe | In 1.2.0; his checks passed on build 24 (12-07) | Phone check: Edit, swipe to Hide or Show, Delete only for an added category with nothing filed. |
 | 61 | The share card's strip is ambiguous | In 1.2.0; his checks passed on build 24 (12-07) | The card says its read in one sentence (D86); the text share keeps its squares. His look before release. |
 | 64 | Reminders show the prediction's words | In 1.2.0; his checks passed on build 24 (12-07) (D87; partly reverses #23) | A switch, off by default, never while the app lock is on. The policy and support pages publish with 1.2.0. |
-| 65 | The paywall hides Annual's free month: "Annual should have a trial period of a month, and you need to make that clear" (12-07) | In 1.2.0, for build 25 | Cause: since D62 a trial shows only to an Apple ID that can still take it, and his sandbox ID has used it, so Annual said nothing. Now the card says "Includes 1 month free for new subscribers.", adding "This Apple ID has subscribed before." when Apple says so (D88). His check on build 25. |
 | 45 | Retake the six App Store screenshots | Owner; a gate on 1.2.0's submission | Retaken 2026-12-06 from the 1.2.0 screens (`screenshots/store/final-1206/`; an optional `07-you`, his call). He uploads them on the 1.2.0 version page before Add for Review. Shot list: `APP_STORE_LISTING.md` §5. |
 | 11b | Subtitle and promotional text to the new slogan | Owner | At 1.2.0's submission: confirm the subtitle "Learn when to trust your gut", paste the medal promo line (`APP_STORE_LISTING.md`). |
 | 63 | No installs or impressions; a campaign once the UI is revamped, the You page first | Planned: after 1.2.0 is live (Owner) | 1.2.0 live with the new screenshots. #7's prices are met (12-05). Plan: `GROWTH_AND_MONETIZATION.md` §0 and §7. |
@@ -69,6 +68,7 @@ only (D79) · #30 "Hide the words" removed (D79) · #33 "due today by 11:59 PM" 
 - #62 recap cards follow dark mode; verified on his iPhone, build 22.
 
 **Closed without a change:** #35 Annual's free month: shows for a new account; verified on his iPhone, build 19 ·
+#65 Annual's free month not shown to an Apple ID that has subscribed before: kept as D62 has it, "the logic in build 24 makes sense for the time being" (12-07; a change that named it to everyone was built and withdrawn) ·
 #56 Plus stays after sign-out and reinstall on TestFlight: expected (the Apple account owns the purchase;
 deleting the RevenueCat customer resets it).
 
@@ -82,14 +82,14 @@ deleting the RevenueCat customer resets it).
 
 1. **1.1.2** (build 20, live by 12-04): #7, #36, #37, #39–#42, #46–#48, #51.
 2. **1.1.3** (build 22, passed review 12-06, without the new screenshots): #38, #44, #49 (order), #54 (first part), #55, #57, #58, #60, #62.
-3. **1.2.0** (build 24 checked; build 25 for #65): #2–#4, #8–#10, #13–#16, #25–#27, #29, #31, #32, #34, #43, #54, #59, #61, #64, #65.
+3. **1.2.0** (build 24, checks passed): #2–#4, #8–#10, #13–#16, #25–#27, #29, #31, #32, #34, #43, #54, #59, #61, #64.
    Before Add for Review: his phone checks, the policy published (push `master`), the screenshots (#45), the store text (#11b).
 4. **The campaign** once 1.2.0 is live (#63).
 5. **After 1.2.0:** the Coach work (#49, #50, #52), then the tab question (#5, #21).
 
 ## Change log
 
-- **2026-12-07:** build 24's phone checks passed ("the fixes all pass") except new #65: Annual's free month disappears for an Apple ID that has used it. Fixed for build 25.
+- **2026-12-07:** build 24's phone checks passed ("the fixes all pass"). New #65 (the paywall hides Annual's free month from his sandbox Apple ID): a fix was built, then withdrawn at his word; D62 stays. Build 24 is the one to submit.
 - **2026-12-06, compacted** at his request ("reduce context needed"): shipped notes to one line, the change log
   from 12-04; every number kept, the full rows in git. Brought up to date on the way: 1.1.3's notes read
   Shipped, #45 says retaken 12-06, #50 waits for after 1.2.0 (his call of 12-06).

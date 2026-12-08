@@ -44,7 +44,6 @@ import {
   priceLine,
   sortPlans,
   termsLine,
-  trialNoteLine,
   trialTermsLine,
   trialTimeline,
 } from './paywallCopy';
@@ -403,10 +402,7 @@ function PlanOption({
   onPress,
 }: {
   plan: PlusPlan;
-  /**
-   * Every plan on offer: "No free trial" shows only when one of them has a
-   * trial, offered or for new subscribers.
-   */
+  /** Every plan on offer: "No free trial" shows only when one of them has a trial. */
   offer: readonly PlusPlan[];
   selected: boolean;
   disabled: boolean;
@@ -414,7 +410,6 @@ function PlanOption({
 }) {
   const equivalent = monthlyEquivalentLine(plan);
   const badge = planBadge(plan);
-  const trialNote = trialNoteLine(plan);
   const noTrial = noTrialLine(plan, offer);
   return (
     <Pressable
@@ -453,14 +448,6 @@ function PlanOption({
         {equivalent && (
           <Text style={styles.planEquivalent} testID={`plan-${plan.plan}-equivalent`}>
             {equivalent}
-          </Text>
-        )}
-        {/* The store's trial for someone it won't give one to (TestFlight
-            build 24): said, never offered (D62). No line limit: it wraps at
-            320 pt and at large text. */}
-        {trialNote && (
-          <Text style={styles.planEquivalent} testID={`plan-${plan.plan}-trial-note`}>
-            {trialNote}
           </Text>
         )}
         {noTrial && (

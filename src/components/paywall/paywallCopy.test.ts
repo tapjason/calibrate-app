@@ -16,7 +16,6 @@ import {
   sortPlans,
   termsLine,
   trialLabel,
-  trialNoteLine,
   trialTermsLine,
   trialTimeline,
 } from './paywallCopy';
@@ -338,123 +337,6 @@ describe('monthlyEquivalentLine', () => {
     expect(monthlyEquivalentLine(lifetime)).toBeNull();
     expect(monthlyEquivalentLine(annualMonthTrial)).toBeNull();
     expect(monthlyEquivalentLine({ ...annualMonthTrial, pricePerMonthString: null })).toBeNull();
-  });
-});
-
-// TestFlight build 24, the owner: "Annual should have a trial period of a
-// month, and you need to make that clear." His sandbox Apple ID had used its
-// trial, so D62 dropped it and Annual said nothing of a free month. D62 still
-// holds (never offer a trial the store won't give); the card now says the
-// trial exists, and for whom.
-describe('a trial this person cannot be offered', () => {
-  const MONTH = { count: 1, unit: 'MONTH' } as const;
-  /** The shipped annual, as plansFromOfferings builds it for an Apple ID that has subscribed before. */
-  const annualUsed: PlusPlan = {
-    ...annualMonthTrial,
-    trialDays: null,
-    trialPeriod: null,
-    storeTrialPeriod: MONTH,
-    trialEligibility: 'used',
-  };
-  /** The same when the store couldn't say, or the check failed. */
-  const annualUnknown: PlusPlan = { ...annualUsed, trialEligibility: 'unknown' };
-  /** The same for someone who can take it: the trial is offered, as before. */
-  const annualEligible: PlusPlan = {
-    ...annualMonthTrial,
-    storeTrialPeriod: MONTH,
-    trialEligibility: 'eligible',
-  };
-
-  describe('trialNoteLine', () => {
-    // True both for someone who had the trial and for a lapsed subscriber who
-    // never did ("has used it" was false for the second).
-    it('used: names the trial for new subscribers and says this Apple ID has subscribed before', () => {
-      expect(trialNoteLine(annualUsed)).toBe(
-        'Includes 1 month free for new subscribers. This Apple ID has subscribed before.',
-      );
-    });
-
-    it('unknown: names the trial for new subscribers only', () => {
-      expect(trialNoteLine(annualUnknown)).toBe('Includes 1 month free for new subscribers.');
-    });
-
-    it("says the trial in the store's own unit", () => {
-      expect(trialNoteLine({ ...annualUsed, storeTrialPeriod: { count: 2, unit: 'WEEK' } })).toBe(
-        'Includes 2 weeks free for new subscribers. This Apple ID has subscribed before.',
-      );
-    });
-
-    it('says nothing for an offered trial, no trial, or a plan without the fields', () => {
-      expect(trialNoteLine(annualEligible)).toBeNull();
-      expect(trialNoteLine(annualMonthTrial)).toBeNull();
-      expect(trialNoteLine(monthly)).toBeNull();
-      expect(trialNoteLine(lifetime)).toBeNull();
-      expect(trialNoteLine({ ...annualUsed, trialEligibility: null })).toBeNull();
-      expect(trialNoteLine({ ...annualUsed, storeTrialPeriod: null })).toBeNull();
-    });
-  });
-
-  it.each([
-    ['used', annualUsed],
-    ['unknown', annualUnknown],
-  ])('%s: offers no trial anywhere: tagline, bare price, plain button, no timeline or trial terms', (_label, plan) => {
-    expect(trialLabel(plan)).toBeNull();
-    expect(planBadge(plan)).toEqual({ text: 'Best value', trial: false });
-    expect(priceLine(plan)).toBe('$29.99 a year');
-    expect(ctaLabel(plan)).toBe('Subscribe for $29.99 a year');
-    expect(trialTimeline(plan)).toBeNull();
-    expect(trialTimeline(plan, { reminder: true })).toBeNull();
-    expect(trialTermsLine([plan])).toBe('');
-  });
-
-  it('eligible: everything as before, and no line for new subscribers', () => {
-    expect(planBadge(annualEligible)).toEqual({ text: '1 month free', trial: true });
-    expect(priceLine(annualEligible)).toBe('$29.99 a year after 1 month free');
-    expect(ctaLabel(annualEligible)).toMatch(/^Start 1 month free, then \$29\.99\sa\syear$/);
-    expect(trialTimeline(annualEligible)?.map((s) => s.when)).toEqual(['Today', 'In 1 month']);
-    expect(trialTermsLine([annualEligible])).toBe(
-      'Your free trial turns into a paid subscription when it ends.',
-    );
-    expect(
-      planAccessibilityLabel({ ...annualEligible, pricePerMonthString: '$2.50' }, [annualEligible]),
-    ).toBe('Annual, 1 month free. $29.99 a year after 1 month free. Works out to $2.50 a month.');
-  });
-
-  describe('noTrialLine beside it', () => {
-    it.each([
-      ['used', annualUsed],
-      ['unknown', annualUnknown],
-    ])('Monthly says "No free trial" beside a %s Annual', (_label, annual) => {
-      expect(noTrialLine(monthly, [annual, monthly, lifetime])).toBe('No free trial');
-    });
-
-    it('never on the plan with the line for new subscribers, nor on Lifetime', () => {
-      expect(noTrialLine(annualUsed, [annualUsed, monthly, lifetime])).toBeNull();
-      expect(noTrialLine(annualUnknown, [annualUnknown, monthly, lifetime])).toBeNull();
-      expect(noTrialLine(lifetime, [annualUsed, monthly, lifetime])).toBeNull();
-    });
-  });
-
-  describe('planAccessibilityLabel', () => {
-    it('reads the line for new subscribers in card order: after the price and monthly figure, before the tagline', () => {
-      const offer = [annualUsed, monthly, lifetime];
-      expect(planAccessibilityLabel({ ...annualUsed, pricePerMonthString: '$2.50' }, offer)).toBe(
-        'Annual, $29.99 a year. Works out to $2.50 a month. ' +
-          'Includes 1 month free for new subscribers. This Apple ID has subscribed before. Best value',
-      );
-      expect(planAccessibilityLabel(annualUnknown, [annualUnknown, monthly])).toBe(
-        'Annual, $29.99 a year. Includes 1 month free for new subscribers. Best value',
-      );
-    });
-
-    it('reads "No free trial" on Monthly beside it', () => {
-      expect(planAccessibilityLabel(monthly, [annualUsed, monthly, lifetime])).toBe(
-        'Monthly, $4.99 a month. No free trial. Month to month',
-      );
-      expect(planAccessibilityLabel(lifetime, [annualUsed, monthly, lifetime])).toBe(
-        'Lifetime, $59.99. Pay once, keep it',
-      );
-    });
   });
 });
 
