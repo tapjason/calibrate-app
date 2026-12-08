@@ -5,7 +5,8 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 ## Now (2026-12-07)
 
 - Branch `builder/1.2.0`, committed, not merged or pushed.
-- Live: 1.1.3 (build 22). `master` = `origin/master` = 47f2c36; tags `submitted-1.1.2`, `submitted-1.1.3`
+- Live: 1.1.3 (build 22). `master` = `origin/master` = 8d345b8 (the 1.2.0 policy and support page, pushed
+  2026-12-07); tags `submitted-1.1.2`, `submitted-1.1.3`
   (47824a4) pushed. Local tag `docs-full-2026-12-06` (7572efd) holds every document in full before the
   compaction.
 - 1.2.0 is built: the You page with pages (D84, Appearance, Categories as an iOS list), Insights for a new user
@@ -22,9 +23,8 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 1. Build 24 (EAS `1f5a2033`, from 905dbe4) is uploaded to App Store Connect (submission `ecbc64aa`,
    2026-12-07); Apple's processing email comes next. Choose build 24, not 23, on the version page.
 2. Phone checks: passed on build 24 (12-07). Check Apple's email for build 24 for any ITMS-91xxx warning.
-3. Publish the policy and support page: `git push origin master` **today** (master holds them with
-   "Effective: December 7, 2026"; reviewed 12-07: 1.2.0's paths, D87, RevenueCat's IDFV and country). On a
-   later day, tell the main session first so it moves the date.
+3. Policy and support page: published, pushed 12-07 ("Effective: December 7, 2026"; reviewed 12-07: 1.2.0's
+   paths, D87, RevenueCat's IDFV and country).
 4. App Privacy, the same day (no build): Identifiers → Device ID: Collected, Linked, not Tracking, App
    Functionality (RevenueCat keeps the IDFV, his answer 12-07). Coarse Location (RevenueCat keeps a country from
    the IP): his call, recommended Yes, Linked, not Tracking, Analytics (`docs/APP_PRIVACY.md` §1).
