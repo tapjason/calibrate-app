@@ -16,6 +16,7 @@ import {
   fetchEntitlement,
   fetchPlans,
   fetchTrialStatus,
+  introEligibilityFromSdk,
   isBillingAvailable,
   isStaleEntitlement,
   logOutBilling,
@@ -399,32 +400,166 @@ describe('plansFromOfferings', () => {
 });
 
 // D62, policy audit: Apple allows one introductory offer per subscription
-// group, so a lapsed subscriber must not be shown "1 month free".
+// group, so a lapsed subscriber must not be shown "1 month free". TestFlight
+// build 24 (the owner): with the trial dropped, Annual said nothing of its
+// free month at all, so the store's trial and the standing are kept apart
+// from the trial this person gets.
 describe('fetchPlans and trial eligibility', () => {
-  const annualTrial = async () =>
-    (await fetchPlans()).find((p) => p.plan === 'annual')?.trialDays ?? null;
+  const TRIAL_21_DAYS = { count: 21, unit: 'DAY' };
+  const annualPlan = async () => (await fetchPlans()).find((p) => p.plan === 'annual');
+  const annualTrial = async () => (await annualPlan())?.trialDays ?? null;
+
+  async function withAnswer(introEligibility: BillingDeps['introEligibility']) {
+    __setBillingDepsForTests(fakeDeps({ introEligibility }));
+    await configureBilling('u1');
+  }
 
   it('shows the trial only to a customer who can still take it', async () => {
-    const ask = jest.fn(async (ids: string[]) => new Set(ids));
-    __setBillingDepsForTests(fakeDeps({ introEligibleProducts: ask }));
-    await configureBilling('u1');
+    const ask = jest.fn(async (ids: string[]) =>
+      Object.fromEntries(ids.map((id) => [id, 'eligible' as const])),
+    );
+    await withAnswer(ask);
     expect(await annualTrial()).toBe(21);
     expect(ask).toHaveBeenCalledWith([PRODUCT_IDS.annual]);
+    expect(await annualPlan()).toMatchObject({
+      trialPeriod: TRIAL_21_DAYS,
+      storeTrialPeriod: TRIAL_21_DAYS,
+      trialEligibility: 'eligible',
+    });
   });
 
   it('drops the trial when the customer has had one, or the check fails', async () => {
-    __setBillingDepsForTests(fakeDeps({ introEligibleProducts: async () => new Set<string>() }));
-    await configureBilling('u1');
+    await withAnswer(async () => ({ [PRODUCT_IDS.annual]: 'used' }));
     expect(await annualTrial()).toBeNull();
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    await withAnswer(async () => {
+      throw new Error('no group info');
+    });
+    expect(await annualTrial()).toBeNull();
+  });
+
+  it("a used trial: none offered, the store's trial kept, read as used", async () => {
+    await withAnswer(async () => ({ [PRODUCT_IDS.annual]: 'used' }));
+    expect(await annualPlan()).toMatchObject({
+      trialDays: null,
+      trialPeriod: null,
+      storeTrialPeriod: TRIAL_21_DAYS,
+      trialEligibility: 'used',
+    });
+  });
+
+  it.each([
+    ['the store cannot say', async () => ({ [PRODUCT_IDS.annual]: 'unknown' as const })],
+    ['the answer leaves the product out', async () => ({})],
+    ['the answer is malformed', async () => null as never],
+  ])("%s: none offered, the store's trial kept, read as unknown", async (_label, answer) => {
+    await withAnswer(answer);
+    expect(await annualPlan()).toMatchObject({
+      trialDays: null,
+      trialPeriod: null,
+      storeTrialPeriod: TRIAL_21_DAYS,
+      trialEligibility: 'unknown',
+    });
+  });
+
+  it("a failed check reads as unknown, never as the trial, and the plans still load", async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    await withAnswer(async () => {
+      throw new Error('no group info');
+    });
+    const plans = await fetchPlans();
+    expect(plans.map((p) => p.plan)).toEqual(['annual', 'monthly', 'lifetime']);
+    expect(plans[0]).toMatchObject({
+      trialPeriod: null,
+      storeTrialPeriod: TRIAL_21_DAYS,
+      trialEligibility: 'unknown',
+    });
+    expect(warn).toHaveBeenCalledWith('[billing] trial eligibility failed:', expect.any(Error));
+  });
+
+  it('no intro offer, as the store tells it: nothing of a trial at all', async () => {
+    await withAnswer(async () => ({ [PRODUCT_IDS.annual]: 'none' }));
+    expect(await annualPlan()).toMatchObject({
+      trialDays: null,
+      trialPeriod: null,
+      storeTrialPeriod: null,
+      trialEligibility: null,
+    });
+  });
+
+  it('a seam with no check (a test fake) shows every trial, as before', async () => {
+    __setBillingDepsForTests(fakeDeps());
+    await configureBilling('u1');
+    expect(await annualPlan()).toMatchObject({
+      trialDays: 21,
+      trialPeriod: TRIAL_21_DAYS,
+      storeTrialPeriod: TRIAL_21_DAYS,
+      trialEligibility: 'eligible',
+    });
+  });
+
+  it('a plan without a trial reads as none, whatever the answer', async () => {
+    await withAnswer(async () => ({ [PRODUCT_IDS.monthly]: 'used', [PRODUCT_IDS.annual]: 'used' }));
+    const plans = await fetchPlans();
+    for (const plan of ['monthly', 'lifetime'] as const) {
+      expect(plans.find((p) => p.plan === plan)).toMatchObject({
+        trialDays: null,
+        trialPeriod: null,
+        storeTrialPeriod: null,
+        trialEligibility: null,
+      });
+    }
+  });
+
+  it('asks nothing when no product on offer has a trial', async () => {
+    const ask = jest.fn(async () => ({}));
     __setBillingDepsForTests(
       fakeDeps({
-        introEligibleProducts: async () => {
-          throw new Error('no group info');
-        },
+        introEligibility: ask,
+        getOfferings: jest.fn(async () => ({
+          current: { availablePackages: [pkg(PRODUCT_IDS.monthly, '$4.99')] },
+        })),
       }),
     );
     await configureBilling('u1');
-    expect(await annualTrial()).toBeNull();
+    expect(await fetchPlans()).toHaveLength(1);
+    expect(ask).not.toHaveBeenCalled();
+  });
+});
+
+// RevenueCat's INTRO_ELIGIBILITY_STATUS, numbered as the SDK numbers it
+// (purchases-typescript-internal, offerings.d.ts).
+describe('introEligibilityFromSdk', () => {
+  const STATUSES = {
+    INTRO_ELIGIBILITY_STATUS_UNKNOWN: 0,
+    INTRO_ELIGIBILITY_STATUS_INELIGIBLE: 1,
+    INTRO_ELIGIBILITY_STATUS_ELIGIBLE: 2,
+    INTRO_ELIGIBILITY_STATUS_NO_INTRO_OFFER_EXISTS: 3,
+  };
+
+  it('maps each status: eligible, used, unknown, none', () => {
+    expect(
+      introEligibilityFromSdk(
+        {
+          a: { status: 2, description: '' },
+          b: { status: 1, description: '' },
+          c: { status: 0, description: '' },
+          d: { status: 3, description: '' },
+        },
+        STATUSES,
+      ),
+    ).toEqual({ a: 'eligible', b: 'used', c: 'unknown', d: 'none' });
+  });
+
+  it('reads a status it does not know, or a malformed entry, as unknown', () => {
+    expect(
+      introEligibilityFromSdk({ a: { status: 9 }, b: null, c: {}, d: 'x' }, STATUSES),
+    ).toEqual({ a: 'unknown', b: 'unknown', c: 'unknown', d: 'unknown' });
+  });
+
+  it('reads a malformed answer as an empty one', () => {
+    expect(introEligibilityFromSdk(null, STATUSES)).toEqual({});
+    expect(introEligibilityFromSdk('nope', STATUSES)).toEqual({});
   });
 });
 

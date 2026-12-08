@@ -14,8 +14,8 @@ release. Read it before planning any release. Started 2026-11-25 (#1–#34); eac
 - The main session updates it with every release, review and new note, with a line in the change log.
   HANDOFF.md points here. Phone checks: `docs/HUMAN_VERIFICATION.md`; *Verified* only when he reports it.
 
-**Now (2026-12-06):** 1.1.3 (build 22) passed review. 1.2.0 build 23 is on TestFlight, awaiting his phone
-checks and his submission. The campaign follows once 1.2.0 is live (#63).
+**Now (2026-12-07):** 1.2.0 build 24 passed his phone checks except #65 (the paywall's free month), which needs
+build 25. The campaign follows once 1.2.0 is live (#63).
 
 ---
 
@@ -23,13 +23,14 @@ checks and his submission. The campaign follows once 1.2.0 is live (#63).
 
 | # | Note | Status | What's left |
 |---|---|---|---|
-| 2, 3, 4 | Insights for a new user (#2), axis titles on the chart (#3), dots that read at a glance (#4); D85 | In 1.2.0, build 23, not yet on his phone | His phone checks; his look before release. |
-| 8, 9, 10, 13, 14, 15, 16, 25, 26, 27, 29, 31, 32, 34 | The You page (`YOU_REDESIGN.md`): less text (#8, #16); Share above the Plus ad and one Share button, on You and Insights (#9, #10); account at the bottom (#13); profile summary (#14); System / Light / Dark (#15, D84); a Plus page (#25); Usage stats under Advanced (#26, #27); Categories as a row (#29); Privacy (#31); grouped like WhatsApp (#32); a Notifications page (#34) | In 1.2.0, build 23, not yet on his phone | His phone checks; his second look before release ("I will take another look before release", 12-04). |
+| 2, 3, 4 | Insights for a new user (#2), axis titles on the chart (#3), dots that read at a glance (#4); D85 | In 1.2.0; his checks passed on build 24 (12-07) | His phone checks; his look before release. |
+| 8, 9, 10, 13, 14, 15, 16, 25, 26, 27, 29, 31, 32, 34 | The You page (`YOU_REDESIGN.md`): less text (#8, #16); Share above the Plus ad and one Share button, on You and Insights (#9, #10); account at the bottom (#13); profile summary (#14); System / Light / Dark (#15, D84); a Plus page (#25); Usage stats under Advanced (#26, #27); Categories as a row (#29); Privacy (#31); grouped like WhatsApp (#32); a Notifications page (#34) | In 1.2.0; his checks passed on build 24 (12-07) | His phone checks; his second look before release ("I will take another look before release", 12-04). |
 | 43 | Largest text sizes clip, words break mid-word | In 1.2.0, build 23; tests only | A simulator or the phone has to see it. Left: Log's Save footer is tall at the largest size. |
-| 54 | Notifications: one switch, iOS's setting included | First part shipped 1.1.3 (below); the one switch In 1.2.0, build 23, not yet on his phone | Phone check against real iOS permission. The app can't change iOS's setting, so after a no the switch opens iOS Settings. |
-| 59 | Categories more iOS-like: Edit, a page per category, swipe | In 1.2.0, build 23, not yet on his phone | Phone check: Edit, swipe to Hide or Show, Delete only for an added category with nothing filed. |
-| 61 | The share card's strip is ambiguous | In 1.2.0, build 23, not yet on his phone | The card says its read in one sentence (D86); the text share keeps its squares. His look before release. |
-| 64 | Reminders show the prediction's words | In 1.2.0, build 23, not yet on his phone (D87; partly reverses #23) | A switch, off by default, never while the app lock is on. The policy and support pages publish with 1.2.0. |
+| 54 | Notifications: one switch, iOS's setting included | First part shipped 1.1.3 (below); the one switch In 1.2.0; his checks passed on build 24 (12-07) | Phone check against real iOS permission. The app can't change iOS's setting, so after a no the switch opens iOS Settings. |
+| 59 | Categories more iOS-like: Edit, a page per category, swipe | In 1.2.0; his checks passed on build 24 (12-07) | Phone check: Edit, swipe to Hide or Show, Delete only for an added category with nothing filed. |
+| 61 | The share card's strip is ambiguous | In 1.2.0; his checks passed on build 24 (12-07) | The card says its read in one sentence (D86); the text share keeps its squares. His look before release. |
+| 64 | Reminders show the prediction's words | In 1.2.0; his checks passed on build 24 (12-07) (D87; partly reverses #23) | A switch, off by default, never while the app lock is on. The policy and support pages publish with 1.2.0. |
+| 65 | The paywall hides Annual's free month: "Annual should have a trial period of a month, and you need to make that clear" (12-07) | In 1.2.0, for build 25 | Cause: since D62 a trial shows only to an Apple ID that can still take it, and his sandbox ID has used it, so Annual said nothing. Now the card says "Includes 1 month free for new subscribers.", adding "This Apple ID has subscribed before." when Apple says so (D88). His check on build 25. |
 | 45 | Retake the six App Store screenshots | Owner; a gate on 1.2.0's submission | Retaken 2026-12-06 from the 1.2.0 screens (`screenshots/store/final-1206/`; an optional `07-you`, his call). He uploads them on the 1.2.0 version page before Add for Review. Shot list: `APP_STORE_LISTING.md` §5. |
 | 11b | Subtitle and promotional text to the new slogan | Owner | At 1.2.0's submission: confirm the subtitle "Learn when to trust your gut", paste the medal promo line (`APP_STORE_LISTING.md`). |
 | 63 | No installs or impressions; a campaign once the UI is revamped, the You page first | Planned: after 1.2.0 is live (Owner) | 1.2.0 live with the new screenshots. #7's prices are met (12-05). Plan: `GROWTH_AND_MONETIZATION.md` §0 and §7. |
@@ -81,13 +82,14 @@ deleting the RevenueCat customer resets it).
 
 1. **1.1.2** (build 20, live by 12-04): #7, #36, #37, #39–#42, #46–#48, #51.
 2. **1.1.3** (build 22, passed review 12-06, without the new screenshots): #38, #44, #49 (order), #54 (first part), #55, #57, #58, #60, #62.
-3. **1.2.0** (build 23, on TestFlight): #2–#4, #8–#10, #13–#16, #25–#27, #29, #31, #32, #34, #43, #54, #59, #61, #64.
+3. **1.2.0** (build 24 checked; build 25 for #65): #2–#4, #8–#10, #13–#16, #25–#27, #29, #31, #32, #34, #43, #54, #59, #61, #64, #65.
    Before Add for Review: his phone checks, the policy published (push `master`), the screenshots (#45), the store text (#11b).
 4. **The campaign** once 1.2.0 is live (#63).
 5. **After 1.2.0:** the Coach work (#49, #50, #52), then the tab question (#5, #21).
 
 ## Change log
 
+- **2026-12-07:** build 24's phone checks passed ("the fixes all pass") except new #65: Annual's free month disappears for an Apple ID that has used it. Fixed for build 25.
 - **2026-12-06, compacted** at his request ("reduce context needed"): shipped notes to one line, the change log
   from 12-04; every number kept, the full rows in git. Brought up to date on the way: 1.1.3's notes read
   Shipped, #45 says retaken 12-06, #50 waits for after 1.2.0 (his call of 12-06).

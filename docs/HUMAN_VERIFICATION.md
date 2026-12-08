@@ -5,84 +5,18 @@ Batch C (every build), D (what changed), the runbook and E (each release), A and
 A box is ticked only when the owner reports it. Past results and retired sections cited elsewhere (C2, the old
 D5–D9 steps) are in git history; results also in `docs/design/OWNER_NOTES.md`.
 
-## This build: 1.2.0 (24)
+## This build: 1.2.0 (25)
 
-JS only; none of 1.2.0 has run on a phone or simulator. Build 23 was not submitted; build 24 adds the final
-review's fixes (24–29 below). Install it over the App Store's 1.1.3 first (don't delete the app): your data,
-settings and Plus stay, each reminder comes once. Reply by number: pass, or fail with a screenshot.
+Build 24 passed checks 1–29 (2026-12-07; the list is in git). Build 25 changes only the paywall's plan cards
+(note #65). Install it over build 24. Reply by number: pass, or fail with a screenshot.
 
-### If you only have ten minutes
+- [ ] **1. Free month, your Apple ID.** You → Fairly Sure Plus: Annual reads "Includes 1 month free for new
+  subscribers. This Apple ID has subscribed before." (or only the first sentence, if Apple can't tell); Monthly
+  reads "No free trial"; the button doesn't offer a trial. Nothing clipped at the largest text.
+- [ ] **2. Free month, a new Apple ID** (if you have a fresh sandbox account; skip otherwise): Annual has the "1
+  month free" pill, the "How the free trial works" box and the trial button, as before.
+- [ ] **3. A quick pass:** Today, Log, a resolve, Insights and You open as on build 24.
 
-- [ ] **1. You's pages.** Every row opens a page with "‹ You" ("‹ Categories" on a category); swipe back works;
-  the tab bar stays; the You tab returns to the top.
-- [ ] **2. Categories.** Swipe left: Hide. Edit: a minus per row; Hidden's plus restores; the last shown can't
-  hide. Add "Test", open it: "Delete category", "Nothing is filed under it.", an alert, gone.
-- [ ] **3. Appearance.** Dark on a light iPhone: all dark at once, and after a force-quit (a light splash is fine),
-  alerts, pickers, keyboard and share sheet too. Light, the same. System follows the iPhone.
-- [ ] **4. Manage subscription** (Plus, not Lifetime) opens Apple's sheet in the app; Restore answers under it.
-- [ ] **5. Allowed later.** Notifications off in iOS Settings. Tap You → Notifications' switch: iOS Settings
-  opens. Allow, come back (no restart): switch on, rows shown, a reminder set a few minutes ahead arrives.
-- [ ] **6. Words in reminders.** "Show the prediction in reminders" starts off: "Its words will be on your lock
-  screen." On: "Each shows your prediction and your number." A reminder: "Did it happen", your words, "· You said
-  70%", no Happened / Didn't; a tap opens it.
-- [ ] **7. Words and the lock.** Lock with Face ID on: "Not while the app lock is on."; the next reminder has no
-  words; a delivered one is gone. Privacy says reminders never show words while the lock is on.
-- [ ] **8. Category card.** One sentence under "Calibration …/100" ("I’m overconfident at 80–100%." on the demo),
-  no marks. Post, Story, every theme: nothing clipped; Save Image matches.
-- [ ] **9. Largest text** (Settings → Accessibility → Display & Text Size → Larger Text, all the way): tabs whole;
-  "Calibrating" and "New prediction" unbroken; "70%" on one line; "Gold in health" wraps between words; You and
-  Notifications unclipped.
-
-### Notifications
-
-- [ ] **10. Never asked** (fresh install): the switch shows iOS's alert.
-- [ ] **11. Off and on.** Due today: off in iOS Settings, back, move the time, on, back: one reminder, at the new
-  time.
-- [ ] **12. No doubles.** Words on, force-quit and reopen twice before the time: one reminder, with words.
-- [ ] **13. Words off, new words.** Off while one shows: it leaves the lock screen and Notification Centre; the next
-  reads "Your prediction from <day> · You said 70%". Reworded (words on): new words show.
-- [ ] **14. Hidden previews** (Show Previews: Never): iOS's generic text only.
-
-### Insights and Share
-
-- [ ] **15. New user.** Fresh install, not signed in, Warm-up, one prediction: "Calibrating", the bar, "Your chart
-  and badges show up here once your score unlocks.", Share; no chart, no Plus card.
-- [ ] **16. The fold.** After a scored answer, "See what’s here so far" opens, "Hide what’s here so far" closes. Share opened and
-  closed (or swiped down) leaves it open; Today and back closes it.
-- [ ] **17. The chart.** "What happened" above the left edge, clear of "100"; "What you said" below; "Each dot is
-  one range…" under it; no "n=". Warm-up result too.
-- [ ] **18. Share.** One Share button, above the Plus card; This week second; Share as text keeps the squares.
-
-### You
-
-- [ ] **19. Summary.** Rating or "Calibrating", streak, badges and who's signed in match Today. Row values
-  follow changes. "Streak and daily goal" (last on Notifications) hides Today's streak row.
-- [ ] **20. Pages.** Lock and Lock after; Help rows; Export; Usage stats; the Plus page's Coach (AI) with "a
-  third-party AI service" under it.
-- [ ] **21. A category.** Rename on Return; grid emoji at once; a typed emoji; Choose a picture crops square; Use
-  the default. Log under "Test", come back: only Hide.
-- [ ] **22. Account.** Sign in, Sign out (confirmed), Delete account or Erase work. Footer "Fairly Sure 1.2.0".
-  Curly apostrophes in "Can’t tell", "Didn’t happen".
-- [ ] **23. Under 13** (if there's time): D4 on the new You.
-
-### Build 24's fixes
-
-- [ ] **24. Emoji edges.** On a category's page, tap the right edge of an emoji cell, then the gap between two:
-  the edge picks that cell, the gap picks nothing. The grid sits centred in its card.
-- [ ] **25. Back controls.** You's top page has no "‹" at the top left. A pushed page's "‹ You" is easy to hit and
-  swipe-back still works.
-- [ ] **26. Sheets.** Log, Share, trivia and the paywall: the × sits on the title's line; Resolve, details and How
-  scoring works: the × at the same height as on Log. Largest text: titles clear of the ×.
-- [ ] **27. Small layout.** Categories → Edit: no "New category" row. "Hidden" and "Icon" headings line up with the
-  text under the cards. Notifications' time rows even, labels like the switches'. Resolve's "Can’t tell" note
-  centred under it. Today's "Today’s goal" on one line.
-- [ ] **28. Reminder rewording** (words on): reword a prediction due today and wait for its reminder without
-  force-quitting: the new words, once.
-- [ ] **29. Trends** (Plus, on a record still calibrating): counts only, "Scores by month show up here once your
-  score unlocks and a month holds 20."; no score, no "better calibrated" line. On the demo: rows like "84, give
-  or take 7, overconfident at 80–100%".
-
-Optional: VoiceOver on Categories' actions (D14).
 
 ## Batch C — App run-through (every build)
 

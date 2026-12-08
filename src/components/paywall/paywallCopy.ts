@@ -2,7 +2,7 @@
 // as one piece. Every claim here has to be true of the shipped app — this is
 // the screen where an over-promise turns into a refund.
 
-import type { PlanId, PlusPlan, TrialUnit } from '@/billing/revenuecat';
+import type { PlanId, PlusPlan, TrialPeriod, TrialUnit } from '@/billing/revenuecat';
 import type { PaywallNotice } from '@/store/paywallStore';
 
 /** Plan names, as the user sees them. */
@@ -76,13 +76,46 @@ const TRIAL_UNIT_NOUN: Record<TrialUnit, string> = {
  * period.
  */
 export function trialLabel(plan: PlusPlan): string | null {
-  const period = plan.trialPeriod;
-  if (period && period.count > 0) {
-    const noun = TRIAL_UNIT_NOUN[period.unit];
-    return `${period.count} ${noun}${period.count === 1 ? '' : 's'}`;
-  }
+  const period = periodLabel(plan.trialPeriod);
+  if (period) return period;
   if (!plan.trialDays || plan.trialDays <= 0) return null;
   return `${plan.trialDays} ${plan.trialDays === 1 ? 'day' : 'days'}`;
+}
+
+/** "1 month", "2 weeks": a store period in its own unit, or null. */
+function periodLabel(period: TrialPeriod | null | undefined): string | null {
+  if (!period || !(period.count > 0) || !(period.unit in TRIAL_UNIT_NOUN)) return null;
+  return `${period.count} ${TRIAL_UNIT_NOUN[period.unit]}${period.count === 1 ? '' : 's'}`;
+}
+
+/**
+ * The line under a plan's price when the store sells it with a free trial
+ * this person can't be offered (TestFlight build 24, the owner: "Annual
+ * should have a trial period of a month, and you need to make that clear").
+ * D62 still holds: a trial is offered (badge, timeline, button, trial terms)
+ * only to someone the store will give it to, so this says the trial exists
+ * and for whom, and offers nothing.
+ *
+ * - used (the store says this Apple ID can't have it: it has had the trial,
+ *   or subscribed in the group before without one): "Includes 1 month free
+ *   for new subscribers. This Apple ID has subscribed before." True in both
+ *   cases; "has used it" was false for a lapsed subscriber who never had the
+ *   trial.
+ * - unknown (the store couldn't say, or the check failed): "Includes 1 month
+ *   free for new subscribers." The App Store sheet confirms the real terms
+ *   at checkout.
+ * - eligible, no trial, or a plan built without the fields: null.
+ *
+ * The length is the store's, in its own unit, like the badge.
+ */
+export function trialNoteLine(plan: PlusPlan): string | null {
+  if (trialLabel(plan) !== null) return null;
+  const standing = plan.trialEligibility;
+  if (standing !== 'used' && standing !== 'unknown') return null;
+  const trial = periodLabel(plan.storeTrialPeriod);
+  if (!trial) return null;
+  const line = `Includes ${trial} free for new subscribers.`;
+  return standing === 'used' ? `${line} This Apple ID has subscribed before.` : line;
 }
 
 /**
@@ -141,24 +174,31 @@ export function planBadge(plan: PlusPlan): PlanBadge {
 
 const NO_TRIAL_LINE = 'No free trial';
 
+/** Whether a plan's card says anything of a trial: one offered, or the line for new subscribers. */
+function speaksOfTrial(plan: PlusPlan): boolean {
+  return trialLabel(plan) !== null || trialNoteLine(plan) !== null;
+}
+
 /**
  * "No free trial" under a renewing plan without one, but only when another
- * plan on offer has a trial: beside "1 month free" on Annual, Monthly's
- * silence read as if it might have one too. Lifetime never says it (it
- * doesn't renew, so a trial isn't a question there), and with no trial on
- * offer nobody does.
+ * plan on offer speaks of a trial, offered or for new subscribers
+ * (`trialNoteLine`): beside "1 month free" on Annual, Monthly's silence read
+ * as if it might have one too, and the same beside "Includes 1 month free for
+ * new subscribers". Lifetime never says it (it doesn't renew, so a trial
+ * isn't a question there), and with no trial on offer nobody does.
  */
 export function noTrialLine(plan: PlusPlan, plans: readonly PlusPlan[]): string | null {
-  if (plan.plan === 'lifetime' || trialLabel(plan) !== null) return null;
-  return plans.some((p) => trialLabel(p) !== null) ? NO_TRIAL_LINE : null;
+  if (plan.plan === 'lifetime' || speaksOfTrial(plan)) return null;
+  return plans.some(speaksOfTrial) ? NO_TRIAL_LINE : null;
 }
 
 /**
  * What VoiceOver reads for a plan card, in the order the card shows it: the
- * name, the trial badge, the price, the monthly figure and "No free trial";
- * a plain tagline comes last, as it's the least of it. The monthly figure is
- * the spoken sentence, not the visible "$2.50 / month": the card is one
- * element with this label, so its lines aren't read on their own.
+ * name, the trial badge, the price, the monthly figure, the line for new
+ * subscribers and "No free trial"; a plain tagline comes last, as it's the
+ * least of it. The monthly figure is the spoken sentence, not the visible
+ * "$2.50 / month": the card is one element with this label, so its lines
+ * aren't read on their own.
  */
 export function planAccessibilityLabel(plan: PlusPlan, plans: readonly PlusPlan[]): string {
   const badge = planBadge(plan);
@@ -167,6 +207,7 @@ export function planAccessibilityLabel(plan: PlusPlan, plans: readonly PlusPlan[
     badge.trial ? `${PLAN_LABELS[plan.plan]}, ${badge.text}.` : `${PLAN_LABELS[plan.plan]},`,
     `${priceLine(plan)}.`,
     monthlyEquivalentSpoken(plan),
+    trialNoteLine(plan),
     noTrial ? `${noTrial}.` : null,
     badge.trial ? null : badge.text,
   ]
