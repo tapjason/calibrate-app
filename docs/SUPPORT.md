@@ -9,8 +9,8 @@ Published at https://tapjason.github.io/calibrate-app/support/
 The App Store's Support URL (docs/APP_STORE_LISTING.md §1). Keep the paths in
 step with the app's screens.
 
-Published 2026-11-20 with the privacy policy (docs/PRIVACY_POLICY.md), whose "within 7
-days" claim "Delete my data" repeats. It describes builds from 1.0.0 (7) on.
+Republished 2026-12-07 with 1.2.0's paths, with the privacy policy (docs/PRIVACY_POLICY.md),
+whose "within 7 days" claim "Delete my data" repeats. It describes builds from 1.0.0 (7) on.
 
 The age-range entry uses the app's own words (src/components/age/localOnlyCopy.ts) and,
 like the app, never states an age.
@@ -73,11 +73,14 @@ stays signed in, but new changes stay on this phone: Sign out and Delete account
 still work, and signing out removes your predictions from this phone, so export
 them first.
 
-**Restore a purchase.** You → Fairly Sure Plus → Restore purchases.
+**Restore a purchase.** If you bought Plus while signed in, sign in to that account
+first. Then You → Fairly Sure Plus → Restore purchases, on the Apple Account you
+bought it with.
 
-**Cancel a subscription.** Subscriptions are managed by Apple: iOS Settings →
-your name → Subscriptions → Fairly Sure. Cancel at least 24 hours before the
-period or trial ends.
+**Cancel a subscription.** Apple bills and manages subscriptions. From version
+1.2.0: You → Fairly Sure Plus → Manage subscription. Or open iOS Settings → your
+name → Subscriptions → Fairly Sure. Cancel at least 24 hours before the period or
+trial ends, or it renews. Deleting your account, or the app, doesn't cancel it.
 
 **Keep a copy of my predictions.** You → Advanced → Export predictions (CSV)
 (before version 1.2.0: You → Export predictions).
@@ -104,4 +107,4 @@ including anything left by an account that was signed in here before; settings,
 like reminder times, stay, and so does Plus if you have it.
 Deleting an account doesn't cancel a subscription; cancel it first.
 
-[Privacy policy](../privacy/)
+[Privacy policy](../privacy/) · [Terms of use](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/)

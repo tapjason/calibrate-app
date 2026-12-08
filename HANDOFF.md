@@ -22,13 +22,12 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 1. Build 24 (EAS `1f5a2033`, from 905dbe4) is uploaded to App Store Connect (submission `ecbc64aa`,
    2026-12-07); Apple's processing email comes next. Choose build 24, not 23, on the version page.
 2. Phone checks: passed on build 24 (12-07). Check Apple's email for build 24 for any ITMS-91xxx warning.
-3. Publish the 1.2.0 privacy policy and support page: the main session commits them to `master` with
-   `docs/PRIVACY_POLICY.md`'s Effective date set to the push day; he runs `git push origin master`. The live
-   policy says reminders never show words, and three of its menu paths no longer exist.
-4. App Privacy: ask RevenueCat whether it keeps the `X-Apple-Device-Identifier` header (the IDFV) beyond the
-   request. Without a clear no, declare Device ID (Collected, Linked, not tracking, App Functionality); the
-   policy gets one clause in the same publish (`docs/APP_PRIVACY.md`, Device ID row). Labels change without a
-   build; before the campaign at the latest.
+3. Publish the policy and support page: `git push origin master` **today** (master holds them with
+   "Effective: December 7, 2026"; reviewed 12-07: 1.2.0's paths, D87, RevenueCat's IDFV and country). On a
+   later day, tell the main session first so it moves the date.
+4. App Privacy, the same day (no build): Identifiers → Device ID: Collected, Linked, not Tracking, App
+   Functionality (RevenueCat keeps the IDFV, his answer 12-07). Coarse Location (RevenueCat keeps a country from
+   the IP): his call, recommended Yes, Linked, not Tracking, Analytics (`docs/APP_PRIVACY.md` §1).
 5. On the 1.2.0 version page: upload `01` to `06` from `screenshots/store/final-1206/` into "iPhone with
    Dynamic Island (medium display)", replacing the old six (not `screenshots/store/final/`, the stale 11-20 set;
    leave out `07-you`, a web capture without the Privacy row).
@@ -68,6 +67,11 @@ Most consequential first.
 - Reminders: a failed iOS cancel leaves an orphan reminder until the next launch.
 - Remote migration history lists 001-009 though 010-012 are applied (SQL, 2026-11-20). No
   `supabase db push` until he repairs it (`supabase/README.md`, "Applying a new migration", 6).
+- Next build: declare Device ID (and Coarse Location if chosen) in `app.json`'s
+  `ios.privacyManifests.NSPrivacyCollectedDataTypes` so the privacy report matches the label (RevenueCat's manifest
+  lists only Purchase History). Once OpenAI's DPA is signed: policy §4 names OpenAI "on our behalf".
+  For counsel too: Texas SB 2420's "significant change" (in force; the app has no PermissionKit), and the IDFV in
+  RevenueCat's record from before an under-13 band (COPPA).
 - Counsel not yet asked, with the app live in the US: the under-13 rule (D70;
   `docs/design/research/under-13-2026-11.md`, "For counsel", "Residuals"), Quebec by region, the
   frozen account's server data, the name (SHIP_READINESS 14, 24, 34).

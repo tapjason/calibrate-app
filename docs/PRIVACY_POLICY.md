@@ -13,7 +13,7 @@ What each claim rests on, and what would change the text next: PRIVACY_POLICY.no
 
 # Fairly Sure Privacy Policy
 
-**Effective:** November 26, 2026 · **Contact:** tapjason-dev@gmail.com
+**Effective:** December 7, 2026 · **Contact:** tapjason-dev@gmail.com
 
 Fairly Sure ("the app") is made by Jason Zou. This policy says what
 the app collects, why, who else handles it, and how to delete it. It's written
@@ -28,11 +28,17 @@ to be read, not skimmed past.
   iPhone whose Region is set to Canada, or whose language is a Canadian one such
   as English (Canada), they start off, and none are sent unless you turn them
   on. None are sent if Apple says this iPhone's age range is under 13 (§9).
+  Each time the app opens, it also asks RevenueCat, which handles subscriptions,
+  whether you have Plus; that request carries an identifier for this install and
+  one for this iPhone, never anything you typed (§2; not on an iPhone whose age
+  range is under 13, §9).
 - **With an account, your predictions are backed up to our server** so they
   survive a new phone. That includes their text. Signing out removes them from
   the phone; signing back in brings back what was backed up (§7).
 - **We don't sell your data, show ads, or track you across other apps or
-  websites.** The app contains no advertising or third-party analytics SDK.
+  websites.** The app contains no advertising or third-party analytics SDK, and
+  no company we work with collects, through the app, what you do in other apps
+  or on websites.
 - **The AI Coach sees numbers, never your words.** It receives calibration
   statistics only. It is technically unable to send the text of a prediction or
   reflection, because the data it's built from has no field for text.
@@ -72,7 +78,8 @@ Advanced → Usage stats: that deletes the ones still on the device and stops al
 of them.
 
 To know whether you have Fairly Sure Plus, the app asks RevenueCat, the
-service that manages subscriptions, each time it starts. On an iPhone running iOS 26
+service that manages subscriptions, each time it starts and each time you come
+back to it. On an iPhone running iOS 26
 or later, on a launch where it
 doesn't yet hold an age range of 13 or over from Apple (below), it waits for
 Apple's answer first, however long that takes: if you open the Plus screen
@@ -86,11 +93,18 @@ app is next closed, and can refresh its purchase information on its own
 meanwhile; it isn't started again from the next launch. If you signed out
 while RevenueCat wasn't running, the app signs that account out of RevenueCat
 the next time it starts RevenueCat, before reading whether you have Plus, so
-an earlier account's Plus can't show for someone who isn't signed in. Without an account
-that request carries a random identifier RevenueCat makes for this install,
-not your name, email or anything you typed, along with the technical details
-any app request carries (such as your IP address, the app version and
-language). None of your predictions are sent.
+an earlier account's Plus can't show for someone who isn't signed in. Without an account that request carries a random identifier RevenueCat makes
+for this install, not your name, email or anything you typed. Every request to
+RevenueCat, with an account or without, also carries the identifier Apple gives
+this iPhone for apps from one developer (Apple calls it the "identifier for
+vendor"), and RevenueCat keeps it with its record of your purchases. It isn't
+your iPhone's advertising identifier, which the app never reads, and it changes
+if you delete the app and any other apps from the same developer, then install
+it again. Each request also carries the technical details any app request
+carries (such as your IP address, the app and iOS versions, your iPhone's model
+and language) and your App Store country. RevenueCat says it uses the IP address
+only to work out which country you're in, keeps the country and doesn't keep
+the address. None of your predictions are sent.
 
 On an iPhone running iOS 26 or later, the app asks Apple for an age range
 once its first screen is up, at each launch, and, while it holds a range or
@@ -183,9 +197,11 @@ enforce usage limits.
 
 ### What we never collect
 Precise location, contacts, health or fitness data, financial accounts, photos, or your
-device's advertising identifier. The app never asks for your location, and we
-don't work out where you are from your IP address; our hosting provider's
-request logs can record the country a request came from (§6). If your version
+device's advertising identifier. The app never asks for your location, and
+nothing works out where you are from your IP address more closely than the
+country: our hosting provider's request logs can record the country a request
+came from (§6), and RevenueCat keeps the country of your App Store account or
+your latest request (§2). If your version
 of the app backs up the time-zone offsets in §2.2, our server stores them with
 your predictions. An offset from UTC says roughly where in the world your
 phone's clock was set, and some, such as Nepal's, are used by only one
@@ -217,7 +233,7 @@ email address.**
 Our server checks that the request comes from a signed-in account with Plus,
 then forwards the summary, without your account id or email, to OpenAI to
 generate the feedback. OpenAI's published API data controls (read
-November 20, 2026) say that data sent to its API isn't used to train its models
+December 7, 2026) say that data sent to its API isn't used to train its models
 unless the customer opts in, and that OpenAI keeps abuse-monitoring logs of API
 use for up to 30 days, unless longer retention is required by law, or is
 reasonably necessary to protect its services or any third party from harm.
@@ -228,7 +244,7 @@ reasonably necessary to protect its services or any third party from harm.
 |---|---|---|
 | **Supabase** (database, sign-in and our server functions; servers in the United States) | Everything in §2.1–2.5, the guest usage counts in §2, and the IP address each request arrives with | Stores your account and backed-up predictions, and runs our server |
 | **OpenAI** | The statistics summary in §3, only when you request Coach feedback, without your account id or email | Generates Coach feedback |
-| **RevenueCat** | An account identifier (a random one for this install if you haven't signed in), your App Store purchase records, and the technical details of each request (such as IP address, app version and language) | Manages subscriptions |
+| **RevenueCat** | An account identifier (a random one for this install if you haven't signed in), the identifier Apple gives this iPhone for apps from one developer (§2), your App Store purchase records and App Store country, and the technical details of each request (such as IP address, app version and language), from which it keeps the country but not the address | Manages subscriptions |
 | **Apple** | Payments, and sign-in if you use Sign in with Apple. When you delete an account that uses Sign in with Apple, our server asks Apple to revoke the app's access | App Store billing and authentication |
 | **Google** | Nothing from the app. If you use Continue with Google, Google knows you signed in to Fairly Sure | Authentication |
 
@@ -253,7 +269,8 @@ You → Notifications (it is off by default), and never while the app lock is on
 In versions 1.1.1 to 1.1.3 a reminder never showed the words. Before 1.1.1, a reminder
 showed the words only if "Show the words in reminders" was turned on (it was off by
 default); that earlier choice isn't carried over, so the new switch starts off for everyone.
-The weekly digest shows only how many predictions are open.
+The weekly digest shows only how many predictions are open. A trial reminder
+shows only when your free trial ends and the price it renews at.
 
 ## 6. How long we keep it
 
@@ -278,8 +295,9 @@ The weekly digest shows only how many predictions are open.
   deleted automatically within 7 days, so data you delete can remain in one
   for up to that long.
 - **OpenAI:** the abuse-monitoring logs described in §3, up to 30 days.
-- **RevenueCat:** its record of your account identifier and its purchases,
-  until account deletion asks RevenueCat to delete it (§7). A record made
+- **RevenueCat:** its record of your account identifier, this iPhone's
+  identifier for vendor (§2), your country and your purchases, until account
+  deletion asks RevenueCat to delete it (§7). A record made
   without an account, under a random install identifier, stays at RevenueCat.
   Neither holds your email or anything you wrote.
 - **On your phone:** until you delete it (§7), sign out of the account it
@@ -300,7 +318,7 @@ In the app: **You → Delete account** (at the bottom). This permanently deletes
 - and this phone's copy of your data: predictions, categories and their icons,
   the counts of deleted, late-changed and moved predictions, warm-up and
   trivia answers, the age band, a prediction you were still typing, and the
-  exported files, card images and pictures the app left in the phone's cache. Your settings (switches and reminder times), which hold
+  exported files, card images and pictures the app left in the phone's cache. Your settings (switches, reminder times and choices such as Appearance), which hold
   nothing you wrote, stay (unless they can't be read at that moment; then they
   are replaced, as described under Erase below).
 
@@ -380,7 +398,7 @@ until you sign in and out again there, use Erase there, or delete the app there.
 
 Without an account, **You → Erase your data on this phone** removes everything
 Fairly Sure keeps on the phone, whoever's account it was under, except four
-things that hold nothing you wrote: your settings (switches and reminder times),
+things that hold nothing you wrote: your settings (switches, reminder times and choices such as Appearance),
 whether this phone has Fairly Sure Plus, what RevenueCat's code keeps on the
 phone (§2: its identifier for this install, or for an account that signed out
 while RevenueCat wasn't running, until RevenueCat next starts, and the purchase

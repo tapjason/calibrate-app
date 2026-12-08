@@ -8,8 +8,7 @@ advice. The evidence gathered 2026-11-18 to 11-20: git tag `docs-full-2026-12-06
 
 Published 2026-11-20 at https://tapjason.github.io/calibrate-app/privacy/ (`SUPPORT.md` at
 `/support/`); the live version took effect November 26, 2026 (`master` pushed with 1.1.1).
-`builder/1.2.0` holds the 1.2.0 wording (You's menu paths; §5, D87's opt-in reminder words); its
-Effective date still reads November 26, to be set when published, before 1.2.0's review.
+Republished with 1.2.0's wording, Effective December 7, 2026 (committed to `master` 2026-12-07 for his push that day): You's menu paths; §5, D87's opt-in reminder words and the trial reminder; RevenueCat's IDFV and country (§1, §2, §4, §6, "What we never collect"; his RevenueCat answer, 2026-12-07); CalOPPA's cross-site line (§1); OpenAI's data controls re-read 2026-12-07. If the push slips a day, the Effective date moves with it.
 
 ## When the policy changes
 
@@ -90,8 +89,7 @@ the policy to confirm third parties give equal protection).
 (b) **§11's in-app notice.** Nothing in the app says a policy change happened. The rewrite of
 2026-11-20 needed none (no store users, no testers). 1.1.1's change (reminders never show the
 words; live 2026-11-26) went out without one, and 1.2.0's (menu paths, D87's opt-in) is set to;
-nothing records whether either "matters". The owner's call; the first change that does needs the
-notice built.
+nothing records whether either "matters". 2026-12-07 (policy audit; his to overrule): no notice for 1.2.0's publish either, since the IDFV and country clauses describe what RevenueCat has received since 1.0.0 and nothing collected, used or shared changes. A practice change needs the notice built first.
 
 ## Promises the code must keep
 
@@ -101,6 +99,7 @@ notice built.
 | 3 | Off until switched on; the server checks Plus | `coachEnabled: false` (`src/store/settingsStore.ts`); `supabase/functions/coach/plusGate.ts` |
 | 2 | Guest counts wait for the notice, carry no id, are hashed and day-only; off on a Canada phone until turned on; turning off deletes the queue | `usageCountsMayGoUp`; `src/analytics/flush.ts`; migrations 007 and 010; `usageStatsOn`, `phoneRegions` (`src/store/settingsStore.ts`); `clearEvents` (`src/db/analytics.ts`) |
 | 2 | RevenueCat waits for Apple, never starts under 13, drops a stale account before reading Plus | `startBilling`, `ensureBillingStarted` (`src/billing/init.ts`); `apiKeyForPlatform`, `dropCachedAccount` (`src/billing/revenuecat.ts`) |
+| 2, 4, 6 | RevenueCat gets the IDFV (its SDK, every request) and an IP from which it keeps a country; never the IDFA | purchases-ios `HTTPClient.swift`; the app calls no `collectDeviceIdentifiers`, `setAttributes` or attribution setter (`src/billing/revenuecat.ts`) |
 | 2, 9 | The band asked each launch, kept on the phone, unreadable means under 13; sign-in waits 5 s; under 13 no sign-in, backup, counts, Coach or Plus; the renewals and sign-in gaps disclosed | `src/age/ageRange.ts`; `isUnder13Band`; `useAgeStore.localOnly`; `refuseWhenLocalOnly` (`src/supabase/auth.ts`); `src/supabase/client.ts`; `src/age/egress.test.ts` |
 | 2.1 | Google's name and picture removed as they arrive | `supabase/migrations/009_strip_provider_profile.sql`; steps 1–2 for the audit log |
 | 2.2 | A category goes as an id, never its name; offsets stay on the phone until backed up; Warm-up and trivia answers stay, tallies go | `PredictionWireRow`; `UTC_OFFSET_SYNC`; `warmup_completed` (`src/store/warmupStore.ts`), `practice_completed` (`src/store/practiceStore.ts`) |
