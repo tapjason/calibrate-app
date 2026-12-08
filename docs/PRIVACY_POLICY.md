@@ -102,9 +102,8 @@ your iPhone's advertising identifier, which the app never reads, and it changes
 if you delete the app and any other apps from the same developer, then install
 it again. Each request also carries the technical details any app request
 carries (such as your IP address, the app and iOS versions, your iPhone's model
-and language) and your App Store country. RevenueCat says it uses the IP address
-only to work out which country you're in, keeps the country and doesn't keep
-the address. None of your predictions are sent.
+and language) and your App Store country. RevenueCat says it works out from the IP
+address which country you're in, keeps the country and doesn't keep the address. None of your predictions are sent.
 
 On an iPhone running iOS 26 or later, the app asks Apple for an age range
 once its first screen is up, at each launch, and, while it holds a range or
