@@ -37,7 +37,11 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   finding), the review notes and What's New. Round 2: code reviewer clean; policy auditor failed one sentence of
   the notes, corrected, round 3 passed. No simulator pass was run (no layout change). **Build 26 is the build for review:**
   1.2.1 (26), EAS `865b9be9`, profile production, from 5816a1c, built 2026-12-10 by the main session at his
-  confirmation (he chose to build before reading build 25's processing email). He submitted it 12-10 (submission `468b7b63`); Apple is processing it.
+  confirmation (he chose to build before reading build 25's processing email). He submitted it 12-10 (submission `468b7b63`).
+- **Build 26's phone checks: approved by him, 2026-12-10** ("Approved phone checks continue and I will add for
+  review"; no per-check detail given, so which of Batch C, D2, D8 and D13 he ran is not recorded). With that the
+  gate's last blocker is closed and build 26 can go to review; he adds it for review himself. The main session
+  tags `submitted-1.2.1` and merges once he says it is added.
 - The App Store campaign links were paused at his word (2026-12-09, OWNER_NOTES #66); on 2026-12-10 he asked for
   an X campaign plan on a new, app-only account (given in the session, not yet a document; nothing posted, no
   account made). Links for it: `launch-x-bio`, `launch-x-pin`, `launch-x-post`.
@@ -64,7 +68,7 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
    are you, really?"); the default 5 s lands mid-typing. Approve the end line first. Not confirmed: whether
    uploading a preview or setting its poster frame works from a Windows browser (Apple's page lists a Mac with
    Safari), or whether a custom product page takes a preview.
-5. Phone checks on build 26 (none has run on 1.2.1; the gate's NO-GO stands until they pass): Batch C; D2 (the
+5. Phone checks on build 26: approved by him 12-10 (above). The list was: Batch C; D2 (the
    paywall loads and buys in sandbox; a purchase interrupted by airplane mode after confirming shows the new
    sentence; Restore while still offline says "Restore didn’t go through. Try again in a moment."; online it
    recovers the purchase; a cancelled sheet stays silent); D13 (over 1.2.0: data, settings and Plus kept); D8

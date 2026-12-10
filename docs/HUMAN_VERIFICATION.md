@@ -5,6 +5,13 @@ Batch C (every build), D (what changed), the runbook and E (each release), A and
 A box is ticked only when the owner reports it. Past results and retired sections cited elsewhere (C2, the old
 D5–D9 steps) are in git history; results also in `docs/design/OWNER_NOTES.md`.
 
+## Latest: 1.2.1 (26)
+
+**Approved, 2026-12-10** (his report: "Approved phone checks"; no per-check detail). Asked of this build: Batch
+C; D2 with an interrupted purchase ("If Apple charged you, tap Restore purchases."), a restore while offline
+("Restore didn’t go through. Try again in a moment.") and a restore online; D13 over 1.2.0; D8. The list below
+is 1.2.0's and stands for what 1.2.1 did not change.
+
 ## This build: 1.2.0 (24)
 
 **Passed, 2026-12-07** (his report; boxes below left as written). Note for later builds: the paywall offers
