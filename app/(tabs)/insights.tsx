@@ -1,4 +1,4 @@
-import { useScrollToTop } from '@react-navigation/native';
+import { useNavigationState, useRoute, useScrollToTop } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { useMemo, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -30,6 +30,13 @@ export default function InsightsScreen() {
   // A second tap on the tab scrolls back to the top, as iOS tabs do
   // (playtest 2026-11-08b, finding 13).
   useScrollToTop(scroll);
+  // The tab stays mounted: the record's calibrating fold closes when another
+  // tab is chosen, so it is closed on every visit (D85). Whether Insights is
+  // the tab bar's choice, not whether it has focus: a sheet over it (Share,
+  // How scoring works) takes focus but isn't a new visit, and closing the fold
+  // behind one lost the person's place (code review of 1.2.0, round 2).
+  const route = useRoute();
+  const tabChosen = useNavigationState((s) => s.routes[s.index]?.key === route.key);
   // The calibrating caption names the next due date: keep it to the calendar
   // (the day is read below, for "since last week").
   const userStat = useStatsStore((s) => s.userStat);
@@ -115,9 +122,23 @@ export default function InsightsScreen() {
         categoryCounts={categoryCounts}
         unlockEstimate={estimate}
         overallCounts={overallCounts}
+        focused={tabChosen}
       />
-      {/* Free users get one Plus teaser, not a grey upsell per panel. */}
-      {!isPlus && (
+      {/* One way to the card and the week (owner's notes #9 and #10, his
+          call 2026-11-25): "See your week" and "Share my card" opened the
+          same sheet, whose second tab is the week. Above the Plus card, in
+          every state. */}
+      <View style={styles.share}>
+        <Button
+          label="Share"
+          testID="stats-share"
+          onPress={() => router.push('/share' as never)}
+        />
+      </View>
+      {/* Free users get one Plus teaser, not a grey upsell per panel, and
+          only once the rating is unlocked (owner's note #2: too much for a
+          new user while it calibrates). */}
+      {!isPlus && unlocked && (
         <PlusTeaser
           monthsOnFile={monthsOnFile}
           sample={sample}
@@ -133,26 +154,12 @@ export default function InsightsScreen() {
         upsell={false}
         onUpgrade={() => router.push('/paywall?from=stats_trends' as never)}
       />
-      <View style={styles.actions}>
-        {/* The weekly recap gets its own way in (step 173): under "Share my
-            card" it was found only by luck (blind playtest 2026-11-12f,
-            finding 10). */}
-        <Button
-          label="See your week"
-          variant="secondary"
-          testID="stats-week"
-          onPress={() => router.push('/share?tab=week' as never)}
-        />
-        <Button
-          label="Share my card"
-          testID="stats-share"
-          onPress={() => router.push('/share' as never)}
-        />
-      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  actions: { gap: space.sm, padding: 16, paddingTop: 0, paddingBottom: space.xxl },
+  // The foot block's spacing, now under the record (it was the page's last
+  // block, under the Plus panels).
+  share: { padding: 16, paddingTop: 0, paddingBottom: space.xxl },
 });

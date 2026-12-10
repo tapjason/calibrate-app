@@ -124,13 +124,13 @@ export function passwordRulesError(password: string): string | null {
  * (`weak_password`, `AuthWeakPasswordError`): the four rules in plain words,
  * not the server's text, which lists the alphabet.
  */
-export const WEAK_PASSWORD_TEXT = `That password isn't strong enough. It needs ${joinParts(
+export const WEAK_PASSWORD_TEXT = `That password isn’t strong enough. It needs ${joinParts(
   RULE_WORDS.map((r) => r.words),
 )}.`;
 
-const OFFLINE = "Couldn't reach the server. Check your connection and try again.";
+const OFFLINE = "Couldn’t reach the server. Check your connection and try again.";
 const PROVIDER_OFF =
-  "This way of signing in isn't available right now. Sign in with your email instead.";
+  "This way of signing in isn’t available right now. Sign in with your email instead.";
 /** What a person sees after closing a sign-in sheet, Apple's or Google's. */
 const CANCELLED = 'Sign-in cancelled.';
 
@@ -190,7 +190,7 @@ export type LocalOnlyRefusal = { ok: false; error: string };
  * file; authStore can read it as `auth.AGE_PENDING_SIGN_IN`, and meanwhile
  * returns it from this service as it does every refusal. Names no age.
  */
-export const AGE_PENDING_SIGN_IN = "Sign-in isn't ready yet. Try again in a moment.";
+export const AGE_PENDING_SIGN_IN = "Sign-in isn’t ready yet. Try again in a moment.";
 
 /**
  * When the age store last began waiting for Apple's answer (`settled` turned
@@ -306,7 +306,7 @@ export async function resumeSessionRefresh(): Promise<void> {
 }
 
 /** What a person sees when Sign in with Apple can't be started on this build. */
-export const APPLE_UNAVAILABLE = "Sign in with Apple isn't available right now.";
+export const APPLE_UNAVAILABLE = "Sign in with Apple isn’t available right now.";
 
 /** The two halves of a Sign in with Apple nonce. */
 export interface AppleNonce {
@@ -417,8 +417,8 @@ export async function signInWithApple(): Promise<AuthOutcome> {
 export const GOOGLE_REDIRECT_URL = 'fairlysure://google-auth';
 
 /** The words for any Google failure that isn't the person's doing. */
-export const GOOGLE_UNAVAILABLE = "Google sign-in isn't available right now.";
-const GOOGLE_NO_CODE = "Google didn't return a sign-in code.";
+export const GOOGLE_UNAVAILABLE = "Google sign-in isn’t available right now.";
+const GOOGLE_NO_CODE = "Google didn’t return a sign-in code.";
 
 /**
  * Supabase error codes whose message is written for the person signing in,
@@ -685,7 +685,7 @@ export type SignOutOutcome =
   | { ok: false; unsynced: number; localCategories: number };
 
 /** What the person sees when even this phone's copy of the session couldn't be removed. */
-export const SIGN_OUT_FAILED = "Couldn't sign you out on this phone. Try again.";
+export const SIGN_OUT_FAILED = "Couldn’t sign you out on this phone. Try again.";
 
 /** How long the server gets to take a sign-out before this phone ends it alone. */
 const SIGN_OUT_TIMEOUT_MS = 10_000;

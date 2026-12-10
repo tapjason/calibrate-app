@@ -1,6 +1,9 @@
+import { Linking } from 'react-native';
+
 import {
   PRODUCT_IDS,
   __setBillingDepsForTests,
+  configureBilling,
   type BillingDeps,
   type RcCustomerInfo,
   type RcOfferings,
@@ -288,5 +291,48 @@ describe('refreshEntitlement', () => {
     await usePaywallStore.getState().refreshEntitlement();
     expect(useEntitlementStore.getState().isPlus).toBe(true);
     expect(usePaywallStore.getState().available).toBe(false);
+  });
+});
+
+// 1.2.0's Plus page, "Manage subscription".
+describe('manageSubscription', () => {
+  // React Native's Jest setup already makes openURL a mock, which spyOn hands
+  // back as it is and restoreAllMocks leaves alone: start each test clean.
+  let openURL: jest.SpyInstance;
+  beforeEach(() => {
+    openURL = jest.spyOn(Linking, 'openURL');
+    openURL.mockReset();
+    openURL.mockResolvedValue(true);
+  });
+
+  it('calls through to billing, once', async () => {
+    const open = jest.spyOn(revenuecat, 'openManageSubscriptions').mockResolvedValue();
+    await expect(usePaywallStore.getState().manageSubscription()).resolves.toBeUndefined();
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the store sheet when billing is configured, and leaves the store's state and the entitlement alone", async () => {
+    const show = jest.fn(async () => {});
+    __setBillingDepsForTests(fakeDeps({ showManageSubscriptions: show }));
+    await configureBilling('user-1');
+    const before = usePaywallStore.getState();
+
+    await usePaywallStore.getState().manageSubscription();
+
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(openURL).not.toHaveBeenCalled();
+    const after = usePaywallStore.getState();
+    expect(after.notice).toBe(before.notice);
+    expect(after.restoring).toBe(before.restoring);
+    expect(after.plans).toBe(before.plans);
+    expect(useEntitlementStore.getState().isPlus).toBe(false);
+  });
+
+  it("with no billing, opens Apple's page", async () => {
+    delete process.env[KEY_VAR];
+
+    await usePaywallStore.getState().manageSubscription();
+
+    expect(openURL).toHaveBeenCalledWith('https://apps.apple.com/account/subscriptions');
   });
 });

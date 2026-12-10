@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { CloseButton } from '@/components/ui/CloseButton';
+import { CloseButton, SHEET_CLOSE_TOP } from '@/components/ui/CloseButton';
 import { colors, space, type } from '@/constants/theme';
 
 import { LOCAL_ONLY_CLOSE } from './localOnlyCopy';
@@ -52,7 +52,7 @@ export function LocalOnlyPage({
 const styles = StyleSheet.create({
   page: { backgroundColor: colors.canvas, flex: 1 },
   // The account screen's row for the × (app/account/index.tsx).
-  top: { alignItems: 'flex-end', paddingHorizontal: space.lg, paddingTop: space.lg },
+  top: { alignItems: 'flex-end', paddingHorizontal: space.lg, paddingTop: SHEET_CLOSE_TOP },
   // SignInView's measure: the title, then its paragraph, then the button.
   content: { gap: space.md, padding: space.xxl },
   title: { ...type.title2, color: colors.textPrimary },

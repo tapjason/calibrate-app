@@ -117,7 +117,7 @@ describe('signInWithApple', () => {
     await expect(signInWithApple()).resolves.toEqual({ ok: false, error: APPLE_UNAVAILABLE });
     expect(apple.signInAsync).not.toHaveBeenCalled();
     expect(signInWithIdToken).not.toHaveBeenCalled();
-    expect(APPLE_UNAVAILABLE).toBe("Sign in with Apple isn't available right now.");
+    expect(APPLE_UNAVAILABLE).toBe("Sign in with Apple isn’t available right now.");
   });
 
   it('still reads a closed sheet as cancelled', async () => {

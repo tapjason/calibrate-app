@@ -341,7 +341,7 @@ describe('PaywallView', () => {
   it('says the plans did not load when billing exists but none came back', () => {
     seed({ plans: [] });
     render(<PaywallView />);
-    expect(screen.getByTestId('paywall-unavailable')).toHaveTextContent("Plans didn't load.");
+    expect(screen.getByTestId('paywall-unavailable')).toHaveTextContent("Plans didn’t load.");
   });
 
   it('keeps "this build" for a build with no billing', () => {
@@ -349,7 +349,7 @@ describe('PaywallView', () => {
     usePaywallStore.setState({ available: false });
     render(<PaywallView />);
     expect(screen.getByTestId('paywall-unavailable')).toHaveTextContent(
-      "Plus isn't available on this build yet.",
+      "Plus isn’t available on this build yet.",
     );
   });
 
@@ -379,7 +379,7 @@ describe('PaywallView', () => {
     act(() => usePaywallStore.setState({ notice: 'purchased_elsewhere' }));
     expect(screen.getByTestId('paywall-notice').props.children).toBe(
       'Your purchase went through, but the account on this phone changed while it finished. ' +
-        "Sign in to the account you were using to get Plus. If it doesn't show, tap Restore purchases.",
+        "Sign in to the account you were using to get Plus. If it doesn’t show, tap Restore purchases.",
     );
     // Nothing is Plus on this account, so the offer stays.
     expect(screen.getByTestId('paywall')).toBeTruthy();
@@ -620,7 +620,7 @@ describe('PaywallView — Try again when the plans did not load', () => {
     render(<PaywallView />);
     await waitFor(() => expect(loadPlans).toHaveBeenCalledTimes(1));
 
-    expect(screen.getByTestId('paywall-unavailable')).toHaveTextContent("Plans didn't load.");
+    expect(screen.getByTestId('paywall-unavailable')).toHaveTextContent("Plans didn’t load.");
     const button = screen.getByTestId('paywall-retry');
     expect(button).toHaveTextContent(RETRY_PLANS_LABEL);
     expect(button.props.accessibilityRole).toBe('button');
@@ -647,7 +647,7 @@ describe('PaywallView — Try again when the plans did not load', () => {
     const button = screen.getByTestId('paywall-retry');
     expect(button).toHaveTextContent(RETRYING_PLANS_LABEL);
     expect(button.props.accessibilityState.disabled).toBe(true);
-    expect(screen.getByTestId('paywall-unavailable')).toHaveTextContent("Plans didn't load.");
+    expect(screen.getByTestId('paywall-unavailable')).toHaveTextContent("Plans didn’t load.");
     fireEvent.press(button);
     expect(loadPlans).toHaveBeenCalledTimes(1);
 
@@ -694,10 +694,10 @@ describe('PaywallView — Try again when the plans did not load', () => {
       await waitFor(() =>
         expect(screen.getByTestId('paywall-retry')).toHaveTextContent(RETRY_PLANS_LABEL),
       );
-      expect(screen.getByTestId('paywall-unavailable')).toHaveTextContent("Plans didn't load.");
+      expect(screen.getByTestId('paywall-unavailable')).toHaveTextContent("Plans didn’t load.");
       expect(screen.getByTestId('paywall-retry').props.accessibilityState.disabled).toBe(false);
     }
-    expect(announce.mock.calls).toEqual([["Plans didn't load."], ["Plans didn't load."]]);
+    expect(announce.mock.calls).toEqual([["Plans didn’t load."], ["Plans didn’t load."]]);
     // Nothing reads as Plus.
     expect(useEntitlementStore.getState().isPlus).toBe(false);
     expect(screen.getByTestId('paywall')).toBeTruthy();
@@ -725,7 +725,7 @@ describe('PaywallView — Try again when the plans did not load', () => {
     usePaywallStore.setState({ available: false });
     render(<PaywallView />);
     expect(screen.getByTestId('paywall-unavailable')).toHaveTextContent(
-      "Plus isn't available on this build yet.",
+      "Plus isn’t available on this build yet.",
     );
     expect(screen.queryByTestId('paywall-retry')).toBeNull();
     expect(screen.queryByText(RETRY_PLANS_LABEL)).toBeNull();

@@ -28,8 +28,8 @@ export const SQUARES_LATER =
   `Shared as text, your card gets a row of coloured squares once your rating unlocks and a range has ${MIN_N_BAND} scored answers. How scoring works says what they mean.`;
 
 const MESSAGES: Record<Exclude<ShareOutcome, 'shared'>, string> = {
-  unavailable: "Sharing isn't available on this device — screenshot it instead.",
-  failed: "Couldn't build the image. Try again?",
+  unavailable: "Sharing isn’t available on this device — screenshot it instead.",
+  failed: "Couldn’t build the image. Try again?",
 };
 
 /**

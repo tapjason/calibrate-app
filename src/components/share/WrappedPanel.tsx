@@ -40,8 +40,8 @@ interface WrappedPanelProps {
 }
 
 const MESSAGES: Record<Exclude<ShareOutcome, 'shared'>, string> = {
-  unavailable: "Sharing isn't available on this device — screenshot it instead.",
-  failed: "Couldn't build the image. Try again?",
+  unavailable: "Sharing isn’t available on this device — screenshot it instead.",
+  failed: "Couldn’t build the image. Try again?",
 };
 
 /**

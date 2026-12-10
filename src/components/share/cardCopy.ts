@@ -7,6 +7,7 @@
 // the CONTRAST between the user's best and worst category, not with an average.
 // An average says nothing anyone wants to post.
 
+import { chartRead, chartReadTitle } from '@/components/stats/chartTakeaway';
 import { localCount } from '@/components/ui/count';
 import { APP_NAME } from '@/constants/app';
 import { BADGE_META } from '@/constants/badges';
@@ -203,13 +204,28 @@ export function hiddenLine(card: ShareCard): string | null {
 }
 
 /**
- * Whether the card draws its strip, the text share its squares and the card's
- * label their words: once the rating is unlocked and some range has 10
- * answers (roadmap D58). With every range thinner, they'd be all grey (owner,
- * 2026-11-10), so they wait, as they do while the rating is provisional.
+ * Whether the card says its lean line (`cardLeanLine`) and the text share
+ * draws its squares: once the rating is unlocked and some range has 10
+ * answers (roadmap D58). With every range thinner, the squares would be all
+ * white (owner, 2026-11-10) and the chart has no read, so they wait, as they
+ * do while the rating is provisional.
  */
 export function showsRanges(card: ShareCard, buckets: readonly BucketStat[]): boolean {
   return card.rating !== null && buckets.some((b) => b.total_resolved >= MIN_N_BAND);
+}
+
+/**
+ * The card's read of its ranges, under the receipt: Insights' chart title in
+ * the first person, with a stop ("I’m too sure at 80–100% and too cautious at
+ * 60–80%.", "No clear lean at 60–80%."), or null when the card has none
+ * (`showsRanges`). It replaced the five-mark strip and its two-line key, which
+ * the owner found ambiguous (his note #61). Worded from the chart's own read
+ * (`chartRead`, the one lean rule, D35), so the card and Insights can't disagree.
+ */
+export function cardLeanLine(card: ShareCard, buckets: readonly BucketStat[]): string | null {
+  if (!showsRanges(card, buckets)) return null;
+  const read = chartRead(buckets);
+  return read ? `${chartReadTitle(read, 'me')}.` : null;
 }
 
 /** One square per confidence band, Wordle-style. */
@@ -222,28 +238,10 @@ const EMPTY_SQUARE = '⬜';
 const BAND_LOWS = [0, 20, 40, 60, 80] as const;
 
 /**
- * The card strip's key, under it (step 173; D58 had left the strip without
- * one, reversed by the owner on 2026-11-12). ▲ came true more often than
- * said, so too cautious; ▼ too sure. Two lines on purpose, the three leans
- * over the rest (1.1.3): left to wrap at the card's width, the first line
- * ended on a separator and the second opened on the under-10 dot, which read
- * as two stray dots (the owner's iPhone). Line one fits the card's width up
- * to its 1.2× text cap. No-break spaces inside each entry, so no wrap splits
- * one (code review 2026-11-12).
- */
-export const STRIP_KEY_LINES = [
-  ['○ no clear lean', '▲ too cautious', '▼ too sure'],
-  ['• under 10 answers', '– none'],
-].map((line) => line.map((entry) => entry.replace(/ /g, '\u00A0')).join(' · '));
-
-/** The key as the card sets it: its two lines, one under the other. */
-export const STRIP_KEY = STRIP_KEY_LINES.join('\n');
-
-/**
  * What the squares mean, under them (step 173): to a red-green colour-blind
  * reader 🟩 and 🟧 look alike, and nobody had a key (blind playtest
- * 2026-11-12f, finding 3; 2026-11-05 run 6). In the strip's own words
- * (STRIP_WORDS): a green square is inside luck, not "about right" (D57). The
+ * 2026-11-12f, finding 3; 2026-11-05 run 6). In the chart title's words: a
+ * green square is inside luck, "no clear lean", not "about right" (D57). The
  * squares have no 0% and 100% ends, so the order is said.
  */
 export const SQUARES_KEY =
@@ -306,10 +304,11 @@ export function shareText(
  * What a screen reader hears for the identity card (roadmap step 45). The
  * card is a picture made to be shared, so it's one element, and its chips
  * carry each category's tier by emblem alone: the summary says them in words.
+ * Its lean line is said as it is printed (`cardLeanLine`, the owner's note #61).
  */
 export function identityCardSummary(
   card: ShareCard,
-  /** The dot strip's ranges, when the card draws it (a rating to show). */
+  /** The chart's ranges, for the lean line (said only when the card prints it). */
   buckets: readonly BucketStat[] = [],
 ): string {
   const { identity, contrast } = shareLines(card);
@@ -318,32 +317,9 @@ export function identityCardSummary(
     .map((c) => `${BADGE_META[c.badge_level].label} in ${categoryLabel(c.category)}`)
     .join(', ');
   const hidden = hiddenLine(card);
-  const strip = showsRanges(card, buckets) ? ` ${stripSummary(buckets)}` : '';
+  const lean = cardLeanLine(card, buckets);
   // No empty list on a card with every category left off (code review,
   // step 179).
   const byCategory = each ? ` By category: ${each}.` : '';
-  return `Share card. ${lead}. ${shareSubline(card)}.${strip}${byCategory}${hidden ? ` ${hidden}.` : ''}`;
-}
-
-const STRIP_WORDS: Record<Direction, string> = {
-  overconfident: 'too sure',
-  underconfident: 'too cautious',
-  calibrated: 'no clear lean',
-};
-
-/**
- * The card's dot strip in words (roadmap D47): what each range did, low to
- * high, in the chart title's words (D37). The strip itself shows it by shape
- * as well as colour; this is for VoiceOver, which sees the card as one image.
- * A range under MIN_N_BAND gets no lean word (R4: none below 10), as it gets
- * no lean mark (D58).
- */
-export function stripSummary(buckets: readonly BucketStat[]): string {
-  const parts = [...buckets]
-    .sort((a, b) => a.low - b.low)
-    .map(
-      (b) =>
-        `${b.low} to ${b.high}%, ${b.total_resolved < MIN_N_BAND ? 'too few to read yet' : STRIP_WORDS[b.direction]}`,
-    );
-  return `By range, low to high: ${parts.join('; ')}.`;
+  return `Share card. ${lead}. ${shareSubline(card)}.${lean ? ` ${lean}` : ''}${byCategory}${hidden ? ` ${hidden}.` : ''}`;
 }

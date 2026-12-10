@@ -25,7 +25,7 @@ describe('DueDateChips — the earliest day', () => {
     tomorrow.setDate(tomorrow.getDate() + 1);
     renderChips(tomorrow);
     expect(screen.getByTestId('due-floor-note')).toHaveTextContent(
-      "Tomorrow at the earliest: an answer on the day it's logged isn't scored.",
+      "Tomorrow at the earliest: an answer on the day it’s logged isn’t scored.",
     );
   });
 

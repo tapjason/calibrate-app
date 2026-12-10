@@ -1,19 +1,20 @@
+import { chartTakeaway } from '@/components/stats/chartTakeaway';
+import { computeCalibrationPoints, type CalibrationPoint } from '@/engine/calibration';
 import { useCategoryStore } from '@/store/categoryStore';
 import type { BucketStat, CategoryStat, ShareCard, UserStat } from '@/types';
 
 import {
   buildShareCard,
   cardHiddenCategories,
+  cardLeanLine,
   hiddenLine,
   identityCardSummary,
   shareHeadline,
   shareLines,
   shareSubline,
   shareText,
+  showsRanges,
   SQUARES_KEY,
-  STRIP_KEY,
-  STRIP_KEY_LINES,
-  stripSummary,
 } from './cardCopy';
 
 function userStat(over: Partial<UserStat> = {}): UserStat {
@@ -192,7 +193,7 @@ describe('shareText', () => {
     );
   });
 
-  // Step 173: a key under the squares, in the strip's words (🟩 is "no clear
+  // Step 173: a key under the squares, in the chart's words (🟩 is "no clear
   // lean", D57), so colour doesn't carry them alone; none without squares.
   it('says what the squares mean under them, and only with them', () => {
     expect(SQUARES_KEY).toBe(
@@ -201,19 +202,16 @@ describe('shareText', () => {
     const thin = (low: number) => ({ ...bucket(low, 'overconfident'), total_resolved: 8 });
     expect(shareText(card(81), [thin(60), thin(80)])).not.toContain(SQUARES_KEY);
     expect(shareText(card(null), [bucket(80, 'overconfident')])).not.toContain(SQUARES_KEY);
-    // Two lines on purpose (1.1.3): the leans over the rest, so no line ends
-    // on a separator and none opens on the under-10 dot (the owner's iPhone).
-    const spaced = (line: string) => line.replace(/\u00A0/g, ' ');
-    expect(STRIP_KEY_LINES.map(spaced)).toEqual([
-      '○ no clear lean · ▲ too cautious · ▼ too sure',
-      '• under 10 answers · – none',
-    ]);
-    expect(STRIP_KEY).toBe(STRIP_KEY_LINES.join('\n'));
-    expect(STRIP_KEY_LINES.some((line) => /·\s*$|^\s*·/.test(line))).toBe(false);
-    // Each entry held whole: only the separators break.
-    expect(
-      STRIP_KEY_LINES.every((line) => line.split(' · ').every((e) => !e.includes(' '))),
-    ).toBe(true);
+  });
+
+  // The owner's note #61: the card's strip became one sentence; the text
+  // share keeps its squares and their key as they were.
+  it('keeps its squares and key, and carries no lean sentence of its own', () => {
+    const buckets = [bucket(60, 'calibrated'), bucket(80, 'overconfident')];
+    const text = shareText(card(81), buckets);
+    expect(text.split('\n')[2]).toBe('⬜⬜⬜🟩🟧 score 81');
+    expect(text).toContain(SQUARES_KEY);
+    expect(text).not.toMatch(/I’m|No clear lean at/);
   });
 
   // Roadmap D58: a range under 10 answers shows no lean, here as on the card.
@@ -408,35 +406,110 @@ describe('shareLines and shareSubline, the headline that agrees with itself', ()
   });
 });
 
-const strip = (low: number, direction: BucketStat['direction'], n = 12): BucketStat => ({
-  low,
-  high: low + 20,
-  total_resolved: n,
-  resolved_yes: Math.round(n / 2),
-  stated_confidence_mean: low + 10,
-  actual_rate: 0.5,
-  bucket_error: 0,
-  direction,
-  chance_low: 0,
-  chance_high: 1,
-  expected_yes: 0,
-});
-
-describe('stripSummary (roadmap D47)', () => {
-  it('names a lean from exactly 10 answers (MIN_N_BAND)', () => {
-    expect(stripSummary([strip(80, 'overconfident', 10)])).toBe('By range, low to high: 80 to 100%, too sure.');
+// The owner's note #61: the card's strip and its key became one sentence,
+// Insights' chart title in the first person, from the chart's own read.
+describe('cardLeanLine (the owner’s note #61)', () => {
+  /** `n` answers at `confidence`, the first `yes` of them happened. */
+  const calls = (confidence: number, n: number, yes: number): CalibrationPoint[] =>
+    Array.from({ length: n }, (_, i) => ({ confidence, yes: i < yes }));
+  // Through the engine, so the luck rule (D35) decides what leans.
+  const bucketsOf = (...groups: CalibrationPoint[][]) =>
+    computeCalibrationPoints(groups.flat()).buckets;
+  const cardOf = (rating: number | null): ShareCard => ({
+    categories: [{ category: 'health', badge_level: 'sharp' }],
+    rating,
+    total_resolved: 148,
   });
 
-  it('names no lean for a range under 10 (R4)', () => {
-    expect(stripSummary([strip(80, 'overconfident', 9), strip(60, 'calibrated', 10)])).toBe(
-      'By range, low to high: 60 to 80%, no clear lean; 80 to 100%, too few to read yet.',
-    );
+  /**
+   * What Insights' chart title says over the same buckets, in the card's
+   * voice, or null where Insights has no verdict. Worded here on its own, so
+   * the card can't pass by sharing a bug with the code it is checked against.
+   */
+  function insightsAsMe(buckets: readonly BucketStat[], provisional: boolean): string | null {
+    const t = chartTakeaway(buckets, provisional);
+    return t.lean === null ? null : `${t.title.replace(/^You’re /, 'I’m ')}.`;
+  }
+
+  const FIXTURES: Array<[string, BucketStat[], string | null]> = [
+    ['one range too sure', bucketsOf(calls(88, 60, 45)), 'I’m overconfident at 80–100%.'],
+    ['one range too cautious', bucketsOf(calls(65, 40, 39)), 'I’m underconfident at 60–80%.'],
+    [
+      'both sides',
+      bucketsOf(calls(88, 40, 20), calls(65, 40, 39)),
+      'I’m too sure at 80–100% and too cautious at 60–80%.',
+    ],
+    ['well calibrated in one range', bucketsOf(calls(70, 20, 14)), 'I’m well calibrated at 60–80%.'],
+    [
+      'well calibrated in every range',
+      bucketsOf(calls(70, 20, 14), calls(88, 20, 18)),
+      'I’m well calibrated overall.',
+    ],
+    ['no clear lean in one range', bucketsOf(calls(66, 21, 12)), 'No clear lean at 60–80%.'],
+    [
+      'no clear lean across ranges',
+      bucketsOf(calls(66, 21, 12), calls(88, 20, 18)),
+      'No clear lean overall yet.',
+    ],
+    ['nothing with 10 answers', bucketsOf(calls(66, 9, 5), calls(88, 8, 4)), null],
+    ['no answers', [], null],
+  ];
+
+  it.each(FIXTURES)('%s', (_label, buckets, expected) => {
+    expect(cardLeanLine(cardOf(87), buckets)).toBe(expected);
   });
 
-  it('reads each range low to high, in the chart title’s words', () => {
-    expect(stripSummary([strip(80, 'overconfident'), strip(0, 'underconfident'), strip(40, 'calibrated')])).toBe(
-      'By range, low to high: 0 to 20%, too cautious; 40 to 60%, no clear lean; 80 to 100%, too sure.',
+  it.each(FIXTURES)(
+    '%s: Insights’ title in the first person, or nothing exactly when the strip had nothing',
+    (_label, buckets) => {
+      for (const rating of [87, null]) {
+        const card = cardOf(rating);
+        const line = cardLeanLine(card, buckets);
+        expect(line).toBe(insightsAsMe(buckets, rating === null));
+        expect(line === null).toBe(!showsRanges(card, buckets));
+      }
+    },
+  );
+
+  // CLAUDE.md: never publish a verdict built on noise.
+  it('says nothing while the rating is provisional, whatever the ranges', () => {
+    expect(cardLeanLine(cardOf(null), bucketsOf(calls(88, 60, 45)))).toBeNull();
+    expect(cardLeanLine(cardOf(null), bucketsOf(calls(88, 40, 20), calls(65, 40, 39)))).toBeNull();
+  });
+
+  it('agrees with Insights over many records, by the one lean rule', () => {
+    let seed = 20261205;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let trial = 0; trial < 300; trial++) {
+      const points: CalibrationPoint[] = [];
+      for (const low of [0, 20, 40, 60, 80]) {
+        if (rnd() < 0.4) continue;
+        const n = 1 + Math.floor(rnd() * 40);
+        const confidence = Math.min(100, low + Math.floor(rnd() * 20));
+        const rate = rnd();
+        for (let i = 0; i < n; i++) points.push({ confidence, yes: rnd() < rate });
+      }
+      if (points.length === 0) continue;
+      const { buckets } = computeCalibrationPoints(points);
+      const card = cardOf(trial % 3 === 0 ? null : 87);
+      const line = cardLeanLine(card, buckets);
+      expect(line).toBe(insightsAsMe(buckets, card.rating === null));
+      expect(line === null).toBe(!showsRanges(card, buckets));
+    }
+  });
+
+  // VoiceOver hears the line as it is printed, where the strip's per-range
+  // words were.
+  it('is said in the card’s one label, after the receipt', () => {
+    expect(identityCardSummary(cardOf(87), bucketsOf(calls(88, 60, 45)))).toBe(
+      'Share card. Gold in health. Calibration 87/100 from 148 scored answers. ' +
+        'I’m overconfident at 80–100%. By category: Gold in health.',
     );
+    const quiet = identityCardSummary(cardOf(87), bucketsOf(calls(66, 9, 5)));
+    expect(quiet).toBe(
+      'Share card. Gold in health. Calibration 87/100 from 148 scored answers. By category: Gold in health.',
+    );
+    expect(identityCardSummary(cardOf(null), bucketsOf(calls(88, 60, 45)))).not.toMatch(/I’m|lean/);
   });
 });
 

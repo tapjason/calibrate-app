@@ -27,8 +27,8 @@ export { RUN_THRESHOLD };
 export function runSummary(tally: AnswerTally): string | null {
   const { resolved, skipped } = tally;
   if (resolved === 0 && skipped === 0) return null;
-  if (resolved === 0) return `${skipped} marked can't tell.`;
-  const answered = skipped > 0 ? `${resolved} answered, ${skipped} can't tell.` : `${resolved} answered.`;
+  if (resolved === 0) return `${skipped} marked can’t tell.`;
+  const answered = skipped > 0 ? `${resolved} answered, ${skipped} can’t tell.` : `${resolved} answered.`;
   const expected = expectedLine(tally);
   return expected ? `${answered} ${expected}` : answered;
 }

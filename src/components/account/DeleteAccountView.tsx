@@ -37,7 +37,7 @@ export const ERASE_COUNT_WAIT_MS = 3000;
  */
 export function eraseConfirmMessage(lost: number | null): string {
   const lead = 'Nothing here has another copy unless an account backed it up.';
-  const end = "This can't be undone.";
+  const end = "This can’t be undone.";
   if (lost === 0) return `${lead} ${end}`;
   if (lost === null || !Number.isInteger(lost) || lost < 0) {
     return `${lead} Changes an account made on this phone may not have reached our server; if so, they will be lost. ${end}`;
@@ -192,7 +192,7 @@ export function DeleteAccountView({
       askToConfirm(
         'Delete your account for good?',
         'Your account, predictions and record go from our servers and this phone. ' +
-          "This can't be undone." +
+          "This can’t be undone." +
           (renewing ? ` ${PLUS_NAME} keeps billing until you cancel it with ${store}.` : ''),
         'Delete account',
         () => void onConfirm(),
@@ -229,7 +229,7 @@ export function DeleteAccountView({
             'This permanently deletes your account, every prediction and reflection ' +
             'and your calibration history, from our servers and from this phone, and ' +
             'your Warmup and trivia answers from this phone. ' +
-            "It happens immediately and can't be undone."
+            "It happens immediately and can’t be undone."
           : // Everything eraseDeviceData removes, named (blind playtest
             // 2026-11-13b, run 6: the old line left out categories, practice
             // and the usage queue), and what stays. Every row on the phone,
@@ -245,16 +245,16 @@ export function DeleteAccountView({
             'your categories and their icons, your Warmup and trivia answers, a ' +
             'prediction you were still typing, your age range and usage stats not yet ' +
             `sent. Settings, like reminder times, and whether this phone has ${PLUS_NAME} stay. ` +
-            "You aren't signed in, so nothing here has another copy unless an account backed it up. It can't be undone."}
+            "You aren’t signed in, so nothing here has another copy unless an account backed it up. It can’t be undone."}
       </Text>
 
       {renewing && (
         <View style={styles.warning} testID="delete-subscription-warning">
-          <Text style={styles.warningTitle}>Your subscription won't stop</Text>
+          <Text style={styles.warningTitle}>Your subscription won’t stop</Text>
           <Text style={styles.warningBody}>
             {PLUS_NAME} is billed by{' '}
             {Platform.OS === 'android' ? 'Google Play' : 'Apple'}, and deleting your
-            account doesn't cancel it. Cancel it first, or you'll keep being charged.
+            account doesn’t cancel it. Cancel it first, or you’ll keep being charged.
           </Text>
           <Button
             label="Manage subscription"
@@ -272,7 +272,7 @@ export function DeleteAccountView({
           2026-11-18). */}
       {wasSignedIn && hasAppleIdentity && (
         <Text style={styles.muted} testID="delete-apple-note">
-          You'll be asked to confirm with Apple, so {APP_NAME}'s access to your Apple ID
+          You’ll be asked to confirm with Apple, so {APP_NAME}’s access to your Apple ID
           is removed too.
         </Text>
       )}

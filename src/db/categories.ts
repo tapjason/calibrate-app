@@ -1,8 +1,9 @@
 // The person's own category names, hidden flags and order (roadmap D39), and
-// their icons (D40).
+// their icons (D40); since 1.2.0, deleting one the person added that nothing
+// is filed under (YOU_REDESIGN.md, "Decided" 4).
 // Device-local, like the settings; nothing syncs this table yet.
 
-import { isCategory, type CategoryDef, type CategoryIconChoice } from '@/types';
+import { isCategory, type Category, type CategoryDef, type CategoryIconChoice } from '@/types';
 
 import { getDb } from './client';
 
@@ -65,6 +66,58 @@ export async function countLocalOnlyCategories(userId: string): Promise<number> 
     [userId],
   );
   return Number(row?.n ?? 0);
+}
+
+/**
+ * Every category id a prediction on this phone is filed under, each once:
+ * any status (open, Yes, No, Can't tell), any account's rows. Read from the
+ * predictions table, the record itself, not from a list in memory. A deleted
+ * prediction's tombstone (`prediction_deletions`) holds no category, so it
+ * files nothing; neither do the integrity tables, which only remember ids.
+ * Ids that aren't categories are left out.
+ */
+export async function listFiledCategoryIds(): Promise<Category[]> {
+  const rows = await getDb().all<{ category: string }>(
+    `SELECT DISTINCT category FROM predictions`,
+  );
+  return rows.map((r) => r.category).filter(isCategory);
+}
+
+/** Whether any prediction on this phone, of any status or account, carries `id`. */
+export async function hasPredictionsInCategory(id: Category): Promise<boolean> {
+  const row = await getDb().get<{ one: number }>(
+    `SELECT 1 AS one FROM predictions WHERE category = ? LIMIT 1`,
+    [id],
+  );
+  return row !== null;
+}
+
+/**
+ * Delete `userId`'s row for a category the person added, only while no
+ * prediction on this phone carries its id: one statement, so a prediction
+ * filed under it can't slip in between the check and the delete. A built-in's
+ * row is never deleted here (its name, hidden flag and icon go back by
+ * rename, show and "Use the default"). The row goes whole: the name, the
+ * hidden flag and the icon, a picture included. Nothing else is touched: no
+ * prediction, no stats row, no integrity count.
+ *
+ * True when no such row is left (deleted now, or there was none); false when
+ * the row is still there (something is filed under it, or it is a built-in's).
+ * The caller decides whether a missing row is a refusal.
+ */
+export async function deleteUnfiledCategoryDef(userId: string, id: Category): Promise<boolean> {
+  const db = getDb();
+  await db.run(
+    `DELETE FROM categories
+       WHERE user_id = ? AND id = ? AND id GLOB 'c-?*'
+         AND NOT EXISTS (SELECT 1 FROM predictions WHERE category = ?)`,
+    [userId, id, id],
+  );
+  const left = await db.get<{ one: number }>(
+    `SELECT 1 AS one FROM categories WHERE user_id = ? AND id = ?`,
+    [userId, id],
+  );
+  return left === null;
 }
 
 /** Write one row whole: a new category, a rename, a hide or an icon. */

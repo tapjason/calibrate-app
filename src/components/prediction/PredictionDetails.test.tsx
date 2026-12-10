@@ -77,7 +77,7 @@ const DELETE_LOGGED_EARLIER =
   'Delete this prediction? You logged it before today, so Insights will count it as deleted. This can’t be undone.';
 const DELETE_DUE =
   'Delete this prediction? It’s due, so Insights will count it as deleted. This can’t be undone.';
-const DELETE_UNCOUNTED = "Delete this prediction? It won't count anywhere, and it can't be undone.";
+const DELETE_UNCOUNTED = "Delete this prediction? It won’t count anywhere, and it can’t be undone.";
 
 describe('PredictionDetails (roadmap D25)', () => {
   it('says what you said first, then the title and the due date', async () => {

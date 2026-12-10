@@ -11,7 +11,7 @@ import { useSettingsStore, usageStatsStartOffHere } from '@/store/settingsStore'
  * what they're for (policy re-audit L1, 2026-11-19: consent asked without the
  * purpose isn't informed).
  */
-export const WARMUP_USAGE_NOTE = `${APP_NAME} sends a few usage counts, with no account or device id, to see how the app is used. You can turn this off here or in You.`;
+export const WARMUP_USAGE_NOTE = `${APP_NAME} sends a few usage counts, with no account or device id, to see how the app is used. You can turn this off here or in You, under Advanced.`;
 
 /**
  * The same line while Usage stats are off on a phone whose region starts them
@@ -20,7 +20,7 @@ export const WARMUP_USAGE_NOTE = `${APP_NAME} sends a few usage counts, with no 
  * the person turns the switch on, and then `WARMUP_USAGE_NOTE` is true again
  * and shown instead.
  */
-export const WARMUP_USAGE_OFF_NOTE = `${APP_NAME} can send a few usage counts, with no account or device id, to see how the app is used. They’re off until you turn them on, here or in You.`;
+export const WARMUP_USAGE_OFF_NOTE = `${APP_NAME} can send a few usage counts, with no account or device id, to see how the app is used. They’re off until you turn them on, here or in You, under Advanced.`;
 
 /**
  * The line about usage counts on the Warm-up's first screen, with the same

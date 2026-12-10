@@ -13,13 +13,7 @@
 // provisional line points at the user's overall progress rather than asking
 // for twenty resolutions inside seven days (DESIGN_SYSTEM §7.14).
 
-import {
-  bothSides,
-  closeToSaid,
-  headlineRange,
-  MIN_BUCKET_N_FOR_VERDICT,
-  rangeLabel,
-} from '@/components/stats/chartTakeaway';
+import { closeToSaid, rangeLabel, recordRead } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
 import { localCount } from '@/components/ui/count';
 import { BADGE_META } from '@/constants/badges';
@@ -214,12 +208,13 @@ export function wrappedStory(
 
 /**
  * The window's calibration read, by the same rule as the Stats chart title
- * (chartTakeaway): the largest gap among the buckets with enough in it that
- * lean names the direction and the range (headlineRange). Averages alone can
- * cancel — underconfident in the middle and overconfident at the top averages
- * out to "well calibrated" while Stats says "overconfident at 80–100%" — so
- * the averages only speak when no well-evidenced bucket leans, or when no
- * bucket is big enough to say more.
+ * (`recordRead`, over chartTakeaway's `chartRead`): the largest gap among the
+ * buckets with enough in it that lean names the direction and the range
+ * (headlineRange). Averages alone can cancel — underconfident in the middle
+ * and overconfident at the top averages out to "well calibrated" while Stats
+ * says "overconfident at 80–100%" — so the averages only speak when no
+ * well-evidenced bucket leans, or when no bucket is big enough to say more.
+ * Trends' rows and trivia's headline share the helper.
  */
 function verdictLine(
   summary: WrappedSummary,
@@ -247,37 +242,36 @@ function verdictLine(
     closeToSaid(stated, hitRate)
       ? `${w}, no clear lean. ${saidAbout}`
       : `${w}, no clear lean. ${saidAbout} On ${summary.resolved} answers, luck often moves it that far.`;
-  const calibrated = () =>
-    closeToSaid(stated, hitRate) ? `${w}, ${VERDICTS.calibrated} — ${averages}` : noLean();
-  const pooled = () =>
-    summary.direction === 'calibrated'
-      ? calibrated()
-      : `${w}, ${VERDICTS[summary.direction]} — ${averages}`;
-  const solid = summary.buckets.filter((b) => b.total_resolved >= MIN_BUCKET_N_FOR_VERDICT);
-  if (solid.length === 0) return pooled();
+  const read = recordRead(summary.buckets, {
+    statedPercent: summary.mean_confidence,
+    happenedPercent: summary.hit_rate * 100,
+    direction: summary.direction,
+  });
 
   // Both sides, as Insights names them (D37): the year card named only
   // "overconfident at 80–100%" over the same 148 answers Insights read as too
   // sure there and too cautious at 60–80% (playtest 2026-11-03, run 4).
-  const sides = bothSides(solid);
-  if (sides) {
-    return `${w}, you ran too sure at ${rangeLabel(sides.sure)} and too cautious at ${rangeLabel(sides.cautious)}.`;
+  if (read.kind === 'both') {
+    return `${w}, you ran too sure at ${rangeLabel(read.sure)} and too cautious at ${rangeLabel(read.cautious)}.`;
   }
 
   // A band that leans before any band inside luck (headlineRange, D35).
-  const worst = headlineRange(solid);
-  // No band leans on its own. The whole window still can, when every band
-  // tilts the same way and only the total has enough answers to show it.
-  if (worst.direction === 'calibrated') {
-    // As Insights (D57): "well calibrated" only when every well-evidenced band
-    // is within 5 whole points; averages close enough could otherwise call a
-    // record "well calibrated" that Insights reads as "no clear lean" (record
-    // audit 2026-11-10).
-    const allClose = solid.every((b) => closeToSaid(b.stated_confidence_mean, b.actual_rate * 100));
-    if (summary.direction === 'calibrated' && !allClose) return noLean();
-    return pooled();
+  if (read.kind === 'lean') {
+    return `${w}, ${VERDICTS[read.direction]} at ${rangeLabel(read.range)}.`;
   }
-  return `${w}, ${VERDICTS[worst.direction]} at ${rangeLabel(worst)}.`;
+
+  // No band leans on its own, or none has enough answers. The whole window
+  // still can, when every band tilts the same way and only the total has
+  // enough answers to show it.
+  if (summary.direction !== 'calibrated') {
+    return `${w}, ${VERDICTS[summary.direction]} — ${averages}`;
+  }
+  // As Insights (D57): "well calibrated" only when every well-evidenced band
+  // is fewer than 5 whole points off (`closeToSaid`; exactly 5 reads "no
+  // clear lean"), and the averages too (`recordRead`'s `close`); averages
+  // close enough could otherwise call a record "well calibrated" that
+  // Insights reads as "no clear lean" (record audit 2026-11-10).
+  return read.close ? `${w}, ${VERDICTS.calibrated} — ${averages}` : noLean();
 }
 
 /**
@@ -340,7 +334,7 @@ export function receiptLine(receipt: WrappedReceipt): string {
   const { low, high, said, happened } = receipt;
   const range = `${low}–${high}%`;
   if (said === 1) {
-    return `You said ${range} once. ${happened === 1 ? 'It happened.' : "It didn't."}`;
+    return `You said ${range} once. ${happened === 1 ? 'It happened.' : "It didn’t."}`;
   }
   const outcome =
     happened === said
@@ -371,7 +365,7 @@ function rangeNote(summary: WrappedSummary): string {
   if (n === 0) {
     // "Answered" (D62): an open 30% call logged an hour before made "nothing
     // under 40%" read as wrong (blind playtest 2026-11-13d, run 1).
-    return `Nothing under 40% answered ${when}. Log something you think won't happen.`;
+    return `Nothing under 40% answered ${when}. Log something you think won’t happen.`;
   }
   const plural = n === 1 ? 'call' : 'calls';
   return `${n} ${plural} under 40% ${when}. The unlikely end keeps your score honest.`;

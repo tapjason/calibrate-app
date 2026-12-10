@@ -6,13 +6,19 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
 import type { PlusPlan } from '@/billing/revenuecat';
 import { Button } from '@/components/ui/Button';
 import { chosenProps } from '@/components/ui/chosen';
-import { CLOSE_BUTTON_SIZE, CloseButton } from '@/components/ui/CloseButton';
+import {
+  CLOSE_BUTTON_SIZE,
+  CloseButton,
+  SHEET_CLOSE_TOP,
+  sheetTitleInset,
+} from '@/components/ui/CloseButton';
 import { Icon } from '@/components/ui/Icon';
 import { PLUS_NAME, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants/app';
 import { colors, radius, space, type } from '@/constants/theme';
@@ -86,6 +92,12 @@ export function PaywallView({
   const loadPlans = usePaywallStore((s) => s.loadPlans);
   const purchase = usePaywallStore((s) => s.purchase);
   const restore = usePaywallStore((s) => s.restore);
+  // The title's first line centred on the × (it sat about 7 off, the review
+  // of 1.2.0): from the page's padding up to the ×'s top, then down by half
+  // what the × has over the title's line.
+  const { fontScale } = useWindowDimensions();
+  const titleBesideCloseTop =
+    SHEET_CLOSE_TOP - space.xxl + sheetTitleInset(type.titleXL.lineHeight, fontScale);
   const clearNotice = usePaywallStore((s) => s.clearNotice);
   // The route never draws this under the under-13 rule (D70); read here too,
   // so nothing on this screen asks the store again if the rule comes on.
@@ -184,7 +196,7 @@ export function PaywallView({
   if (isPlus) {
     return (
       <View style={styles.wrap} testID="paywall-active">
-        <Text accessibilityRole="header" style={styles.title}>You're on {PLUS_NAME}</Text>
+        <Text accessibilityRole="header" style={styles.title}>You’re on {PLUS_NAME}</Text>
         <Text style={styles.body}>
           {entitlement.source === 'trial'
             ? 'Your trial is running. Coach and Trends are unlocked.'
@@ -205,7 +217,13 @@ export function PaywallView({
       {onClose && (
         <CloseButton onPress={onClose} style={styles.dismiss} testID="paywall-dismiss" />
       )}
-      <Text accessibilityRole="header" style={[styles.title, onClose && styles.titleBesideClose]}>{PLUS_NAME}</Text>
+      <Text
+        accessibilityRole="header"
+        style={[styles.title, onClose && [styles.titleBesideClose, { marginTop: titleBesideCloseTop }]]}
+        testID="paywall-title"
+      >
+        {PLUS_NAME}
+      </Text>
       {/* True on Day 0 too. It said "You already know how calibrated you
           are", which two blind testers with nothing resolved called false. */}
       <Text style={styles.body}>
@@ -444,7 +462,7 @@ function PlanOption({
 
 const styles = StyleSheet.create({
   wrap: { gap: space.lg, padding: space.xxl },
-  dismiss: { position: 'absolute', right: space.lg, top: space.lg, zIndex: 1 },
+  dismiss: { position: 'absolute', right: space.lg, top: SHEET_CLOSE_TOP, zIndex: 1 },
   title: { ...type.titleXL, color: colors.textPrimary },
   // Clear of the close control floating at the top right, so a narrow screen
   // wraps the title instead of running it under the × (step 70). Only when

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,7 +8,7 @@ import { track } from '@/analytics/track';
 
 import { PracticeQuiz } from '@/components/practice/PracticeQuiz';
 import { PracticeResult } from '@/components/practice/PracticeResult';
-import { CloseButton } from '@/components/ui/CloseButton';
+import { CloseButton, SHEET_CLOSE_TOP, sheetTitleInset } from '@/components/ui/CloseButton';
 import { colors, space, type } from '@/constants/theme';
 import { usePracticeStore } from '@/store/practiceStore';
 
@@ -23,6 +23,7 @@ export default function PracticeScreen() {
   const router = useRouter();
   const [day] = useState(() => usePracticeStore.getState().today());
   const slot = usePracticeStore((s) => s.nextSlot(day));
+  const { fontScale } = useWindowDimensions();
 
   // The denominator for practice completion (research/retention-2026-10.md
   // §4): a sheet opened on a day with nothing answered yet. Once per open.
@@ -83,8 +84,16 @@ export default function PracticeScreen() {
         scrollEventThrottle={32}
         testID="practice-scroll"
       >
+        {/* The × at the top, the title's first line centred on it, as on
+            Log, Share and the paywall: centred on the row, a title wrapped at
+            a large text size lined up with neither line (the review of 1.2.0,
+            round 1; docs/app-profile.md §18). */}
         <View style={styles.header}>
-          <Text style={styles.title} accessibilityRole="header">
+          <Text
+            style={[styles.title, { paddingTop: sheetTitleInset(type.title2.lineHeight, fontScale) }]}
+            accessibilityRole="header"
+            testID="practice-title"
+          >
             Today’s trivia
           </Text>
           <CloseButton onPress={close} testID="practice-close" />
@@ -102,10 +111,11 @@ export default function PracticeScreen() {
 const styles = StyleSheet.create({
   sheet: { backgroundColor: colors.canvas, flex: 1 },
   // The gaps the sheet had with the header beside the scroll view: space.lg
-  // above the title and at the sides, and space.lg between it and the quiz.
-  wrap: { gap: space.lg, padding: space.lg, paddingBottom: space.huge },
+  // at the sides and between it and the quiz, and every sheet's top inset
+  // for the × above it.
+  wrap: { gap: space.lg, padding: space.lg, paddingBottom: space.huge, paddingTop: SHEET_CLOSE_TOP },
   header: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
     gap: space.md,
     justifyContent: 'space-between',

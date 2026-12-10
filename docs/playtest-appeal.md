@@ -1,138 +1,55 @@
 # The appeal kit: playtests about whether people want it
 
-Added 2026-11-12 at the owner's request, after the UI-stress round
-(`docs/design/research/playtest-2026-11-12.md`). A stress round asks "does it
-hold up?"; an appeal round asks **"would this person choose it, enjoy it, come
-back to it and tell someone?"**. `/playtest appeal` uses this file: the factors
-below pick the cast and the tasks, the block in "For every brief" goes into
-each brief word for word, and "Synthesis" says how the answers are counted.
-The personas and the cast rules are in `docs/app-profile.md` §10.
+A stress round asks "does it hold up?"; an appeal round asks **"would this person choose it,
+enjoy it, come back to it and tell someone?"**. `/playtest appeal` uses this file: the factors
+below pick the cast and the tasks, block B in "For every brief" goes into each brief word for
+word, and "Synthesis" says how the answers are counted. The personas and the cast rules are in
+`docs/app-profile.md` §10. Rounds run with it are in `docs/design/research/` (from
+`playtest-2026-11-12b.md`).
 
-**What these numbers are.** The testers are AI agents playing people. Their
-appeal answers are a structured way to find **where groups of people part
-ways** (tech literacy, age, culture, what they came for) and **the words and
-moments that land or sting**. They are not market estimates: never quote a
-round's "very disappointed" share or price as what real people would say. The
-store's own numbers after launch are the measure (`/live-review`).
+**What these numbers are.** The testers are AI agents playing people. Their appeal answers are
+a structured way to find **where groups of people part ways** (tech literacy, age, culture,
+what they came for) and **the words and moments that land or sting**. They are not market
+estimates: never quote a round's "very disappointed" share or price as what real people would
+say. The store's own numbers after launch are the measure (`/live-review`).
 
 ## The factors that matter, and how a run catches each
 
-Grouped by when they happen. For each: the question, why it matters for this
-app in particular, and what in a run shows it.
+| # | Factor: the question, and why it matters here | Caught by |
+|---|---|---|
+| | **Before the first tap** | |
+| 1 | **Arrival sets the expectation.** Search ("a goal tracker?"), a friend's card ("a personality test?"), a video about overconfidence ("a brain game?"), a family member, a therapist or coach ("a test of me?"), a forecasting podcast ("a serious tool?"). Whether the app delivers what a friend's card promised is the share loop's real test (GROWTH §0). | The brief's "How you found it"; "did it deliver" in the mood line |
+| 2 | **The five-second read:** what is it, is it for me, made with care, what would I tap. A calm screen with no hue reads as premium or as empty. | The five-second read |
+| 3 | **Looks and taste.** The restrained Instrument direction (D33): a designer may admire it, a lover of playful apps (Duolingo, Finch, Co-Star) may find it cold. | Three words for the look; the word list |
+| | **Time to the first reward** | |
+| 4 | **The Day-0 aha.** Does the Warm-up feel like a quiz for fun or a test? Is the result about *them* or a statistics lesson? How long will an impatient or low-literacy person stay? | Mood at the result; "Almost left" |
+| 5 | **The promise in their words:** why knowing how sure to be helps *them* (a farmer's weather call, a parent's school run, a trader's hunch). | "What is it for, for you"; the friend sentence |
+| 6 | **"Is this for someone like me?"** Starter ideas, categories and examples read as an office worker's life; a retiree, farmer, teenager or shift worker may feel left out. | What they predict; renamed categories; mood at the first log |
+| | **How it feels to use** | |
+| 7 | **Tone when it's bad news** (a miss, "too sure", a lost streak, a drop): kind, fair, cold, preachy? Directness lands differently in Amsterdam, Seoul, Lagos and Ohio. | Mood at a miss; Kind, Judgemental, Patronising |
+| 8 | **Feeling smart or stupid.** Jargon (calibration, lean, Brier, give or take) tests a low-literacy person; dumbing down patronises an expert. The same screen must respect both. | "Words I read twice"; confusing–clear and complicated–easy, split by literacy |
+| 9 | **Delight:** the unlock, a milestone, the Warm-up's real facts, "about 7 times in 10", a well-made card. | "Smile:" notes; boring–exciting, usual–leading edge |
+| 10 | **Effort against reward:** taps per log, the wait for an answer, twenty answers before a score, something on a day nothing is due. | Ease; "what would bring you back tomorrow" |
+| 11 | **Calm, not a chore:** reminders, streaks and goals as care or as nagging. | Mood at reminders and the streak; Stressful, Calm |
+| | **Identity and other people** | |
+| 12 | **Pride in the label.** Would they claim "Gold in health"? Do the medals (Bronze to Platinum) read as earned, childish or meaningless? | Mood at the badge; the card answer |
+| 13 | **Sharing:** would they post the card, where (an Instagram story, the family WhatsApp, LinkedIn, a team Slack), with what caption, and what stops them (a weakness shown, modesty, health or money on show, looking like an ad). | The card question; the culture axis |
+| 14 | **Comparison and company.** The app has no social features: a relief or a gap? | "Reached for" notes; "the one thing" |
+| | **Trust and worth** | |
+| 15 | **Credibility:** legitimate maths, or a horoscope with numbers? Does honesty about luck build trust or sound like hedging? | Mood at Insights; Honest, Trustworthy |
+| 16 | **Comfort with privacy:** what leaves the phone, health and money titles, a shared phone, an account nudge. | Notes; Safe, Intrusive |
+| 17 | **Worth paying for:** Plus at what price, in their currency, against what they pay now (Netflix, Duolingo Super, Headspace). A price fine in London is a week's data in Lagos. | The Plus answer |
+| | **Staying power** | |
+| 18 | **Where it fits in a day:** coffee, the commute, a shift break, bed. | "What would bring you back"; the reminder they choose |
+| 19 | **The pull back:** tomorrow (an answer, trivia), next week (the recap), next month (a badge). | The three horizons |
+| 20 | **Would they miss it?** Sean Ellis's "how would you feel if you could no longer use it?" | The block |
+| 21 | **What they'd say about it:** the sentence to a friend, and who. | The block |
 
-### Before the first tap
-
-1. **Arrival sets the expectation.** How someone found the app decides what
-   they think it is: App Store search ("a goal tracker?"), a friend's card in
-   a group chat ("a personality test?"), a short video about overconfidence
-   ("a brain game?"), a family member installing it ("something I'm supposed
-   to do"), a therapist or coach suggesting it ("is this a test of me?"), a
-   podcast about forecasting ("a serious tool?"). The friend's card is the
-   growth loop (GROWTH §0): whether the app delivers what the card promised is
-   the share loop's real test. *Caught by:* the brief's "How you found it",
-   and "did it deliver what you expected" in the mood line.
-2. **The five-second read.** Before any tap: what is it, is it for me, does it
-   look made with care, what would I tap. People decide to stay in seconds,
-   and a calm screen with no hue can read as premium or as empty. *Caught by:*
-   the five-second read in the block.
-3. **Looks and taste.** The Instrument direction (D33) is restrained: ink, one
-   typeface, colour only for meaning. A designer may admire it; someone who
-   loves playful apps (Duolingo, Finch, Co-Star's mystique) may find it cold;
-   someone with "plain is fine" taste won't notice. *Caught by:* the three
-   words for how it looks, the persona's taste, the word list.
-
-### Time to the first reward
-
-4. **The Day-0 aha.** Does the Warm-up feel like a quiz they'd do for fun
-   (Wordle, a pub quiz) or a test they're being marked on? Does the result
-   feel like something about *them* ("identity, not statistics") or a
-   statistics lesson? How long will a low-literacy or impatient person stay?
-   *Caught by:* the mood at the Warm-up's result, "almost left" notes.
-5. **The promise, in their words.** Can they say why knowing how sure to be
-   helps *them* (a farmer's weather call, a parent's school-run guess, a
-   trader's hunch)? If they can't, nothing later matters. *Caught by:* the end
-   question "what is it for, for you", the friend sentence.
-6. **"Is this for someone like me?"** The starter ideas, the categories (Work,
-   Health, Finance, Social, Personal), the examples and the names read as one
-   kind of life (an office worker's). A retiree, a farmer, a teenager or a
-   shift worker may feel it isn't theirs. *Caught by:* what they choose to
-   predict, whether they rename categories, the mood at the first log.
-
-### How it feels to use
-
-7. **Tone when it's bad news.** A miss, "overconfident", a lost streak, a
-   score that dropped: kind, fair, cold, preachy, patronising? Directness lands
-   differently in Amsterdam, Seoul, Lagos and Ohio. *Caught by:* the mood line
-   at a miss, the word list (Kind, Judgemental, Patronising).
-8. **Feeling smart or feeling stupid.** Jargon (calibration, lean, Brier, give
-   or take), numbers and dense paragraphs make a low-literacy person feel
-   tested; dumbing down makes an expert feel talked down to. The same screen
-   must respect both. *Caught by:* "words I read twice", mood, the pairs
-   confusing–clear and complicated–easy, split by tech literacy.
-9. **Delight.** The unlock, a milestone, the Warm-up's real facts, "about 7
-   times in 10", a well-made card. Small, earned pleasures are why a utility
-   becomes a habit. *Caught by:* "Smile:" notes, the pairs boring–exciting and
-   usual–leading edge.
-10. **Effort against reward.** Taps per log, the wait until anything is
-    answered, twenty answers before a score. Is there something rewarding on a
-    day nothing is due? *Caught by:* ease, "what would bring you back
-    tomorrow".
-11. **Calm, not a chore.** Reminders, streaks and goals can feel like care or
-    like nagging; another app asking for daily attention can feel like a debt.
-    *Caught by:* mood at reminders and the streak, the words Stressful and
-    Calm.
-
-### Identity and other people
-
-12. **Pride in the label.** Would they claim "Forecaster in health"? Do the
-    tier names read as cool, childish, nerdy, religious ("Oracle"), or
-    meaningless? *Caught by:* mood at the badge, the card answer.
-13. **Sharing.** Would they post the card, where (an Instagram story, the
-    family WhatsApp, LinkedIn, a team Slack), with what caption, and what
-    would stop them: showing a weakness, modesty norms, health or money on
-    show, looking like they're advertising. *Caught by:* the card question,
-    the culture axis.
-14. **Comparison and company.** Do they want to compare with a partner,
-    friends or a team, or does doing it alone suit them? The app has no social
-    features: is that a relief or a gap? *Caught by:* "Reached for" notes, the
-    "one thing that would make me love it".
-
-### Trust and worth
-
-15. **Credibility.** Does the maths feel legitimate (an expert), or like a
-    horoscope with numbers (a sceptic)? Does the honesty about luck build
-    trust or sound like hedging? *Caught by:* mood at Insights, the words
-    Honest and Trustworthy.
-16. **Comfort with privacy.** What leaves the phone, health and money titles,
-    a shared phone, an account nudge. *Caught by:* notes, the words Safe and
-    Intrusive.
-17. **Worth paying for.** The free core and a Plus that never blocks: does
-    Plus look worth it, at what price, in their currency and against what they
-    already pay for (Netflix, Duolingo Super, Headspace)? A price fine in
-    London is a week's data in Lagos. *Caught by:* the Plus answer.
-
-### Staying power
-
-18. **Where it fits in a day.** With coffee, on the commute, at a shift break,
-    before bed: is there a natural moment, and does the app meet it? *Caught
-    by:* "what would bring you back", the reminder they choose.
-19. **The pull back.** Tomorrow (an answer due, the practice), next week (the
-    recap), next month (a badge, the score settling). *Caught by:* the three
-    horizons in the block.
-20. **Would they miss it?** The disappointment question (Sean Ellis's product
-    test: "how would you feel if you could no longer use it?"). *Caught by:*
-    the block.
-21. **What they'd say about it.** The one sentence to a friend, and who that
-    friend is. *Caught by:* the block.
-
-### What changes the answers (cast these apart)
-
-Tech literacy (five levels, §10), age and life stage, region and culture
-(bragging and modesty, directness), money, taste, how they found it, what they
-use now, motivation (curious, practical, social, competitive, sceptical,
-anxious, playful) and stage (first five minutes, first week, long-time). A
-round should be able to say "people at L1–L2 lost interest at X; designers
-loved Y; nobody under 25 would post Z".
+**What changes the answers (cast these apart):** tech literacy (five levels, §10), age and life
+stage, region and culture (bragging and modesty, directness), money, taste, how they found it,
+what they use now, motivation (curious, practical, social, competitive, sceptical, anxious,
+playful) and stage (first five minutes, first week, long-time). A round should be able to say
+"people at L1–L2 lost interest at X; designers loved Y; nobody under 25 would post Z".
 
 ## For every brief (paste word for word, after block A)
 
@@ -191,16 +108,16 @@ someone, and one about deciding whether to keep it or pay. The interruption is
 real life (a call, a child, the bus stop), and the three end questions still
 check comprehension.
 
-**Arriving from a friend's card:** give the text the friend sent, exactly as
-the app writes it (`shareText`, `src/components/share/cardCopy.ts`), for
-example:
+**Arriving from a friend's card:** give the text the friend sent, exactly as the app writes it
+(`shareText`, `src/components/share/cardCopy.ts`), for example:
 
 > My calibration · Fairly Sure
-> Sharp in health · Tracker in finance
+> Gold in health · Bronze in finance
 > ⬜⬜🟩🟩🟧 score 87, give or take 4
+> Low to high: 🟩 no clear lean · 🟧 too sure · 🟦 too cautious · ⬜ under 10 answers
 
-and who sent it with what message ("my sister: 'what's yours? 😏'"). Start
-them on a fresh install.
+and who sent it with what message ("my sister: 'what's yours? 😏'"). Start them on a fresh
+install.
 
 ## Synthesis (for the round's findings file)
 

@@ -153,7 +153,7 @@ describe('category icons', () => {
       useCategoryStore
         .getState()
         .setIcon('work', { kind: 'image', uri: 'https://example.com/a.png' }),
-    ).rejects.toThrow("That picture couldn't be used.");
+    ).rejects.toThrow("That picture couldn’t be used.");
     expect(categoryIcon('work')).toBeNull();
   });
 

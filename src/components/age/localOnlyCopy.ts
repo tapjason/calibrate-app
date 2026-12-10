@@ -22,7 +22,7 @@ export const LOCAL_ONLY_GUEST_FOOTER = `Because of the age range this iPhone sha
  * Apple's, with no arrows (DESIGN_SYSTEM: no "→" in text).
  */
 export const LOCAL_ONLY_GUEST_WHERE =
-  "The age range comes from this iPhone's Apple Account. To see it, open Settings, tap your name, then Personal Information, then Age Range for Apps.";
+  "The age range comes from this iPhone’s Apple Account. To see it, open Settings, tap your name, then Personal Information, then Age Range for Apps.";
 
 /** You, the account group, signed in: the footer of a frozen account (Sign out and Delete account stay). */
 export const LOCAL_ONLY_FROZEN_FOOTER = `Backup is off on this phone because of the age range it shares with ${APP_NAME}, so new changes stay here. What was backed up before stays on our server until you delete the account. Signing out removes your predictions from this phone, so export them first if you want a copy.`;
@@ -31,15 +31,19 @@ export const LOCAL_ONLY_FROZEN_FOOTER = `Backup is off on this phone because of 
 export const LOCAL_ONLY_COACH = `Coach is off on this phone because of the age range it shares with ${APP_NAME}.`;
 
 /** The paywall route. */
-export const LOCAL_ONLY_PAYWALL_TITLE = "Plus isn't offered on this phone";
+export const LOCAL_ONLY_PAYWALL_TITLE = "Plus isn’t offered on this phone";
 export const LOCAL_ONLY_PAYWALL_BODY = `Because of the age range this iPhone shares with ${APP_NAME}, purchases are off here. Your score, chart, badges and cards are free.`;
 
 /** The paywall route, under the body: where an existing subscription is managed (text only; the Plus mirror can be stale, so always shown). */
 export const LOCAL_ONLY_PAYWALL_MANAGE = `If you already subscribe to ${APP_NAME} Plus, you manage it in the Settings app: tap your name, then Subscriptions.`;
 
-/** The account route, a guest. */
+/**
+ * The account route, a guest. Export's page named as "You, then Advanced"
+ * (1.2.0), not "under Advanced" as the other strings name theirs: no word
+ * here may read as an age (the test bars "under").
+ */
 export const LOCAL_ONLY_ACCOUNT_TITLE = 'No account on this phone';
-export const LOCAL_ONLY_ACCOUNT_BODY = `Because of the age range this iPhone shares with ${APP_NAME}, your predictions stay on this phone. To keep a copy, use Export predictions in You.`;
+export const LOCAL_ONLY_ACCOUNT_BODY = `Because of the age range this iPhone shares with ${APP_NAME}, your predictions stay on this phone. To keep a copy, use Export predictions in You, then Advanced.`;
 
 /**
  * The account route, an account signed in before the rule came on (frozen; a

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { LOCAL_ONLY_COACH } from '@/components/age/localOnlyCopy';
+import { PLUS_NAME } from '@/constants/app';
 import { __resetAgeStoreForTests, useAgeStore } from '@/store/ageStore';
 import { useAuthStore } from '@/store/authStore';
 import { useCategoryStore } from '@/store/categoryStore';
@@ -89,6 +90,13 @@ describe('CoachPanel — gating', () => {
     render(<CoachPanel />);
 
     expect(screen.getByTestId('coach-disabled')).toBeTruthy();
+    // The tier by its one name (`PLUS_NAME`), as You's row shows it.
+    expect(
+      screen.getByText(
+        `Turn Coach on in You, under ${PLUS_NAME}, to get AI feedback on your calibration.`,
+      ),
+    ).toBeTruthy();
+    expect(PLUS_NAME).toBe('Fairly Sure Plus');
     expect(screen.queryByTestId('coach-ask')).toBeNull();
   });
 
@@ -242,7 +250,7 @@ describe('CoachPanel — rendering insights', () => {
   // set here as an answer leaves it.
   describe('when every insight the Coach wrote was dropped', () => {
     const NOTHING_BACKED =
-      "Coach didn't find anything it could back with your numbers this time. Try again later.";
+      "Coach didn’t find anything it could back with your numbers this time. Try again later.";
     function answeredWith(lastDroppedAll: boolean, totalResolved = USER_STAT.total_resolved) {
       seed();
       useStatsStore.setState({ userStat: { ...USER_STAT, total_resolved: totalResolved } });
@@ -302,8 +310,8 @@ describe('CoachPanel — rendering insights', () => {
     render(<CoachPanel />);
 
     expect(screen.getByTestId('coach-not-confirmed').props.children).toBe(
-      "Coach couldn't confirm your Plus subscription yet. Try again in a few minutes. " +
-        'If it keeps happening, use Help and support in You.',
+      "Coach couldn’t confirm your Plus subscription yet. Try again in a few minutes. " +
+        'If it keeps happening, use Help and support in You, under Help.',
     );
     expect(screen.queryByTestId('coach-unavailable')).toBeNull();
     expect(screen.queryByTestId('coach-nothing-to-say')).toBeNull();
@@ -318,7 +326,7 @@ describe('CoachPanel — rendering insights', () => {
     render(<CoachPanel />);
 
     expect(screen.getByTestId('coach-nothing-scored').props.children).toBe(
-      "Coach reads your scored answers, and you don't have one yet. An answer counts " +
+      "Coach reads your scored answers, and you don’t have one yet. An answer counts " +
         'from the day after you logged the prediction.',
     );
     expect(screen.queryByTestId('coach-unavailable')).toBeNull();

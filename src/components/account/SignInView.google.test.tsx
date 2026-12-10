@@ -86,7 +86,7 @@ describe('SignInView — Continue with Google', () => {
   it('shows the error in the same place and stays put', async () => {
     signInWithGoogle.mockResolvedValue({
       ok: false,
-      error: "Google sign-in isn't available right now.",
+      error: "Google sign-in isn’t available right now.",
     });
     const onDone = jest.fn();
     render(<SignInView onDone={onDone} />);
@@ -94,7 +94,7 @@ describe('SignInView — Continue with Google', () => {
     fireEvent.press(screen.getByTestId('account-google'));
 
     expect(await screen.findByTestId('account-error')).toHaveTextContent(
-      "Google sign-in isn't available right now.",
+      "Google sign-in isn’t available right now.",
     );
     expect(onDone).not.toHaveBeenCalled();
   });
@@ -105,7 +105,7 @@ describe('SignInView — Continue with Google', () => {
     try {
       signInWithGoogle.mockResolvedValue({
         ok: false,
-        error: "Google sign-in isn't available right now.",
+        error: "Google sign-in isn’t available right now.",
       });
       render(<SignInView onDone={jest.fn()} />);
 
@@ -113,7 +113,7 @@ describe('SignInView — Continue with Google', () => {
 
       expect(await screen.findByTestId('account-error')).toBeTruthy();
       expect(announce).toHaveBeenCalledTimes(1);
-      expect(announce).toHaveBeenCalledWith("Google sign-in isn't available right now.");
+      expect(announce).toHaveBeenCalledWith("Google sign-in isn’t available right now.");
     } finally {
       announce.mockRestore();
     }

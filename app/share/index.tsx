@@ -1,19 +1,22 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { track } from '@/analytics/track';
 import { ShareCardPanel } from '@/components/share/ShareCardPanel';
 import { WrappedPanel } from '@/components/share/WrappedPanel';
 import { chosenProps } from '@/components/ui/chosen';
-import { CloseButton } from '@/components/ui/CloseButton';
+import { CloseButton, SHEET_CLOSE_TOP, sheetTitleInset } from '@/components/ui/CloseButton';
 import { colors, elevation, type } from '@/constants/theme';
 
 type Tab = 'card' | 'week' | 'year';
 
 /** Past this the three tabs can't hold a word each at 320 pt. */
 const TAB_MAX_SCALE = 1.6;
+
+/** The sheet's own side and top padding (its sides differ from Log's; kept). */
+const SHARE_GUTTER = 20;
 
 const TABS: ReadonlyArray<{ key: Tab; label: string }> = [
   { key: 'card', label: 'Card' },
@@ -23,22 +26,24 @@ const TABS: ReadonlyArray<{ key: Tab; label: string }> = [
 
 /**
  * Share screen — the identity card and Calibration Wrapped, per the screen
- * list in CLAUDE.md. Reached from Insights, Today's identity line and You;
- * a sheet rather than a tab, since it is a thing you go do, not a place you
- * live.
+ * list in CLAUDE.md. Reached from Insights, the Warm-up's result and You's
+ * summary card; a sheet rather than a tab, since it is a thing you go do, not
+ * a place you live.
  *
  * Everything here is free. There is no entitlement check on this screen and
  * there should never be one: the free tier is the marketing budget.
  */
 export default function ShareScreen() {
   const router = useRouter();
-  // Insights' "See your week" opens on the recap (step 173): it was found only by
-  // luck under "Share my card", three rounds running (blind playtest
-  // 2026-11-12f, finding 10).
+  // A link can open on a tab (`/share?tab=week`). Nothing in the app passes one
+  // since 1.2.0: Insights' "See your week" (step 173) gave way to one Share
+  // button, which opens on the card with the week one tab along (the owner's
+  // notes #9 and #10).
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(
     TABS.some((t) => t.key === params.tab) ? (params.tab as Tab) : 'card',
   );
+  const { fontScale } = useWindowDimensions();
 
   // Opened vs. completed is the difference between "people look at this" and
   // "people send this to someone", and only the second one is the growth loop.
@@ -51,13 +56,19 @@ export default function ShareScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.wrap}>
-        <View style={styles.headerRow}>
-          <View style={styles.header}>
+        {/* The × at every sheet's top inset, the title's first line centred
+            on it (the review of 1.2.0: 8 off); the line under the title keeps
+            its spacing. */}
+        <View style={styles.headerRow} testID="share-header-row">
+          <View
+            style={[styles.header, { paddingTop: sheetTitleInset(type.title2.lineHeight, fontScale) }]}
+            testID="share-title-block"
+          >
             <Text style={styles.title} accessibilityRole="header">
               Your card
             </Text>
             <Text style={styles.body}>
-              Where your judgment holds up, and where it doesn&apos;t.
+              Where your judgment holds up, and where it doesn’t.
             </Text>
           </View>
           {/* The way out at the top (roadmap step 79). A bottom Done sat
@@ -109,8 +120,14 @@ export default function ShareScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  wrap: { gap: 20, padding: 20, paddingBottom: 40 },
-  headerRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 12 },
+  wrap: { gap: 20, padding: SHARE_GUTTER, paddingBottom: 40 },
+  // Up from the gutter to the sheets' one top inset for the ×.
+  headerRow: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: SHEET_CLOSE_TOP - SHARE_GUTTER,
+  },
   header: { flex: 1, gap: 6 },
   title: { ...type.title2, color: colors.textPrimary },
   body: { ...type.subhead, color: colors.textSecondary },

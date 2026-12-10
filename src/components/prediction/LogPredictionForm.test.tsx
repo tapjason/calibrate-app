@@ -237,7 +237,7 @@ describe('LogPredictionForm', () => {
     fireEvent.press(screen.getByTestId('submit-button'));
 
     await waitFor(() => {
-      expect(screen.getByTestId('log-error')).toHaveTextContent("Couldn't save that. Try again.");
+      expect(screen.getByTestId('log-error')).toHaveTextContent("Couldn’t save that. Try again.");
     });
     create.mockRestore();
     warn.mockRestore();
@@ -706,7 +706,7 @@ describe('LogPredictionForm — its own record (roadmap D32)', () => {
 
     render(<LogPredictionForm />);
     fireEvent.changeText(screen.getByTestId('title-field'), 'Call Grandma this week');
-    expect(pastLine()).toBe("Answered once before: it didn't happen.");
+    expect(pastLine()).toBe("Answered once before: it didn’t happen.");
 
     await act(async () => {
       await usePredictionStore.getState().resolve(second.id, 'resolved_yes');
@@ -720,7 +720,7 @@ describe('LogPredictionForm — starter ideas (roadmap step 40)', () => {
     render(<LogPredictionForm />);
     fireEvent.press(screen.getByTestId('starter-health'));
     expect(screen.getByTestId('title-field').props.value).toBe(
-      "I'll get outside for a walk tomorrow",
+      "I’ll get outside for a walk tomorrow",
     );
     expect(screen.getByTestId('category-health').props.accessibilityState).toEqual({
       selected: true,

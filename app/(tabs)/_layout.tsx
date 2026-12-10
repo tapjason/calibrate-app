@@ -9,6 +9,7 @@ import { savedLine } from '@/components/prediction/dueWords';
 import { dropsJustSaved } from '@/components/prediction/justSavedMark';
 import { LogButton } from '@/components/prediction/LogButton';
 import { SavedNotice } from '@/components/prediction/SavedNotice';
+import { BarTitle } from '@/components/ui/BarTitle';
 import { Icon } from '@/components/ui/Icon';
 import { colors, FONT_FAMILY, space, type } from '@/constants/theme';
 import { usePredictionStore } from '@/store/predictionStore';
@@ -82,6 +83,9 @@ export default function TabsLayout() {
           // The face in the chrome too (D33, Instrument Sans): the header titles and the tab
           // labels aren't Text the type tokens reach.
           headerTitleStyle: { fontFamily: FONT_FAMILY, fontWeight: type.headline.fontWeight },
+          // Capped at 1.6× text size, so the one-line title stays inside the
+          // fixed bar at the largest sizes (owner's note #43).
+          headerTitle: (props) => <BarTitle {...props} />,
           tabBarLabelStyle: { fontFamily: FONT_FAMILY },
           // Web only: React Navigation's default bar is 49px with a 10px label,
           // and the 25px web icon pushes the label's descenders out of it
@@ -119,10 +123,14 @@ export default function TabsLayout() {
           name="history"
           options={{ title: 'History', tabBarAccessibilityLabel: 'History', tabBarIcon: tabIcon(['clock.fill', 'clock'], ['time', 'time-outline']) }}
         />
+        {/* You is a stack of pages (1.2.0): its own layout draws the header,
+            the same one as the other tabs', with a back control on a pushed
+            page. Shown here too, there would be two. */}
         <Tabs.Screen
           name="you"
           options={{
             title: 'You',
+            headerShown: false,
             tabBarAccessibilityLabel: 'You',
             tabBarIcon: tabIcon(['person.crop.circle.fill', 'person.crop.circle'], ['person-circle', 'person-circle-outline']),
           }}

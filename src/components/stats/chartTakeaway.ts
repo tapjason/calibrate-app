@@ -68,8 +68,11 @@ export function naturalFrequency(b: BucketStat): string {
 }
 
 /**
- * Whether what happened sits within 5 whole points of what was said: the line
- * between "well calibrated" and "no clear lean" for a read inside luck. The
+ * Whether what happened is fewer than 5 whole points from what was said, both
+ * rounded to whole percents first (exactly 5 apart reads "No clear lean"):
+ * the line between "well calibrated" and "no clear lean" for a read inside
+ * luck. Stricter than the lean rule's own floor (direction.ts), which calls
+ * a gap of up to and including 5 points calibrated. The
  * recaps' rule since 2026-11-04 ("well calibrated — 66% confident, right 81%"
  * read as a contradiction), and the chart's since D57, one helper for both.
  */
@@ -139,7 +142,8 @@ export function headlineRange<T extends Pick<BucketStat, 'bucket_error' | 'direc
 /**
  * What a chart's read says, before it is worded: both sides, the one range
  * the lean rule names, or inside luck everywhere (`close` when every range is
- * within 5 points of what was said). Over ranges with MIN_BUCKET_N_FOR_VERDICT
+ * fewer than 5 whole points from what was said, `closeToSaid`; exactly 5
+ * isn't close). Over ranges with MIN_BUCKET_N_FOR_VERDICT
  * answers or more; null when none has that many. Insights' chart title and
  * practice's headline both word this one read, so neither says "calibrated"
  * over a dot the rule colours (record audit 2026-11-23).
@@ -149,7 +153,7 @@ export type ChartRead =
   | { kind: 'lean'; range: BucketStat; direction: 'overconfident' | 'underconfident' }
   | {
       kind: 'calibrated';
-      /** Every range within 5 whole points of what was said. */
+      /** Every range fewer than 5 whole points from what was said (`closeToSaid`). */
       close: boolean;
       /** The range the read is about: the furthest off when not close. */
       shown: BucketStat;
@@ -171,10 +175,11 @@ export function chartRead(buckets: readonly BucketStat[]): ChartRead | null {
     return { kind: 'lean', range: worst, direction: worst.direction };
   }
 
-  // Inside luck. "Well calibrated" only within 5 points; a bigger gap luck
-  // still allows is "no clear lean", which claims less (roadmap D57: "well
-  // calibrated" over 12 of 21 at about 66% read as a contradiction, blind
-  // playtest 2026-11-10, runs 6 and 7). The expected count says how far.
+  // Inside luck. "Well calibrated" only under 5 whole points; a gap of 5 or
+  // more that luck still allows is "no clear lean", which claims less
+  // (roadmap D57: "well calibrated" over 12 of 21 at about 66% read as a
+  // contradiction, blind playtest 2026-11-10, runs 6 and 7). The expected
+  // count says how far.
   // Every range, not only the widest raw gap: rounded to whole percents, a
   // range with a smaller raw gap can still be 5 apart (record audit
   // 2026-11-10). The subtitle then names the range furthest off in whole
@@ -184,6 +189,80 @@ export function chartRead(buckets: readonly BucketStat[]): ChartRead | null {
   const close = solid.every((b) => closeToSaid(b.stated_confidence_mean, b.actual_rate * 100));
   const shown = close ? worst : solid.reduce((a, b) => (gap(b) > gap(a) ? b : a));
   return { kind: 'calibrated', close, shown, one: solid.length === 1 };
+}
+
+/** A record's answers taken together: what they averaged, and their lean (D35). */
+export interface PooledAnswers {
+  /** Mean stated confidence, 0–100. */
+  statedPercent: number;
+  /** How often they happened, 0–100. */
+  happenedPercent: number;
+  /** The lean rule over all of them at once (classifyDirection). */
+  direction: Direction;
+}
+
+/**
+ * A record's read when its pooled answers are on hand as well as its ranges:
+ * the chart's read (`chartRead`), with two changes, so a read that has both
+ * can't call "close" what the pooled numbers beside it show apart.
+ *  - `calibrated.close` also needs the pooled answers fewer than 5 whole
+ *    points apart (`closeToSaid`): two ranges on the line beside a range of
+ *    nine far off read "close" over "71% sure, right 55%" (code review
+ *    2026-11-23, round 2).
+ *  - With no range at MIN_BUCKET_N_FOR_VERDICT, `pooled`: the pooled lean
+ *    and closeness, the only read left.
+ * Ranges first: averages alone cancel, so a record too sure at 80–100% and
+ * too cautious at 60–80% pools to "well calibrated" (record audit of 1.2.0,
+ * Trends). Trivia's headline, the recaps' verdict and Trends' rows word this;
+ * Insights' chart and the share card word `chartRead`, having no pooled line.
+ */
+export type RecordRead =
+  | Exclude<ChartRead, { kind: 'calibrated' }>
+  | {
+      kind: 'calibrated';
+      /** Every range, and the pooled answers, fewer than 5 whole points off. */
+      close: boolean;
+      shown: BucketStat;
+      one: boolean;
+    }
+  | { kind: 'pooled'; direction: Direction; close: boolean };
+
+export function recordRead(
+  buckets: readonly BucketStat[],
+  pooled: PooledAnswers,
+): RecordRead {
+  const read = chartRead(buckets);
+  const pooledClose = closeToSaid(pooled.statedPercent, pooled.happenedPercent);
+  if (!read) return { kind: 'pooled', direction: pooled.direction, close: pooledClose };
+  if (read.kind === 'calibrated') return { ...read, close: read.close && pooledClose };
+  return read;
+}
+
+/** Who a read speaks for: Insights' chart to the person, a share card as them. */
+export type ReadVoice = 'you' | 'me';
+
+/**
+ * The chart's title for a read, without a stop: "You’re too sure at 80–100%
+ * and too cautious at 60–80%", or as the person on their share card, "I’m too
+ * sure at …" (the owner's note #61, which took the card's strip off for this
+ * sentence). One wording for both, so the card can't say what Insights doesn't.
+ */
+export function chartReadTitle(read: ChartRead, voice: ReadVoice = 'you'): string {
+  const subject = voice === 'you' ? 'You’re' : 'I’m';
+  if (read.kind === 'both') {
+    return `${subject} too sure at ${rangeLabel(read.sure)} and too cautious at ${rangeLabel(read.cautious)}`;
+  }
+  if (read.kind === 'calibrated') {
+    // "Overall" (D62): beside Furthest off naming a category that leans, a
+    // bare "no clear lean" read as a contradiction (record audit of step
+    // 173). The chart is every category together; a category can still lean.
+    const { close, shown, one } = read;
+    if (close) {
+      return one ? `${subject} well calibrated at ${rangeLabel(shown)}` : `${subject} well calibrated overall`;
+    }
+    return one ? `No clear lean at ${rangeLabel(shown)}` : 'No clear lean overall yet';
+  }
+  return `${subject} ${read.direction} at ${rangeLabel(read.range)}`;
 }
 
 /**
@@ -199,11 +278,13 @@ export function chartVerdict(
   const read = chartRead(buckets);
   if (!read) return null;
 
+  const title = chartReadTitle(read);
+
   if (read.kind === 'both') {
     const { sure, cautious } = read;
     // What would have matched, one figure per side (roadmap D57).
     return {
-      title: `You’re too sure at ${rangeLabel(sure)} and too cautious at ${rangeLabel(cautious)}`,
+      title,
       lean: 'both',
       subtitle:
         `${counted(sure)}; ${matched(sure)}. ` +
@@ -212,18 +293,9 @@ export function chartVerdict(
   }
 
   if (read.kind === 'calibrated') {
-    const { close, shown, one } = read;
-    // "Overall" (D62): beside Furthest off naming a category that leans, a
-    // bare "no clear lean" read as a contradiction (record audit of step
-    // 173). The chart is every category together; a category can still lean.
+    const { shown } = read;
     return {
-      title: close
-        ? one
-          ? `You’re well calibrated at ${rangeLabel(shown)}`
-          : 'You’re well calibrated overall'
-        : one
-          ? `No clear lean at ${rangeLabel(shown)}`
-          : 'No clear lean overall yet',
+      title,
       // "You called 21 things 60–80% likely. 12 happened, and you’d expect
       // about 14." (D76)
       subtitle: `${called(shown)} ${happenedWords(shown)}, and you’d expect ${expectedPhrase(shown.expected_yes)}.`,
@@ -235,7 +307,7 @@ export function chartVerdict(
   // sentence for a range).
   const worst = read.range;
   return {
-    title: `You’re ${read.direction} at ${rangeLabel(worst)}`,
+    title,
     subtitle: `${naturalFrequency(worst)} You said about\u00A0${Math.round(worst.stated_confidence_mean)}%; ${matched(worst)}.`,
     lean: read.direction,
   };

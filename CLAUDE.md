@@ -12,39 +12,21 @@ Visual and interaction design lives in `docs/design/DESIGN_SYSTEM.md`. Each rule
 
 ## Project Overview
 
-**Fairly Sure** (the working name, `APP_STORE_LISTING.md` §0; the repo, the internal ids
-and older docs still say Calibrate) is a mobile app that helps users track personal
-predictions with confidence levels, then measures how accurately their confidence matches
-real outcomes over time. The core insight: most people are systematically overconfident or
-underconfident in specific life domains. This app surfaces that pattern so users can learn
-where to trust their own judgment.
-
-The two primary goals:
-1. **Goal tracking** — Did you do what you said you'd do?
-2. **Self-knowledge** — Did your confidence level reflect reality?
-
-The product framing is **identity, not statistics**: "Gold in health, Bronze in money"
-is a personality-test result with receipts. The badges are medals since D80 (2026-11-25):
-Bronze comes with 20 scored answers, and Silver and up say how far you can trust your gut in
-that category. The math is the engine, never the pitch.
-
----
+**Fairly Sure** (working name, `APP_STORE_LISTING.md` §0; the repo, internal ids and older docs say
+Calibrate): people log predictions with a confidence, then see how well confidence matches outcomes.
+Most people are over- or underconfident in specific life domains; the app shows where to trust their
+judgment. Goals: **goal tracking** (did you do it?) and **self-knowledge** (was your confidence
+right?). Framing: **identity, not statistics**: "Gold in health, Bronze in money" is a
+personality-test result with receipts. Badges are medals (D80): Bronze comes with 20 scored answers;
+Silver and up say how far you can trust your gut in that category. The math is the engine, never the
+pitch.
 
 ## Tech Stack
 
-| Layer | Choice |
-|---|---|
-| Mobile | React Native (Expo) |
-| Local storage | SQLite via Expo SQLite |
-| Backend / sync | Supabase (Postgres + Auth + Edge Functions) |
-| Push notifications | Expo Notifications |
-| Charts | react-native-svg (calibration curve drawn directly; no Victory/Skia dependency) |
-| State management | Zustand |
-| Billing / entitlements | RevenueCat (wraps StoreKit / Play Billing) |
-| Share-card export | react-native-view-shot over the SVG card |
-| AI (optional) | OpenAI GPT-4o-mini via Supabase Edge Function |
-
----
+React Native (Expo) · SQLite (Expo SQLite) · Supabase (Postgres, Auth, Edge Functions) · Expo
+Notifications, local only (no push) · react-native-svg charts, drawn directly (no Victory/Skia) ·
+Zustand · RevenueCat (StoreKit) · react-native-view-shot share cards · optional OpenAI GPT-4o-mini via
+a Supabase Edge Function.
 
 ## Core Data Models
 
@@ -53,105 +35,81 @@ that category. The math is the engine, never the pitch.
 {
   id: string
   user_id: string
-  title: string                  // The prediction text
-  category: Category              // a built-in ('work' | 'health' | 'finance' | 'social'
-                                 // | 'personal') or one the person added, 'c-' + a
-                                 // random id (D39); never the name
-  confidence: number             // 0–100 integer (user's stated confidence %)
-  created_at: string             // ISO timestamp
-  due_date: string               // When to resolve it
-  status: 'pending' | 'resolved_yes' | 'resolved_no' | 'skipped'
+  title: string
+  category: Category        // built-in 'work'|'health'|'finance'|'social'|'personal', or added
+                            // 'c-' + random id (D39); never the name
+  confidence: number        // 0–100 integer
+  created_at: string        // ISO
+  due_date: string          // ISO, noon of the due day
+  status: 'pending' | 'resolved_yes' | 'resolved_no' | 'skipped'   // skipped = "Can't tell"
   resolved_at: string | null
-  reflection: string | null      // Optional freetext after resolution
-  integrity_bonus: boolean       // legacy: true if confidence was 35–65%. Still stored and
-                                 // synced for schema compatibility, never shown or rewarded
-                                 // (the integrity bonus was dropped 2026-10-10, D23)
-  title_edited_at?: string | null // when the words last changed (D45); the prediction
-                                 // counts as made then. Synced.
+  reflection: string | null
+  integrity_bonus: boolean  // legacy (35–65%): stored and synced, never shown or rewarded (D23)
+  title_edited_at?: string | null             // words last changed; counts as made then (D45). Synced
+  created_utc_offset_min?: number | null      // UTC offset when logged (D69 f)
+  title_edited_utc_offset_min?: number | null // offset when reworded
 }
 ```
 
 ### CategoryDef (D39)
 ```ts
 {
-  id: Category                   // a built-in or an added 'c-' id
-  user_id: string
-  name: string | null            // the name shown; null for a built-in under its own
-  icon: CategoryIconChoice | null // the person's own emoji or picture (D40); null for
-                                 // the default symbol
-  hidden: boolean                // off Log's choices; its predictions and record stay
-  position: number               // order among the added ones
+  id: Category; user_id: string
+  name: string | null              // null = built-in under its own name
+  icon: CategoryIconChoice | null  // own emoji or picture (D40); null = default symbol
+  hidden: boolean                  // off Log's choices; predictions and record stay
+  position: number                 // order among added ones
   created_at: string
 }
 ```
-The person renames any category, adds their own and hides one from Log's choices
-(You → Categories). A built-in has a row only once renamed, hidden or given an icon.
-Device-local in the `categories` SQLite table, like the settings: not synced yet.
-Predictions carry only the id, so a rename changes no prediction and no name leaves the
-phone. Every category is shown through `categoryLabel`. Predictions filed under an added
-category sync; only the id goes up, so another phone shows "Other" until it's named there.
-An added category never reaches the Coach: its name is the person's own text.
-
-**Category icons** (D40): any category, a built-in included, can show one emoji (a
-suggested grid or any emoji typed in) or a picture from the photo library, cropped square
-and shrunk to 120 px (`src/media/iconImage.ts`), instead of its symbol. "Use the default"
-goes back. Stored in the same `categories` row (SQLite migration 010, `icon_emoji` /
-`icon_image`): on this phone only, not synced, cleared by Erase. Shown in full colour
-wherever the app shows a category's icon; **never on a share card or Wrapped**, which keep their fixed
-design, so a photo can't leave the phone in a shared image.
+You → Categories: rename any, add, hide, and delete an added one with nothing filed under it (no
+prediction of any status on this phone; after an alert); one with predictions is only hidden, so no
+score, badge or count changes. A built-in has a row only once renamed, hidden or given an icon.
+Device-local `categories` table, not synced yet; predictions carry only the id (and sync), so no name
+leaves the phone; another phone shows "Other" until it's named there. Always shown via
+`categoryLabel`; an added category never reaches the Coach. **Icons** (D40): any category, one emoji
+(grid or typed) or a library photo cropped square to 120 px (`src/media/iconImage.ts`); "Use the
+default" reverts. Same row (SQLite migration 011, `icon_emoji`/`icon_image`), phone only, not synced,
+cleared by Erase; full colour wherever a category icon shows, **never on a share card or Wrapped**.
 
 ### UserStat
 ```ts
 {
   user_id: string
-  calibration_rating: number     // Rolling 0–100 score
+  calibration_rating: number      // rolling 0–100
   total_predictions: number
   total_resolved: number
-  current_streak: number         // Days with at least 1 prediction logged or answered (D17, 2026-10-07; was 3), in a row except where a saved rest day covers one (2026-10-07)
-  rating_is_provisional: boolean // true while total_resolved < MIN_N_OVERALL
+  current_streak: number          // days in a row with ≥ 1 logged or answered; saved rest days
+                                  // cover gaps (D17)
+  rating_is_provisional: boolean  // total_resolved < MIN_N_OVERALL
 }
 ```
 
 ### CategoryStat
 ```ts
 {
-  user_id: string
-  category: string
-  predictions_made: number
-  predictions_resolved: number
-  calibration_score: number      // Per-domain accuracy score
-  score_is_provisional: boolean  // true while predictions_resolved < MIN_N_CATEGORY
+  user_id: string; category: string
+  predictions_made: number; predictions_resolved: number
+  calibration_score: number
+  score_is_provisional: boolean   // predictions_resolved < MIN_N_CATEGORY
   badge_level: 'guesser' | 'tracker' | 'forecaster' | 'sharp' | 'oracle'
 }
 ```
 
 ### Entitlement
 ```ts
-{
-  is_plus: boolean
-  source: 'none' | 'trial' | 'monthly' | 'annual' | 'lifetime'
-  expires_at: string | null
-}
+{ is_plus: boolean; source: 'none' | 'trial' | 'monthly' | 'annual' | 'lifetime'; expires_at: string | null }
 ```
-Source of truth is RevenueCat server-side; SQLite holds a local mirror for offline
-gating. Absence or any error defaults to **free**, never to Plus.
-
----
+RevenueCat server-side is the truth; SQLite mirrors it for offline gating. No data or any error means
+**free**, never Plus.
 
 ## Calibration Engine (authoritative)
 
-Runs after every resolution. Groups resolved predictions into confidence buckets and
-compares stated confidence against actual outcome rate.
+Runs after every resolution, over scored answers.
 
 ### Buckets
-Five buckets, **lower bound inclusive, upper bound exclusive**, with the top bucket
-closed:
-
-```
-[0,20)  [20,40)  [40,60)  [60,80)  [80,100]
-```
-A confidence of exactly 20 lands in `[20,40)`. A confidence of exactly 100 lands in
-`[80,100]`. This convention is fixed — do not re-derive it.
+`[0,20) [20,40) [40,60) [60,80) [80,100]`: lower bound inclusive, upper exclusive, top closed (20 →
+`[20,40)`, 100 → `[80,100]`). Fixed; do not re-derive.
 
 ### Formula (count-weighted mean absolute error)
 ```
@@ -165,21 +123,11 @@ calibration_score = 100 − ( Σ(n_bucket × bucket_error) / N × 100 )
   n_bucket = resolved yes/no predictions in the bucket; N = Σ n_bucket.
 The weighted mean is over NON-EMPTY buckets only. Score is clamped to [0, 100].
 ```
+**Count-weighted** (D24, standard expected calibration error): unweighted, a one-answer bucket weighed
+as much as one with fifty. **Absolute, not squared**: squared squeezes most people into 84–100 (90%
+said, 50% right → 84, under Gold's 85); absolute drops about a point per point of miscalibration.
 
-**Why weighted by count** (decided 2026-10-10, roadmap D24). Each bucket counts in
-proportion to the predictions in it, the standard expected calibration error. The
-unweighted mean it replaced let a bucket with one prediction move the score as much
-as one with fifty, so a single answer in a rarely used range could swing the rating
-by twenty points (the "Weighting matters" example below). With one bucket, or buckets of equal
-size, the two agree.
-
-**Why absolute and not squared error.** Squared error compresses the usable range into
-roughly 84–100 for anyone who isn't at an extreme — a user stating 90% who is right 50%
-of the time would score 84, one point below Gold's 85. Absolute error makes the score drop
-about one point per average percentage point of miscalibration, which is both
-discriminating and directly interpretable to the user.
-
-### Worked examples
+### Worked examples (required test fixtures)
 | Case | stated_mean | actual_rate | bucket_error | Score |
 |---|---|---|---|---|
 | Perfect | 0.90 | 0.90 | 0.00 | 100 |
@@ -190,884 +138,448 @@ discriminating and directly interpretable to the user.
 | Multi-bucket | errors 0.05 (n=20), 0.20 (n=10), 0.35 (n=20) | — | weighted mean 0.20 | 80 |
 | Weighting matters | errors 0.05 (n=50), 0.45 (n=1) | — | weighted mean 0.0578 | 94.2 (unweighted it was 75) |
 
-A perfectly calibrated user's chart plots as a straight diagonal line. Deviations above
-the line = underconfident. Below = overconfident.
+Perfect calibration is the chart's diagonal; above it is underconfident, below overconfident.
 
-### Brier score (secondary, decided 2026-10-10, roadmap D24)
+### Brier score (secondary, D24)
 ```
-brier = mean over resolved yes/no predictions of (confidence/100 − outcome)²
-        outcome = 1 for resolved_yes, 0 for resolved_no.  0 is perfect; lower
-        is better.
-baseline = p(1 − p), p = share of resolved yes/no predictions that happened:
-        what always saying p would score.
+brier    = mean over resolved yes/no of (confidence/100 − outcome)²; outcome 1 = yes, 0 = no; lower is better
+baseline = p(1 − p), p = share of resolved yes/no that happened (what always saying p scores)
 ```
-The calibration score alone ignores sharpness: someone who logs only coin-flips at
-50%, or only sure things at 95%, can score well while saying little. The Brier score
-rewards being both calibrated and decisive, so it keeps the rating honest. It is
-**secondary and quiet**: computed by the engine (`computeBrier`), never stored in
-`UserStat`, never on Today or a share card, and shown only as one plain line in
-Insights' fine print, "More about your record" (with one more sentence after a tie or a loss, D61), and one paragraph in How scoring works, and only from
-50 scored answers (`BRIER_MIN_N`, D62; it waited for `MIN_N_OVERALL` until then: at 20
-both numbers are mostly luck, and its losing line read as a put-down). It is free.
+Rewards the sharpness the rating ignores. **Quiet and free**: `computeBrier`, never stored in
+`UserStat`, never on Today or a card; shown only as one line in Insights' fine print and a paragraph in How scoring works, from 50 scored answers (`BRIER_MIN_N`, D62). Yardstick: the person's own base rate
+(`computeBrierBaseline`, D35), never "50% scores 0.25" (flatters anyone whose calls mostly happen). A
+winner is named only beyond luck (`brierEdge`, D59: paired bootstrap of Brier − p(1 − p), the
+give-or-take's seed, middle 80%); holding 0 or a gap under 0.01 (`BRIER_EDGE_MIN`) reads "about the
+same". After a tie or loss, one sentence on what it measures (D61). Copy: `brierLine.ts`.
 
-**Its yardstick is the person's own base rate** (decided 2026-11-01, D35): the line
-reads "Brier score 0.22, lower is better. Saying 64% every time, how often your calls
-came true, would score 0.23." (`computeBrierBaseline`). Since D59 (2026-11-12) the line says
-who wins only beyond luck (`brierEdge`): a paired bootstrap of Brier minus p(1 − p),
-the give-or-take's seed and middle 80%; when that holds 0, or the gap is under 0.01,
-it reads "…would score about the same, 0.23; with 20 answers a gap this small could
-be luck." Beyond luck it reads "…would score 0.23, so yours does better." or "…would
-score 0.21, better than yours so far." (flat words since D62). After a tie or a loss it
-adds what it measures (D61, shortened by D62): "Your rating asks whether your numbers
-match what happens. This one also asks whether they tell apart what will happen from
-what won't." It used to say "always saying
-50% scores 0.25", which flatters anyone whose calls mostly happen: an analyst beat it
-while showing no skill over saying his own 64% every time.
+### Leans: one rule everywhere (D35)
+Over or under only when the share that happened is outside the central 80% of what luck gives a
+perfectly calibrated person at that count and confidence (`chanceRange`, `LEAN_MASS`) **and** more than
+5 points off (`classifyDirection`; exactly 5 = calibrated). Chart dots and grey bars, month summaries,
+Wrapped, trivia, the Warm-up and the Coach context all use it. **No lean mark under 10** (D58,
+`MIN_N_BAND`): no lean word, a grey dot (Warm-up too; explained under "How to read this chart", D76),
+⬜ in the text share, whose squares appear once a range has 10, with a key (D59): "Low to high: 🟩 no clear lean · 🟧 too sure · 🟦 too cautious · ⬜ under 10 answers". The category card
+says its read in words under the receipt (D86, note #61): the chart title in the first person via
+`chartReadTitle`, once unlocked and a range has 10.
 
-### Leans: one rule everywhere (decided 2026-11-01, D35)
-Over or under is named only when the share that happened falls outside the central
-80% of what luck gives a perfectly calibrated person at that count and confidence
-(`chanceRange`, `LEAN_MASS`), **and** by at least 5 points (`classifyDirection`). The
-chart's dots, its grey bars (the same 80%), month summaries, Wrapped, trivia, the
-Warmup and the Coach's context all use it. Until D35 everything but the Warmup called
-a lean at any 5-point gap, so a dot could be "overconfident" on what the Warmup
-called luck. **No lean mark under 10** (decided 2026-11-10, D58): a range with fewer
-than 10 scored answers (`MIN_N_BAND`) gets no lean word and no lean mark either, so
-its chart dot is grey (the Warm-up's too, whose ranges rarely reach 10; the caption
-says what a grey dot is, one tap away under "How to read this chart" since D76), its mark on the share card a small neutral dot and its
-square in the text share ⬜. The card's strip and the squares wait until some range
-has 10. Each carries a key in the strip's words (D59, 2026-11-12, reversing
-D58's no-key; the strip's on two set lines since 1.1.3): "Low to high: 🟩 no clear lean · 🟧 too sure · 🟦 too cautious · ⬜ under
-10 answers" under the squares, "○ no clear lean · ▲ too cautious · ▼ too sure · • under
-10 answers · – none" under the strip.
-
-### Same-day answers aren't scored (decided 2026-11-03, D41)
-A Yes or No given on the local day the prediction was logged (`isSameDayAnswer`,
-`src/engine/sameDay.ts`) stays in History, marked "not scored", and still keeps the
-streak, but counts toward nothing calibrated: the rating, category scores and
-badges, the chart, the Brier line, the patterns, Wrapped and the Coach. Logging a
-sure thing, answering it at once and repeating it with "Log it again" bought a
-badge in three minutes, and the share card showed nothing of it (blind playtests
-2026-11-01 run 6 and 2026-11-03 run 4). Derived on every read from `created_at` and
-`resolved_at`, never stored. **Judged in the zone the prediction was logged in** (D69 f):
-both days are read in the UTC offset stored when it was logged (or reworded, D45), so
-changing the phone's zone before answering can't score a same-day answer; a row with no
-stored offset is read in the phone's zone. The offset syncs once migration 011 is applied
-and `UTC_OFFSET_SYNC` is on. A correction keeps the first answer's time (D34), so
-it can't move an answer to another day. The earliest due date "Pick a date"
-offers is the day after logging; Insights and History say when an answer isn't
-scored. It raises the cost of padding, it doesn't end it: a sure
-thing due tomorrow and answered tomorrow still counts.
-
-**Said once, with what to do** (decided 2026-11-10, D56; blind playtest
-2026-11-10, run 2: a daily walk was "not scored" three times per tick). Before a
-same-day answer the rule is said once, on Resolve, above Yes and No (1.1.3, the owner,
-2026-11-28; until then "Answer it now" said it on a confirmation of its own, and Resolve
-didn't repeat it): "Heads up: an answer today won’t be scored, because you logged it today.
-Tomorrow it will. For something you do every day, log the next one the evening before."
-(that last sentence only when the same words were answered before, D62: it reached a
-one-off maths test; the words D76's; `beforeAnswerNote`). Whatever route opened Resolve,
-and only while the answer would still be same-day; it doesn't say that the streak is kept
-(D76; How scoring works says it).
-After the answer: "Saved, but not scored, since you logged it today." beside "Log it
-again" (D76). A prediction reworded that day (D45) says it was reworded, not logged.
+### Same-day answers aren't scored (D41)
+A Yes or No on the local day logged (`isSameDayAnswer`, `src/engine/sameDay.ts`) shows "not scored" in
+History and keeps the streak but counts toward nothing calibrated (rating, category scores, badges,
+chart, Brier, patterns, Wrapped, Coach); otherwise a sure thing answered at once and re-logged buys a
+badge in minutes. Derived on read from `created_at`/`resolved_at`, never stored. Both days are read in the
+offset stored when logged or reworded (D69 f, D45), else the phone's zone; offsets sync once Supabase
+migration 011 is applied and `UTC_OFFSET_SYNC` is on. A correction keeps the first answer's time (D34).
+"Pick a date" starts the day after logging. Insights and History mark unscored answers. It raises the
+cost of padding; it doesn't end it. Said once, before (D56, `beforeAnswerNote`): on Resolve above Yes/No, by
+any route, only while still same-day, not mentioning the streak, which How scoring works covers (D76); the evening-before tip only if
+the same words were answered before (D62). After: saved but not scored, beside "Log it again"; a
+rewording that day says reworded (D45).
 
 ### Minimum-N gating (required)
-Small samples make `actual_rate` meaningless — with two resolved predictions a bucket can
-only read 0, 0.5, or 1.0. Therefore:
-
 ```
 MIN_N_OVERALL  = 20   // below this, UserStat.rating_is_provisional = true
 MIN_N_CATEGORY = 20   // below this, CategoryStat.score_is_provisional = true
 ```
-
-`MIN_N_CATEGORY` is 20, the same as a category's first badge (decided 2026-11-06,
-D46; built 2026-11-10 as step 157; 15 until then): a score at 15 beside "Getting
-started" read as a second number for the same thing (blind playtest 2026-11-10,
-finding 10).
-
-- While provisional, the engine still computes the score (for internal trend use) but the
-  UI **must not** present it as a headline number. Show progress toward the threshold
-  ("12 more scored answers until your finance score unlocks") instead.
-- No badge above `tracker` may be awarded while `score_is_provisional` is true.
-- The Coach agent must not issue verdicts on provisional data (see `COACH_AGENT.md`).
+Tiny samples make `actual_rate` meaningless. `MIN_N_CATEGORY` matches the first badge (D46). While
+provisional the engine still computes (for trends) but the UI **must not** show a headline score, only
+progress. No badge above `tracker` while provisional. No Coach verdicts on provisional data.
 
 ### Range coverage caveat
-Most users cluster in 60–90% confidence and rarely log things they expect *not* to
-happen, leaving the low buckets empty and measuring only half the range. The Log
-screen periodically nudges users to log a prediction they think is unlikely (the
-coverage nudge). Nothing rewards a particular confidence: the integrity bonus did,
-for 35–65%, and was dropped 2026-10-10 (D23) because paying for a stated number
-pushes reports toward it, the opposite of what a proper score does. Track bucket
-coverage as a product metric.
-
-`docs/CALIBRATION.md` may expand on this with additional fixtures, but this section is
-authoritative.
-
----
+People cluster at 60–90%, leaving low buckets empty; Log periodically nudges toward an unlikely
+prediction (the coverage nudge). Nothing rewards a stated confidence (D23): paying for a number pushes
+reports toward it. Track bucket coverage as a product metric. `docs/CALIBRATION.md` may add fixtures;
+this section wins.
 
 ## Feature Modules
 
-### 1. Warmup Module (onboarding — build early)
-A 60-second first-run quiz of ten two-choice questions ("Which happened first?" + a
-0–100% confidence slider, D77). Immediately renders the counts, a mini calibration chart
-and a read of those ten ("You said 85% on average. 5 of 10 were right." under "On
-these ten, you were overconfident"); see the D18 bullets below.
-
-Purpose: a real calibration score takes weeks of resolutions, but the first session is
-where users decide whether the app is worth keeping. The Warmup delivers the core insight
-on Day 0, teaches the mechanic, and produces the first shareable card. Warmup results are
-stored separately and **never** mixed into real `UserStat` / `CategoryStat` data.
-
-The confidence slider starts **empty**, reading "Slide to set" where the number goes (on
-every control, Log's too, D77), and Next waits for a number, so tapping through can't
-produce a verdict about a preset (D13). The resting thumb sits at the coin flip, 50%, on
-every screen, and the first ±5 steps from it, to 45% or 55%, as VoiceOver's first swipe
-does (D49, D77).
-
-**The two-choice scale runs 0 to 100%** (decided 2026-11-23 by the owner, D77: "the
-minimum should never be 50%"), in steps of 5 like Log's, here and in trivia. A number
-under 50 is taken as said, the stated chance the picked answer is right, and never
-flipped to the other answer; under the control, "50% means no idea, a coin flip.", which VoiceOver says with the label
-("How sure are you? 50% means no idea, a coin flip."; no `accessibilityHint`, and the tap tip is
-printed, never spoken). On this
-scale opposite errors cancel more easily (five at 10% all right and five at 90% all wrong
-read "no clear lean"). Answers kept from before run 50–100 and read as ever; no Warm-up or
-trivia number leaves the phone.
-
-**Day 0 is for calibration, not an identity verdict** (D18):
-- The first screen says what the app is for ("How sure are you, really?", D61).
-- The ten are drawn from the practice tables (`warmupQuestions`, the same ten for
-  everyone, right answers five first and five second), not picked to be tricky:
-  five inside the practice's closeness band, five from the whole class (the band alone
-  tilts toward overconfidence). They open on a place or a year, and every place and year
-  comes before the school kinds (order only, the draw unchanged; D59, D61).
-- The result leads with counts and reads these questions, not the person: "You said
-  78% on average. 6 of 10 were right." under "On these ten, you were overconfident".
-  A lean is named only outside the central 80% of what luck gives at ten answers
-  (`WARMUP_LEAN_MASS`); otherwise "On these ten, no clear lean", with what did happen
-  in plain counts (D36, D61, worded by D76): "You expected about 8 and got 9. Too close to
-  call on ten questions." With a lean, advice instead ("You felt surer than you were. Next
-  time you feel sure, go a little lower."; with an average under 50, "Your picks came true
-  less often than your numbers said. Go a little lower next time.", D77). That line sits
-  straight under the verdict, before the bridge and the buttons (D59). The result also
-  carries "It isn't about being right. If you say 60%, about 4 in 10 should miss." A bare
-  ±5 rule called a lean on 47–73% of perfectly calibrated people
-  (`docs/design/research/day0-2026-10.md`). No 0–100 warm-up score (D20).
-- A US-region phone sees feet and miles beside the metric units in the answer key (D59).
-- A bridge to the person's own plans sits above the button, "Make a real prediction":
-  "That was the warm-up. The real thing is your own plans, where people are most
-  overconfident. Start with one about tomorrow." (D76; the planning-fallacy study's
-  figures are in How scoring works).
-- The first prediction is due Tomorrow, as every new one is (D55), with starter ideas that
-  resolve by then, so the first real result lands on Day 1. That first yes/no answer says
-  what the number means, the same for Yes and No ("70% means right about 7 times in 10.
-  It takes around 20 scored answers before we can tell how you’re doing.", D76, "scored" after the review of 2026-11-23; under 50, "30%
-  means it happens about 3 times in 10.").
-- The Day-0 card shares the counts as an invitation: "5 of 10 right. I was 77% sure.
-  How sure are you?"
+### 1. Warmup Module (onboarding)
+Ten two-choice questions in 60 s ("Which happened first?"), then counts, a mini chart and a read: the
+Day-0 insight, the mechanic and the first share card. Stored apart, **never** mixed into
+`UserStat`/`CategoryStat`.
+- Every confidence control (Log's too) starts empty, "Slide to set"; Next or Save waits for a number,
+  so tapping through can't yield a verdict on a preset (D13, D77). Resting thumb 50%; first step 45
+  or 55, like VoiceOver's (D49).
+- Two-choice scale 0–100% in 5s, Warm-up and trivia (D77): under 50 is taken as said, never flipped;
+  "50% means no idea, a coin flip." under it, read with the label (no `accessibilityHint`; tap tip
+  printed, never spoken). Answers kept from before run 50–100, read as ever. No Warm-up or trivia
+  number leaves the phone.
+- Day 0 is for calibration, not an identity verdict (D18). First screen: "How sure are you, really?"
+  (D61). `warmupQuestions`: same ten for all, not tricky, five in the closeness band and five from the
+  whole class (the band alone tilts toward overconfidence), right answers five first and five second,
+  places and years before school kinds (D59, D61).
+- The result reads these ten, not the person, counts first. A lean only outside the central 80% at ten
+  (`WARMUP_LEAN_MASS`; ±5 flagged 47–73% of calibrated people, `docs/design/research/day0-2026-10.md`),
+  else "no clear lean" with expected vs actual (D36, D76); with a lean, advice (own wording under 50,
+  D77) right under the verdict (D59); always "It isn't about being right. If you say 60%, about 4 in 10
+  should miss." (`verdictCopy.ts`). No 0–100 warm-up score (D20). US region: feet and miles beside
+  metric (D59).
+- A bridge to one's own plans above "Make a real prediction" (D76; the planning-fallacy figures are in How scoring works). The first prediction is due
+  Tomorrow (D55) via starter ideas, so a result lands on Day 1; its first answer, Yes or No alike, says
+  what the number means (D76). The Day-0 card shares the counts as an invitation.
 
 ### 2. Log Module
-Entry point for creating a prediction. Fields: title, confidence slider (0–100), due date,
-category. Minimal friction — completable in under 15 seconds.
-
-The confidence starts **empty** and Save waits for a title and a number (D13). The
-category starts **empty** too, and Save waits for one (D29), so untouched predictions
-aren't filed under a preset. A starter idea or "Log it again" fills it.
-
-**The due date starts on Tomorrow** (D55) for every new prediction; a starter idea and
-"Log it again" bring their own. Save names the date it will save: "Save, due tomorrow",
-"Save, due in 3 days" (up to 7 days out), "Save, due Nov 21 (Friday)" (further; the year
-only when it isn't this one), so the date is in view when the chips aren't. Every on-screen
-due date uses the same words (`relativeDay`, the owner, 2026-11-24): cards ("due in 3 days",
-"answered yesterday"), Log, Edit, details and Resolve. An open prediction due today reads
-"due today by 11:59 PM" (`dueDay`, D80; "by 23:59" on a 24-hour phone): the due day runs
-until midnight. The reminder stays at 7 PM. "Pick a date" opens the full calendar
-when tapped (inline on iOS). A date no preset holds shows folded, on Log and Edit alike:
-"Pick a date" chosen and the date in words, the calendar one tap on the chip away (the
-review of 2026-11-25: on Edit it pushed "Save changes" off the sheet). When new words move
-Edit's earliest due day past the chosen one, the line shows the earliest, as Save stores it.
-
-**"Log it again"** (step 22; on History's details too, D56) is offered after an answer on Resolve and on an answered
-prediction's details in History at any time. Its label names the date it brings ("Log it
-again, due tomorrow"); when the same words are already open it reads "Logged again, due
-in 7 days." instead. The title, category and lead time (a day at least) carry over; the
-confidence never does, so the new number isn't anchored on the old one.
-
-**This prediction's own record** (D32): when the typed title matches predictions already
-answered (the same words once case, spaces, end punctuation and curly quotes are set aside,
-so "Log it again" always matches), a line under the title says how they came out:
-"Answered 3 times before: happened 1 of 3." Outcomes only, never the earlier confidences,
-which would anchor the new number; skips and open ones don't count. From the first answer
-on, since it's the person's own record and not a score. Free. It sits beside the track
-record under the confidence ("12 scored finance calls at 60–80% so far. 7 happened.", D76):
-the category's range from 10 scored answers, else the overall range from 10, else **the
-overall range from 5**, with "Early days." (D57, D76). Counts only, never a lean.
-Linking past experience to the prediction is the one prompt with strong evidence against
-optimism about one's own plans; premortems and "list reasons you're wrong" aren't worth
-building (`docs/design/research/debiasing-2026-10.md` §1).
-
-**"Use another number"** (D62) on Edit, only on the day an open prediction was logged
-(by `created_at`, `canRenumber`; not one logged earlier and reworded today, which would
-move its streak day): Log opens as "Another number" with the words, category and date Edit
-holds (typed changes included; tapped after midnight, kept as a new prediction) and the
-number empty, and saving replaces it (saved and deleted in one transaction, the delete
-uncounted by the day-made exemption). From the next day the number is the record.
-
-**"+ New category"** (D61) on Log's and Edit's category chips adds one in place and
-chooses it, through the same rules as You → Categories.
-
-**"Save and log another"** (D59) saves and keeps the sheet open, the form started over
-under "Saved, due tomorrow."; it appears once there's something to save. When the typed
-words are already open for the day being saved, Log says so ("You already have this one
-open, due tomorrow.", D63) and still saves.
-**A draft is kept for a day** (D59): title, category, the person's own number and date,
-device-local, offered back on a plain open of Log ("Kept from before you left." with Start
-over), cleared by a save, Start over, Discard, Erase and account deletion.
-
-An optional AI refine button is specced but **deferred** (see AI § A). Nothing about the
-save flow depends on it.
+A sheet: title, confidence, due date, category; under 15 seconds.
+- Confidence and category start empty; Save waits for title, number (D13) and category (D29). Starter
+  ideas and "Log it again" fill category and date.
+- Due date starts Tomorrow (D55). Save names it (tomorrow; in N days up to 7; then date and weekday,
+  year only if not this one). All on-screen due and answered dates (cards, Log, Edit, details, Resolve) via `relativeDay`; due today reads "due today by
+  11:59 PM" (`dueDay`, D80; 23:59 on 24-hour phones): the day runs to midnight; the reminder stays 7 PM.
+  "Pick a date" opens the calendar on tap (inline on iOS); a non-preset date shows folded, Log and Edit.
+  If new words push Edit's earliest due day past the chosen one, it shows the earliest, as saved.
+- **"Log it again"** (D56), on Resolve after an answer and on answered details any time: label names the
+  date, or "Logged again, due …" if the words are already open; title, category and lead time (≥ a day)
+  carry over, never the confidence (anchoring).
+- **Its own record** (D32): a typed title matching answered predictions (`titleKey`: the same words once
+  case, spaces, end punctuation and quote style are set aside) shows how they came out, never past
+  confidences; skips and open ones excluded; from the first answer; free. Beside it the track record:
+  the category's range from 10 scored, else the overall range from 10, else from 5 with "Early days."
+  (D57, D76); counts, never a lean. Past outcomes are the one well-evidenced debiasing
+  prompt; premortems aren't worth building (`docs/design/research/debiasing-2026-10.md` §1).
+- **"Use another number"** (D62), on Edit only on the logged day (`created_at`, `canRenumber`; not one logged earlier and reworded today, which would move its streak day): Log opens as "Another number" with Edit's words, category and date and no number;
+  saving replaces it in one transaction (delete uncounted); after midnight it stays a new prediction.
+  Next day the number is the record.
+- "+ New category" on Log/Edit chips adds and selects one, by the same rules as You → Categories (D61).
+- "Save and log another" (D59), once there's something to save: saves, restarts under "Saved, due …";
+  same words already open that day → says so, still saves (D63).
+- A draft is kept a day (D59): title, category, own number, date; device-local; offered on a plain open
+  with Start over; cleared by save, Start over, Discard, Erase, account deletion.
+- Refine is deferred (AI § A); saving never depends on it.
 
 ### 3. Resolution Module
-Triggered by push notification on due_date. User taps yes/no + optional one-line
-reflection. Calibration data is worthless without resolution.
-
-**An open prediction** (D25): tapping one that isn't due yet opens its details — what you
-said and when, the due date, **Edit** (title, category and due date; never the confidence,
-which is the record) and **Delete** — with **Answer it now** below, which opens Resolve, where one
-line says it's early ("It’s due in 3 days. Know already? Go ahead.", `docs/design/DESIGN_SYSTEM.md`
-§7.23; one step fewer since 1.1.3, the owner, 2026-11-28); an early answer counts
-like any other, except on the day it was logged (D41). A prediction that is due opens
-Resolve directly. A delete is synced as a deletion (a local tombstone pushed to Supabase),
-so it doesn't come back on the next pull; another signed-in device keeps its copy until it
-is deleted there.
-
-**After a Yes or No** (D50): the same for both. Under the range's record ("At 60–80%, 6
-of your 9 calls happened.", D76), until the rating unlocks, what the number means ("70%
-means right about 7 times in 10. A miss isn't a mistake, and a hit isn't proof.", D76);
-once it's unlocked, what the answer did to it ("Your rating went from 91 to 89. One answer
-only nudges it. The pattern is what counts."; in an answer run the reason comes once),
-including after Happened or Didn't on a reminder an older build delivered, but not after "Change answer", where it
-would make a false answer a one-tap comparison. The reflection asks "Anything to remember
-about this one?", and the coverage nudge stays quiet for 30 minutes after any answer.
-
-**A note after an answer** (D62): an answered prediction's details offer "Add a note",
-"Change note" and "Remove note" at any time; a note changes no number.
-
-**Correcting an answer** (D34): "Change answer" right after a Yes or No switches it to the
-other in place. For **24 hours** after an answer (`CORRECTION_WINDOW_HOURS`, from the first
-answer, which a correction keeps), its details (a tap in History) can switch the answer,
-move it to another category or delete it; after that it is the record. After a switch
-there or on Resolve, one line says the rating and badges now follow the answer, with no
-figures and only where a rating can move (D63). A Yes or No never becomes "Can't tell":
-that would let a miss be parked and answered later. Can't tell's own note names the last
-day it could still be answered (D60). A skip can still be answered later. Insights says how
-many answers were "Can't tell", which the rating leaves out, under "More about your record"
-(D62).
-
-**The score holes, closed** (D45):
-- **New words are a new prediction.** Editing an open prediction's title to
-  different words (not case, spacing, end punctuation or quote style: the D32
-  `titleKey`) sets `title_edited_at`, and the prediction counts as made then
-  (`scoredFrom`): an answer that day isn't scored (D41) and the due date is the
-  next day at the earliest. `created_at` stays, so the streak's days don't move.
-  Edit says so before Save, except on the day the prediction was logged while it isn't
-  due yet, when new words change nothing it could be told (D63). The date syncs with the
-  prediction.
-- **Deleted calls are counted.** Tombstones are kept after the push, marked
-  `counted` when the deletion hid something: a scored Yes or No (inside its
-  24-hour window), or an open prediction, or one answered "Can't tell" (D72 (a),
-  2026-11-20: no screen deletes a "Can't tell", but a details sheet left open on a copy
-  another phone has since marked can), deleted on any day after the day it was made
-  (D69, 2026-11-19; D61 counted only from the eve: with "Answer it now" an outcome can be
-  known at any time), except on the day it was logged (read in its logging offset) while it
-  isn't due yet (one logged today and already due is counted); a rewording doesn't restart
-  that day (`deletionCounts`, `isOnLoggedDay`). Insights says how many, and that only this phone keeps the
-  count. The delete confirmation says so first.
-- **Late due-date moves are counted** (D59). Moving an open prediction's due date later
-  on or after the day before its due day (`postponementCounts`) is counted on Insights,
-  once per prediction, on this phone only (`prediction_postponements`, SQLite migration
-  015, never synced), and the count survives a delete; Edit says so before Save. Counting
-  discloses, it doesn't block. Not on the day the prediction was made (D62, as for a
-  delete). **New words on the eve of the due day or after** are counted beside them
-  (`rewordingCounts`, D62), since the date stays. Insights: "…had its due date moved
-  later, or its words changed, within a day of its due day." A switched answer isn't
-  counted: the 24-hour window is its limit.
-- **Answers moved to another category are counted** (D65). Each category's score follows
-  where an answer is filed, so a scored Yes or No left in a different category from the
-  one it was answered in (`refileCounts`) is counted on Insights under "More about your
-  record" ("1 scored answer was moved to another category, before or after it was
-  answered. Only this phone keeps this count.", D69 e), on this phone only (`prediction_refiles`, SQLite migration
-  017, never synced). One moved back isn't counted; one deleted after a move is counted
-  once, as a deletion. The answer's details say so under the category chips, before a
-  move ("Moving a scored answer to another category is counted on Insights.", D76); the
-  whole rule (counted when it ends up in a different category from the one it had at the
-  end of the day it was logged; a change while it was open, from the day before its due
-  day but not on the day it was logged, counted once, as a late change) is in How scoring
-  works. A same-day answer or a "Can't tell" isn't counted: neither was scored.
-- **Category changes on open predictions are counted** (D69 e). From the eve of the due
-  day, on the late-changes line beside date moves and rewordings; earlier ones, when the
-  prediction is then answered in a different category from the one it had before its first
-  change after the day it was made, with the moved answers (`prediction_category_origins`,
-  SQLite migration 019, never synced). A prediction is never counted twice for one move: an
-  answer moved back to the category it had at the end of the day it was logged comes off
-  the moved-answers line, and an eve change stays on the late-changes line only.
-  Edit says so before Save. Sign-out keeps all of these counts (they hold ids and dates,
-  no words); Erase and account deletion clear them, as deleting the app does, and How
-  scoring works says so ("Only this phone keeps these counts; erasing your data here, or
-  deleting the app, clears them.", the D70/D71 review, 2026-11-19).
-- **A "Can't tell" can be answered for a week.** Up to `SKIP_ANSWER_DAYS` (7)
-  after its due day, and never less than the correction window after the skip, so
-  a mis-tap can still be undone. After that it stays "Can't tell". A Yes or No
-  given to it later is an answer like any other: it gets its own 24-hour
-  correction window, counted from that answer. There is no way to put any answer back
-  to open, sync included: a stale phone's open copy never reopens an answer given
-  elsewhere (the pull keeps the answered row whole; migration 011's trigger does the same
-  on the server), and its delete can't remove one (the server delete is conditional).
-- **The phone's clock is the clock**: the skip week, the correction window and same-day
-  answers are judged by the device's time, which the app accepts, so it works offline; the
-  rules raise the cost of padding, they don't end it (D41).
-
-Note: resolution alone is a weak retention hook. The identity layer (badges climbing,
-weekly reveal) carries retention — build it deliberately.
+The due day's local reminder opens Resolve: Yes, No (or Can't tell) and an optional one-line
+reflection. No resolution, no data; retention comes from the identity layer, not resolving.
+- **Open, not due** (D25): details (what, when, due date), **Edit** (title, category, date; never the
+  confidence, which is the record), **Delete**, **Answer it now** → Resolve with an "it's early" line
+  (DESIGN_SYSTEM §7.23); an early answer counts, except on the logged day (D41). Due → Resolve directly.
+  Deletes sync as tombstones (no return on pull; other phones keep theirs until deleted there).
+- **After Yes or No** (D50), identical: the range's record; before unlock, what the number means; after,
+  the rating change (reason once per run); also after an older reminder's Happened/Didn't; never after
+  "Change answer" (a one-tap comparison for a false answer). Reflection prompt: "Anything to remember
+  about this one?". The coverage nudge waits 30 min after any answer.
+- Notes (D62): add, change, remove any time; no number changes.
+- **Corrections** (D34): "Change answer" right after; for 24 h from the first answer
+  (`CORRECTION_WINDOW_HOURS`, kept by a correction) details can switch, re-file or delete, then it's the
+  record. After a switch, one figure-free line says rating and badges follow, only where a rating can
+  move (D63). A Yes or No never becomes "Can't tell" (a parked miss). "Can't tell" shows its last
+  answerable day (D60): `SKIP_ANSWER_DAYS` (7) after the due day, never under the window after the
+  skip; a later Yes/No gets its own 24 h. Insights counts "Can't tell" answers, unrated (D62).
+- **Score holes** (D45): counts disclose, never block; this phone only (ids and dates, no words), under
+  "More about your record", which says so; kept by sign-out, cleared by Erase, account deletion or
+  deleting the app; full rules in How scoring works.
+  - New words = new prediction (`titleKey`, `scoredFrom`): `title_edited_at` set, counts as made then
+    (no same-day score; due next day earliest); `created_at` stays (streak days). Edit warns first,
+    except on the logged day while not due (D63).
+  - Deletions (`deletionCounts`, `isOnLoggedDay`): tombstones stay after push, `counted` when hiding a
+    scored Yes/No (in window), an open prediction or a "Can't tell" (D72 a), unless deleted on the day it was logged (read in its logging offset) while not yet due (D69); one logged today and already due is counted; a rewording doesn't reset that day.
+    The confirmation warns first.
+  - Late changes (D59, D62, D69 e), from the eve of the due day: a later date (`postponementCounts`,
+    `prediction_postponements`, SQLite 015), new words (`rewordingCounts`), a new category; once per
+    prediction, never on the day made, surviving a delete; Edit warns first. Switched answers aren't
+    counted (the 24 h window is the limit).
+  - Moved answers (D65, D69 e; `refileCounts`): a scored Yes/No ending in a category other than the one
+    at the end of its logged day, moved before or after answering (`prediction_refiles`, SQLite 017;
+    `prediction_category_origins`, 019). Eve changes stay on the late line, moved back comes off,
+    deleted after a move counts once as a deletion: never twice. Not same-day or "Can't tell". Edit
+    warns first on an open one; an answer's details warn under the chips (D76).
+  - No answer returns to open, sync included: a stale open copy never reopens it (pull keeps the
+    answered row; Supabase migration 011 trigger) nor deletes it (conditional server delete).
+  - The phone's clock rules the skip week, window and same-day test, so all work offline (D41).
 
 ### 4. Calibration Engine
 See the authoritative section above.
 
 ### 5. Stats & Insight Module
-- Overall calibration rating (0–100), or provisional-progress state: the bar and one
-  line (D76). Until the first answer, it leads with when it comes ("Your first answer
-  lands tomorrow evening. 20 scored answers unlock your score.", D30; "scored" since the
-  review of 2026-11-23); after it, "15 more scored answers unlock your score." with when the
-  next one comes due. The answer that unlocks it says "20 scored answers in. Here’s your
-  rating. It’s rough for now and settles as you answer more."
-- What the rating means in points (D59): "Range by range, what you said averaged about
-  14 points away from how often those things happened, each range counting by how many
-  answers it holds.", 100 minus the rounded rating. On Insights it reads "On average
-  you're about 14 points off." (D76). Today's rating and Insights' "What does this mean?"
-  open How scoring works with the full line on top. No rating bar carries the 70 / 85 / 90
-  marks: Today's lost them at D54's playtests, and Insights' lost them in the review of
-  2026-11-23 (unlabelled, they read as tiers for the overall rating once D76 took D54's
-  caption off the page), so there is no caption to speak either. The badge bars are in How
-  scoring works, at Badges
-- **Insights' rating keeps the number, the bar, one short line and "What does this
-  mean?"** (decided 2026-11-23 by the owner, D76: "Much of the score calculation based
-  explanations do not need to be on the main page next to the score"). In groups (D68):
-  the points line in larger ink, the perfect-calibration line's short form under it where
-  it applies, and the link; then the short since-last-week line as news, "About the same as last week." when the
-  change is zero or within the rating's give-or-take and "Up 4 since last week." / "Down 4
-  since last week." only beyond it (the review of 2026-11-23: "Up 2" with no give-or-take
-  beside it read as real movement); then the count. The
-  give-or-take stays as the bar's band and in the rating's spoken label. The full points
-  line, the perfect-calibration line with every ending, the give-or-take ("Give or take 5
-  points with this many predictions.") and the full since-last-week line sit in that order
-  under "Your rating" at the top of How scoring works; none while provisional
-- **What perfect calibration scores on the same answers** (D62), in How scoring works
-  under the full points line since D76:
-  "Even perfectly calibrated, 20 answers like yours would typically score about 86,
-  since luck alone moves each range. At this count, your score can't be told apart from
-  perfect calibration." The verdict is about the score and never contradicts the
-  chart's lean read: inside the middle 80% while the chart names a lean, "Your score is
-  within what luck gives, though the chart shows a range that leans."; below it, "Your
-  score is further off than luck alone explains." only when the chart names a lean too,
-  else the figure alone; above it, "Your score is above that, which luck can do too".
-  `perfectReference` simulates the same confidences coming true as often as they say:
-  absolute error over few answers a range keeps even perfect calibration near 85–88 at 20
-  answers, 92 at 50, 95 at 100. The formula and the badge bars don't change. Insights'
-  page keeps only the "can't be told apart" case, short: "With 20 answers, that's about as
-  good as anyone can tell." (D76)
-- **A first look before 20** (D62): from 10 scored answers until the rating unlocks,
-  Today and Insights add "First look: you said about 75%, and 6 of your 12 scored predictions
-  happened. Too early to rate." (D76; "scored" in the line itself, and "predictions"
-  since they happen where answers don't, since the review of 2026-11-23). Counts, never a lean
-- **The fine print, folded** (D62): the Brier line, the Can't tell count (D57's line at
-  zero too) and the same-day, deleted and moved counts sit under "More about your
-  record" on Insights, one tap away ("Show less" folds it again)
-- Calibration curve chart (stated vs. actual per bucket). Its zone words,
-  "Overconfident" and "Underconfident", show on the empty chart and once some range
-  has 10 answers, as the dots' colours do (D63); the Warm-up's chart names them when its
-  verdict names a lean
-- The Brier score, one quiet line in the fine print from 50 scored answers (D24, D62, above)
-- **The pattern, named** (D37), all free and all by the one lean rule (D35): the category
-  furthest off, past `MIN_N_CATEGORY` ("Furthest off: finance. You said about 85%, and 9
-  of 21 happened."; a tap on the row unfolds what would have matched, "About 45% would
-  have matched.", and how it fits that category's badge, D59: "That gap is already in its
-  score, 80, which still clears Silver's 70 at its low end.", D76); the chart's title
-  naming both sides when there are both ("You're too sure at 80–100% and too cautious at
-  60–80%"); and "since last week" under the rating once it's unlocked at both ends ("About
-  the same as last week." within its give-or-take, "Up 4 since last week." beyond it; in
-  full in How scoring works, "Up 2 since last week, from 6 answers given since then,
-  within its give-or-take.", D76). The Plus card shows one Coach-style card on the person's own
-  numbers as a sample, written by the app and labelled so (Coach itself needs Plus
-  and a sign-in).
-- **Plain counts on the chart** (D57), by the same rule. The title names a range that
-  leans before any range inside luck, and never says there's no lean while a range with 10
-  or more leans. A range inside luck but 5 points or more off what was said reads "No
-  clear lean at 60–80%" (the recaps' rule, one shared helper); "You're well calibrated at
-  60–80%" only under 5. The subtitle gives the expected count ("You called 21 things
-  60–80% likely. 12 happened, and you'd expect about 14.", D76), and for a range the lean
-  rule names, what would have matched ("You said about 88%; about 65% would have
-  matched.", rounded to 5 as the category line is). Insights shows "No answers are Can't
-  tell." when there are none, from the first answer (D59).
-- Per-category breakdown with badge levels, and each category's own score once it is
-  past `MIN_N_CATEGORY` (D28); before that, the count to go and its plain counts ("You
-  said about 90%, and 7 of 9 scored predictions happened. Too early to read.", D53, D76),
-  never a lean
-- While the rating is calibrating, when it could unlock at the recent pace ("At your
-  recent pace, about 3 weeks (around Nov 30).", D53; on Today only when it's three weeks
-  off or nearer, D63, on Insights always): scored answers over the last 28
-  days (or since the first prediction, a week at least), no estimate with fewer than 3
-- **The identity line** (D27): on Today and the share card, a tier is named only for a
-  category past the count gate (20 resolved, so Bronze or above). The first tier means
-  "fewer than 20 scored here", which would read as a verdict; it stays on Insights' badge
-  rows, where the count to go sits beside it, named **"Getting started"** there (D36; the
-  stored id stays `guesser`). Until a category has a badge, Insights says the first comes
-  at 20 ("Each category earns its first badge at 20 scored answers.", D76), or, once the
-  total would have earned one, that the answers are spread over N categories (D59), and
-  Today names the closest badge ("13 more scored answers to your first badge in finance.":
-  the first, not "Bronze", since at 20 a category can go straight to Silver; short on
-  score, "Silver in work needs a score that clears 70 with room to spare. You’re at
-  64.", D76, the score rounded as Insights' badge row rounds it, so 64.8 reads 65 in both; the recap card keeps "To reach …", since on a shared card a line led by the
-  tier reads as a claim). Tapping the streak row on Today opens How scoring works at Your streak.
-  Tapping the identity line on Today explains the tiers (How scoring works, at Badges)
-  rather than opening Share.
-- Streak tracker. Checkpoints at **7, 30, 100 and 365 days, then every further year**:
-  the day a streak reaches one is named ("A full week") on Today and on the answer that
-  earned it. Every other day only the number climbs. A checkpoint plays once, on the
-  answer's card or, after a log, on Today's streak row (step 194; DESIGN_SYSTEM §6.2).
-  The row's flame is an outline until today counts, then filled (step 193, D67).
-- **What a day takes** (D17): one prediction logged or answered keeps the streak. Three a
-  day is the **daily goal**, shown as the streak row's dots and named when met ("Today's
-  goal met"), and asked of nobody (`docs/design/research/retention-2026-10.md` §2.1).
-  Trivia doesn't count toward either.
-- **The app can be locked** (D64): a switch in You, off by default,
-  named for what the phone has ("Lock with Face ID"). On, the app locks once the person has been away from it longer than **"Lock after"**
-  says (D75, the owner, 2026-11-23: Immediately, 1, 5 or 15 minutes, 5 to start; a choice
-  under the switch), at launch and on coming back alike; "Immediately" locks at every
-  launch and return, as it did until D75. Time away is counted from when the app left the
-  front while unlocked (`lockOnReturn`, `src/engine/lockGrace.ts`; kept on the phone, so a
-  restart inside the time opens too), and anything unreadable locks. A lock that is up
-  opens only on Unlock: the iPhone checks Face ID, or the passcode as the way in, when the
-  person taps it, never by itself (D74, the owner, 2026-11-21). The app is covered by the launch page (its mark and name, D66) in the app
-  switcher.
-  The phone checks before the switch moves either way. A check that fails keeps it locked;
-  only a phone with no passcode left opens, saying so and turning the lock off. Nothing
-  locks on a build that can't (`src/lock/appLock.ts` is the only module that talks to
-  `expo-local-authentication`, loaded lazily). Reminders aren't covered, and the switch
-  says so: they never show the words (D79); a reminder an older build delivered, with
-  Happened / Didn't, opens the question behind the lock while it is on and records nothing.
-- **The streak can be hidden** (D59): a switch in You, "Streak and daily goal", on by
-  default. Off hides the streak row and its goal, the checkpoints, the streak on the recap
-  and Insights and in the welcome back; the streak is still derived, so nothing in the
-  record depends on it.
-- **Rest days**: every 7 counted days save a rest day, up to 2. A past day that didn't
-  count spends one automatically, and the streak carries on *without* adding that day;
-  with none saved, the streak ends and the reserve goes with it. Derived from the
-  predictions on every read, never stored, so every device agrees. Today says what's
-  saved, the day one covered ("Yesterday was a rest day"), or, from day 3 of a streak
-  (D76), when the next one comes, and once none are left says so ("None saved now"). For a
-  week after a streak of 2 days or more ends, while none runs, the streak row says so:
-  "Your 151-day streak ended on Thursday", "One prediction today starts a new one" (D60;
-  why it ended is said under Your streak in How scoring works since D76). Evidence: `docs/design/research/retention-2026-10.md` §2.2.
-- Coach insight cards (Plus — see `COACH_AGENT.md`)
+- **Rating** 0–100; while provisional, a bar and one line (D76): before the first answer, when it lands
+  and that 20 scored answers unlock it (D30); after, the count to go and the next due date. The
+  unlocking answer says so (rough for now). A **first look** from 10 to unlock, on Today and Insights,
+  counts only (D62). **When it could unlock** at the recent pace (D53: scored answers over 28 days, or
+  since the first prediction with a week at least; none under 3): Insights always, Today only within
+  three weeks (D63).
+- **Insights' rating** (D76; maths off the main page; grouped, D68): number, bar, "On average you're
+  about 14 points off." (100 − rounded rating, D59), the perfect-calibration short form only in its
+  "can't be told apart" case, "What does this mean?"; then since last week once unlocked at both ends
+  (D37): "About the same" at zero or within the give-or-take, up/down only beyond; then the count.
+  Give-or-take = the bar's band and in the spoken label. No 70/85/90 marks on rating bars (badge bars:
+  How scoring works → Badges).
+- **How scoring works → Your rating** (from Today's rating and "What does this mean?"; none while
+  provisional): full points line, perfect-calibration line, give-or-take, full since-last-week
+  (`scoringCopy.ts`). `perfectReference` (D62) simulates the same confidences coming true as said
+  (≈85–88 at 20, 92 at 50, 95 at 100; formula and bars unchanged); its verdict never contradicts the
+  chart: "further off than luck" only when the chart names a lean; within luck while it leans, it says
+  both; above, that luck can do that too.
+- **Fine print** (D62), folded under "More about your record": Brier (from 50), Can't tell count (also at zero, from the first answer, D57, D59), same-day, deleted, late-change and moved counts.
+- **Chart**: axis titles "What you said" / "What happened", no n labels, a caption whenever a dot shows
+  (D85; Warm-up and trivia too); zone words when empty or once a range has 10 (D63; the Warm-up's when
+  its verdict leans). Title (D57, `chartReadTitle`): leaning ranges first, both sides when both (D37),
+  never "no lean" while a range of 10+ leans; inside luck, "No clear lean at …" when 5+ points off,
+  "well calibrated" only under 5 (`closeToSaid`, shared with recaps). Subtitle: expected count; for a
+  leaning range, what would have matched (to 5).
+- **Categories**: rows with badges; past `MIN_N_CATEGORY`, score ± give-or-take (D28, D35); before,
+  count to go and plain counts (D53), never a lean. Furthest off (D37, free, lean rule): worst gated
+  category in counts; a tap shows what would have matched and its badge fit (D59). No badge yet: first
+  at 20, or "spread over N categories" once the total would have earned one (D59).
+- **Calibrating** (D85, notes #2–#4): progress, a line that chart and badges come at unlock, and from
+  the first scored answer the fold "See what’s here so far" over the chart and category rows as they are; it closes on return from another tab, not
+  after a sheet. One **Share** button under the record, above the Plus card, which a free user sees only
+  once unlocked: one app-written, labelled Coach-style sample on the person's own numbers (the Coach needs Plus and a sign-in).
+  Coach cards are Plus (`COACH_AGENT.md`).
+- **Identity line** (D27): Today and cards name a tier only past the count gate (20 scored); the first
+  tier, **"Getting started"** (D36, id `guesser`), only on Insights' badge rows beside the count to go.
+  Today names the next badge ("first badge", not Bronze: 20 can go straight to Silver) or the score to
+  clear, rounded as the badge row (`nextBadgeCopy.ts`, D76); the recap card keeps "To reach …" (a
+  tier-led line on a card reads as a claim). The identity line opens How scoring works → Badges (not
+  Share); the streak row → Your streak.
+- **Streak** (D17): a day counts with one log or answer; the daily goal is three (row dots, named when
+  met), asked of nobody (`docs/design/research/retention-2026-10.md` §2.1); trivia counts for neither.
+  Checkpoints 7, 30, 100, 365 days, then yearly: named on Today and the earning answer, played once
+  (answer card, or streak row after a log; DESIGN_SYSTEM §6.2); otherwise only the number climbs; the
+  flame is outlined until today counts (D67). **Rest days**: one per 7 counted days, max 2, spent
+  automatically on a missed day (the streak continues without it); none left → streak and reserve end.
+  Derived on read, never stored, same on every device. Today says what's saved, the day covered, from
+  day 3 when the next comes (D76), and when none are left; for a week after a 2+ day streak ends (none
+  running) the row says so and that one prediction restarts it (D60); How scoring works says why it
+  ended. Hideable (D59): "Streak and daily goal", You → Notifications, on by default; off hides the row,
+  goal, checkpoints and the streak on recap, Insights and welcome back; it is still derived.
+- **App lock** (D64), You → Privacy, off by default, named for the phone ("Lock with Face ID"): locks at
+  launch or return after "Lock after" away (D75: Immediately, 1, 5, 15 min; 5 to start), timed from
+  leaving the front unlocked (`lockOnReturn`, `src/engine/lockGrace.ts`; stored, so a quick restart
+  opens); unreadable → locked. Opens only on an Unlock tap (Face ID, passcode as the way in), never by
+  itself (D74). The app switcher shows the launch page (D66). Toggling needs a check; failed → stays
+  locked; only a phone with no passcode left opens, says so and turns it off. No lock on builds that
+  can't; only `src/lock/appLock.ts` touches `expo-local-authentication`, lazily. Reminders aren't
+  covered (the switch says so) and never show the words while the app lock is on, whatever "Show the prediction in reminders" says (D79, D87); an older reminder's
+  Happened/Didn't opens the question and records nothing.
 
 ### 6. Share & Wrapped Module (free — this is the growth engine)
-- **Category identity card** — "Gold in health · Bronze in money," screenshot-native,
-  one-tap share, with a subtle "get your own" hook: "Learn when to trust your gut" (D80;
-  "What are you sharp at?" until then), on the Wrapped and Warm-up cards too. Its lines follow D27 (above): only
-  categories past the count gate are named, every one at the top tier ("Silver in
-  health and money", D54); with none yet, it reads "Calibrating" and the count to go,
-  or, once the rating is unlocked, leads with it ("Calibration 89/100").
-- **Calibration Wrapped** — weekly and yearly recap of the user's forecasting story.
-  Its read follows Insights (D42): both sides when there are both ("This year, you ran too
-  sure at 80–100% and too cautious at 60–80%."), and the week's card sets the whole
-  record's read beside its own ("Across all 148 scored answers, you're too sure at
-  80–100%."), so the two spans don't read as a contradiction. Its two calls are the surest
-  at 60% or more each way, "Surest call that happened" and "Surest call that didn't
-  happen" (D60).
-- **The card is honest about itself** (D42): the rating carries its give-or-take
-  ("Calibration 87/100, give or take 3, from 148 resolved predictions"), and a card with
-  categories left off says so ("2 categories not shown (still counted)": the rating and a
-  recap's totals always cover the whole record, D63), in the image and the text share
-  alike. Any of them can be left off, the last one too: the card then keeps the rating and
-  the count. The recaps leave the same categories off and say so too.
-- **Until the rating unlocks, the Warm-up card leads on Share** (D63; the category card,
-  still "Calibrating", is one tap away), and from then on the category card leads with the
-  Warm-up card one tap away ("Show my warm-up card", without its "Real predictions next."
-  once there's a category card, D62). Share has no "Got a friend's card?" (D79).
-- **The recaps lead with the person's own badge news** (D62): a badge gained or lost
-  over the span ("New this week: Silver in health." / "Back to Bronze in health
-  this week. A badge follows the record both ways.", `badgeChangesSince`) takes the
-  next badge's place, never "Back to Getting started" (D27); the year card carries the
-  rating ("All time: calibration 87/100, give or take 3, from 148 scored answers.").
-- Exports a PNG the OS share sheet accepts.
-- The text share ends on the App Store link (`APP_STORE_ID` is set). The campaign token
-  (`ct=share-card-text`) is added because `APP_STORE_PROVIDER_TOKEN` is set (2026-11-23, in builds after
-  1.0.0; `src/share/link.ts`, `GROWTH_AND_MONETIZATION.md` §0 step 1), so App Store
-  Connect counts installs per share surface with no SDK and no identifier. That count is
-  the share-loop gate (GROWTH §7).
+- **Identity card**: screenshot-native, one tap, "Learn when to trust your gut" (D80; also on Wrapped
+  and Warm-up cards). By D27: the top tier with all its categories (D54), plus the weakest gated tier if
+  different; none gated → "Calibrating" and count to go, or the rating once unlocked (`cardCopy.ts`).
+- **Honest** (D42): rating with give-or-take and count; any category can be left off, the last too
+  (rating and count stay), and the card says how many, still counted; rating and recap totals always
+  cover the whole record (D63); image and text alike; recaps hide the same and say so.
+- **Wrapped**, weekly and yearly (`wrappedCopy.ts`): read follows Insights (D42), both sides when both;
+  the week sets the whole record's read beside its own. Two calls: surest at ≥ 60% each way (D60). Leads
+  with badge news gained or lost (D62, `badgeChangesSince`) in the next badge's place, never "Back to
+  Getting started" (D27); the year card carries the rating ± give-or-take.
+- Before unlock the Warm-up card leads Share (D63), category card one tap away; after, the reverse
+  ; the warm-up card drops "Real predictions next." once there's a category card (D62). No "Got a friend's card?" (D79).
+- PNG via the share sheet. The text share ends on the App Store link (`APP_STORE_ID`) +
+  `ct=share-card-text` (`APP_STORE_PROVIDER_TOKEN` set; `src/share/link.ts`, GROWTH §0 step 1): installs
+  per share surface, no SDK or identifier; the share-loop gate (GROWTH §7).
 
 Nothing that produces a shareable artifact is ever paywalled.
 
 ### 7. Notification Service
-- **Resolution reminder** — fires at 19:00 local on the due day (due dates are stored at
-  noon, which was before most outcomes were known), or at the time the person picks in
-  You (D38). Every reminder reads "Your prediction from Nov 6 · You said 70%", so nothing
-  written is on the lock screen, and has no Happened / Didn't (D79); tapping it opens the
-  question, and "Can't tell" stays in the app. A reminder an older build already delivered
-  keeps its **Happened** and **Didn't**, which record that answer and open the app on the
-  resolved state (D8), except while the app lock is on (D64): it then opens the question
-  and records nothing. Such a reminder that no longer matches its prediction (set for
-  another date or time, words changed after it arrived) or whose answer now would be
-  same-day (D41) also opens the question instead of recording, with the current words and
-  Resolve's note. Reminders an older build scheduled are rescheduled in this form at
-  launch.
-- **Weekly digest** — fires Sunday at 18:00 local, or on the day and time the person
-  picks (D38), and summarizes open and upcoming predictions. The reminder ask's body
-  ("Want a nudge at 7 PM on the day it’s due?") names the weekly summary ("Plus a quiet
-  weekly summary. Nothing else.") only while the Weekly digest switch is on; off, it reads
-  "Nothing else."
-- **Trial ending** — 10:00 local two days before a free trial renews, with the
-  renewal date and the store's price, and no offer (D16). Cancelled when the trial is
-  cancelled or over, or notifications are off.
-All three follow the Notifications switch. Turning it on in You asks iOS when it hasn't been
-asked; once iOS has said no, a line under the switch opens iOS Settings (1.1.3, the owner, 2026-11-28). Under it (D31), **Due-day reminders** and
-**Weekly digest** each have their own switch, on by default; the reminders have a time (`dueReminderTime`) and the digest a day and
-time (`digestDay`, `digestTime`), each under its switch (D38). The trial-ending reminder
-follows the main switch alone.
+Local; all follow the Notifications switch.
+- **Due-day reminder** 19:00 local (due dates stored at noon) or the picked time (D38): "Your prediction
+  from Nov 6 · You said 70%", no words, no Happened/Didn't (D79); a tap opens the question; "Can't
+  tell" stays in-app. **Words optional** (D87, note #64): "Show the prediction in reminders" (You →
+  Notifications, off; `reminderShowsWords`, phone only) → "{words} · You said 70%" (≤ 80 chars), no buttons, never while the app lock is on (`remindersShowWords`, `src/notifications/scheduler.ts`); an older
+  build's `reminderWords` is never read. Off or lock on clears delivered word reminders; new words redo it.
+- **Older builds' delivered reminders** keep Happened/Didn't, recording and opening resolved (D8),
+  except with the lock on (D64), when stale (date, time or words changed) or now same-day (D41): then
+  they open the question (current words, Resolve's note), recording nothing. Older scheduled reminders
+  are rescheduled at launch.
+- **Weekly digest** Sunday 18:00 local or picked day/time (D38): open and upcoming. The reminder ask
+  mentions it only while its switch is on.
+- **Trial ending** 10:00 local two days before renewal: date and store price, no offer (D16); cancelled
+  if the trial ends or is cancelled, or notifications are off.
+- **Switches**: turning on asks iOS if never asked; reads on only when the setting is on and iOS allows
+  (note #54); on after a refusal opens iOS Settings (a line under it too) and turns on by itself once
+  allowed, starting reminders and digest on return, no restart. Its rows show only while on: **Due-day
+  reminders** and **Weekly digest** (D31), on by default, with `dueReminderTime` / `digestDay`,
+  `digestTime` (D38). Trial ending follows the main switch only.
 
 ### 8. Rating prompt
-Apple's system rating prompt (`expo-store-review`), requested on Today after a
-Resolve sheet closes on a finished run or on the answer that unlocked the score,
-only after 7 days and 10 yes/no answers, never in the Warmup, at most once per 90
-days (D15). Never tied to a Yes: reward calibration, not correctness.
+`expo-store-review` on Today after Resolve closes on a finished run or the unlocking answer; after 7
+days and 10 yes/no answers; never in the Warm-up or under 13 (D70); ≤ once per 90 days (D15); never tied
+to a Yes.
 
 ### 9. Trivia (daily practice)
-Three two-choice questions a day, with the Warmup's 0–100% confidence control (D77),
-the **same three for everyone on the same local day**. Real predictions resolve
-when they come due, which the user doesn't choose, so this is the reason to open
-the app on a day nothing is due (`docs/design/research/retention-2026-10.md` §2.5).
+Three two-choice questions a day (D77), the **same three for everyone per local day**: a reason to open
+when nothing is due (`docs/design/research/retention-2026-10.md` §2.5).
+- Random from `src/constants/practiceFacts.ts`, never tricky: each kind deals a shuffled deck of fair
+  pairs, neither giveaways nor source-dependent (D14 c).
+- **Just for fun**: device only (`practice_answers`), never synced, never in `UserStat`,
+  `CategoryStat`, streak, badges or Wrapped; never claimed to improve the real score; the closing line
+  says so (D79). Erase clears it.
+- Answers land together with the key and the expected count. Lean and chart only from 20 answers;
+  headline by the chart's per-range rule: leaning ranges (both sides); "close to calibrated" only if
+  every range with 10 is within 5 and the pooled read is close; pooled lean if no range has 10; else
+  "no clear lean yet" (`practiceCopy.ts`).
+- Today row under the streak from the first logged prediction (not Day 0); "While you wait: today's
+  trivia" before the first answer (D62, D79).
 
-- Questions are drawn at random from reference tables (`src/constants/practiceFacts.ts`:
-  city coordinates, country areas, heights, diameters, years, atomic numbers), never
-  picked to be tricky. Each kind deals from a shuffled deck of every fair pair: close
-  enough not to be a giveaway, far enough apart that no answer rests on which source
-  a number came from. This is the representative bank D14 (c) asked for.
-- **Trivia is just for fun.** Stored on the device only (`practice_answers`), never
-  synced, and never mixed into `UserStat`, `CategoryStat`, the streak, badges or
-  Wrapped, exactly like the Warmup. The app never claims trivia improves the real
-  score (the evidence for transfer is mixed). Its closing line: "Trivia is just for fun. It
-  doesn't touch your rating, badges or streak." (D79).
-- The day's answers land together, with the Warmup's answer key, and "2 of 3 right.
-  You expected about 2." The trivia record says which way it leans only from 20
-  answers (the same floor as the rating), and draws its chart from there. Its headline
-  follows the chart's per-range rule (the review of 2026-11-23): it names the ranges
-  ("In trivia, you run overconfident at 80–100%"; both sides as "In trivia, you’re too
-  sure at 80–100% and too cautious at 0–20%"), "close to calibrated" only when every range
-  with 10 answers is within 5 points and the pooled read is close too, the pooled lean
-  ("In trivia, you run overconfident") when no range has 10, and otherwise "In trivia,
-  no clear lean yet".
-- On Today as one row under the streak, from the first logged prediction on (not on
-  Day 0, where the next thing is the first real prediction). Before the first answer
-  it reads "While you wait: today's trivia" (D62, D79). Erase clears it.
-
-### 10. Accounts and the data on the phone (D69, security review 2026-11-18/19)
-- **Sign-out removes the account's data from this phone.** It pushes once more, then
-  asks first ("Sign out anyway?") if any change hasn't reached the server or any category
-  the person added or changed lives only on this phone, recounting just before the wipe.
-  The Warm-up, trivia, the age range, settings and this phone's integrity counts stay.
-  Signing back in brings the predictions back. `docs/ACCOUNT_SPEC.md` §2 is the detail.
-- **The session lives in the iPhone Keychain** (`expo-secure-store`, this device only,
-  cleared on reinstall), and Sign in with Apple carries a nonce (`expo-crypto`).
-- **Create account is hidden** until a custom mail sender works in Supabase
-  (`EMAIL_SIGN_UP_ENABLED`); Apple, Google and email sign-in for existing accounts stay.
-- **Usage counts wait for consent**: a guest's counts go up only after the Warm-up's first
-  screen has shown its line and switch (`usageNoticeShownAt`); the switch is in You too,
-  and on the sign-in screen, where counts become tied to an account (D71 (d)).
-  Kept on the server 13 months (migration 012). **On a phone set to Canada the switch
-  starts off** (D72 (b), 2026-11-20, for Quebec's privacy-by-default rule): until the
-  person turns it on, nothing is queued or sent, and the Warm-up's line says "…can send a
-  few usage counts… They're off until you turn them on, here or in You." A choice, once
-  made on any of the three switches, holds whatever the region becomes; an off stored by
-  an earlier build stays off. `usageStatsOn` (`src/engine/usageStats.ts`) is the rule and
-  `selectUsageStatsOn` the one place it is read. A phone counts as Canada when either its
-  Region setting or the region of its language says so (the review of 2026-11-20: the
-  language alone could miss English (UK) with the Region on Canada); a region that can't be
-  read counts as not Canada.
-- **Erase means everything** (D71 (a)): guest Erase removes all that Fairly Sure keeps on
-  the phone, whoever's account it was under, the counts sign-out keeps included
-  (`wipeEverythingOnDevice`); settings, the Plus mirror and the ids of accounts signed out
-  here stay. When an account signed in here before left changes that never reached the
-  server, the confirmation says how many will be lost. Account deletion and sign-out stay
-  scoped to their account.
-- **Under 13, the app is local-only** (D70, the main session's call, confirmed by the
-  owner 2026-11-19; counsel before the public US release). When Apple's Declared Age Range
-  can include someone under 13 (`isUnder13Band`: an upper bound, and a lower bound that is
-  absent or below 13, so a region's "under 16" band counts too), there is no sign-in, sync,
-  usage count, Coach or RevenueCat, Plus isn't offered and the rating prompt isn't asked;
-  everything else works. `useAgeStore.localOnly` is the one field every gate reads, and
-  `src/age/egress.test.ts` fails when a new upload path or sign-in route forgets it (it
-  pins each listed file's count of network calls, so a new one needs a look). Apple is
-  asked at every launch where the API runs, whatever band is stored, because the band
-  belongs to the install and a phone can change hands; with a stored 13+ band nothing
-  waits. On a launch with no band, an under-13 band or one that couldn't be read (which
-  keeps the gate shut), nothing is set up or sent until Apple answers: RevenueCat and the
-  guest flush wait, a sign-in waits 5 s and is then refused for now ("Sign-in isn't ready
-  yet. Try again in a moment."), and only a sync goes on after 60 s. The rule is checked
-  again when Apple's or Google's sign-in sheet returns. An account already signed in is
-  frozen, not signed out or deleted: Sign out and Delete account still work, and its
-  sign-in is still renewed when the app starts with it expired (supabase-js does that
-  whatever its settings; disclosed in the policy). You explains the rule once, as "the
-  age range this iPhone shares with Fairly Sure", never an age. No band (declined,
-  unavailable, older iOS) means nothing changes.
-  `docs/design/research/under-13-2026-11.md` has the calls, the residuals and the points
-  for counsel.
-- **A phone that holds a sign-in opens as that account, with or without a connection**
-  (step 209, the release gate's finding, 2026-11-20). Launch waits at most 2 s for the
-  sign-in service (`LAUNCH_SESSION_WAIT_MS`), then opens from the stored session: the
-  account's predictions and reminders, not the guest's empty Today. Until the service
-  confirms the account, nothing is sent for it (sync asks for the session before each
-  request); a refusal that arrives later (signed out elsewhere, the account deleted)
-  signs the phone out then. Before it, an offline launch after an hour away waited 25 to
-  50 s and opened as the guest, cancelling the account's reminders.
-- **Server limits** (migrations 010–012): what the public key can write, per-account write
-  limits and a 25 MB text budget, no answer put back to open, and a storage ceiling (400 MB,
-  checked every 5 minutes) past which the app's writes that add rows or text wait. The owner applies them
-  in order from `supabase/README.md`'s checklist.
-
----
+### 10. Accounts and the data on the phone (D69)
+- **Sign-out wipes the account's data here**: one last push, then "Sign out anyway?" if a change is
+  unsynced or an added/changed category is phone-only (recounted before the wipe). Warm-up, trivia, age
+  range, settings and integrity counts stay; signing in restores predictions (`docs/ACCOUNT_SPEC.md` §2).
+- **Erase means everything** (D71 a, `wipeEverythingOnDevice`): a guest's Erase removes all Fairly Sure keeps on the phone, any
+  account's, integrity counts too; settings, the Plus mirror and signed-out account ids stay. The
+  confirmation counts an earlier account's unsynced changes. Deletion and sign-out stay account-scoped.
+- Session in the Keychain (`expo-secure-store`, this device, cleared on reinstall); Apple sign-in uses a
+  nonce (`expo-crypto`). **Create account hidden** until a custom mail sender works
+  (`EMAIL_SIGN_UP_ENABLED`); Apple, Google and email sign-in remain.
+- **A stored sign-in opens as that account, online or not** (step 209): wait ≤ 2 s
+  (`LAUNCH_SESSION_WAIT_MS`), then the stored session with its predictions and reminders, never the
+  guest's empty Today. Nothing is sent until the service confirms (sync asks per request); a later
+  refusal signs out then.
+- **Usage counts need consent**: a guest's start only after the Warm-up's first screen showed its line
+  and switch (`usageNoticeShownAt`); the switch is also in You and on sign-in (D71 d). Server keeps 13
+  months (Supabase 012). **Canada starts off** (D72 b, Quebec): nothing queued or sent until on, and the
+  Warm-up line says so; Canada = Region or language region, unreadable = not. A choice on any of the
+  three switches outlasts region changes; an earlier build's off stays off. `usageStatsOn`
+  (`src/engine/usageStats.ts`) is the rule, `selectUsageStatsOn` its only reader.
+- **Under 13, local-only** (D70; counsel before the US release): when Apple's Declared Age Range can
+  include under 13 (`isUnder13Band`: upper bound, lower absent or < 13, so "under 16" counts), no
+  sign-in, sync, usage counts, Coach, RevenueCat, Plus or rating prompt; the rest works.
+  `useAgeStore.localOnly` is the one gate field; `src/age/egress.test.ts` pins each file's network calls
+  so no path skips it. Apple is asked every launch where the API runs whatever is stored (the band belongs to the
+  install); a stored 13+ band waits for nothing. No stored band, under 13 or unreadable (an unreadable band keeps the gate shut): nothing starts until Apple answers; RevenueCat and the guest flush wait, sign-in waits 5 s then is refused for now,
+  only sync resumes after 60 s. Re-checked when Apple's or Google's sign-in sheet returns. A signed-in
+  account is frozen, not removed: Sign out and Delete account work; supabase-js still renews an expired
+  session (disclosed). You explains it once as "the age range this iPhone shares with Fairly Sure",
+  never an age. An answer of no band (declined, unavailable, old iOS) changes nothing. Detail:
+  `docs/design/research/under-13-2026-11.md`.
+- **Server limits** (Supabase 010–012): public-key write scope, per-account write limits, 25 MB text
+  budget, no answer back to open, 400 MB ceiling (checked every 5 min) past which row- or text-adding
+  writes wait. The owner applies them per `supabase/README.md`.
 
 ## Monetization (summary — full rationale in `GROWTH_AND_MONETIZATION.md`)
 
-Light freemium. The entire core loop and every shareable artifact are **free forever**;
-Plus sells insight, depth, and cosmetics only.
+Light freemium: core loop and every shareable artifact **free forever**; Plus sells insight, depth and cosmetics only.
 
 | Capability | Free | Plus |
 |---|---|---|
 | Log / Resolve / Stats, score, curve, badges, streaks | ✅ | ✅ |
 | Share cards + Calibration Wrapped | ✅ | ✅ (extra themes) |
 | Full history | ✅ | ✅ |
-| Export your predictions as CSV (D31, 2026-10-10) | ✅ | ✅ |
+| Export your predictions as CSV (D31) | ✅ | ✅ |
 | Coach agent + AI insights | — | ✅ |
 | Advanced analytics, trends | — | ✅ |
 | Card/badge cosmetics | — | ✅ |
 
-Prices, set in App Store Connect: $4.99/month, $34.99/year (annual anchored, shown first)
-and $79.99 lifetime (GROWTH §4). No paid installs while revenue per install is far below
-what one costs (GROWTH §2.4).
-
-**Trial: one free month on the annual plan**, auto-renewing into the paid year unless
-cancelled. A calendar month sits inside the measured 42.5%-conversion band ("17–32 days")
-instead of the unmeasured gap 14 days falls in, and Plus only becomes legible once
-predictions *resolve* — a month is more than one resolution cycle. This is a store-side
-setting: the app renders whatever trial the store reports, per plan, in the store's own
-units ("1 month", not "30 days" — a calendar month is 28–31 days and this is a billing
-screen). The paywall must also state that the trial converts and that cancelling takes
-**24 hours'** notice, which is Apple's actual rule.
-
-One open point remains in `GROWTH_AND_MONETIZATION.md`: **net revenue, which depends on the
-unsettled Apple link-out commission question** (§2.3) — $34.99/yr is about $29.74 in hand
-at the Small Business rate. The stance until a court rules: IAP only, no web checkout.
-Re-verify before relying on a revenue number. The go-to-market sequence and its gates are
-GROWTH §0 and §7.
-
-Rule: the paywall never touches the core loop or anything shareable. On a phone the
-under-13 rule applies to (D70), Plus isn't offered at all; the page that says so adds
-where an existing subscription is managed ("…in the Settings app: tap your name, then
-Subscriptions.", D72 (c)). When the plans don't load on a build with billing, the paywall
-says "Plans didn't load." over a "Try again" button that asks the store again in place
-(1.1.1, the owner, 2026-11-25), never on a build with no key, under the under-13 rule or
-on Plus, and a failure never reads as Plus.
-
----
+$4.99/month, $34.99/year (anchored, shown first), $79.99 lifetime, in App Store Connect (GROWTH §4). No
+paid installs while revenue per install is far below cost (§2.4). **Trial: one free month on the annual
+plan**, auto-renewing unless cancelled (inside the measured 42.5%-conversion band of 17–32 days; Plus
+shows its worth once predictions resolve). Store-side: show the store's trial per plan in its units ("1
+month", not "30 days"). The paywall says the trial converts and cancelling needs **24 hours'** notice.
+Open: net revenue hangs on Apple's link-out commission (§2.3; ≈ $29.74 of $34.99 at the Small Business
+rate); IAP only, no web checkout until a court rules; re-verify revenue figures; go-to-market gates in
+GROWTH §0, §7. The paywall never touches the core loop or shareables. Under 13 (D70): no Plus; that page
+says where to manage a subscription (D72 c). Plans failing to load on a billing build: "Plans didn't
+load." + "Try again" (in place); never with no key, under 13 or on Plus; failure never reads as Plus.
 
 ## AI Integration
 
-AI is a non-essential utility layer. The app works fully without it. Two distinct
-features, both optional and both fail-silent:
+Non-essential: the app works fully without it; both features optional and fail-silent.
 
 ### A. Refine (free, user-initiated) — **CUT from v1, deferred**
-
-Built, not shipped, not deployed: `REFINE_ENABLED` in `src/constants/app.ts` is `false`,
-which hides the ✨ button and its row in You, and `supabase/functions/refine/` is not
-deployed. A vague prediction can't be made checkable without information only the user
-has, so a model either invents specifics (a number, a deadline) or returns the input with
-the hedging stripped. That is a product decision, not a prompt fix, so it waits. The
-client (`src/ai/refine.ts`), the function and their tests are kept intact and dormant.
-Reviving it means: fix the prompt against fixtures, decide how the words it sends are
-screened (the on-device check it named as a precondition was removed by D73), flip the
-flag, deploy.
+`REFINE_ENABLED` (`src/constants/app.ts`) is `false`, hiding ✨ and its You row;
+`supabase/functions/refine/` isn't deployed. A vague prediction can't be made checkable without the
+user's own facts, so a model invents or strips hedges: a product problem, not a prompt fix. Client
+(`src/ai/refine.ts`), function and tests stay dormant. To revive: fix the prompt against fixtures,
+decide screening of what it sends (D73), flip the flag, deploy.
 
 ### B. Coach agent (Plus)
-A bounded, read-only agent that interprets the user's computed calibration numbers and
-returns 0–3 short grounded insights. **`COACH_AGENT.md` is the authoritative spec** —
-grounding rules, injection defense, min-N gating, tone constraints and eval fixtures
-all live there. Do not implement the Coach from this summary alone.
-
-Hard constraints carried here for visibility:
-- The app computes every statistic; the model only interprets. Every insight cites an
-  `evidence` number that a validator checks against the input, or it is dropped.
-- No diagnosis, no personality inference, no medical/financial/legal advice, no numeric
-  diet or exercise targets.
-- **No words the person typed reach the model, nothing scans them, and the app names no
-  helpline** (D73, the owner, 2026-11-20; step 206). The context is numbers, built-in
-  category ids and allowlisted keys, and the server refuses anything else. The on-device
-  check of titles and notes before a Coach request, the support card it showed and
-  "Back to Coach" are removed; the Coach answers everyone the same way. The policy check
-  that day found no App Store guideline or age-rating question that requires a distress
-  check or crisis resources, and the AI-companion laws in force, on a plain reading, don't
-  reach a feature that takes no words and returns cards about numbers (the owner closed
-  the question that day; a text box, a follow-up question or a chat would reopen it). Both validators and the prompt still drop medical, referral, helpline and
-  mental-state wording from the output. Any future feature that sends free text to a
-  model needs its own decision on screening first.
+Bounded, read-only; interprets computed numbers into 0–3 short grounded insights. **`COACH_AGENT.md` is
+authoritative**; never implement from this summary.
+- The app computes every statistic; the model interprets; each insight cites an `evidence` number a
+  validator checks against the input, or is dropped.
+- No diagnosis, personality inference, medical/financial/legal advice, numeric diet or exercise targets.
+  Medal names and "medal", "badge", "tier", "rank", "trophy" are dropped (D80).
+- **No typed words reach the model, nothing scans them, the app names no helpline** (D73, step 206):
+  context is numbers, built-in category ids and allowlisted keys; the server refuses anything else; the
+  Coach answers everyone alike (no store rule needs a distress check; AI-companion laws don't reach a
+  feature that takes no words). A text box, follow-up question or chat reopens that; any free text sent
+  to a model needs its own screening decision. Validators and prompt drop medical, referral, helpline and
+  mental-state wording.
 
 ### Backend Proxy Architecture
-API keys never live in the client. All AI calls go through Supabase Edge Functions, and
-**every function verifies the caller's Supabase JWT** — an unauthenticated function is an
-open proxy against your OpenAI billing.
-
-```
-Mobile App
-  → POST /functions/v1/refine   { prediction: string }   (JWT required)
-  → POST /functions/v1/coach    { context: CoachContext } (JWT required)
-  → Supabase Edge Function (verifies JWT, rate-limits, caps tokens)
-  → OpenAI GPT-4o-mini (key server-side only)
-  → validated JSON response
-  → Mobile App renders, or silently no-ops on any failure
-```
-
-**Edge Function pattern (every function follows it):** read the bearer token and
-verify it with `supabase.auth.getUser` (401 otherwise), rate-limit per user (429),
-validate and cap the input (400), call the model with `max_tokens` capped, return 502
-on empty output, and let the client treat any non-200 as a silent no-op. The
-reference implementation is `supabase/functions/refine/`; `coach` extends it with the
-grounding validator (`COACH_AGENT.md`).
-
----
+Keys never in the client: app → Edge Function (`POST /functions/v1/refine { prediction }`,
+`POST /functions/v1/coach { context: CoachContext }`) → OpenAI GPT-4o-mini (key server-side) →
+validated JSON → app renders or silently no-ops. **Every function verifies the caller's Supabase
+JWT** (else it's an open proxy on the OpenAI bill): `supabase.auth.getUser` (401), per-user rate limit
+(429), input validated and capped (400), `max_tokens` capped, 502 on empty output; any non-200 is a
+silent no-op. Reference `supabase/functions/refine/`; `coach` adds the grounding validator.
 
 ## Point / Badge System
 
 ### Integrity Points — dropped (D23)
-Nothing rewards a stated confidence. The `integrity_bonus` field stays in the data model
-for compatibility and is never shown; coverage of the whole range is encouraged by the
-coverage nudge instead (Range coverage caveat).
+Nothing rewards a stated confidence; `integrity_bonus` stays, never shown; the coverage nudge asks for
+the whole range.
 
 ### Badge Levels (per category)
-| Level | Name | Criteria |
+| Level | Name (id) | Criteria |
 |---|---|---|
-| 1 | Getting started (id `guesser`; "Guesser" until D36) | Default starting badge: fewer than 20 resolved in the category |
-| 2 | Bronze (id `tracker`; "Tracker" until D80) | 20 predictions resolved |
-| 3 | Silver (id `forecaster`; "Forecaster" until D80) | Calibration score above 70 **at its low end** **and ≥ 20 resolved** |
-| 4 | Gold (id `sharp`; "Sharp" until D80) | Calibration score above 85 **at its low end** **and ≥ 50 resolved** |
-| 5 | Platinum (id `oracle`; "Oracle" until D80) | Calibration score above 90 **at its low end** **and ≥ 100 resolved** |
+| 1 | Getting started (`guesser`) | Default: fewer than 20 resolved in the category |
+| 2 | Bronze (`tracker`) | 20 predictions resolved |
+| 3 | Silver (`forecaster`) | Calibration score above 70 **at its low end** **and ≥ 20 resolved** |
+| 4 | Gold (`sharp`) | Calibration score above 85 **at its low end** **and ≥ 50 resolved** |
+| 5 | Platinum (`oracle`) | Calibration score above 90 **at its low end** **and ≥ 100 resolved** |
 
-**Medals** (decided 2026-11-25 by the owner, D80): the old names had to be learned, and he
-wanted "sharp" out of the app, so the tiers read as medals. Display names only: ids, bars, sync and the
-Coach context don't change. Where badges are introduced (the top of Insights' badge
-section, the opening of How scoring works → Badges) one line says what they are: "Badges
-go Bronze, Silver, Gold, Platinum. Bronze comes with 20 scored answers; Silver and up say
-how far you can trust your gut in that category." (Bronze is earned by count alone, the
-review of 2026-11-25.) The word "sharp" appears nowhere in the app, and the Coach drops
-the medal words wherever they appear, "medal" and "badge" too, and "tier", "rank" and "trophy" since 1.1.3. Chips stay grey for Getting
-started, Bronze and Silver, gold for Gold, and ink for Platinum, the strongest; no bronze,
-orange, blue or green (DESIGN_SYSTEM §7.4).
+Resolved = scored Yes/No (not same-day or "Can't tell", D41). **Medal names are display only** (D80):
+ids, bars, sync and Coach context unchanged; where badges are introduced (Insights' badge section, How
+scoring works → Badges) one line says what they are, as in the Overview. "sharp" appears nowhere in the
+app. Chips: grey for Getting started, Bronze, Silver; gold for Gold; ink for Platinum; no bronze,
+orange, blue or green (DESIGN_SYSTEM §7.4). The minimums are required: a badge on three lucky calls
+misleads. **At its low end** (D35): score minus its own give-or-take (per-category bootstrap) must clear
+the bar. Not adopted: discounting 95–100% calls or repeated titles.
 
-The resolution minimums are required, not decorative — a badge earned on three lucky
-predictions actively misleads the user about themselves, which is the opposite of the
-app's purpose.
+**Badges follow the record both ways** (D60, D62), no hysteresis: the answer that takes one back says so
+under the range's box; one that earns one says "New badge: …" and that badges follow how well numbers
+match what happens, not how often you're right (a new Bronze: that it comes with 20 scored answers). Same
+after Yes and No; never after "Change answer" (D50). One card per answer; a rating unlock on it names the
+badge too.
 
-**At its low end** (decided 2026-11-01, D35): the category's score minus its own
-give-or-take (the bootstrap behind the rating's, per category) must clear the bar,
-so a score that only luck put over the line doesn't earn the tier. Insights shows
-each unlocked category score with its give-or-take. Not adopted: discounting 95–100%
-calls or repeated titles.
+**Bar difficulty** (D62): perfect calibration on a typical 55–95% mix earns Silver ~9 in 10 times at 20
+answers, Gold ~6 in 10 at 50, Platinum ~5 in 10 at 100; left for the owner to revisit.
 
-**A badge that falls is said** (D60): badges follow the record both ways, and the answer
-that takes one back says so under the range's box, the same after Yes and No ("Back to
-Bronze in health: after this answer its score's low end is no longer above Silver's
-70. A badge follows the record both ways."), never after "Change answer" (D50's reason).
-No hysteresis. A badge earned says "New badge: Silver in health", with "Badges follow
-how well your numbers match what happens, not how often you're right." after Yes and No
-alike (D62); a new Bronze says "Bronze comes with 20 scored answers. Silver and up follow
-how well your numbers match what happens." instead (the review of 2026-11-25). One card shows per answer; when the rating unlocks on the same answer, its
-card names the badge too ("New badge, too: Silver in health.").
-
-**How hard the bars are** (D62): a perfectly calibrated forecaster on a typical 55–95% mix
-earns Silver in a category about 9 times in 10 at 20 answers, Gold about 6 in 10 at
-50, Platinum about 5 in 10 at 100. Left as decided, for the owner to revisit.
-
-Badges are per-category. A user can be Gold in health and Bronze in finance
-simultaneously — this specificity is the key insight and the core shareable artifact.
-Today and the share card name only tiers past the count gate (D27, above).
-
----
+Per category: Gold in health and Bronze in finance at once is the key insight and core shareable; Today
+and cards name only gated tiers (D27).
 
 ## Data Flow (End to End)
 
 ```
-First run
-  → Warmup quiz → instant mini-calibration verdict → first share card
-
-User types prediction
-  → (Deferred, not in v1) ✨ Refine → Edge Function (JWT) → OpenAI → suggestion
-  → User saves prediction
-  → Stored in local SQLite immediately (offline-safe)
-  → Synced to Supabase Postgres in background
-  → Push notification scheduled for due_date
-
-User taps notification on due_date
-  → Resolution screen: yes / no + optional reflection
-  → Outcome saved locally + synced
-  → Calibration Engine runs:
-      → Recalculate bucket accuracy (MAE)
-      → Update UserStat.calibration_rating + provisional flags
-      → Update CategoryStat + check badge thresholds (score AND min-N)
-  → Insights (and Today's summary) reflect the new data
-  → (Plus) Coach may surface grounded insight cards
+First run → Warm-up → mini-calibration verdict → first share card
+Save → local SQLite (offline-safe) → background Supabase sync → local reminder for the due day
+Reminder → Resolve (yes/no + reflection) → saved + synced → engine: bucket MAE, UserStat rating +
+  provisional flags, CategoryStat + badges (score AND min-N) → Insights, Today → (Plus) Coach cards
 ```
-
----
 
 ## Screen List
 
-Four tabs, **Today · Insights · History · You** (D3); Log is a sheet opened by a "+" in
-the title bar of Today only (D21, D79), not a tab, because tabs navigate and
-logging is an action. On Today, what's ready to resolve comes before the streak and
-trivia rows (D22), and with nothing ready the open predictions do (D48); after a save,
-Today scrolls to the new card (D48). The streak and trivia rows sit together as a pair,
-and the sign-in nudge follows them (D68).
+Four tabs, **Today · Insights · History · You** (D3); Log is a sheet from "+" in Today's title bar only
+(D21, D79), not a tab (tabs navigate; logging is an action). Today: ready-to-resolve before the streak
+and trivia rows (D22), else open predictions (D48); scrolls to a newly saved card (D48); streak and
+trivia rows paired, the sign-in nudge after (D68).
 
 | Screen | Purpose | Tier |
 |---|---|---|
-| Warmup (onboarding) | Estimation quiz → instant calibration verdict → first share card | Free |
-| Today (tab) | Pending predictions + calibration rating summary + today's trivia row; a sign-in nudge after 30 days on one phone without an account (D31); a welcome-back card after 14 days with nothing logged or answered (D51) | Free |
-| Trivia (sheet, from Today) | Three daily questions, the answer key, the practice record | Free |
-| Log Prediction (sheet, from "+") | Title, confidence slider, due date, category (refine deferred) | Free |
-| Prediction (sheet, from an open card not yet due) | What you said, due date, Edit, Delete, Answer it now (D25) | Free |
-| Resolve (sheet) | Yes / No prompt + optional reflection | Free |
-| Insights (tab) | Calibration curve + category breakdown + badges + Coach cards | Free (Coach = Plus) |
-| Share / Wrapped (sheet) | Identity card + weekly/yearly recap, export & share | Free |
-| History (tab) | Open predictions first, then the full list of past ones, filterable (D26) | Free |
-| Paywall | Plus plans, trial, restore purchases | — |
-| You (tab) | Your card, Plus, categories (D39), the streak and app-lock switches (D59, D64), notification prefs, Coach toggle, usage stats, export CSV, how scoring works, account (sign in, delete account / erase device) | Free |
-| Categories (sheet, from You) | Rename, add or hide categories (D39); an emoji or picture for any of them (D40) | Free |
-
----
+| Warmup | Quiz → verdict → first share card | Free |
+| Today (tab) | Pending predictions, rating summary, trivia row; sign-in nudge after 30 days on one phone without an account (D31); welcome back after 14 idle days (D51) | Free |
+| Trivia (sheet) | Daily three, answer key, practice record | Free |
+| Log (sheet) | Title, confidence, due date, category | Free |
+| Prediction (sheet) | Open, not due: details, Edit, Delete, Answer it now (D25) | Free |
+| Resolve (sheet) | Yes / No + reflection | Free |
+| Insights (tab) | Curve, categories, badges, Coach cards | Free (Coach = Plus) |
+| Share / Wrapped (sheet) | Identity card, weekly/yearly recap | Free |
+| History (tab) | Open first, then all past, filterable (D26) | Free |
+| Paywall | Plans, trial, restore | — |
+| You (tab) | Page map (`docs/design/YOU_REDESIGN.md`): summary card (rating, streak, badges, account, Share), Plus row; Categories, Notifications (+ streak switch, D59), Appearance (System/Light/Dark, D84), Privacy (lock, D64), Help (scoring, support, policy, terms), Advanced (usage stats, CSV); Plus page for subscribers (Coach toggle, manage, restore); account last (sign in/out, delete account, erase device) | Free |
+| Categories (from You) | Rename, add, hide (D39), icon (D40), delete an empty added one | Free |
 
 ## Key Design Principles
 
-- **AI is never in the critical path.** Log → Resolve → Stats works entirely without it.
-- **Reward calibration, not correctness.** A missed prediction at 60% confidence is
-  expected and fine. The score reflects honesty, not outcomes.
-- **Never present a number built on noise.** Provisional scores and min-N badge gates are
-  non-negotiable.
-- **Coverage matters, not a number.** Encourage users to log predictions across the
-  whole range, including ones they think won't happen, without rewarding any
-  particular confidence (D23).
-- **Resolution is the data hook; identity is the retention hook.** Users return to watch
-  their badges climb and get their weekly reveal.
-- **Per-category insight is the core value.** "Gold in health, Bronze in finance" is
-  the aha moment and the thing that travels socially.
+- **AI is never in the critical path.** Log → Resolve → Stats works without it.
+- **Reward calibration, not correctness.** A miss at 60% is expected; the score reflects honesty, not
+  outcomes.
+- **Never present a number built on noise.** Provisional scores and min-N badge gates are non-negotiable.
+- **Coverage matters, not a number.** Encourage the whole range without rewarding any confidence (D23).
+- **Resolution is the data hook; identity is the retention hook.** People return for badges climbing
+  and the weekly reveal.
+- **Per-category insight is the core value.** "Gold in health, Bronze in finance" is the aha moment and
+  what travels.
 - **The free tier is the marketing budget.** Never paywall a shareable artifact.
 
 ---
@@ -1109,7 +621,8 @@ and the sign-in nudge follows them (D68).
   libraries). `docs/design/UI_ROADMAP.md` holds the build order and the open design
   decisions. Read both before UI work. This file wins on product behaviour.
 - No hex literals in components — use the tokens in `src/constants/theme.ts`. The
-  tokens follow the phone's light or dark appearance, so every text style sets a colour
+  tokens follow the phone's light or dark appearance, or the person's choice in You →
+  Appearance (System, Light or Dark; D84, 1.2.0), so every text style sets a colour
   token; share cards keep their own fixed palettes.
 - Type is Instrument Sans (D33): use the `type` tokens, which carry the family.
 - Dates, times and counts are written through `dateLocale()` and `localTime()`

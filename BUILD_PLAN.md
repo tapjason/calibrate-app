@@ -27,28 +27,23 @@ directly — it goes through a store.
 
 ## Where the build is
 
-**Current state (2026-11-16).** Every layer is built. Steps 1–187 are on `master`;
-what each step built is in `docs/design/BUILT_LOG.md`. The first TestFlight build
-(1.0.0, build 2, steps through 186) is on the owner's iPhone; build 3 carries step 187.
-What is left is mostly the owner's: the on-phone checks (`docs/HUMAN_VERIFICATION.md`,
-`docs/TESTFLIGHT_PLAN.md`), App Store Connect, and the items in `docs/SHIP_READINESS.md`
-"Open work". Open design decisions are in `docs/design/UI_ROADMAP.md` §2. Older build
-history is in git (`git log -- BUILD_PLAN.md`).
+Every layer is built. What each step built is in `docs/design/BUILT_LOG.md`; the
+branch's state and what is left are in `HANDOFF.md` and `docs/design/OWNER_NOTES.md`;
+open design decisions are in `docs/design/UI_ROADMAP.md` §2. Build history is in git
+(`git log -- BUILD_PLAN.md`).
 
 - **Cut:** ✨ Refine (2026-09-24), dormant behind `REFINE_ENABLED`; see `CLAUDE.md`
   AI § A for why.
 - **Live services:** `coach`, `revenuecat-webhook` and `delete-account` are deployed
-  (`refine` is not; the latest redeploys of `coach` and `delete-account` are not yet
-  confirmed). The Coach was verified end to end on 2026-09-25: every number
-  in a real response came from the request, and min-N held against real output.
-  Supabase migrations 001–008 are applied to the live project. The Supabase free-tier
+  (`refine` is not). Which Supabase migrations are on the live project, and the
+  owner's checklist for the rest: `supabase/README.md`. The Supabase free-tier
   project **pauses when idle**, so restore it from the dashboard before any live test.
 - **Billing:** the three products exist in App Store Connect and RevenueCat (entitlement
   `plus`, offering `default`), and the production build carries the App Store (`appl_`)
   key. Prices and the trial: `GROWTH_AND_MONETIZATION.md` §4.
 - **Every iPhone run needs a development or TestFlight build:** the App Store's Expo Go
-  stops at SDK 54 and this app is SDK 55. There is no simulator and no Mac
-  (`docs/app-profile.md` §18).
+  stops at SDK 54 and this app is SDK 55. There is no Mac and no local simulator;
+  agents get a cloud iOS Simulator through Expo Simulators (`docs/app-profile.md` §18).
 
 ### Decisions worth remembering
 
@@ -119,7 +114,7 @@ defined anywhere else.
 
 **Layer 2 — Data access (SQLite).** `src/db/`: `client.ts` (expo-sqlite behind a
 `DbAdapter` seam, sql.js under Jest), numbered migrations in `src/db/migrations/`
-(`001_initial` to `017_refiles`, listed in `index.ts`, each applied once and recorded in
+(`001_initial` onward, listed in `index.ts`, each applied once and recorded in
 `_migrations`), and the helpers (`predictions.ts`, `stats.ts`, `entitlements.ts`,
 `warmup.ts`, `practice.ts`, `categories.ts`, `analytics.ts`, `account.ts`,
 `ageBucket.ts`, `migrateGuestData.ts`). Rules: never edit or reorder a shipped
@@ -147,8 +142,8 @@ through `useEntitlementStore`; with `isPlus` false the Coach makes no request.
 alone.
 
 **Layer 5 — Services.** `src/supabase/` (client, auth, sync, account deletion),
-`src/notifications/` (due-day reminders, the weekly digest, the practice and
-trial-ending reminders, the permission ask), `src/ai/` (the Coach client, its context,
+`src/notifications/` (due-day reminders, the weekly digest, the trial-ending
+reminder, the permission ask; `practiceReminder.ts` only cancels an older build's), `src/ai/` (the Coach client, its context,
 validator; the dormant `refine.ts`), `src/billing/` (RevenueCat
 behind a deps seam), `src/analytics/`, `src/share/`, `src/export/`, `src/review/`,
 `src/age/`, `src/media/`, `src/lock/`; on the server, `supabase/migrations/` and the
@@ -159,8 +154,8 @@ Coach checks Plus server-side and sends the model numbers only, never words the 
 typed (`COACH_AGENT.md` §4, §5; the on-device distress check was removed by D73).
 
 **Layer 6 — Presentation.** `app/` (expo-router: the tabs Today, Insights, History and
-You; Log, Resolve, Prediction, Practice, Share, Categories and How scoring works as
-sheets; the Warmup, the full-screen paywall, account and `dev/`) and `src/components/` (`ui/`
+You, You's pages, Categories included, a stack inside its tab; Log, Resolve,
+Prediction, Practice, Share and How scoring works as sheets; the Warmup, the full-screen paywall, account and `dev/`) and `src/components/` (`ui/`
 primitives, then one folder per feature). Design: `docs/design/DESIGN_SYSTEM.md` and
 `docs/design/UI_ROADMAP.md`. Rule: reads stores and calls service actions, never the
 engine or the SQLite client; component tests cover the Warmup, Log, Resolve and the

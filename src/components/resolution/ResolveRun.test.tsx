@@ -113,7 +113,7 @@ describe('ResolveRun (roadmap step 18)', () => {
     expect(screen.getByTestId('resolve-run-streak').props.accessibilityLabel).toBe(
       // Three answers meet the day's goal (D17). No rest-day line on day 1
       // (D76: it waits for day 3).
-      "1-day streak. Today's goal met. Next milestone: 7\u00A0days.",
+      "1-day streak. Today’s goal met. Next milestone: 7\u00A0days.",
     );
     // A natural stopping point: Today may ask for a rating once this closes (D15).
     expect(useRatingStore.getState().moment).toBe(true);
@@ -241,9 +241,9 @@ describe('runSummary (roadmap step 65)', () => {
 
   it("counts a can't-tell apart", () => {
     expect(runSummary(tally(2, 1, 1.2, 1))).toBe(
-      "2 answered, 1 can't tell. 1 happened. You expected about\u00A01.",
+      "2 answered, 1 can’t tell. 1 happened. You expected about\u00A01.",
     );
-    expect(runSummary(tally(0, 0, 0, 3))).toBe("3 marked can't tell.");
+    expect(runSummary(tally(0, 0, 0, 3))).toBe("3 marked can’t tell.");
   });
 
   it('leaves one answer to the line its card already showed, and nothing to nothing', () => {

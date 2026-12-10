@@ -1,4 +1,5 @@
 import { computeCalibrationPoints } from '@/engine/calibration';
+import { classifyDirection } from '@/engine/direction';
 import type { WrappedSummary } from '@/engine/wrapped';
 import type { BucketStat } from '@/types';
 
@@ -48,7 +49,7 @@ describe('receiptLine', () => {
       'You said 60–80% once. It happened.',
     );
     expect(receiptLine({ low: 60, high: 80, said: 1, happened: 0 })).toBe(
-      "You said 60–80% once. It didn't.",
+      "You said 60–80% once. It didn’t.",
     );
     expect(receiptLine({ low: 40, high: 60, said: 2, happened: 2 })).toBe(
       'You said 40–60% 2 times. Both happened.',
@@ -212,6 +213,56 @@ describe('wrappedStory verdict', () => {
   });
 });
 
+// The verdict's order now comes from `recordRead` (chartTakeaway), shared
+// with trivia's headline and Trends' rows, which follow this recap (record
+// audit of 1.2.0). These pin its strings, on the engine's own buckets and
+// lean rule, so the shared helper can't drift from what the recap said.
+describe('wrappedStory verdict, by recordRead', () => {
+  /** A year of [confidence, answers, happened] groups, as the engine reads it. */
+  const year = (groups: [number, number, number][]): WrappedSummary => {
+    const points = groups.flatMap(([confidence, n, yes]) =>
+      Array.from({ length: n }, (_, i) => ({ confidence, yes: i < yes })),
+    );
+    const { buckets } = computeCalibrationPoints(points);
+    const mean = points.reduce((s, pt) => s + pt.confidence, 0) / points.length;
+    const hit = points.filter((pt) => pt.yes).length / points.length;
+    return {
+      ...summary(buckets),
+      mean_confidence: mean,
+      direction: classifyDirection(mean, hit, points.length),
+    };
+  };
+
+  it('reads a range at exactly 10 answers, and not one at 9', () => {
+    expect(wrappedStory(year([[90, 10, 4], [50, 5, 3]])).verdict).toBe(
+      'This year, you ran overconfident at 80–100%.',
+    );
+    expect(wrappedStory(year([[90, 9, 4], [50, 5, 3]])).verdict).toBe(
+      'This year, you ran overconfident — 76% confident on average, and 50% happened.',
+    );
+  });
+
+  it('names both sides while the pooled answers sit inside luck', () => {
+    const both = year([[85, 15, 7], [65, 20, 18]]);
+    expect(both.direction).toBe('calibrated');
+    expect(wrappedStory(both).verdict).toBe(
+      'This year, you ran too sure at 80–100% and too cautious at 60–80%.',
+    );
+  });
+
+  it('names the pooled lean when no range has 10', () => {
+    expect(wrappedStory(year([[90, 7, 2], [70, 7, 2], [50, 6, 1]])).verdict).toBe(
+      'This year, you ran overconfident — 71% confident on average, and 25% happened.',
+    );
+  });
+
+  it('names the pooled lean when the only range with 10 is on the line', () => {
+    expect(wrappedStory(year([[70, 12, 8], [90, 8, 2]])).verdict).toBe(
+      'This year, you ran overconfident — 78% confident on average, and 50% happened.',
+    );
+  });
+});
+
 // D76 (the voice pass, 2026-11-23): "3 predictions come due this week. This
 // fills in as you answer them."
 describe('wrappedStory, a week with nothing scored yet', () => {
@@ -307,7 +358,7 @@ describe('wrappedStory note', () => {
 
   it('asks for one when there were none, and never mentions a bonus', () => {
     const story = wrappedStory(summary([bucket(40, 3, 2, 50), bucket(80, 20, 18, 88)]));
-    expect(story.note).toBe("Nothing under 40% answered this year. Log something you think won't happen.");
+    expect(story.note).toBe("Nothing under 40% answered this year. Log something you think won’t happen.");
     expect(story.note).not.toMatch(/coin-flip|honest-uncertainty|35/);
   });
 });

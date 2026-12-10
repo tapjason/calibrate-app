@@ -42,7 +42,7 @@
 // RevenueCat's server-side receipt validation is the source of truth. This
 // module only translates what it reports into our Entitlement shape.
 
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import { isLocalOnly } from '@/store/ageStore';
 import {
@@ -250,6 +250,14 @@ export interface BillingDeps {
    * check existed); the real SDK always has it.
    */
   isAnonymous?(): Promise<boolean>;
+  /**
+   * Apple's manage-subscriptions sheet, inside the app
+   * (`Purchases.showManageSubscriptions`; it rejects while the SDK isn't
+   * configured). Optional so a test fake can leave it out, which opens
+   * Apple's page instead (`openManageSubscriptions`); the real SDK always has
+   * it.
+   */
+  showManageSubscriptions?(): Promise<void>;
 }
 
 let deps: BillingDeps | null = null;
@@ -464,6 +472,9 @@ function defaultDeps(): BillingDeps | null {
     },
     async isAnonymous() {
       return await Purchases.isAnonymous();
+    },
+    async showManageSubscriptions() {
+      await Purchases.showManageSubscriptions();
     },
     async introEligibleProducts(productIds) {
       const result = await Purchases.checkTrialOrIntroductoryPriceEligibility(productIds);
@@ -1054,5 +1065,75 @@ export async function restorePurchases(): Promise<RestoreResult> {
     // eslint-disable-next-line no-console
     console.warn('[billing] restore failed:', e);
     return { status: 'failed' };
+  }
+}
+
+/**
+ * Where a store subscription is managed, the page `openManageSubscriptions`
+ * falls back to (the same address DeleteAccountView names; Google Play's on
+ * Android, which this app doesn't ship on). Apple's own page: it needs no
+ * RevenueCat.
+ */
+export const MANAGE_SUBSCRIPTIONS_URL =
+  Platform.OS === 'android'
+    ? 'https://play.google.com/store/account/subscriptions'
+    : 'https://apps.apple.com/account/subscriptions';
+
+/**
+ * Open where the person manages their subscription (1.2.0's Plus page,
+ * "Manage subscription"): Apple's sheet inside the app when RevenueCat is
+ * configured for the identity the app means, and Apple's page
+ * (`MANAGE_SUBSCRIPTIONS_URL`, through `Linking`) otherwise, or when the sheet
+ * fails. Never throws: a page that won't open either resolves quietly.
+ *
+ * Never configures RevenueCat, changes its identity or touches the
+ * entitlement. The SDK is called only where a read would be today: a key
+ * (none under the under-13 rule, or for a Test Store key in a release build,
+ * so the SDK module isn't even loaded), RevenueCat configured, its identity
+ * settled and trusted, and no log-out it is still owed (the sheet reads the
+ * customer info for its management link, which would be the signed-out
+ * account's). Unlike a read, it doesn't tell RevenueCat of that log-out
+ * (`settleOwedLogOut` is an identity change): the page opens instead.
+ */
+export async function openManageSubscriptions(): Promise<void> {
+  // The key first: on a local-only phone the SDK module isn't even loaded.
+  const d = apiKeyForPlatform() && configured ? getDeps() : null;
+  if (d?.showManageSubscriptions && (await sheetMayOpen())) {
+    try {
+      await d.showManageSubscriptions();
+      return;
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.warn('[billing] manage subscriptions sheet failed:', e);
+    }
+  }
+  await openManageSubscriptionsPage();
+}
+
+/**
+ * Whether RevenueCat may open its manage-subscriptions sheet now: after any
+ * identity change still running, with that identity trusted, none asked for
+ * during the wait, no log-out owed, and billing still on (the under-13 rule
+ * can come on during the wait) and configured (a configure can fail).
+ */
+async function sheetMayOpen(): Promise<boolean> {
+  const generation = identityGeneration;
+  const trusted = await identity;
+  return (
+    trusted &&
+    generation === identityGeneration &&
+    !logOutOwed &&
+    configured &&
+    apiKeyForPlatform() !== ''
+  );
+}
+
+/** Apple's subscriptions page, or nothing when it won't open. Never throws. */
+async function openManageSubscriptionsPage(): Promise<void> {
+  try {
+    await Linking.openURL(MANAGE_SUBSCRIPTIONS_URL);
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.warn('[billing] could not open the subscriptions page:', e);
   }
 }

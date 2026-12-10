@@ -10,7 +10,7 @@ import {
   LOCAL_ONLY_FROZEN_ACCOUNT_TITLE,
   LOCAL_ONLY_FROZEN_FOOTER,
 } from '@/components/age/localOnlyCopy';
-import { CloseButton } from '@/components/ui/CloseButton';
+import { CloseButton, SHEET_CLOSE_TOP } from '@/components/ui/CloseButton';
 import { useKeyboardReveal } from '@/components/ui/useKeyboardReveal';
 import { colors, space } from '@/constants/theme';
 import { useAgeStore } from '@/store/ageStore';
@@ -76,5 +76,6 @@ export default function AccountScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.canvas },
-  top: { alignItems: 'flex-end', paddingHorizontal: space.lg, paddingTop: space.lg },
+  // Every sheet's one top inset for the ×.
+  top: { alignItems: 'flex-end', paddingHorizontal: space.lg, paddingTop: SHEET_CLOSE_TOP },
 });

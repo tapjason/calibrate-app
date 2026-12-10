@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { colors, space, type } from '@/constants/theme';
@@ -31,6 +38,8 @@ interface UsageStatsSwitchProps {
    * moves under the finger.
    */
   holdHeight?: 'always' | 'onceShown';
+  /** Added to the switch element's own style: You's Advanced page gives it a row's padding. */
+  rowStyle?: StyleProp<ViewStyle>;
   /**
    * The prefix of `-row` (the switch element), `-note` (the line shown),
    * `-switch` and, with `titled`, `-title`.
@@ -63,6 +72,7 @@ export function UsageStatsSwitch({
   size = 'footnote',
   titled = false,
   holdHeight = 'always',
+  rowStyle,
   testID,
 }: UsageStatsSwitchProps) {
   // Whether they are on, as the one read of the setting says: off by default
@@ -122,7 +132,7 @@ export function UsageStatsSwitch({
 
   return (
     <Pressable
-      style={titled ? styles.stack : styles.row}
+      style={[titled ? styles.stack : styles.row, rowStyle]}
       onPress={() => change(!on)}
       accessibilityRole="switch"
       accessibilityLabel={NAME}

@@ -18,6 +18,7 @@ import Svg, {
 } from 'react-native-svg';
 
 import { haptics } from '@/components/ui/haptics';
+import { holdRanges } from '@/components/ui/holdRanges';
 import { colors, space, svgFontFamily, type } from '@/constants/theme';
 import { MIN_N_BAND, type BucketStat, type Direction } from '@/types';
 
@@ -48,18 +49,58 @@ const DRAW_MS = 400;
 const DOT_STAGGER_MS = 60;
 const DOT_FADE_MS = 200;
 
-// Plot geometry. The drawing area is a square (stated 0–100% on x, actual
-// 0–100% on y); padding leaves room for the axis ticks and labels.
+// Plot geometry. The drawing area is stated 0–100% on x and actual 0–100% on
+// y; padding leaves room for the axis ticks, and above and below them for the
+// axis titles (owner's note #3: titles on the axes instead of words in the
+// key). The plot is as wide and as tall as it was before the titles; the
+// drawing grows by their two bands, and by the room a full-size dot at 0%
+// needs over the x ticks.
 const PAD_LEFT = 34;
 const PAD_RIGHT = 12;
-const PAD_TOP = 12;
-const PAD_BOTTOM = 28;
+const TICK_FONT = type.caption.fontSize; // DESIGN_SYSTEM §3: 12pt is the chart minimum.
+/** A dot's radius runs from the smallest range's to the largest's (by n). */
+const DOT_R_MIN = 4;
+const DOT_R_MAX = 10;
+const DOT_STROKE = 1.5;
+/** How far the largest dot reaches past its centre, its outline included. */
+const DOT_REACH = DOT_R_MAX + DOT_STROKE / 2;
+/** Over the plot: room for a full-size dot at 100% and the "100" tick's top half. */
+const PLOT_PAD_TOP = 12;
+/**
+ * The x ticks' baseline under the plot: the tops of their figures (about
+ * three quarters of the size up) 2 below a full-size dot at 0% happened,
+ * which sits on the plot's bottom edge. At 17 such a dot covered "80%" (the
+ * review of 1.2.0).
+ */
+const X_TICK_BASELINE = Math.ceil(DOT_REACH + 2 + TICK_FONT * 0.75);
+/** Under the plot: room for that dot and the x ticks under it. */
+const PLOT_PAD_BOTTOM = X_TICK_BASELINE + 11;
+/**
+ * The plot is this much shorter than the chart is wide, as it was when the
+ * drawing was square (12 over it, 28 under it): a dot keeps its place on
+ * every chart, and the room the dots need is added to the drawing.
+ */
+const PLOT_HEIGHT_SHORTFALL = 40;
+/** The axis titles, a point over the ticks. */
+const AXIS_TITLE_FONT = TICK_FONT + 1;
+/** The band above the plot for "What happened", its baseline in that band. */
+const Y_TITLE_BAND = 22;
+const Y_TITLE_BASELINE = AXIS_TITLE_FONT + 1;
+/** The band below the x ticks for "What you said", its baseline under the plot. */
+const X_TITLE_BAND = 16;
+const X_TITLE_BASELINE = X_TICK_BASELINE + 20;
+const PAD_TOP = PLOT_PAD_TOP + Y_TITLE_BAND;
+const PAD_BOTTOM = PLOT_PAD_BOTTOM + X_TITLE_BAND;
+/** The y ticks end 5 left of the plot; their numbers, set right-aligned. */
+const Y_TICK_GAP = 5;
+/**
+ * Where "What happened" starts: the left edge of the widest y tick, "100",
+ * estimated at 0.55 of the tick size a figure, so the title stands over the
+ * column of numbers it names.
+ */
+const Y_TITLE_X = Math.max(0, PAD_LEFT - Y_TICK_GAP - 3 * TICK_FONT * 0.55);
 // Ticks at the bucket edges, so each dot sits between two gridlines.
 const TICKS = [0, 20, 40, 60, 80, 100];
-const TICK_FONT = type.caption.fontSize; // DESIGN_SYSTEM §3: 12pt is the chart minimum.
-/** An "n=…" character's estimated width, and the gap kept between two labels. */
-const LABEL_CHAR_W = TICK_FONT * 0.62;
-const LABEL_AIR = 2;
 // The chance capsule (roadmap D4): a soft bar, no end caps (DESIGN_SYSTEM §7.2).
 const CHANCE_WIDTH = 10;
 
@@ -85,33 +126,6 @@ export function tickLabelled(index: number, tickGap: number, minGap = TICK_LABEL
   return tickGap >= minGap || index % 2 === 0;
 }
 
-/** Estimated box of a chart label, for keeping labels off each other. */
-interface LabelBox {
-  x0: number;
-  x1: number;
-  y0: number;
-  y1: number;
-}
-
-/** The region labels' boxes, from the same anchors as the drawn text. */
-export function regionLabelBoxes(
-  left: number,
-  right: number,
-  top: number,
-  bottom: number,
-): LabelBox[] {
-  // Bold, so a little wider than the ticks' estimate.
-  const charW = TICK_FONT * 0.65;
-  const over = 'Overconfident'.length * charW;
-  const under = 'Underconfident'.length * charW;
-  // A little air above and below, so an n= label doesn't sit on the word
-  // (round 16 health check: "n=1" touching "Overconfident").
-  return [
-    { x0: right - 8 - over, x1: right - 8, y0: bottom - 12 - TICK_FONT, y1: bottom - 8 },
-    { x0: left + 8, x1: left + 8 + under, y0: top + 16 - TICK_FONT, y1: top + 20 },
-  ];
-}
-
 /** Dot fill per side of the diagonal (DESIGN_SYSTEM §2.3). */
 const MARK: Record<Direction, string> = {
   overconfident: colors.overMark,
@@ -129,8 +143,13 @@ const MARK: Record<Direction, string> = {
  * position + tint + words. The two words show on the empty chart and once
  * some range has MIN_N_BAND answers (D63); until then the tints are the
  * frame, not a lean mark. A dot under MIN_N_BAND answers is grey: no lean
- * mark below 10, as no lean word (roadmap D58). Every dot carries its n, so a lone 100% built on
- * two predictions reads as exactly that.
+ * mark below 10, as no lean word (roadmap D58). A dot's size says how many
+ * answers it holds, and its grey bar how far luck alone could move it; the
+ * "n=…" labels went (owner's note #4: the dots didn't make sense at a
+ * glance), and "Show the counts" and the spoken description give each n.
+ *
+ * Axis titles, "What happened" over the y axis and "What you said" under the
+ * x axis, in place of the key's "Across… Up…" sentence (owner's note #3).
  *
  * Behind each dot, a soft grey capsule (roadmap D4): where a perfectly
  * calibrated forecaster's dot lands 8 times in 10 at that confidence and that
@@ -157,9 +176,11 @@ export function CalibrationChart({
   const [showKey, setShowKey] = useState(false);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
-  const height = width;
+  // The plot as tall as it was when the drawing was square, and the bands
+  // over and under it added to the drawing's height.
   const innerW = Math.max(0, width - PAD_LEFT - PAD_RIGHT);
-  const innerH = Math.max(0, height - PAD_TOP - PAD_BOTTOM);
+  const innerH = Math.max(0, width - PLOT_HEIGHT_SHORTFALL);
+  const height = innerH + PAD_TOP + PAD_BOTTOM;
 
   const xOf = (conf: number) => PAD_LEFT + (conf / 100) * innerW;
   const yOf = (rate: number) => PAD_TOP + (1 - rate) * innerH;
@@ -186,7 +207,7 @@ export function CalibrationChart({
   }, [animateIn, drawn, dotCount, reduceMotion]);
 
   const maxN = points.reduce((m, b) => Math.max(m, b.total_resolved), 1);
-  const radiusOf = (n: number) => 4 + (n / maxN) * 6; // 4–10 px
+  const radiusOf = (n: number) => DOT_R_MIN + (n / maxN) * (DOT_R_MAX - DOT_R_MIN);
 
   const coords = points.map((b) => [xOf(b.stated_confidence_mean), yOf(b.actual_rate)]);
   const polyline = coords.map(([x, y]) => `${x},${y}`).join(' ');
@@ -206,25 +227,6 @@ export function CalibrationChart({
   // (blind playtest 2026-11-14, finding 11). The tints and the line stay.
   const namesZones =
     zoneWords ?? (points.length === 0 || points.some((p) => p.total_resolved >= MIN_N_BAND));
-  const labelSpots = placeDotLabels(
-    points.map((p) => ({
-      cx: xOf(p.stated_confidence_mean),
-      cy: yOf(p.actual_rate),
-      r: radiusOf(p.total_resolved),
-      text: `n=${p.total_resolved}`,
-    })),
-    top,
-    bottom,
-    // "n=52" printed on "Underconfident" (playtest 2026-11-08, finding 4).
-    namesZones ? regionLabelBoxes(left, right, top, bottom) : [],
-    width,
-    // The long bars of the thin ranges (blind playtest 2026-11-12d, run 3):
-    // a label stays off them where it can.
-    points
-      .filter((p) => p.total_resolved < MIN_N_BAND)
-      .map((p) => chanceBox(p))
-      .map(({ x, y, h }) => ({ x0: x, x1: x + CHANCE_WIDTH, y0: y, y1: y + h })),
-  );
   const tickGapX = (right - left) / (TICKS.length - 1);
   const tickGapY = (bottom - top) / (TICKS.length - 1);
 
@@ -240,9 +242,35 @@ export function CalibrationChart({
       {width > 0 ? (
         // The wrapper's label describes the whole curve. iOS already treats
         // an accessible View's children as one element; web doesn't, and read
-        // every tick and (with the halo) every "n=" twice (roadmap step 42).
+        // every tick and (with its halo) every zone word twice (roadmap step 42).
         <View aria-hidden={Platform.OS === 'web'}>
           <Svg width={width} height={height}>
+            {/* The axis titles (owner's note #3), level and plain: the y
+                axis's over its top left, starting where its tick numbers
+                do, and the x axis's centred under its ticks. */}
+            <SvgText
+              testID="axis-title-y"
+              x={Y_TITLE_X}
+              y={Y_TITLE_BASELINE}
+              fontSize={AXIS_TITLE_FONT}
+              fontFamily={svgFontFamily}
+              fill={colors.textSecondary}
+              textAnchor="start"
+            >
+              What happened
+            </SvgText>
+            <SvgText
+              testID="axis-title-x"
+              x={(left + right) / 2}
+              y={bottom + X_TITLE_BASELINE}
+              fontSize={AXIS_TITLE_FONT}
+              fontFamily={svgFontFamily}
+              fill={colors.textSecondary}
+              textAnchor="middle"
+            >
+              What you said
+            </SvgText>
+
             {/* Regions: below the diagonal = overconfident (warm), above =
                 underconfident (cool). Faint — they're context, not data. */}
             <Polygon
@@ -278,7 +306,7 @@ export function CalibrationChart({
                 />
                 {tickLabelled(i, tickGapY, Y_TICK_LABEL_MIN_GAP) && (
                   <SvgText
-                    x={left - 5}
+                    x={left - Y_TICK_GAP}
                     y={yOf(t / 100) + 4}
                     fontSize={TICK_FONT}
                     fontFamily={svgFontFamily}
@@ -290,8 +318,9 @@ export function CalibrationChart({
                 )}
                 {tickLabelled(i, tickGapX) && (
                 <SvgText
+                  testID={`x-tick-${t}`}
                   x={xOf(t)}
-                  y={bottom + 17}
+                  y={bottom + X_TICK_BASELINE}
                   fontSize={TICK_FONT}
                   fontFamily={svgFontFamily}
                   fill={colors.textTertiary}
@@ -344,7 +373,7 @@ export function CalibrationChart({
             {/* The region labels over the luck bars, not under them: a bar
                 at 60–80% ran through "Overconfident" (blind playtest
                 2026-11-13c, finding 23). The dots still go on top. */}
-            {/* Each word on a canvas halo, as the n labels are: over its
+            {/* Each word on a canvas halo: over its
                 region's tint, the grid lines and a luck bar, overText read
                 4.27:1 in light, under the 4.5:1 text needs; on the canvas it
                 is 4.62:1 (step 195). Both words, so they look alike. */}
@@ -431,8 +460,6 @@ export function CalibrationChart({
               const cx = xOf(b.stated_confidence_mean);
               const cy = yOf(b.actual_rate);
               const r = radiusOf(b.total_resolved);
-              const label = labelSpots[i];
-              const labelY = label.y;
               return (
                 <DotGroup key={b.low} animate={animate} delay={DRAW_MS + i * DOT_STAGGER_MS}>
                   <Circle
@@ -444,37 +471,8 @@ export function CalibrationChart({
                     // that thin is grey, whichever side of its bar it fell.
                     fill={b.total_resolved < MIN_N_BAND ? colors.textSecondary : MARK[b.direction]}
                     stroke={colors.surface}
-                    strokeWidth={1.5}
+                    strokeWidth={DOT_STROKE}
                   />
-                  {/* A canvas-coloured halo under the label, so the
-                      connecting line or the diagonal never runs through the
-                      text. Two layered texts rather than `paintOrder`, which
-                      react-native-svg doesn't reliably honour. */}
-                  <SvgText
-                    testID={`point-${b.low}-n-halo`}
-                    x={label.x}
-                    y={labelY}
-                    fontSize={TICK_FONT}
-                    fontFamily={svgFontFamily}
-                    fill={colors.canvas}
-                    stroke={colors.canvas}
-                    strokeWidth={3}
-                    strokeLinejoin="round"
-                    textAnchor={label.anchor}
-                  >
-                    {`n=${b.total_resolved}`}
-                  </SvgText>
-                  <SvgText
-                    testID={`point-${b.low}-n`}
-                    x={label.x}
-                    y={labelY}
-                    fontSize={TICK_FONT}
-                    fontFamily={svgFontFamily}
-                    fill={colors.textSecondary}
-                    textAnchor={label.anchor}
-                  >
-                    {`n=${b.total_resolved}`}
-                  </SvgText>
                 </DotGroup>
               );
             })}
@@ -482,6 +480,17 @@ export function CalibrationChart({
         </View>
       ) : null}
     </View>
+
+      {/* What a dot is, in view without opening the key (owner's note #4:
+          the dots didn't make sense at a glance). Outside the chart's image
+          element, so VoiceOver reads it too; only once a dot is drawn. */}
+      {buckets.length > 0 && (
+        <Text style={styles.glance} testID="chart-glance">
+          {holdRanges(
+            'Each dot is one range, like 60–80%. On the dashed line, things happened as often as you said.',
+          )}
+        </Text>
+      )}
 
       {/* The key sits outside the chart's one accessible element, so its
           button stays reachable. */}
@@ -502,9 +511,13 @@ export function CalibrationChart({
       <>
       {/* The key names only what's drawn: the ghost chart has no bars yet
           (roadmap step 68). */}
+      {/* The axes say what across and up are (owner's note #3), so the key
+          opens on the line. */}
       <Text style={styles.caption} testID="chart-caption">
-        Across: how sure you said you were. Up: how often it happened. Dashed line:
-        perfectly calibrated.
+        Dashed line: perfectly calibrated.
+        {/* What a dot's size means, once one is drawn (owner's note #4: the
+            n labels went). */}
+        {buckets.length > 0 && ' Bigger dots hold more answers.'}
         {buckets.length > 0 &&
           ' Grey bars: where a perfectly calibrated dot lands 8 times in 10 with that many predictions. A dot inside its bar can’t be told apart from perfect calibration.'}
         {/* Only when one is drawn (roadmap D58): nothing else says why a dot
@@ -513,7 +526,7 @@ export function CalibrationChart({
             playtest 2026-11-13d, run 6). Position and the region words carry
             it too, never colour alone. */}
         {buckets.some((b) => b.total_resolved >= MIN_N_BAND) &&
-          ' Orange, below the line: too sure. Blue, above it: too cautious. Green: no clear lean, within luck or under 5 points off.'}
+          ' Orange, below the line: too sure. Blue, above it: too cautious. Green: no clear lean, within luck or no more than 5 points off.'}
         {buckets.some((b) => b.total_resolved < MIN_N_BAND) &&
           ' A grey dot has fewer than 10 answers, too few to read yet.'}
       </Text>
@@ -524,10 +537,14 @@ export function CalibrationChart({
 }
 
 const styles = StyleSheet.create({
-  // Square, so cap it: on a tablet or wide web window a full-width chart
-  // would push everything else below the fold.
+  // About square (its height is its width plus PAD_TOP + PAD_BOTTOM −
+  // PLOT_HEIGHT_SHORTFALL: 43 at 12 pt ticks, the axis titles' two bands and
+  // the room a full-size dot at 0% needs over the x ticks), so cap it: on a
+  // tablet or wide web window a full-width chart would push everything else
+  // below the fold.
   wrap: { width: '100%', maxWidth: 480, alignSelf: 'center' },
   caption: { ...type.footnote, color: colors.textSecondary, marginTop: 4 },
+  glance: { ...type.footnote, color: colors.textSecondary, marginTop: space.xs },
   keyToggle: { alignSelf: 'flex-start', marginTop: space.xs, paddingVertical: space.xs },
   keyToggleText: { ...type.subhead, color: colors.actionText, fontWeight: '600' },
 });
@@ -552,109 +569,7 @@ function DrawnLine({ points, length }: { points: string; length: number }) {
   );
 }
 
-interface DotLabelInput {
-  cx: number;
-  cy: number;
-  r: number;
-  text: string;
-}
-
-/**
- * Where a dot's "n=…" label sits across. Centred on the dot, except that a
- * dot at the far right (100% stated) would clip its label at the chart's
- * edge, so that one ends at the edge instead.
- */
-export function labelAt(
-  cx: number,
-  text: string,
-  width: number,
-): { x: number; anchor: 'middle' | 'end' } {
-  const half = (text.length * LABEL_CHAR_W) / 2;
-  const edge = width - 2;
-  return cx + half > edge ? { x: edge, anchor: 'end' } : { x: cx, anchor: 'middle' };
-}
-
-/** Where a dot's "n=…" label is drawn: its baseline and its anchor across. */
-export interface LabelSpot {
-  x: number;
-  y: number;
-  anchor: 'start' | 'middle' | 'end';
-}
-
-/**
- * Where each dot's "n=…" label goes. Above the dot by default; below it when
- * above would leave the plot or overprint something already there (two
- * buckets either side of 80% can sit a few pixels apart, and "n=5n=5" reads
- * as nothing); beside it, right then left, when both do. Kept off the region
- * labels, the other labels and every dot (blind playtest 2026-11-12d, run 5:
- * "Ove n=2 confident", and a label's halo covering half of a dot at 100%),
- * and, where it can be, off the bars in `soft` (the long bars of thin ranges:
- * "n=1" sat on its own bar). Widths are estimated, which is enough to keep
- * apart labels this short. Exported for tests.
- */
-export function placeDotLabels(
-  dots: DotLabelInput[],
-  top: number,
-  bottom: number,
-  reserved: readonly LabelBox[] = [],
-  width?: number,
-  soft: readonly LabelBox[] = [],
-): LabelSpot[] {
-  const dotBox = (d: DotLabelInput): LabelBox => ({
-    x0: d.cx - d.r,
-    x1: d.cx + d.r,
-    y0: d.cy - d.r,
-    y1: d.cy + d.r,
-  });
-  // Boxes already taken: the region labels and the dots, then each label as
-  // it's placed.
-  const placed: LabelBox[] = [...reserved, ...dots.map(dotBox)];
-  // Where the label is drawn, not only where its dot is: the right-most one
-  // ends at the chart's edge, and measured as centred it was never checked
-  // against its neighbour ("n=277" crowding "n=300" at 320 wide; playtest
-  // 2026-11-08b, finding 16). A little air either side, too.
-  const boxAt = (d: DotLabelInput, spot: LabelSpot): LabelBox => {
-    const w = d.text.length * LABEL_CHAR_W;
-    const x0 = spot.anchor === 'end' ? spot.x - w : spot.anchor === 'start' ? spot.x : spot.x - w / 2;
-    return { x0: x0 - LABEL_AIR, x1: x0 + w + LABEL_AIR, y0: spot.y - TICK_FONT, y1: spot.y };
-  };
-  const hits = (box: LabelBox, others: readonly LabelBox[]) =>
-    others.some((o) => box.x0 < o.x1 && o.x0 < box.x1 && box.y0 < o.y1 && o.y0 < box.y1);
-
-  return dots.map((d) => {
-    const across =
-      width === undefined ? { x: d.cx, anchor: 'middle' as const } : labelAt(d.cx, d.text, width);
-    const w = d.text.length * LABEL_CHAR_W;
-    // Level with the dot, but inside the plot: under it are the axis's ticks.
-    const besideY = Math.min(bottom, Math.max(top + TICK_FONT, d.cy + TICK_FONT / 2 - 1));
-    const candidates: { spot: LabelSpot; fits: boolean }[] = [
-      { spot: { ...across, y: d.cy - d.r - 4 }, fits: d.cy - d.r - 4 - TICK_FONT >= top },
-      { spot: { ...across, y: d.cy + d.r + 4 + TICK_FONT }, fits: d.cy + d.r + 4 + TICK_FONT <= bottom },
-      {
-        spot: { x: d.cx + d.r + 4, y: besideY, anchor: 'start' },
-        fits: width === undefined || d.cx + d.r + 4 + w <= width - 2,
-      },
-      { spot: { x: d.cx - d.r - 4, y: besideY, anchor: 'end' }, fits: d.cx - d.r - 4 - w >= 0 },
-      // Then further up, a line at a time: a dot at 0% under "Overconfident"
-      // has the region label above it and the axis below (blind playtest
-      // 2026-11-12d, run 5).
-      ...[1, 2, 3].map((k) => {
-        const y = d.cy - d.r - 4 - k * (TICK_FONT + 2);
-        return { spot: { ...across, y }, fits: y - TICK_FONT >= top };
-      }),
-    ];
-    const inside = candidates.filter((c) => c.fits);
-    const pick =
-      inside.find((c) => !hits(boxAt(d, c.spot), placed) && !hits(boxAt(d, c.spot), soft)) ??
-      inside.find((c) => !hits(boxAt(d, c.spot), placed)) ??
-      inside[0] ??
-      candidates[0];
-    placed.push(boxAt(d, pick.spot));
-    return pick.spot;
-  });
-}
-
-/** A dot and its n label, fading in after the line when animating. */
+/** A dot, fading in after the line when animating. */
 function DotGroup({
   animate,
   delay,

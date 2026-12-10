@@ -107,6 +107,18 @@ interface LogDraftState {
    * Never throws.
    */
   clear: () => Promise<boolean>;
+  /**
+   * A category the person added was deleted (1.2.0's You page): a kept draft
+   * filed under it keeps its words, number and date, and only its category
+   * goes, so Log asks for one again. Its `savedAt` stays: the day it's kept
+   * for runs from the person's own typing. The stored copy is checked as
+   * well as the one in memory (one stored before a launch's read, or left by
+   * a removal that failed). True when no kept draft holds the id any more
+   * (none did, or the write landed); false when the write failed and the
+   * stored draft still holds it, which the category store treats as a
+   * failed delete. Never throws.
+   */
+  forgetCategory: (id: Category) => Promise<boolean>;
 }
 
 /** Store the draft, or remove it (null). True when the write landed. Never throws. */
@@ -122,7 +134,18 @@ async function write(draft: LogDraft | null): Promise<boolean> {
   }
 }
 
-export const useLogDraftStore = create<LogDraftState>((set) => ({
+/** The stored draft as it is, or null for none or one that can't be read. Never throws. */
+async function readStored(): Promise<Partial<LogDraft> | null> {
+  try {
+    const stored: unknown = await persistence.load();
+    return stored && typeof stored === 'object' ? (stored as Partial<LogDraft>) : null;
+  } catch {
+    // Unreadable: hydrate can't offer it back either.
+    return null;
+  }
+}
+
+export const useLogDraftStore = create<LogDraftState>((set, get) => ({
   draft: null,
   hydrated: false,
 
@@ -154,5 +177,19 @@ export const useLogDraftStore = create<LogDraftState>((set) => ({
   clear: async () => {
     set({ draft: null });
     return write(null);
+  },
+
+  forgetCategory: async (id) => {
+    const held = get().draft;
+    const stored = await readStored();
+    if (held?.category !== id && stored?.category !== id) return true;
+    // The newest copy is the one in memory, when there is one: it is what
+    // the next write would store anyway.
+    const base = (held ?? stored) as LogDraft;
+    const next: LogDraft = base.category === id ? { ...base, category: null } : base;
+    const landed = await write(next);
+    // In memory only once stored, so memory and the phone agree either way.
+    if (landed && held && get().draft === held) set({ draft: next });
+    return landed;
   },
 }));

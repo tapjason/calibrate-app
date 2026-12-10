@@ -54,11 +54,11 @@ export interface FurthestOffBadge {
 function badgeClause({ level, score, giveOrTake }: FurthestOffBadge): string {
   const bar = BADGE_SCORE_BAR[level];
   if (bar !== undefined) {
-    return `That gap is already in its score, ${score}, which still clears ${BADGE_META[level].label}'s ${bar} at its low end.`;
+    return `That gap is already in its score, ${score}, which still clears ${BADGE_META[level].label}’s ${bar} at its low end.`;
   }
   const next = BADGE_SCORE_BAR.forecaster;
   const spread = giveOrTake > 0 ? `, give or take ${giveOrTake},` : ',';
-  return `Its score, ${score}${spread} isn't above ${next} at its low end yet, so it has the ${BADGE_META.tracker.label} badge, which counts answers only.`;
+  return `Its score, ${score}${spread} isn’t above ${next} at its low end yet, so it has the ${BADGE_META.tracker.label} badge, which counts answers only.`;
 }
 
 /**
@@ -134,10 +134,10 @@ export function coachSample(buckets: readonly BucketStat[], minN: number): Coach
         : `${most.resolved_yes} of ${most.total_resolved}, against ${expectedPhrase(most.expected_yes)} your numbers expected, ${
             insideLuck(most) ? 'within what luck moves' : 'within 5 points of what you said'
           }`;
-  const so =
-    most.direction === 'calibrated'
-      ? `It's the range you use most, so it holds your rating up.`
-      : `It's the range you use most, so it moves your rating most.`;
+  // The same either way (record audit of 1.2.0): "holds your rating up" was
+  // false where a range with no lean still carries most of the rating's miss.
+  // The most-used range weighs most in a count-weighted rating, whatever it reads.
+  const so = 'It’s the range you use most, so it weighs most in your rating.';
   return {
     figure: `${Math.round(most.actual_rate * 100)}%`,
     label: `came true at ${range}`,

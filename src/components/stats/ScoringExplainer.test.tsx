@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { cardLeanLine } from '@/components/share/cardCopy';
+import { chartRead, chartReadTitle } from '@/components/stats/chartTakeaway';
 import { holdRanges } from '@/components/ui/holdRanges';
+import { computeCalibrationPoints } from '@/engine/calibration';
 import {
   DAILY_GOAL,
   MIN_N_BAND,
@@ -10,6 +13,7 @@ import {
   REST_DAYS_MAX,
   STREAK_CHECKPOINTS,
   STREAK_DAY_MIN,
+  type ShareCard,
 } from '@/types';
 
 import { BADGE_META } from '@/constants/badges';
@@ -54,6 +58,18 @@ describe('scoringCopy (roadmap step 29)', () => {
     expect(text).toContain(`until it holds ${MIN_N_BAND}`);
   });
 
+  // Record audit of 1.2.0: the lean rule has two halves (direction.ts):
+  // outside luck's 80% and more than 5 points off (exactly 5 is calibrated).
+  // Both places that state the rule state all of it.
+  it('says a lean needs more than luck gives and more than 5 points', () => {
+    expect(allText()).toContain(
+      'A range leans when its calls came true clearly more or less often than you said, by more than luck gives and by more than 5 points.',
+    );
+    expect(allText()).toContain(
+      'the app calls a lean only for a dot outside it and more than 5 points from what you said.',
+    );
+  });
+
   // D69 (e): another category close to the due day is counted on Insights,
   // beside a late move and new words, so the page names all three. Round 7:
   // "that close" pointed back at the delete's old window, which is gone, so
@@ -71,7 +87,7 @@ describe('scoringCopy (roadmap step 29)', () => {
   it('says which deletions Insights counts, by the round 7 rule', () => {
     const text = allText();
     expect(text).toContain(
-      "If it had a scored answer, or was still open or Can't tell and either logged before the day it was deleted or already due, Insights says how many were, so a deleted miss is still counted.",
+      "If it had a scored answer, or was still open or Can’t tell and either logged before the day it was deleted or already due, Insights says how many were, so a deleted miss is still counted.",
     );
     expect(text).not.toContain('was due that day or the next');
   });
@@ -81,7 +97,7 @@ describe('scoringCopy (roadmap step 29)', () => {
   // clears them. Account deletion clears them too (re-review 2026-11-19).
   it('says what clears the counts, and claims no more than it keeps', () => {
     const text = allText();
-    expect(text).not.toContain("can't disappear without a trace");
+    expect(text).not.toMatch(/can['’]t disappear without a trace/);
     expect(text).toContain(
       'Only this phone keeps these counts; erasing your data here, deleting your account or deleting the app clears them.',
     );
@@ -95,9 +111,9 @@ describe('scoringCopy (roadmap step 29)', () => {
   it('names the moved answers Insights counts, before the slip the day it was logged', () => {
     const sentence =
       'Insights also counts a scored answer that ends up in a different category from the one it had at the end of the day it was logged; a category change made while it was open, that close to the due day, is counted once, as a late change.';
-    const slip = "A change on the day a prediction was logged isn't counted while it isn't due yet: that's fixing a slip.";
+    const slip = "A change on the day a prediction was logged isn’t counted while it isn’t due yet: that’s fixing a slip.";
     const counted = scoringSections()
-      .find((s) => s.title === "What doesn't count")
+      .find((s) => s.title === "What doesn’t count")
       ?.paragraphs.find((p) => p.includes(sentence));
     expect(counted).toBeDefined();
     expect(counted).toContain(
@@ -127,14 +143,14 @@ describe('scoringCopy (roadmap step 29)', () => {
     expect(text).toContain('another category, from the day before the due day');
     expect(text).toContain('a category change made while it was open, that close to the due day, is counted once, as a late change');
     // Never on the day it was logged while it isn't due yet.
-    expect(text).toContain("A change on the day a prediction was logged isn't counted while it isn't due yet");
+    expect(text).toContain("A change on the day a prediction was logged isn’t counted while it isn’t due yet");
   });
 
   // Rest days are said under Your streak, where the voice pass sends the
   // streak row's rest-day words (D76).
   it('explains rest days under Your streak', () => {
     const streak = scoringSections().find((s) => s.title === 'Your streak');
-    expect(streak?.paragraphs.join(' ')).toMatch(/save a rest day, up to \d+\. A day that doesn't count uses one/);
+    expect(streak?.paragraphs.join(' ')).toMatch(/save a rest day, up to \d+\. A day that doesn’t count uses one/);
   });
 
   // Roadmap D60: badges follow the record both ways, and the page says so
@@ -151,7 +167,7 @@ describe('scoringCopy (roadmap step 29)', () => {
     expect(DAILY_GOAL).toBe(3);
     // Spelled out: it starts the sentence (roadmap step 95).
     expect(allText()).toContain('Three a day is the daily goal.');
-    expect(allText()).toContain("the streak doesn't need it");
+    expect(allText()).toContain("the streak doesn’t need it");
   });
 
   // Decided 2026-10-07 (roadmap step 87): rest days, from the engine's constants.
@@ -255,11 +271,39 @@ describe('ScoringExplainer', () => {
 
   // Roadmap D60 (c): a tester from a friend's 🟩🟧 read them as Wordle (blind
   // playtest 2026-11-13b, run 5). Their meaning, in the key's own words.
-  it('says what the shared squares and the strip mean, and when they come', () => {
+  it('says what the shared squares mean, and when they come', () => {
     const squares = scoringSections().find((s) => s.title === 'The squares on a shared card');
     const text = squares?.paragraphs.join(' ') ?? '';
-    for (const part of ['🟩 no clear lean', '🟧 too sure', '🟦 too cautious', `⬜ a range with fewer than ${MIN_N_BAND}`, "They aren't right and wrong", '▼ too sure', '▲ too cautious']) {
+    for (const part of ['🟩 no clear lean', '🟧 too sure', '🟦 too cautious', `⬜ a range with fewer than ${MIN_N_BAND}`, "They aren’t right and wrong"]) {
       expect(text).toContain(part);
+    }
+  });
+
+  // The image lost its strip of marks in 1.2.0 (D86): it says its read in one
+  // sentence, so the strip's key went from here too. The review of 1.2.0: the
+  // example quoted "too sure", which a one-sided card never prints, so it is
+  // now held to what the card's own functions word for a one-sided read.
+  it('says the image sums up its read in one sentence, quoting the card’s own words, with no strip', () => {
+    const squares = scoringSections().find((s) => s.title === 'The squares on a shared card');
+    const text = squares?.paragraphs.join(' ') ?? '';
+    // One range too sure, through the engine, so the luck rule (D35) decides.
+    const buckets = computeCalibrationPoints(
+      Array.from({ length: 60 }, (_, i) => ({ confidence: 88, yes: i < 45 })),
+    ).buckets;
+    const read = chartRead(buckets);
+    expect(read?.kind).toBe('lean');
+    const said = `${chartReadTitle(read!, 'me')}.`;
+    // What the card itself prints over the same buckets.
+    const card: ShareCard = {
+      categories: [{ category: 'health', badge_level: 'sharp' }],
+      rating: 87,
+      total_resolved: 60,
+    };
+    expect(cardLeanLine(card, buckets)).toBe(said);
+    expect(text).toContain(`The image sums it up in one sentence, like “${said}”`);
+    expect(text).toContain('The image sums it up in one sentence, like “I’m overconfident at 80–100%.”');
+    for (const gone of ['strip', '○', '▼', '▲', '•', ' – none', 'The image says the same']) {
+      expect(text).not.toContain(gone);
     }
   });
 });

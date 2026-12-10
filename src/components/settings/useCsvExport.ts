@@ -7,8 +7,8 @@ import { usePredictionStore } from '@/store/predictionStore';
 import { categoryLabel } from '@/store/categoryStore';
 
 const EXPORT_MESSAGES: Record<Exclude<ExportOutcome, 'shared'>, string> = {
-  unavailable: "Exporting isn't available on this device.",
-  failed: "Couldn't build the file. Try again?",
+  unavailable: "Exporting isn’t available on this device.",
+  failed: "Couldn’t build the file. Try again?",
 };
 
 /**

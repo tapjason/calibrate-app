@@ -5,9 +5,10 @@
 // Layer note: this is L4. It owns no business math and reaches no service.
 // The notification services (L5) SUBSCRIBE to this store to react to toggle
 // changes — the dependency arrow points L5 → L4, never the reverse, exactly
-// like the prediction-store subscriptions in scheduler.ts / digest.ts. The
-// one platform call it makes is a foreground listener while the stored
-// record can't be read (`watchForeground`, below).
+// like the prediction-store subscriptions in scheduler.ts / digest.ts. It
+// makes two platform calls: a foreground listener while the stored record
+// can't be read (`watchForeground`, below), and the appearance override
+// (D84, `applyColorScheme`, below), which iOS holds in memory only.
 //
 // A record that can't be read (client re-review, round 5, 2026-11-19).
 // hydrate() then holds the defaults with every privacy choice on its private
@@ -33,10 +34,13 @@ import {
 } from '@/engine/usageStats';
 import {
   CATEGORIES,
+  DEFAULT_APPEARANCE,
   DEFAULT_LOCK_GRACE_MINUTES,
+  isAppearanceChoice,
   isCategory,
   isLockGraceMinutes,
   isStoredInstant,
+  type AppearanceChoice,
   type Category,
   type LockGraceMinutes,
 } from '@/types';
@@ -94,11 +98,43 @@ export interface StoredSettings {
    * would have left over the pressure (rounds 13–15).
    */
   streakShown: boolean;
+  /**
+   * The app's appearance (roadmap D84, the owner, 2026-12-04): 'system' (the
+   * default, follow the phone), 'light' or 'dark'. On this phone only, never
+   * synced; kept by sign-out, Erase and account deletion like the other
+   * settings. iOS holds the override in memory only, so it is applied again
+   * at every launch, inside `hydrate`, and at once when it changes
+   * (`setAppearance`). Share cards keep their own palettes.
+   *
+   * Written only when it isn't 'system': a record with nothing chosen keeps
+   * the shape earlier builds wrote, and a record from an earlier build (which
+   * never has it), or one holding anything that isn't a choice, reads as
+   * 'system'. Always present in the store's state.
+   */
+  appearance?: AppearanceChoice;
   // "Show the words in reminders" (`reminderWords`, D60 (b)) and "Hide the
-  // words" (`hideTitles`, D61) were removed on 2026-11-25 (the owner): every
-  // reminder now reads without its words, and every screen shows them. A
-  // record from an earlier build may still hold either; nothing reads it, and
+  // words" (`hideTitles`, D61) were removed on 2026-11-25 (D79, the owner):
+  // every screen shows the words. Both keys stay unread. A record from an
+  // earlier build may still hold either, `reminderWords: true` included, and
   // the next write leaves it out, since a write is always the whole snapshot.
+  // The reminder-words choice D87 brings back is stored under a new key,
+  // `reminderShowsWords` below, on purpose: since D79 the person has been told
+  // reminders never show the words, so a `reminderWords: true` left from
+  // before must never read as today's choice. "Hide the words" stays gone.
+  /**
+   * Whether a due-day reminder shows the prediction's words (roadmap D87, the
+   * owner's note #64, 2026-12-06, partly reversing D79). Off by default: only
+   * the person turns it on, with its switch in You. Off, a reminder reads
+   * "Your prediction from Nov 6 · You said 70%", as every reminder has since
+   * D79. Only the words come back: no Happened / Didn't, no "Hide the words".
+   * On this phone only, never synced; kept by sign-out, Erase and account
+   * deletion like the other settings. Read strictly: anything stored that
+   * isn't `true` reads as off, and while the record can't be read it is off,
+   * its private side (`hydrate`). The notification scheduler (L5) watches it,
+   * as it watches `dueReminderTime`, and sets the due-day reminders again
+   * when it changes.
+   */
+  reminderShowsWords: boolean;
   /**
    * Whether the app locks at launch and on a return after the "Lock after"
    * time away (`appLockGraceMinutes`, D75), with Face ID or the passcode asked
@@ -248,9 +284,24 @@ export interface SettingsPersistence {
   save(settings: StoredSettings): Promise<void>;
 }
 
+/**
+ * What React Native's `Appearance.setColorScheme` takes (D84): 'light' or
+ * 'dark' to override the phone, 'unspecified' to follow it again. Never null.
+ */
+export type ColorSchemeOverride = 'light' | 'dark' | 'unspecified';
+
+/**
+ * The platform call that applies the appearance override. Injectable, like
+ * the persistence, so tests see the calls without a device
+ * (`__setColorSchemeApplierForTests`). May throw: the store catches it.
+ */
+export type ColorSchemeApplier = (scheme: ColorSchemeOverride) => void;
+
 interface SettingsState extends StoredSettings {
   /** Whether the person set Usage stats (`StoredSettings.analyticsChosen`): false here when not. */
   analyticsChosen: boolean;
+  /** The appearance (`StoredSettings.appearance`): 'system' here when nothing was chosen. */
+  appearance: AppearanceChoice;
   /** True once hydrate() has run (whether or not stored values existed). */
   hydrated: boolean;
   /**
@@ -258,9 +309,9 @@ interface SettingsState extends StoredSettings {
    * threw twice, or what came back wasn't a settings object). Not set for a
    * fresh install, which has no record. Every privacy choice then reads as
    * its private side (security review, 2026-11-18), since the record may have
-   * held it: the app lock on (Face ID or the passcode opens it) and usage
-   * stats off. Each is the safe way to be wrong, and each can be changed back
-   * in You as usual.
+   * held it: the app lock on (Face ID or the passcode opens it), reminders
+   * without their words (D87) and usage stats off. Each is the safe way to be
+   * wrong, and each can be changed back in You as usual.
    */
   loadFailed: boolean;
   /**
@@ -301,6 +352,20 @@ interface SettingsState extends StoredSettings {
   setCoachEnabled: (enabled: boolean) => Promise<void>;
   setAnalyticsEnabled: (enabled: boolean) => Promise<void>;
   setStreakShown: (shown: boolean) => Promise<void>;
+  /**
+   * The reminder-words switch in You (D87): whether due-day reminders show
+   * the prediction's words. The person's own choice, stored like the other
+   * switches; the scheduler sets the reminders again from the new value.
+   */
+  setReminderShowsWords: (shown: boolean) => Promise<void>;
+  /**
+   * The person's appearance choice on You's Appearance page (D84): applied to
+   * the app at once (before the write), then stored. Anything that isn't one
+   * of `APPEARANCE_CHOICES` stores 'system'. A platform call that fails, or a
+   * platform without one (web), changes nothing on screen and still stores
+   * the choice. Never throws.
+   */
+  setAppearance: (choice: AppearanceChoice) => Promise<void>;
   /**
    * Store the lock choice. The check that allows it is `lockStore`'s. Either
    * way it forgets the stored time away (D75), in the same write, so a time
@@ -370,9 +435,9 @@ interface SettingsState extends StoredSettings {
 // (`analyticsChosen`, `selectUsageStatsOn`).
 /**
  * The settings as the store holds them: every value present, nothing chosen
- * `analyticsChosen: false`.
+ * `analyticsChosen: false`, no appearance chosen 'system'.
  */
-type HeldSettings = StoredSettings & { analyticsChosen: boolean };
+type HeldSettings = StoredSettings & { analyticsChosen: boolean; appearance: AppearanceChoice };
 
 const DEFAULTS: HeldSettings = {
   notificationsEnabled: true,
@@ -386,6 +451,9 @@ const DEFAULTS: HeldSettings = {
   analyticsEnabled: true,
   analyticsChosen: false,
   streakShown: true,
+  appearance: DEFAULT_APPEARANCE,
+  // Off until the person turns it on (D87), like the words before D79.
+  reminderShowsWords: false,
   appLock: false,
   appLockGraceMinutes: DEFAULT_LOCK_GRACE_MINUTES,
   appLockAwaySince: null,
@@ -455,7 +523,11 @@ type SettingsChange = (current: StoredSettings) => Partial<StoredSettings>;
  *                setDigestEnabled, setDueReminderTime, setDigestDay,
  *                setDigestTime, setAiRefineEnabled, setCoachEnabled,
  *                setAnalyticsEnabled, setStreakShown: You's switches and
- *                pickers (SettingsView, their only caller).
+ *                pickers (its pages in src/components/settings, their only
+ *                callers).
+ *                setReminderShowsWords: the reminder-words switch in You
+ *                (D87).
+ *                setAppearance: You's Appearance page (D84).
  *                setAppLock: You's switch, through lockStore.setEnabled, and
  *                Continue on the lock screen of a phone with no passcode
  *                (lockStore.continueWithoutLock). Both are the person's
@@ -526,6 +598,70 @@ function stopWatchingForeground(): void {
   }
 }
 
+/**
+ * The appearance override on the phone (D84): React Native's
+ * `Appearance.setColorScheme`. Lazy, like `watchForeground`, so tests and the
+ * web bundle load react-native only when a call is made. react-native-web
+ * has no `setColorScheme` (the platform check, 2026-12-04; theme.ts follows
+ * the browser's media query there), so where it isn't a function nothing is
+ * called. May throw; `applyAppearance` catches it.
+ */
+function platformColorSchemeApplier(): ColorSchemeApplier {
+  return (scheme) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { Appearance } = require('react-native') as typeof import('react-native');
+    if (typeof Appearance?.setColorScheme !== 'function') return;
+    Appearance.setColorScheme(scheme);
+  };
+}
+
+let colorSchemeApplier: ColorSchemeApplier = platformColorSchemeApplier();
+
+/**
+ * The override last handed to the platform in this process, or null when
+ * none has been (which iOS treats as following the phone). iOS keeps the
+ * override in memory only, so this starts at null at every launch.
+ */
+let appliedScheme: ColorSchemeOverride | null = null;
+
+/** The platform's value for an appearance choice: 'system' follows the phone. */
+function colorSchemeFor(choice: AppearanceChoice): ColorSchemeOverride {
+  return choice === 'light' || choice === 'dark' ? choice : 'unspecified';
+}
+
+/**
+ * Hand the appearance choice to the platform. Without `force`, only when it
+ * differs from what this process last applied, so a launch with nothing
+ * chosen makes no call at all. Never throws: a failed call is logged, the
+ * app keeps the phone's appearance, and the next apply tries again.
+ */
+function applyAppearance(choice: AppearanceChoice, force = false): void {
+  const scheme = colorSchemeFor(choice);
+  if (!force && scheme === (appliedScheme ?? 'unspecified')) return;
+  try {
+    colorSchemeApplier(scheme);
+    appliedScheme = scheme;
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.warn(
+      '[settings] could not apply the appearance:',
+      e instanceof Error ? e.message : 'unknown error',
+    );
+  }
+}
+
+/**
+ * Test-only: swap the platform call that applies the appearance (null: the
+ * real one), and forget what was applied, as a fresh launch does.
+ */
+export function __setColorSchemeApplierForTests(next: ColorSchemeApplier | null): void {
+  if (process.env.NODE_ENV !== 'test') {
+    throw new Error('__setColorSchemeApplierForTests is only allowed when NODE_ENV=test');
+  }
+  colorSchemeApplier = next ?? platformColorSchemeApplier();
+  appliedScheme = null;
+}
+
 /** Test-only: swap persistence and reset the store to defaults. */
 export function __setPersistenceForTests(next: SettingsPersistence | null): void {
   if (process.env.NODE_ENV !== 'test') {
@@ -534,6 +670,8 @@ export function __setPersistenceForTests(next: SettingsPersistence | null): void
   persistence = next ?? defaultPersistence();
   heldChanges = [];
   changeCount = 0;
+  // A fresh store, as at launch: no override applied in this "process".
+  appliedScheme = null;
   stopWatchingForeground();
   useSettingsStore.setState({
     ...DEFAULTS,
@@ -645,6 +783,11 @@ function fromStored(stored: Partial<StoredSettings>): HeldSettings {
     analyticsChosen: stored.analyticsChosen === true,
     streakShown:
       typeof stored.streakShown === 'boolean' ? stored.streakShown : DEFAULTS.streakShown,
+    // Anything that isn't one of the choices reads as following the phone (D84).
+    appearance: isAppearanceChoice(stored.appearance) ? stored.appearance : DEFAULTS.appearance,
+    // On only when the record says so (D87). Never read from the retired
+    // `reminderWords`, which an earlier build may have left at true.
+    reminderShowsWords: stored.reminderShowsWords === true,
     appLock: typeof stored.appLock === 'boolean' ? stored.appLock : DEFAULTS.appLock,
     // Anything that isn't one of the choices reads as the default (D75).
     appLockGraceMinutes: isLockGraceMinutes(stored.appLockGraceMinutes)
@@ -705,6 +848,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     for (const update of heldChanges) next = { ...next, ...update(next) };
     const applied = heldChanges.length > 0;
     set(next);
+    // The appearance it holds, on screen (D84): at launch inside `hydrate`,
+    // and after a late read (`retryLoad`). No call when it is what this
+    // process already shows ('system' at a launch with nothing chosen).
+    applyAppearance(get().appearance);
     endFailure();
     return applied;
   };
@@ -786,6 +933,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
         //   - "Lock after" Immediately (D75), with no time away remembered:
         //     every trip to the background locks until the record reads or
         //     the person picks another time in You;
+        //   - reminders without their words (D87, already the default): a
+        //     record that held the switch on reads as off until it reads,
+        //     and the scheduler sets the reminders again then;
         //   - usage stats off: nothing is recorded or sent until they're turned
         //     back on. What was queued before stays queued, unsent: nobody
         //     asked for it to be deleted, and track() and flushEvents() both
@@ -804,6 +954,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
           appLock: true,
           appLockGraceMinutes: 0,
           appLockAwaySince: null,
+          reminderShowsWords: false,
           analyticsEnabled: false,
         });
         watchForeground();
@@ -839,6 +990,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     resetToDefaults: async () => {
       // A fresh record, written whole: nothing unreadable is left to protect.
       set({ ...DEFAULTS });
+      // Back to following the phone, if an override was on (D84).
+      applyAppearance(get().appearance);
       endFailure();
       await persist(snapshot(get()));
     },
@@ -878,6 +1031,20 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
 
     setStreakShown: async (shown) => {
       change(() => ({ streakShown: shown }));
+      await save('explicit');
+    },
+
+    setReminderShowsWords: async (shown) => {
+      change(() => ({ reminderShowsWords: shown === true }));
+      await save('explicit');
+    },
+
+    setAppearance: async (choice) => {
+      const appearance = isAppearanceChoice(choice) ? choice : DEFAULT_APPEARANCE;
+      change(() => ({ appearance }));
+      // On screen at once, before the write; always called, so the person's
+      // tap reaches the platform whatever this process last applied.
+      applyAppearance(appearance, true);
       await save('explicit');
     },
 
@@ -1085,11 +1252,18 @@ function snapshot(state: StoredSettings): StoredSettings {
     // Only once chosen (`StoredSettings.analyticsChosen`), after the switch's
     // value, as earlier builds wrote it.
     ...(state.analyticsChosen === true ? { analyticsChosen: true } : {}),
+    // Only when it overrides the phone (`StoredSettings.appearance`), so a
+    // record with nothing chosen keeps the shape earlier builds wrote.
+    ...(state.appearance === 'light' || state.appearance === 'dark'
+      ? { appearance: state.appearance }
+      : {}),
   };
 }
 
-/** Every stored value but whether Usage stats were chosen. */
-function settingsValues(state: StoredSettings): Omit<StoredSettings, 'analyticsChosen'> {
+/** Every stored value but whether Usage stats were chosen and the appearance. */
+function settingsValues(
+  state: StoredSettings,
+): Omit<StoredSettings, 'analyticsChosen' | 'appearance'> {
   return {
     notificationsEnabled: state.notificationsEnabled,
     remindersEnabled: state.remindersEnabled,
@@ -1101,6 +1275,7 @@ function settingsValues(state: StoredSettings): Omit<StoredSettings, 'analyticsC
     coachEnabled: state.coachEnabled,
     analyticsEnabled: state.analyticsEnabled,
     streakShown: state.streakShown,
+    reminderShowsWords: state.reminderShowsWords,
     appLock: state.appLock,
     appLockGraceMinutes: state.appLockGraceMinutes,
     appLockAwaySince: state.appLockAwaySince,

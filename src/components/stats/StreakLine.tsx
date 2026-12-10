@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { Confetti } from '@/components/ui/Confetti';
@@ -42,6 +42,14 @@ const NBSP = '\u00A0';
 const FLAME = 22;
 
 /**
+ * From this screen width and up to this text size, "Today’s goal" takes one
+ * line under the dots; it still leaves the words their 160pt beside them
+ * (the readout row's ±5 buttons use the same pair, ConfidenceControl).
+ */
+const GOAL_ONE_LINE_MIN_WIDTH = 360;
+const GOAL_ONE_LINE_MAX_FONT_SCALE = 1.15;
+
+/**
  * The streak on Home (roadmap D2): a day counts with one prediction logged
  * or answered (D17; it was three), and the number climbs every day it does.
  * One quiet row: the flame, the day count as its own figure, the day's goal
@@ -77,6 +85,8 @@ export function StreakLine({
     moment && shown && copy?.checkpoint ? (moment.play ? 'play' : 'waiting') : 'still';
   const days = moment?.days ?? status.streak;
   const celebration = useCheckpointMoment(days, entrance);
+  const { width, fontScale } = useWindowDimensions();
+  const goalOnOneLine = width >= GOAL_ONE_LINE_MIN_WIDTH && fontScale <= GOAL_ONE_LINE_MAX_FONT_SCALE;
   if (!copy || !shown) return null;
 
   // Shape carries whether today counts, never colour alone (rule 0.5).
@@ -195,14 +205,16 @@ export function StreakLine({
                 />
               ))}
             </View>
-            {/* On two lines, as narrow as the dots: on one it pushed the
-                dots below the words at 320pt, where they used to sit beside
-                them, and squeezed the words at 375pt. */}
+            {/* One line where it fits beside the words: on two at the default
+                size on an iPhone 17 (402pt) it read as a stray word (the review of
+                1.2.0). On a narrower screen or at a larger text size, two
+                lines, as narrow as the dots: on one there it pushed the dots
+                below the words at 320pt, where they used to sit beside them. */}
             <Text
               style={[styles.goalName, copy.checkpoint && styles.onTint]}
               testID={`${testID}-goal-name`}
             >
-              {"Today's\ngoal"}
+              {goalOnOneLine ? `Today’s${NBSP}goal` : 'Today’s\ngoal'}
             </Text>
           </View>
         )}

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { relativeDay } from '@/components/ui/dates';
 import { __setPhoneClockForTests } from '@/constants/locale';
@@ -137,10 +138,13 @@ describe('PredictionCard', () => {
     const { rerender } = render(<PredictionCard prediction={prediction} />);
     expect(screen.getByText('Happened')).toBeTruthy();
     rerender(<PredictionCard prediction={{ ...prediction, status: 'resolved_no' }} />);
-    expect(screen.getByText("Didn't happen")).toBeTruthy();
+    expect(screen.getByText("Didn’t happen")).toBeTruthy();
     rerender(<PredictionCard prediction={{ ...prediction, status: 'skipped' }} />);
-    expect(screen.getByText("Can't tell, not scored")).toBeTruthy();
+    expect(screen.getByText("Can’t tell, not scored")).toBeTruthy();
     expect(screen.queryByText(/[✓✗]/)).toBeNull();
+    // Curly apostrophes, on screen and in the spoken sentence (review, 1.2.0).
+    expect(screen.queryByText(/'/)).toBeNull();
+    expect(screen.getByTestId(`prediction-card-${prediction.id}`).props.accessibilityLabel).not.toMatch(/'/);
   });
 
   // Roadmap D41: answered the day it was logged, the outcome stands, unscored.
@@ -153,7 +157,7 @@ describe('PredictionCard', () => {
     const { rerender } = render(<PredictionCard prediction={sameDay} />);
     expect(screen.getByText('Happened, not scored')).toBeTruthy();
     rerender(<PredictionCard prediction={{ ...sameDay, status: 'resolved_no' }} />);
-    expect(screen.getByText("Didn't happen, not scored")).toBeTruthy();
+    expect(screen.getByText("Didn’t happen, not scored")).toBeTruthy();
   });
 
   // Coming due is not a lapse: no "Overdue", no warning colour.
@@ -251,6 +255,52 @@ describe('PredictionCard — as a row in a group', () => {
     // Hidden from screen readers, which hear it in the row's own label.
     expect(screen.getByText('70%', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByTestId('confidence-scale-p1', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  // Owner's note #43 (the simulator passes of 2026-11-22): held to 44pt, the
+  // column split "30%" into "30" over "%" from AX2 and stood "80%" in a column
+  // at the largest size. The number keeps to one line in a column as wide as
+  // it needs, and the words keep about eight ems of their own text, so at the
+  // largest sizes the column drops below them instead of squeezing them.
+  describe('at large text sizes', () => {
+    const layoutAt = (fontScale: number) => {
+      const spy = jest
+        .spyOn(require('react-native/Libraries/Utilities/useWindowDimensions'), 'default')
+        .mockReturnValue({ width: 402, height: 874, scale: 3, fontScale });
+      const hidden = { includeHiddenElements: true };
+      const { unmount } = render(<PredictionCard prediction={{ ...prediction, confidence: 100 }} />);
+      const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id, hidden).props.style);
+      const out = {
+        main: style('prediction-card-main'),
+        column: style('prediction-card-confidence'),
+        percentLines: screen.getByTestId('prediction-card-percent', hidden).props.numberOfLines,
+      };
+      unmount();
+      spy.mockRestore();
+      return out;
+    };
+
+    it('keeps the number on one line, in a column that grows with it', () => {
+      for (const scale of [1, 2.143, 3.571]) {
+        const { column, percentLines } = layoutAt(scale);
+        expect(percentLines).toBe(1);
+        expect(column.width).toBeUndefined();
+        expect(column.minWidth).toBe(44);
+        // At the row's end beside the words; at the right of its own line below them.
+        expect(column.marginLeft).toBe('auto');
+      }
+    });
+
+    it('gives the words 140pt at the default size, and room that grows with the text', () => {
+      expect(layoutAt(1).main.flexBasis).toBe(140);
+      // Smaller text keeps the default room.
+      expect(layoutAt(0.823).main.flexBasis).toBe(140);
+      // In step with the text: at AX2, 300 beside a 92pt "100%" is past the
+      // row's 336 on a 402pt phone (402 less the screen's and the row's
+      // padding), and at AX5 the words alone are, so the column wraps below.
+      expect(layoutAt(2.143).main.flexBasis).toBeCloseTo(140 * 2.143);
+      expect(layoutAt(3.571).main.flexBasis).toBeGreaterThan(336);
+    });
   });
 });
 

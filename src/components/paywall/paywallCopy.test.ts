@@ -224,13 +224,13 @@ describe('termsLine', () => {
 // build yet" read as Plus not existing.
 describe('noPlansText', () => {
   it('says "this build" only for a build with no billing', () => {
-    expect(noPlansText(false)).toBe("Plus isn't available on this build yet.");
+    expect(noPlansText(false)).toBe("Plus isn’t available on this build yet.");
   });
 
   // 1.1.1: the line sits over a Try again button, so it no longer says to
   // open the paywall again.
   it('says the plans did not load when billing exists', () => {
-    expect(noPlansText(true)).toBe("Plans didn't load.");
+    expect(noPlansText(true)).toBe("Plans didn’t load.");
   });
 
   it('labels the button plainly, the same after every try', () => {
@@ -258,7 +258,7 @@ describe('noticeText', () => {
   it('says a purchase went through when the account changed while it finished', () => {
     expect(noticeText('purchased_elsewhere')).toBe(
       'Your purchase went through, but the account on this phone changed while it finished. ' +
-        "Sign in to the account you were using to get Plus. If it doesn't show, tap Restore purchases.",
+        "Sign in to the account you were using to get Plus. If it doesn’t show, tap Restore purchases.",
     );
     expect(noticeText('purchased_elsewhere')).not.toMatch(/[Nn]othing was charged/);
   });

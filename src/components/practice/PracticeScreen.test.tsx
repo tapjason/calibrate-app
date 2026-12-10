@@ -1,10 +1,11 @@
 // The practice sheet (app/practice.tsx). It lives here because a test file
 // under app/ would be a route to Expo Router.
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { ScrollView } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { space } from '@/constants/theme';
+import { CLOSE_BUTTON_SIZE, SHEET_CLOSE_TOP } from '@/components/ui/CloseButton';
+import { space, type } from '@/constants/theme';
 import { setDbForTests } from '@/db/client';
 import { createTestDb } from '@/db/testing';
 import { usePracticeStore } from '@/store/practiceStore';
@@ -106,6 +107,27 @@ describe('the practice sheet', () => {
     expect(within(scroll).getByRole('header', { name: 'Today’s trivia' })).toBeTruthy();
     expect(within(scroll).getByTestId('practice-close')).toBeTruthy();
     expect(within(scroll).getByTestId('practice-result')).toBeTruthy();
+  });
+
+  // The review of 1.2.0, round 1: centred on the whole row, a title wrapped
+  // at a large text size lined up with neither of its lines (§18). As on
+  // Log, Share and the paywall: the × at the top, the title's first line on it.
+  it('centres the title’s first line on the ×, not the whole row', () => {
+    const dims = jest
+      .spyOn(require('react-native/Libraries/Utilities/useWindowDimensions'), 'default')
+      .mockReturnValue({ width: 402, height: 874, scale: 3, fontScale: 1 });
+    try {
+      render(<PracticeScreen />);
+      const header = hostParent(screen.getByTestId('practice-close'))!;
+      expect(StyleSheet.flatten(header.props.style).alignItems).toBe('flex-start');
+      const title = StyleSheet.flatten(screen.getByTestId('practice-title').props.style);
+      // (44 − 28) / 2: the title's line centred on the ×'s 44.
+      expect(title.paddingTop).toBe((CLOSE_BUTTON_SIZE - type.title2.lineHeight) / 2);
+      const content = StyleSheet.flatten(screen.getByTestId('practice-scroll').props.contentContainerStyle);
+      expect(content.paddingTop).toBe(SHEET_CLOSE_TOP);
+    } finally {
+      dims.mockRestore();
+    }
   });
 
   it('closes from the ×', () => {

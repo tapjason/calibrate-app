@@ -1,13 +1,10 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
-import {
-  CalibrationChart,
-  labelAt,
-  placeDotLabels,
-  xTickLabel,
-} from '@/components/stats/CalibrationChart';
+import { CalibrationChart, xTickLabel } from '@/components/stats/CalibrationChart';
 import { haptics } from '@/components/ui/haptics';
-import { palettes, type Palette } from '@/constants/theme';
+import { holdRanges } from '@/components/ui/holdRanges';
+import { palettes, svgFontFamily, type Palette } from '@/constants/theme';
+import { classifyDirection } from '@/engine/direction';
 import type { BucketStat } from '@/types';
 
 /**
@@ -69,15 +66,19 @@ describe('CalibrationChart', () => {
   });
 });
 
-// Geometry. At a faked 300×300 layout the plot math is fully determined, so we
-// can pin actual pixel positions rather than just "a circle exists". Padding
-// (from the component): left 34, right 12, top 12, bottom 28 →
-//   innerW = 300 - 34 - 12 = 254, innerH = 300 - 12 - 28 = 260
+// Geometry. At a faked 300-wide layout the plot math is fully determined, so
+// we can pin actual pixel positions rather than just "a circle exists". The
+// plot is 300 - 40 = 260 tall, as it was when the drawing was square; over it
+// a band for the y axis's title (owner's note #3), under it room for a
+// full-size dot at 0% over the x ticks (the review of 1.2.0) and the x axis's
+// title. Padding (from the component): left 34, right 12, top 12 + 22 = 34,
+// bottom 33 + 16 = 49, so the drawing is 260 + 34 + 49 = 343 tall →
+//   innerW = 300 - 34 - 12 = 254, innerH = 260 (as before)
 //   xOf(conf) = 34 + (conf/100) * 254      (confidence → px, left→right)
-//   yOf(rate) = 12 + (1 - rate) * 260      (rate → px, flipped: 1 is at top)
+//   yOf(rate) = 34 + (1 - rate) * 260      (rate → px, flipped: 1 is at top)
 describe('CalibrationChart geometry', () => {
   const PAD_LEFT = 34;
-  const PAD_TOP = 12;
+  const PAD_TOP = 34;
   const INNER_W = 254;
   const INNER_H = 260;
   const xOf = (conf: number) => PAD_LEFT + (conf / 100) * INNER_W;
@@ -96,11 +97,11 @@ describe('CalibrationChart geometry', () => {
 
     const topLeft = view.getByTestId('point-0').props;
     expect(topLeft.cx).toBeCloseTo(xOf(0), 1); // 34 — far left
-    expect(topLeft.cy).toBeCloseTo(yOf(1), 1); // 12 — top edge
+    expect(topLeft.cy).toBeCloseTo(yOf(1), 1); // 34 — top edge
 
     const bottomRight = view.getByTestId('point-80').props;
     expect(bottomRight.cx).toBeCloseTo(xOf(100), 1); // 288 — far right
-    expect(bottomRight.cy).toBeCloseTo(yOf(0), 1); // 272 — bottom edge
+    expect(bottomRight.cy).toBeCloseTo(yOf(0), 1); // 294 — bottom edge
   });
 
   it('keeps boundary points inside the plot (no clipping at rate 0/1)', () => {
@@ -222,24 +223,154 @@ describe('CalibrationChart honesty', () => {
     expect(solid.getByTestId('chart-caption')).not.toHaveTextContent(/grey dot/);
   });
 
-  it('labels every dot with its sample size', () => {
-    const view = render(<CalibrationChart buckets={[bucket({ low: 60, total_resolved: 7 })]} />);
+  // Owner's note #4: the "n=…" labels made the dots hard to read at a
+  // glance. A dot's size and the key carry the count now; "Show the counts"
+  // and the spoken description give each n.
+  it('prints no "n=" beside the dots, nor a halo for one', () => {
+    const view = render(
+      <CalibrationChart
+        buckets={[
+          bucket({ low: 20, total_resolved: 3 }),
+          bucket({ low: 60, total_resolved: 7 }),
+          bucket({ low: 80, high: 100, total_resolved: 40 }),
+        ]}
+      />,
+    );
     layout(view);
-    expect(view.getByTestId('point-60-n')).toBeTruthy();
+    const opts = { includeHiddenElements: true };
+    for (const low of [20, 60, 80]) {
+      expect(view.getByTestId(`point-${low}`, opts)).toBeTruthy();
+      expect(view.queryByTestId(`point-${low}-n`, opts)).toBeNull();
+      expect(view.queryByTestId(`point-${low}-n-halo`, opts)).toBeNull();
+    }
+    expect(JSON.stringify(view.toJSON())).not.toMatch(/n=\d/);
+  });
+});
+
+// Owner's note #3: titles on the axes instead of the key's "Across… Up…".
+describe('CalibrationChart axis titles', () => {
+  const opts = { includeHiddenElements: true };
+  type SvgNode = {
+    type: unknown;
+    props: { content?: unknown };
+    findAll: (match: (n: SvgNode) => boolean) => SvgNode[];
+  };
+  /** An SVG text's words: react-native-svg hands them to a span's `content`. */
+  const svgText = (node: SvgNode) =>
+    node
+      .findAll((n) => typeof n.type === 'string' && typeof n.props.content === 'string')
+      .map((n) => n.props.content)
+      .join('');
+  const PAD_TOP = 34;
+  const BOTTOM = 294; // 34 + 260, at 300 wide
+  const HEIGHT = 343;
+  const TITLE_FONT = 13;
+  const TICK_FONT = 12;
+  /** The x ticks' baseline under the plot, clear of a full-size dot at 0%. */
+  const X_TICK_BASELINE = 22;
+
+  it('names the y axis over its top left and the x axis under its ticks', () => {
+    const view = render(<CalibrationChart buckets={[bucket({ low: 60 })]} />);
+    layout(view);
+    const y = view.getByTestId('axis-title-y', opts);
+    const x = view.getByTestId('axis-title-x', opts);
+    expect(svgText(y as unknown as SvgNode)).toBe('What happened');
+    expect(svgText(x as unknown as SvgNode)).toBe('What you said');
+    // Level, not turned on its side.
+    expect(y.props.rotation ?? 0).toBe(0);
+    expect(y.props.transform ?? null).toBeNull();
+    // Over the plot, clear of a 100% dot (radius up to 10) and its descenders.
+    expect(Number(y.props.y) + TITLE_FONT * 0.25).toBeLessThan(PAD_TOP - 10);
+    expect(Number(y.props.y) - TITLE_FONT).toBeGreaterThanOrEqual(0);
+    // Starting at the left of the tick numbers, not inside the plot.
+    expect(Number(y.props.x)).toBeGreaterThanOrEqual(0);
+    expect(Number(y.props.x)).toBeLessThan(34 - 5 - TICK_FONT);
+    // Under the x ticks, inside the drawing.
+    expect(Number(x.props.y) - TITLE_FONT * 0.75).toBeGreaterThan(BOTTOM + X_TICK_BASELINE + 3);
+    expect(Number(x.props.y) + TITLE_FONT * 0.25).toBeLessThanOrEqual(HEIGHT);
+    // Centred under the plot.
+    expect(Number(x.props.x)).toBeCloseTo((34 + 288) / 2);
   });
 
-  // The line used to run through the demo's "n=8" (roadmap step 16).
-  it('draws a halo under each label, at the same spot', () => {
-    const view = render(<CalibrationChart buckets={[bucket({ low: 60, total_resolved: 7 })]} />);
+  // The review of 1.2.0: a dot at 0% happened was drawn over the "80%" under
+  // it. The full-size dot (radius 10, a 1.5 outline) at either edge: its
+  // bottom clears the x ticks' tops at 0%, its top stays inside the drawing
+  // and under the y axis's title at 100%. The dots keep their places.
+  it('keeps a full-size dot at 0% or 100% off the labels and inside the drawing', () => {
+    const view = render(
+      <CalibrationChart
+        buckets={[
+          bucket({ low: 80, high: 100, stated_confidence_mean: 85, actual_rate: 0, total_resolved: 40 }),
+          bucket({ low: 20, high: 40, stated_confidence_mean: 25, actual_rate: 1, total_resolved: 40 }),
+        ]}
+      />,
+    );
     layout(view);
-    const halo = view.getByTestId('point-60-n-halo').props;
-    const label = view.getByTestId('point-60-n').props;
-    // Colours arrive processed by react-native-svg, so compare them to each
-    // other: the halo is one flat colour, and not the label's ink.
-    expect(halo.stroke).toEqual(halo.fill);
-    expect(halo.fill).not.toEqual(label.fill);
-    expect(halo.strokeWidth).toBeGreaterThan(0);
-    expect([halo.x, halo.y]).toEqual([label.x, label.y]);
+    const low = view.getByTestId('point-80', opts).props;
+    const high = view.getByTestId('point-20', opts).props;
+    const reach = (p: { r: unknown; strokeWidth: unknown }) => Number(p.r) + Number(p.strokeWidth) / 2;
+    expect(reach(low)).toBeCloseTo(10.75);
+    // Where they always were.
+    expect(Number(low.cy)).toBeCloseTo(BOTTOM);
+    expect(Number(high.cy)).toBeCloseTo(PAD_TOP);
+    for (const t of [0, 20, 40, 60, 80, 100]) {
+      const tick = view.getByTestId(`x-tick-${t}`, opts);
+      expect(Number(tick.props.y)).toBe(BOTTOM + X_TICK_BASELINE);
+      // The figures' tops, about three quarters of the size up.
+      expect(Number(tick.props.y) - TICK_FONT * 0.75).toBeGreaterThanOrEqual(Number(low.cy) + reach(low) + 2);
+    }
+    const yTitle = view.getByTestId('axis-title-y', opts);
+    expect(Number(high.cy) - reach(high)).toBeGreaterThan(Number(yTitle.props.y) + TITLE_FONT * 0.25);
+    expect(Number(high.cy) - reach(high)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('sets them in the ticks’ family, a point larger, in textSecondary', () => {
+    const view = render(<CalibrationChart buckets={[bucket({ low: 60 })]} />);
+    layout(view);
+    for (const id of ['axis-title-y', 'axis-title-x']) {
+      const title = view.getByTestId(id, opts);
+      expect(brushHex(title.props.fill)).toEqual(token('textSecondary'));
+      expect(title.props.font.fontFamily).toBe(svgFontFamily);
+      expect(Number(title.props.font.fontSize)).toBe(TITLE_FONT);
+      expect(TITLE_FONT).toBe(TICK_FONT + 1);
+    }
+  });
+
+  it('draws them on the empty chart too', () => {
+    const view = render(<CalibrationChart buckets={[]} />);
+    layout(view);
+    const at = (id: string) => svgText(view.getByTestId(id, opts) as unknown as SvgNode);
+    expect(at('axis-title-y')).toBe('What happened');
+    expect(at('axis-title-x')).toBe('What you said');
+  });
+});
+
+// Owner's note #4: what a dot is, in view without opening the key.
+describe('CalibrationChart glance line', () => {
+  const GLANCE =
+    'Each dot is one range, like 60–80%. On the dashed line, things happened as often as you said.';
+
+  it('says what a dot is under the chart once one is drawn, the range held whole', () => {
+    const view = render(<CalibrationChart buckets={[bucket({ low: 60 })]} />);
+    const line = view.getByTestId('chart-glance');
+    expect(line).toHaveTextContent(holdRanges(GLANCE));
+    expect(line.props.children).toBe(holdRanges(GLANCE));
+    // Outside the chart's one image element, so a screen reader reaches it,
+    // and above the key's toggle.
+    expect(
+      view.getByTestId('calibration-chart').findAll(
+        (n: { props: { testID?: string } }) => n.props.testID === 'chart-glance',
+      ),
+    ).toHaveLength(0);
+    const tree = JSON.stringify(view.toJSON());
+    const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
+    expect(at('chart-glance')).toBeGreaterThan(at('calibration-chart'));
+    expect(at('chart-key-toggle')).toBeGreaterThan(at('chart-glance'));
+  });
+
+  it('stays out on the empty chart', () => {
+    const view = render(<CalibrationChart buckets={[]} />);
+    expect(view.queryByTestId('chart-glance')).toBeNull();
   });
 });
 
@@ -288,116 +419,6 @@ describe('CalibrationChart reveal haptic', () => {
   });
 });
 
-describe('placeDotLabels', () => {
-  const TOP = 12;
-  const BOTTOM = 300;
-
-  it('puts labels above their dots when there is room', () => {
-    const ys = placeDotLabels(
-      [
-        { cx: 50, cy: 200, r: 6, text: 'n=5' },
-        { cx: 200, cy: 100, r: 6, text: 'n=3' },
-      ],
-      TOP,
-      BOTTOM,
-    ).map((s) => s.y);
-    expect(ys).toEqual([190, 90]);
-  });
-
-  // The Warmup verdict on the web build, 2026-10-04: dots at 75% and 80% at
-  // the same height printed "n=5n=5".
-  it('moves a label below its dot rather than overprint a neighbour', () => {
-    const [first, second] = placeDotLabels(
-      [
-        { cx: 300, cy: 150, r: 8, text: 'n=5' },
-        { cx: 318, cy: 150, r: 8, text: 'n=5' },
-      ],
-      TOP,
-      BOTTOM,
-    ).map((s) => s.y);
-    expect(first).toBeLessThan(150);
-    expect(second).toBeGreaterThan(150);
-  });
-
-  // Playtest 2026-11-08b, finding 16: the right-most label ends at the
-  // chart's edge, so it sits further left than its dot; measured as centred,
-  // "n=300" was never checked against "n=277" beside it.
-  it('checks a label where it is drawn, ended at the edge', () => {
-    const dots = [
-      { cx: 230, cy: 150, r: 8, text: 'n=277' },
-      { cx: 275, cy: 150, r: 8, text: 'n=300' },
-    ];
-    const [, centred] = placeDotLabels(dots, TOP, BOTTOM).map((s) => s.y);
-    expect(centred).toBeLessThan(150);
-    const [first, second] = placeDotLabels(dots, TOP, BOTTOM, [], 290).map((s) => s.y);
-    expect(first).toBeLessThan(150);
-    expect(second).toBeGreaterThan(150);
-  });
-
-  it('keeps a label inside the plot at the top edge', () => {
-    const [{ y }] = placeDotLabels([{ cx: 100, cy: 14, r: 6, text: 'n=2' }], TOP, BOTTOM);
-    // Below the dot with a gap, so its halo doesn't cover half of it (blind
-    // playtest 2026-11-12d, run 3).
-    expect(y - 12).toBeGreaterThanOrEqual(14 + 6 + 4);
-  });
-
-  // Blind playtest 2026-11-12d, run 5: a dot at 0% by "Overconfident" printed
-  // "Ove n=2 confident".
-  it('goes beside the dot when above and below are both taken', () => {
-    // "Overconfident" ends 8 px in from the right and 10 px up from the axis.
-    const region = { x0: 200, x1: 300, y0: 266, y1: 278 };
-    const [spot] = placeDotLabels(
-      [{ cx: 304, cy: BOTTOM, r: 8, text: 'n=2' }],
-      TOP,
-      BOTTOM,
-      [region],
-      320,
-    );
-    // Left of the dot: above is the region label, below and right are off the chart.
-    expect(spot).toEqual({ x: 292, y: BOTTOM, anchor: 'end' });
-  });
-
-  // The same, as the chart draws it: "Overconfident" sits 10 px above the
-  // axis, so beside the dot is taken too, and the label goes above the word.
-  it('goes above the region label when everything near the dot is taken', () => {
-    const right = 331;
-    const over = 'Overconfident'.length * 12 * 0.65;
-    const region = { x0: right - 8 - over, x1: right - 8, y0: BOTTOM - 22, y1: BOTTOM - 10 };
-    const [spot] = placeDotLabels(
-      [{ cx: 275, cy: BOTTOM, r: 10, text: 'n=1' }],
-      TOP,
-      BOTTOM,
-      [region],
-      343,
-    );
-    expect(spot.y).toBeLessThanOrEqual(region.y0);
-    expect(spot.anchor).toBe('middle');
-  });
-
-  it('keeps off other dots', () => {
-    const [, second] = placeDotLabels(
-      [
-        { cx: 100, cy: 100, r: 8, text: 'n=4' },
-        { cx: 100, cy: 130, r: 8, text: 'n=3' },
-      ],
-      TOP,
-      BOTTOM,
-      [],
-      320,
-    );
-    // Above the second dot is the first dot; below is free.
-    expect(second.y).toBeGreaterThan(130);
-  });
-
-  // Blind playtest 2026-11-12d, run 3: "n=1" sat on its own long bar.
-  it("keeps off a thin range's bar where it can", () => {
-    const bar = { x0: 95, x1: 105, y0: TOP, y1: BOTTOM };
-    const [spot] = placeDotLabels([{ cx: 100, cy: 14, r: 5, text: 'n=1' }], TOP, BOTTOM, [], 320, [bar]);
-    expect(spot.anchor).toBe('start');
-    expect(spot.x).toBeGreaterThan(105);
-  });
-});
-
 // Roadmap D4: the grey capsule behind each dot, from the engine's range.
 describe('CalibrationChart chance capsules', () => {
   it('draws one per bucket, spanning the chance range, centred on the stated mean', () => {
@@ -411,7 +432,7 @@ describe('CalibrationChart chance capsules', () => {
     const { x, y, width, height } = capsule.props;
     // Centred on the dot's x.
     expect(Number(x) + Number(width) / 2).toBeCloseTo(Number(dot.props.cx));
-    // 20 points of rate on a 306px-tall plot (346 − 12 − 28).
+    // 20 points of rate on a 306px-tall plot (346 + 22 + 16 − 34 − 44).
     expect(Number(height)).toBeCloseTo(0.2 * 306);
     expect(Number(y)).toBeLessThan(Number(dot.props.cy));
     // Roadmap D47: an outline at 3:1 or better, the faint fill alone was ~1.2:1.
@@ -437,7 +458,7 @@ describe('CalibrationChart chance capsules', () => {
 
   // Step 195: over the over tint, a grid line or a luck bar, overText read
   // 4.27:1 in light, under the 4.5:1 text needs. Each word sits on a canvas
-  // halo, as the n labels do, where overText is 4.62:1 (theme.test.ts).
+  // halo, where overText is 4.62:1 (theme.test.ts).
   it('sets each zone word on a canvas halo, drawn just before it', () => {
     const view = render(<CalibrationChart buckets={[bucket({ low: 60 })]} />);
     layout(view);
@@ -502,22 +523,20 @@ describe('CalibrationChart chance capsules', () => {
     // the page (code review 2026-11-23, round 2).
     expect(drawn.getByTestId('chart-caption')).toHaveTextContent(/can’t be told apart from perfect calibration\. /);
     expect(drawn.getByTestId('chart-caption')).not.toHaveTextContent(/'/);
-    // What the colours mean, once a dot has 10 (D62).
+    // What the colours mean, once a dot has 10 (D62). "No more than 5": the
+    // lean rule calls a gap of exactly 5 points calibrated (the review of 1.2.0).
     expect(drawn.getByTestId('chart-caption')).toHaveTextContent(
-      /Orange, below the line: too sure\. Blue, above it: too cautious\. Green: no clear lean, within luck or under 5 points off\./,
+      /Orange, below the line: too sure\. Blue, above it: too cautious\. Green: no clear lean, within luck or no more than 5 points off\./,
     );
-  });
-});
-
-describe('labelAt', () => {
-  it('centres a label on its dot', () => {
-    expect(labelAt(150, 'n=10', 320)).toEqual({ x: 150, anchor: 'middle' });
+    expect(drawn.getByTestId('chart-caption')).not.toHaveTextContent(/under 5 points/);
   });
 
-  // A 100%-stated dot sits at the right padding; a centred "n=10" ran off the
-  // chart ("n=1C" at 320pt).
-  it('ends a label at the edge when centring would clip it', () => {
-    expect(labelAt(308, 'n=10', 320)).toEqual({ x: 318, anchor: 'end' });
+  // The review of 1.2.0: the key's boundary is the engine's. A range exactly
+  // 5 points off, outside its luck range, is green, so "no more than 5" holds.
+  it('draws a range exactly 5 points off as green, as its key says', () => {
+    const atFive = classifyDirection(75, 0.7, 2000);
+    expect(atFive).toBe('calibrated');
+    expect(classifyDirection(76, 0.7, 2000)).toBe('overconfident');
   });
 });
 
@@ -544,5 +563,36 @@ describe('xTickLabel', () => {
     expect(view.queryByText('Hide')).toBeNull();
     fireEvent.press(view.getByTestId('chart-key-toggle'));
     expect(view.queryByTestId('chart-caption')).toBeNull();
+  });
+});
+
+// Owner's notes #3 and #4: the axes say what across and up are, and a dot's
+// size is said in the key now that the n labels are gone.
+describe('CalibrationChart key wording', () => {
+  const key = (buckets: BucketStat[]) => {
+    const view = render(<CalibrationChart buckets={buckets} />);
+    fireEvent.press(view.getByTestId('chart-key-toggle'));
+    return view;
+  };
+
+  it('opens on the dashed line, without the across-and-up sentence', () => {
+    for (const buckets of [[], [bucket({ low: 60 })]]) {
+      const view = key(buckets);
+      const caption = view.getByTestId('chart-caption');
+      expect(caption).toHaveTextContent(/^Dashed line: perfectly calibrated\./);
+      expect(caption).not.toHaveTextContent(/Across|Up: how often/);
+      view.unmount();
+    }
+  });
+
+  it('says bigger dots hold more answers straight after it, once a dot is drawn', () => {
+    const drawn = key([bucket({ low: 60, total_resolved: 9 })]);
+    expect(drawn.getByTestId('chart-caption')).toHaveTextContent(
+      /^Dashed line: perfectly calibrated\. Bigger dots hold more answers\. Grey bars: /,
+    );
+    drawn.unmount();
+    const empty = key([]);
+    expect(empty.getByTestId('chart-caption')).toHaveTextContent(/^Dashed line: perfectly calibrated\.$/);
+    expect(empty.getByTestId('chart-caption')).not.toHaveTextContent(/Bigger dots/);
   });
 });

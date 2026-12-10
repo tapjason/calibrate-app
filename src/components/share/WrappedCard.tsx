@@ -280,7 +280,7 @@ export const WrappedCard = forwardRef<View, WrappedCardProps>(function WrappedCa
           style={[styles.line, { color: theme.muted }]}
           testID="wrapped-biggest-miss"
         >
-          Surest call that didn&apos;t happen: {summary.biggest_miss.confidence}%
+          Surest call that didn’t happen: {summary.biggest_miss.confidence}%
           {titleOf(summary.biggest_miss)}
         </Text>
       )}

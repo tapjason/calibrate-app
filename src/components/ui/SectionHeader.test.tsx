@@ -1,9 +1,22 @@
 import { render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+
+import { space } from '@/constants/theme';
 
 import { SectionHeader } from './SectionHeader';
 
 // Roadmap D33: "Ready to answer · 10" became a heading with the count apart.
 describe('SectionHeader', () => {
+  // The review of 1.2.0: over a settings card it started at the card's edge
+  // while every footer under a card starts 16 in.
+  it('takes a settings card’s footer inset only when asked', () => {
+    const { rerender } = render(<SectionHeader title="Hidden" testID="h" />);
+    const style = () => StyleSheet.flatten(screen.getByTestId('h').props.style);
+    expect(style().paddingHorizontal).toBeUndefined();
+    rerender(<SectionHeader title="Hidden" inset testID="h" />);
+    expect(style().paddingHorizontal).toBe(space.lg);
+  });
+
   it('sets the count apart instead of joining it with a dot', () => {
     render(<SectionHeader title="Ready to answer" count={10} />);
     expect(screen.getByText('Ready to answer')).toBeTruthy();

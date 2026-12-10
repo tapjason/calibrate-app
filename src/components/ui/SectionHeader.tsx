@@ -10,6 +10,12 @@ interface SectionHeaderProps {
   count?: number;
   /** What the count counts, spoken with it: "Next 7 days, 7 predictions". */
   unit?: { one: string; other: string };
+  /**
+   * Over a settings card (You's pages): the heading starts where the card's
+   * footer and its rows' words do, as iOS insets a group's header, not at the
+   * card's edge. Lists on Today, History and Insights leave it out.
+   */
+  inset?: boolean;
   testID?: string;
 }
 
@@ -19,7 +25,7 @@ interface SectionHeaderProps {
  * numbers belongs. It replaced "Ready to answer · 10", the small grey label
  * with a middle dot that sat above most lists.
  */
-export function SectionHeader({ title, count, unit, testID }: SectionHeaderProps) {
+export function SectionHeader({ title, count, unit, inset = false, testID }: SectionHeaderProps) {
   // A bare number after the title said nothing of what it counted (playtest
   // 2026-11-08b, finding 29).
   // Grouped like every other count, "1,001" (blind playtest 2026-11-12,
@@ -29,7 +35,7 @@ export function SectionHeader({ title, count, unit, testID }: SectionHeaderProps
     count === undefined ? '' : `, ${shown}${unit ? ` ${count === 1 ? unit.one : unit.other}` : ''}`;
   return (
     <View
-      style={styles.row}
+      style={[styles.row, inset && styles.inset]}
       accessible
       accessibilityRole="header"
       accessibilityLabel={`${title}${counted}`}
@@ -49,6 +55,8 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
     marginTop: space.lg,
   },
+  // A settings card's footer inset (SettingsGroup's `footer`).
+  inset: { paddingHorizontal: space.lg },
   title: { ...type.headline, color: colors.textPrimary, flexShrink: 1 },
   count: { ...type.subhead, ...tabularNums, color: colors.textSecondary },
 });

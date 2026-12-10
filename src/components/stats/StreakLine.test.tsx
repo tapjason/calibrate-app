@@ -60,7 +60,7 @@ describe('StreakLine (roadmap D2)', () => {
     );
     expect(screen.getByTestId('streak-line-rest')).toHaveTextContent('Yesterday was a rest day. 1 more saved');
     expect(screen.getByTestId('streak-line').props.accessibilityLabel).toBe(
-      '9-day streak. One prediction today makes it 10. Yesterday was a rest day. 1 more saved.',
+      '9-day streak. One prediction today makes it\u00A010. Yesterday was a rest day. 1 more saved.',
     );
   });
 
@@ -146,7 +146,7 @@ describe('StreakLine, clearer (step 193)', () => {
     expect(screen.getByTestId('streak-line-headline')).toHaveTextContent('149 day streak');
     // VoiceOver keeps "149-day streak".
     expect(screen.getByTestId('streak-line').props.accessibilityLabel).toBe(
-      '149-day streak. One prediction today makes it 150.',
+      '149-day streak. One prediction today makes it\u00A0150.',
     );
   });
 
@@ -166,7 +166,7 @@ describe('StreakLine, clearer (step 193)', () => {
     );
     // The spoken sentence is as it was.
     expect(screen.getByTestId('streak-line').props.accessibilityLabel).toBe(
-      '149-day streak. One prediction today makes it 150.',
+      '149-day streak. One prediction today makes it\u00A0150.',
     );
   });
 
@@ -188,7 +188,7 @@ describe('StreakLine, clearer (step 193)', () => {
     render(<StreakLine status={running({ streak: 150, today: 2, todayCounts: true })} />);
     expect(screen.queryByTestId('streak-line-goal-name')).toBeNull();
     const name = screen.getByTestId('streak-line-goal-name', HIDDEN);
-    expect(name).toHaveTextContent("Today's goal");
+    expect(name).toHaveTextContent("Today’s goal");
     expect(StyleSheet.flatten(name.props.style).fontSize).toBe(type.caption.fontSize);
     expect(StyleSheet.flatten(name.props.style).color).toEqual(colors.textTertiary);
     const goal = screen.getByTestId('streak-line-goal', HIDDEN);
@@ -198,6 +198,33 @@ describe('StreakLine, clearer (step 193)', () => {
     expect(screen.getByTestId('streak-line-pip-0', HIDDEN)).toBeTruthy();
     expect(goal).toContainElement(screen.getByTestId('streak-line-pip-2', HIDDEN));
     expect(goal).toContainElement(name);
+  });
+
+  // The review of 1.2.0: on an iPhone 17 (402pt) at the default size "Today’s goal"
+  // broke onto two lines under the dots. One line from 360pt up to 1.15×
+  // text; narrower, or larger text, the two-line caption that keeps the dots
+  // beside the words at 320pt.
+  it('names the goal on one line where it fits, on two where it would push the dots down', () => {
+    const cases: Array<[number, number, string]> = [
+      [402, 1, 'Today’s\u00A0goal'],
+      [393, 1, 'Today’s\u00A0goal'],
+      [375, 1.15, 'Today’s\u00A0goal'],
+      [320, 1, 'Today’s\ngoal'],
+      [402, 1.3, 'Today’s\ngoal'],
+    ];
+    for (const [width, fontScale, words] of cases) {
+      const dims = jest
+        .spyOn(require('react-native/Libraries/Utilities/useWindowDimensions'), 'default')
+        .mockReturnValue({ width, height: 852, scale: 3, fontScale });
+      try {
+        const view = render(<StreakLine status={running({ streak: 150, today: 1, todayCounts: true })} />);
+        const name = view.getByTestId('streak-line-goal-name', HIDDEN);
+        expect(name.props.children).toBe(words);
+        view.unmount();
+      } finally {
+        dims.mockRestore();
+      }
+    }
   });
 
   // The quietest grey is 4.4:1 on the checkpoint tint, under the text floor.

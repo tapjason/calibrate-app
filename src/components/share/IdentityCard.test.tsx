@@ -2,18 +2,13 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { StyleSheet } from 'react-native';
 import Svg from 'react-native-svg';
 
-import type { BucketStat, ShareCard } from '@/types';
+import { holdRanges } from '@/components/ui/holdRanges';
+import { CARD_THEMES, DEFAULT_THEME } from '@/constants/cardThemes';
+import { CARD_MAX_SCALE } from '@/constants/theme';
+import { computeCalibrationPoints, type CalibrationPoint } from '@/engine/calibration';
+import type { ShareCard } from '@/types';
 
-import { STRIP_KEY } from './cardCopy';
-import {
-  CARD_MIN_TYPE,
-  contentFit,
-  FIT_ROUNDING_ROOM,
-  FIT_WRAP_SLACK,
-  fitScale,
-  scaleSizes,
-  typeFit,
-} from './cardFit';
+import { contentFit, FIT_ROUNDING_ROOM, FIT_WRAP_SLACK, fitScale, scaleSizes } from './cardFit';
 import { IdentityCard } from './IdentityCard';
 
 const CARD: ShareCard = {
@@ -89,44 +84,6 @@ describe('contentFit', () => {
     for (const natural of [365, 430, 520, 700]) {
       expect(natural * contentFit(364, natural)).toBeLessThanOrEqual(364 - FIT_ROUNDING_ROOM + 1e-9);
     }
-  });
-});
-
-// Code review 2026-12-01: shrunk to fit, the strip's 12 pt key and ends drew
-// at about 10 on a crowded Post card, under the 11 pt floor.
-describe('the 11 pt floor', () => {
-  it('stops type at 11 pt, and leaves type designed under it alone', () => {
-    expect(CARD_MIN_TYPE).toBe(11);
-    expect(typeFit(12, 0.95)).toBeCloseTo(0.95);
-    expect(typeFit(12, 0.84)).toBeCloseTo(11 / 12);
-    expect(typeFit(12, 0)).toBeCloseTo(11 / 12);
-    expect(typeFit(10, 0.5)).toBe(1);
-    expect(typeFit(12, 1)).toBe(1);
-  });
-
-  it('keeps a floored style’s type at the floor, and its margins at the fit', () => {
-    const base = {
-      key: { fontSize: 12, lineHeight: 15, marginTop: 2 },
-      other: { fontSize: 12, lineHeight: 15, marginTop: 2 },
-    };
-    const out = scaleSizes(base, 0.8, ['key']);
-    expect(out.key.fontSize).toBeCloseTo(11);
-    expect(out.key.lineHeight).toBeCloseTo(15 * (11 / 12));
-    expect(out.key.marginTop).toBeCloseTo(1.6);
-    expect(out.other.fontSize).toBeCloseTo(9.6);
-    expect(scaleSizes(base, 1, ['key'])).toBe(base);
-  });
-
-  it('fits the rest around floored lines, so the whole still comes inside the room', () => {
-    const floored = { height: 30, minFit: 11 / 12 };
-    const fit = contentFit(364, 430, floored);
-    expect(fit).toBeCloseTo((364 - FIT_ROUNDING_ROOM - 30 * (11 / 12)) / (430 - 30));
-    expect(fit).toBeLessThan(contentFit(364, 430));
-    expect((430 - 30) * fit + 30 * (11 / 12)).toBeLessThanOrEqual(364 - FIT_ROUNDING_ROOM + 1e-9);
-    // Above the floor, or with nothing floored, the fit is as it was.
-    expect(contentFit(364, 380, floored)).toBe(contentFit(364, 380));
-    expect(contentFit(364, 430, { height: 0, minFit: 11 / 12 })).toBe(contentFit(364, 430));
-    expect(contentFit(400, 380, floored)).toBe(1);
   });
 });
 
@@ -234,192 +191,139 @@ describe('IdentityCard on its canvas', () => {
   });
 });
 
-const strip = (low: number, direction: BucketStat['direction'], n = 12): BucketStat => ({
-  low,
-  high: low + 20,
-  total_resolved: n,
-  resolved_yes: Math.round(n / 2),
-  stated_confidence_mean: low + 10,
-  actual_rate: 0.5,
-  bucket_error: 0,
-  direction,
-  chance_low: 0,
-  chance_high: 1,
-  expected_yes: 0,
-});
+/** `n` answers at `confidence`, the first `yes` of them happened. */
+const calls = (confidence: number, n: number, yes: number): CalibrationPoint[] =>
+  Array.from({ length: n }, (_, i) => ({ confidence, yes: i < yes }));
+// Through the engine, so the luck rule (D35) decides what leans.
+const bucketsOf = (...groups: CalibrationPoint[][]) =>
+  computeCalibrationPoints(groups.flat()).buckets;
 
-// Roadmap D47 (playtest 2026-11-08 finding 16, 2026-11-10 finding 8): the
-// five-dot row had no label, and under tritanopia "on the line" and "too
-// cautious" were one colour. Now its ends say what it runs over, and each
-// mark's shape says which way its range went.
-describe('IdentityCard strip, labelled and not colour-only (roadmap D47)', () => {
-  const buckets = [
-    strip(40, 'calibrated'),
-    strip(60, 'underconfident'),
-    strip(80, 'overconfident', 30),
-  ];
+/** The longest line the card can say: a range on each side. */
+const BOTH = bucketsOf(calls(88, 40, 20), calls(65, 40, 39));
+const BOTH_LINE = 'I’m too sure at 80–100% and too cautious at 60–80%.';
 
-  it('marks each range by shape, an empty one by a dash, between 0% and 100%', () => {
-    render(<IdentityCard card={CARD} format="post" buckets={buckets} />);
-    for (const id of [
-      'card-strip-0-empty',
-      'card-strip-20-empty',
-      'card-strip-40-calibrated',
-      'card-strip-60-underconfident',
-      'card-strip-80-overconfident',
-    ]) {
-      expect(screen.getByTestId(id, { includeHiddenElements: true })).toBeTruthy();
+// The owner's note #61: the strip under the receipt ("0% • • ○ ○ ▼ 100%")
+// and its two-line key read as ambiguous. The card says the chart's read in
+// one sentence instead, in the receipt's type, as its second half.
+describe('IdentityCard lean line (the owner’s note #61)', () => {
+  it('says the chart’s read under the receipt, in the receipt’s type, with no strip or key', () => {
+    render(<IdentityCard card={CARD} format="post" buckets={BOTH} />);
+    const line = screen.getByTestId('card-lean');
+    // Ranges held whole, so no line ends on "80–".
+    expect(line.props.children).toBe(holdRanges(BOTH_LINE));
+    expect(line.props.maxFontSizeMultiplier).toBe(CARD_MAX_SCALE);
+    expect(flat(line)).toEqual(flat(screen.getByTestId('card-receipt')));
+    expect(flat(line).color).toBe(DEFAULT_THEME.foreground);
+    // Straight after the receipt, before the badges.
+    const order = within(screen.getByTestId('card-content'))
+      .getAllByText(/./)
+      .map((n) => String(n.props.children));
+    expect(order.indexOf(holdRanges(BOTH_LINE))).toBe(
+      order.findIndex((t) => t.startsWith('Calibration 92/100')) + 1,
+    );
+    // Nothing of the strip is left: its marks, its ends or its key.
+    expect(screen.queryAllByTestId(/^card-strip/, hidden)).toHaveLength(0);
+    for (const gone of ['0%', '100%', /[▲▼○•]/, /under 10 answers/]) {
+      expect(screen.queryAllByText(gone, hidden)).toHaveLength(0);
     }
-    const row = within(screen.getByTestId('card-strip', hidden));
-    expect(row.getByText('0%', hidden)).toBeTruthy();
-    expect(row.getByText('100%', hidden)).toBeTruthy();
   });
 
-  // 1.1.3, the owner's iPhone: left to wrap, the key's first line ended on a
-  // separator and its second opened on the under-10 dot.
-  it('sets its key as two lines, the leans over the rest, in both shapes', () => {
-    for (const format of ['post', 'story'] as const) {
-      const { unmount } = render(<IdentityCard card={CARD} format={format} buckets={buckets} />);
-      const key = screen.getByTestId('card-strip-key', hidden);
-      expect(key.props.children).toBe(STRIP_KEY);
-      expect(String(key.props.children).split('\n')).toHaveLength(2);
+  it('reads in the theme’s own ink on every theme, light and dark', () => {
+    for (const theme of CARD_THEMES) {
+      const { unmount } = render(
+        <IdentityCard card={CARD} format="post" theme={theme} buckets={BOTH} />,
+      );
+      expect(flat(screen.getByTestId('card-lean')).color).toBe(theme.foreground);
+      expect(flat(screen.getByTestId('card-receipt')).color).toBe(theme.foreground);
       unmount();
     }
   });
 
-  it('says the strip in words to VoiceOver, inside the card’s one label', () => {
-    render(<IdentityCard card={CARD} format="post" buckets={buckets} />);
-    const label = screen.getByRole('image').props.accessibilityLabel as string;
-    expect(label).toContain(
-      'By range, low to high: 40 to 60%, no clear lean; 60 to 80%, too cautious; 80 to 100%, too sure.',
+  it('shows on both shapes and on the compact card', () => {
+    for (const format of ['post', 'story', undefined] as const) {
+      const { unmount } = render(<IdentityCard card={CARD} format={format} buckets={BOTH} />);
+      expect(screen.getByTestId('card-lean').props.children).toBe(holdRanges(BOTH_LINE));
+      unmount();
+    }
+  });
+
+  it('names one range’s lean, and says "no clear lean" with no subject', () => {
+    const { unmount } = render(
+      <IdentityCard card={CARD} format="post" buckets={bucketsOf(calls(88, 60, 45))} />,
+    );
+    expect(screen.getByTestId('card-lean').props.children).toBe(
+      holdRanges('I’m overconfident at 80–100%.'),
+    );
+    unmount();
+    render(<IdentityCard card={CARD} format="post" buckets={bucketsOf(calls(66, 21, 12))} />);
+    expect(screen.getByTestId('card-lean').props.children).toBe(
+      holdRanges('No clear lean at 60–80%.'),
     );
   });
 
-  // Roadmap D58: under 10 answers a range has no lean mark, only a grey dot,
-  // and its words agree.
-  it('marks a range under 10 answers neutrally, not by its lean', () => {
+  it('says the same sentence to VoiceOver, inside the card’s one label', () => {
+    render(<IdentityCard card={CARD} format="post" buckets={BOTH} />);
+    const label = screen.getByRole('image').props.accessibilityLabel as string;
+    expect(label).toContain(`scored answers. ${BOTH_LINE} By category:`);
+    expect(label).not.toMatch(/By range|too few to read yet/);
+  });
+
+  // Roadmap D58, the strip's own gate: not until some range has 10 answers.
+  it('says nothing, on the card or aloud, while every range is under 10', () => {
     render(
       <IdentityCard
         card={CARD}
         format="post"
-        buckets={[strip(60, 'underconfident', 9), strip(80, 'overconfident', 30)]}
+        buckets={bucketsOf(calls(66, 9, 5), calls(88, 8, 4))}
       />,
     );
-    expect(screen.getByTestId('card-strip-60-thin', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.queryByTestId('card-strip-60-underconfident', { includeHiddenElements: true })).toBeNull();
-    const label = screen.getByRole('image').props.accessibilityLabel as string;
-    expect(label).toContain('60 to 80%, too few to read yet; 80 to 100%, too sure.');
+    expect(screen.queryByTestId('card-lean')).toBeNull();
+    expect(screen.getByRole('image').props.accessibilityLabel).not.toMatch(/I’m|lean/);
   });
 
-  it('marks a range by its lean from exactly 10 answers, as the text share does', () => {
-    render(<IdentityCard card={CARD} format="post" buckets={[strip(80, 'overconfident', 10)]} />);
-    expect(screen.getByTestId('card-strip-80-overconfident', { includeHiddenElements: true })).toBeTruthy();
-  });
-
-  // Roadmap D58 (owner, 2026-11-10): not an all-grey strip.
-  it('draws no strip, and says none, while every range is under 10', () => {
-    render(
-      <IdentityCard
-        card={CARD}
-        format="post"
-        buckets={[strip(60, 'underconfident', 9), strip(80, 'overconfident', 8)]}
-      />,
+  it('says nothing without a rating, or without answers', () => {
+    const { unmount } = render(
+      <IdentityCard card={{ ...CARD, rating: null }} format="post" buckets={BOTH} />,
     );
-    expect(screen.queryByTestId('card-strip', { includeHiddenElements: true })).toBeNull();
-    expect(screen.getByRole('image').props.accessibilityLabel).not.toContain('By range');
-  });
-
-  it('draws no strip, and says none, without a rating', () => {
-    render(<IdentityCard card={{ ...CARD, rating: null }} format="post" buckets={buckets} />);
-    expect(screen.queryByTestId('card-strip', { includeHiddenElements: true })).toBeNull();
-    expect(screen.getByRole('image').props.accessibilityLabel).not.toContain('By range');
+    expect(screen.queryByTestId('card-lean')).toBeNull();
+    expect(screen.getByRole('image').props.accessibilityLabel).not.toMatch(/I’m|lean/);
+    unmount();
+    render(<IdentityCard card={CARD} format="post" />);
+    expect(screen.queryByTestId('card-lean')).toBeNull();
   });
 });
 
-// Code review 2026-12-01: on the owner's crowded demo card (five chips and
-// the strip) the Post card's fit took the strip's key and its 0% / 100% ends
-// to about 10 pt. They stop at 11, and the rest shrinks a little more to make
-// room for the key's floored height.
-describe('IdentityCard strip type, never under 11 pt', () => {
-  const buckets = [
-    strip(40, 'calibrated'),
-    strip(60, 'underconfident'),
-    strip(80, 'overconfident', 30),
-  ];
-  const KEY = 30; // two lines of 15 at full size
-  const MIN_FIT = 11 / 12;
-
-  /** The measuring copy at `natural` with its key `key` tall, then the room. */
-  function measureWithKey(natural: number, key: number, room: number) {
+// The fit with the strip's rows gone: one factor for every size, the lean
+// line's included, and nothing held at a floor (the floor was the strip
+// key's, code review 2026-12-01).
+describe('IdentityCard lean line on its canvas', () => {
+  it('is in the unseen full-size copy, so the fit makes room for it', () => {
+    render(<IdentityCard card={FIVE_CHIPS} format="post" buckets={BOTH} />);
     const copy = screen.getByTestId('card-measure', hidden);
-    fireEvent(copy, 'layout', layout(natural));
-    fireEvent(within(copy).getByText(/too cautious/, hidden), 'layout', layout(key));
-    fireEvent(screen.getByTestId('card-body'), 'layout', layout(room));
-  }
-  const keyStyle = () => flat(screen.getByTestId('card-strip-key', hidden));
-  const endSizes = () => {
-    const row = within(screen.getByTestId('card-strip', hidden));
-    return ['0%', '100%'].map((end) => flat(row.getByText(end, hidden)).fontSize);
-  };
+    const measured = within(copy).getByText(holdRanges(BOTH_LINE), hidden);
+    expect(flat(measured).fontSize).toBe(15);
+    expect(measured.props.testID).toBeUndefined();
+  });
 
-  it('draws the key and the ends at 11 pt or more on the crowded Post card, and still fits', () => {
-    render(<IdentityCard card={FIVE_CHIPS} format="post" buckets={buckets} />);
-    measureWithKey(430, KEY, 364);
-    const fit = contentFit(364, 430, { height: KEY, minFit: MIN_FIT });
-    // Without the floor it was about 0.84, and the key and ends drew at about 10.
-    expect(12 * contentFit(364, 430)).toBeLessThan(11);
-    expect(fit).toBeLessThan(MIN_FIT);
-
-    const key = keyStyle();
-    expect(key.fontSize).toBeGreaterThanOrEqual(11);
-    expect(key.fontSize).toBeCloseTo(11);
-    expect(key.lineHeight).toBeCloseTo(15 * MIN_FIT);
-    for (const size of endSizes()) {
-      expect(size).toBeGreaterThanOrEqual(11);
-    }
-    // Its two set lines keep their full-size breaks: the full width at its
-    // own factor, inside the body's 312.
-    expect(key.width).toBeCloseTo(312 * MIN_FIT + FIT_WRAP_SLACK);
-    expect(key.width).toBeLessThanOrEqual(312);
-    expect(String(screen.getByTestId('card-strip-key', hidden).props.children).split('\n')).toHaveLength(2);
-
-    // Everything else takes the fit, and the whole comes inside the room.
+  it('shrinks with everything else on a crowded Post card, and the whole comes inside the room', () => {
+    render(<IdentityCard card={FIVE_CHIPS} format="post" buckets={BOTH} />);
+    measure(400, 364);
+    const fit = contentFit(364, 400);
+    expect(fit).toBeLessThan(1);
+    expect(400 * fit).toBeLessThanOrEqual(364 - FIT_ROUNDING_ROOM + 1e-9);
+    const line = flat(screen.getByTestId('card-lean'));
+    expect(line.fontSize).toBeCloseTo(15 * fit);
+    expect(line.lineHeight).toBeCloseTo(21 * fit);
+    expect(flat(screen.getByTestId('card-receipt')).fontSize).toBeCloseTo(15 * fit);
     expect(flat(screen.getByTestId('card-identity')).fontSize).toBeCloseTo(34 * fit);
     expect(flat(screen.getByTestId('card-content')).width).toBeCloseTo(312 * fit + FIT_WRAP_SLACK);
-    expect(key.marginTop).toBeCloseTo(2 * fit);
-    expect((430 - KEY) * fit + KEY * MIN_FIT).toBeLessThanOrEqual(364 - FIT_ROUNDING_ROOM + 1e-9);
-    const badges = screen.getAllByTestId(/^card-badge-/);
-    expect(badges).toHaveLength(5);
-    expect(flat(badges[0]!).paddingHorizontal).toBeCloseTo(10 * fit);
-  });
-
-  it('shrinks the key with everything else while that keeps it at 11 pt or more', () => {
-    render(<IdentityCard card={FIVE_CHIPS} format="post" buckets={buckets} />);
-    measureWithKey(380, KEY, 364);
-    const fit = contentFit(364, 380);
-    expect(fit).toBeGreaterThan(MIN_FIT);
-    expect(keyStyle().fontSize).toBeCloseTo(12 * fit);
-    expect(keyStyle().lineHeight).toBeCloseTo(15 * fit);
-    expect(keyStyle().width).toBeUndefined();
-    for (const size of endSizes()) expect(size).toBeCloseTo(12 * fit);
-  });
-
-  it('leaves a roomy Post card as designed', () => {
-    render(<IdentityCard card={FIVE_CHIPS} format="post" buckets={buckets} />);
-    measureWithKey(340, KEY, 364);
-    expect(keyStyle()).toMatchObject({ fontSize: 12, lineHeight: 15, marginTop: 2 });
-    expect(keyStyle().width).toBeUndefined();
-    expect(endSizes()).toEqual([12, 12]);
-    expect(flat(screen.getByTestId('card-identity')).fontSize).toBe(34);
-    expect(flat(screen.getByTestId('card-content')).width).toBeUndefined();
+    expect(screen.getAllByTestId(/^card-badge-/)).toHaveLength(5);
   });
 
   it('leaves Story as designed', () => {
-    render(<IdentityCard card={FIVE_CHIPS} format="story" buckets={buckets} />);
-    measureWithKey(454, KEY, 460);
-    expect(keyStyle()).toMatchObject({ fontSize: 12, lineHeight: 15, marginTop: 2 });
-    expect(keyStyle().width).toBeUndefined();
-    expect(endSizes()).toEqual([12, 12]);
+    render(<IdentityCard card={FIVE_CHIPS} format="story" buckets={BOTH} />);
+    measure(420, 460);
+    expect(flat(screen.getByTestId('card-lean'))).toMatchObject({ fontSize: 15, lineHeight: 21 });
     expect(flat(screen.getByTestId('card-identity')).fontSize).toBe(34);
     expect(flat(screen.getByTestId('card-content')).width).toBeUndefined();
     expect(transformsIn(screen.getByTestId('identity-card'))).toEqual([]);

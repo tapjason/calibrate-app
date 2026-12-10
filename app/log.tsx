@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -11,7 +11,7 @@ import {
 } from '@/components/prediction/logAgain';
 import { LogPredictionForm } from '@/components/prediction/LogPredictionForm';
 import { useLogDraftGuard } from '@/components/prediction/useLogDraftGuard';
-import { CloseButton } from '@/components/ui/CloseButton';
+import { CloseButton, sheetTitleInset } from '@/components/ui/CloseButton';
 import { colors, space, type } from '@/constants/theme';
 import { useLogDraftStore } from '@/store/logDraftStore';
 import { categoryOptions } from '@/store/categoryStore';
@@ -42,6 +42,7 @@ export default function LogScreen() {
   // today, record audit of step 179): the note says only what's true.
   const [renumberCounted, setRenumberCounted] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const { fontScale } = useWindowDimensions();
   // "Discard prediction" throws the kept draft away too (step 173).
   // Not while replacing a number (D62): the kept draft is another prediction's.
   const guard = useLogDraftGuard(dirty, () => {
@@ -123,8 +124,27 @@ export default function LogScreen() {
           // The way out before anything is saved (roadmap step 79), besides
           // the swipe; a typed draft asks first.
           <View style={styles.header}>
-            <View style={styles.titleBlock}>
-              <Text style={styles.title} accessibilityRole="header">
+            {/* The title's first line centred on the × (it sat 8 above the
+                ×'s centre, the review of 1.2.0); the note under it keeps its
+                spacing. */}
+            <View
+              style={[styles.titleBlock, { paddingTop: sheetTitleInset(type.title2.lineHeight, fontScale) }]}
+              testID="log-sheet-title-block"
+            >
+              {/* Two words, two lines at most: at the largest text sizes
+                  "prediction" alone was wider than the line and broke inside
+                  itself, "New / predicti / on" (the simulator reports behind
+                  owner's note #43). A word that doesn't fit its own line would
+                  need a third, so iOS shrinks the title just enough to keep
+                  each word whole, and only then. At the default size it fits
+                  on one line with room to spare, so nothing there changes. */}
+              <Text
+                style={styles.title}
+                accessibilityRole="header"
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                testID="log-sheet-title"
+              >
                 {draft?.replaces ? 'Another number' : 'New prediction'}
               </Text>
               {draft?.replaces && (

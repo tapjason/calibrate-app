@@ -27,9 +27,9 @@ describe('streakCopy', () => {
       streakCopy(status({ streak: 12, today: 0, todayCounts: false, nextCheckpoint: 30 })),
     ).toMatchObject({
       headline: '12-day streak',
-      detail: 'One prediction today makes it 13',
+      detail: 'One prediction today makes it\u00A013',
       filled: 0,
-      spoken: '12-day streak. One prediction today makes it 13.',
+      spoken: '12-day streak. One prediction today makes it\u00A013.',
     });
   });
 
@@ -49,7 +49,7 @@ describe('streakCopy', () => {
     expect(
       streakCopy(status({ streak: 13, today: 5, todayCounts: true, nextCheckpoint: 30 })),
     ).toMatchObject({
-      detail: "Today's goal met.\nNext milestone: 30\u00A0days",
+      detail: "Today’s goal met.\nNext milestone: 30\u00A0days",
       filled: 3,
     });
   });
@@ -86,11 +86,11 @@ describe('streak checkpoints', () => {
   it('says so the day before, as a gain', () => {
     expect(
       streakCopy(status({ streak: 29, today: 0, todayCounts: false, nextCheckpoint: 30 }))?.detail,
-    ).toBe('One prediction today makes it 30: a full month');
+    ).toBe('One prediction today makes it\u00A030: a full month');
     // Once today has counted, the day before is tomorrow's.
     expect(
       streakCopy(status({ streak: 6, today: 3, todayCounts: true, nextCheckpoint: 7 }))?.detail,
-    ).toBe('Today counts. Tomorrow can make it 7: a full week');
+    ).toBe('Today counts. Tomorrow can make it\u00A07: a full week');
   });
 
   it('has a name for each', () => {
@@ -124,7 +124,7 @@ describe('streakCopy, the row figure and flame (step 193)', () => {
       count: '149',
       unit: 'day streak',
       headline: '149-day streak',
-      spoken: '149-day streak. One prediction today makes it 150.',
+      spoken: '149-day streak. One prediction today makes it\u00A0150.',
     });
   });
 
@@ -179,7 +179,7 @@ describe('streakCopy — rest days', () => {
   it('says when the next one comes while none is saved', () => {
     expect(running({ nextRestAt: 14 })).toMatchObject({
       rest: 'A rest day comes with day\u00A014',
-      spoken: '9-day streak. One prediction today makes it 10. A rest day comes with day\u00A014.',
+      spoken: '9-day streak. One prediction today makes it\u00A010. A rest day comes with day\u00A014.',
     });
   });
 

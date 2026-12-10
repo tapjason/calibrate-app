@@ -78,8 +78,11 @@ const NETWORK_MARKER_COUNTS: Readonly<Record<string, Readonly<Record<string, num
   'src/analytics/flush.ts': { '.from(…)': 1, 'getSupabaseClient(': 1 },
   // 13 since round 2, item 1: `Purchases.isAnonymous()` (a local read in the
   // SDK), reached only through configureBilling, logOutBilling and
-  // settleOwedLogOut.
-  'src/billing/revenuecat.ts': { Purchases: 13, "require('react-native-purchases')": 1 },
+  // settleOwedLogOut. 14 since 1.2.0: `Purchases.showManageSubscriptions()`
+  // (Apple's manage-subscriptions sheet), reached only through
+  // openManageSubscriptions, after apiKeyForPlatform and only once RevenueCat
+  // is configured; without them it opens Apple's page (Linking) instead.
+  'src/billing/revenuecat.ts': { Purchases: 14, "require('react-native-purchases')": 1 },
   'src/store/authStore.ts': { '.getSession(': 1, '.onAuthStateChange(': 1, 'getSupabaseClient(': 1 },
   'src/supabase/account.ts': {
     '.auth.getUser(': 1,

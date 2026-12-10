@@ -857,13 +857,13 @@ describe('authStore.signOut always ends the session on this phone', () => {
 
   // Round 7 (L3): the account's rows go before the session ends (round 6),
   // so here the error says they went (`SIGN_OUT_FAILED_AFTER_WIPE`). Was: the
-  // session's own error, "Couldn't sign you out on this phone. Try again.",
+  // session's own error, "Couldn’t sign you out on this phone. Try again.",
   // which a wipe that didn't go still returns (authStore.signOut.test.ts).
   it('when even this phone could not end it, stays signed in and says so', async () => {
     await signedInAs('user-1');
     mocked.signOut.mockResolvedValue({
       ok: false,
-      error: "Couldn't sign you out on this phone. Try again.",
+      error: "Couldn’t sign you out on this phone. Try again.",
     });
     scheduler().dismissDeliveredReminderWords.mockClear();
 
@@ -957,8 +957,8 @@ describe('authStore.deleteAccount: what goes with the account', () => {
   });
 
   it.each([
-    ["the server's own failure", "Couldn't delete your account right now. Nothing has been deleted. Try again in a moment."],
-    ['no answer either way', "Couldn't confirm whether your account was deleted. Check your connection and try again."],
+    ["the server's own failure", "Couldn’t delete your account right now. Nothing has been deleted. Try again in a moment."],
+    ['no answer either way', "Couldn’t confirm whether your account was deleted. Check your connection and try again."],
   ])('on %s, touches nothing on this phone', async (_label, error) => {
     coachShowing();
     server.deleteAccountOnServer.mockResolvedValue({ ok: false, error });
@@ -974,7 +974,7 @@ describe('authStore.deleteAccount: what goes with the account', () => {
 
   it('stays signed in on this phone only when even the local sign-out failed', async () => {
     server.deleteAccountOnServer.mockResolvedValue({ ok: true, appleRevoked: false });
-    mocked.signOutLocal.mockResolvedValue({ ok: false, error: "Couldn't sign you out on this phone. Try again." });
+    mocked.signOutLocal.mockResolvedValue({ ok: false, error: "Couldn’t sign you out on this phone. Try again." });
 
     // The account is gone and the phone wiped: still a success.
     await expect(useAuthStore.getState().deleteAccount()).resolves.toEqual({ ok: true, appleNotRevoked: false });

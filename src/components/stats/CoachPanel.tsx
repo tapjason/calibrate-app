@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LOCAL_ONLY_COACH } from '@/components/age/localOnlyCopy';
 import { Button } from '@/components/ui/Button';
+import { PLUS_NAME } from '@/constants/app';
 import { colors, FONT_FAMILY, radius, space, tabularNums, type } from '@/constants/theme';
 import { useAgeStore } from '@/store/ageStore';
 import { useAuthStore } from '@/store/authStore';
@@ -114,7 +115,7 @@ export function CoachPanel({
       <View style={styles.wrap} testID="coach-needs-account">
         <Text accessibilityRole="header" style={styles.heading}>Coach</Text>
         <Text style={styles.muted}>
-          Sign in to use Coach. It runs on our server, which needs to know it's
+          Sign in to use Coach. It runs on our server, which needs to know it’s
           you. Your predictions come with you.
         </Text>
         {onSignIn && (
@@ -134,7 +135,7 @@ export function CoachPanel({
       <View style={styles.wrap} testID="coach-disabled">
         <Text accessibilityRole="header" style={styles.heading}>Coach</Text>
         <Text style={styles.muted}>
-          Turn Coach on under You to get AI feedback on your calibration.
+          {`Turn Coach on in You, under ${PLUS_NAME}, to get AI feedback on your calibration.`}
         </Text>
       </View>
     );
@@ -186,7 +187,7 @@ export function CoachPanel({
 
       {nothingBacked && (
         <Text style={styles.muted} testID="coach-nothing-backed">
-          Coach didn't find anything it could back with your numbers this time. Try again
+          Coach didn’t find anything it could back with your numbers this time. Try again
           later.
         </Text>
       )}
@@ -197,8 +198,8 @@ export function CoachPanel({
         // "Get feedback" below is the way to try again. Not "Restore
         // purchases": the paywall shows a Plus user no Restore button.
         <Text style={styles.muted} testID="coach-not-confirmed">
-          Coach couldn't confirm your Plus subscription yet. Try again in a few
-          minutes. If it keeps happening, use Help and support in You.
+          Coach couldn’t confirm your Plus subscription yet. Try again in a few
+          minutes. If it keeps happening, use Help and support in You, under Help.
         </Text>
       )}
 
@@ -206,7 +207,7 @@ export function CoachPanel({
         // No request was made: the Coach reads scored answers only, and a
         // same-day answer isn't one (D41). Step 189; it read "unavailable".
         <Text style={styles.muted} testID="coach-nothing-scored">
-          Coach reads your scored answers, and you don't have one yet. An answer
+          Coach reads your scored answers, and you don’t have one yet. An answer
           counts from the day after you logged the prediction.
         </Text>
       )}

@@ -90,3 +90,29 @@ describe('UnlockProgress', () => {
     );
   });
 });
+
+// Owner's note #43 (the simulator passes of 2026-11-22 and 11-25): at the
+// largest text size "Calibrating" was wider than Today's line and broke inside
+// the word, "Calibratin / g". It keeps to one line, which iOS shrinks only
+// when it would overflow; at the default size it fits with room to spare, so
+// nothing there changes. The line under it still wraps between words.
+describe('UnlockProgress at the largest text size', () => {
+  it('keeps "Calibrating" whole on one line, shrunk to fit, and lets the lead wrap by word', () => {
+    render(
+      <UnlockProgress
+        resolved={0}
+        pending={1}
+        total={20}
+        lead="Your first answer lands tomorrow evening."
+        testID="progress"
+      />,
+    );
+    const title = screen.getByTestId('progress-title');
+    expect(title).toHaveTextContent('Calibrating');
+    expect(title.props.numberOfLines).toBe(1);
+    expect(title.props.adjustsFontSizeToFit).toBe(true);
+    // No cap: it keeps its place above the lead, which scales freely.
+    expect(title.props.maxFontSizeMultiplier).toBeUndefined();
+    expect(screen.getByTestId('progress-lead').props.numberOfLines).toBeUndefined();
+  });
+});

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { BucketDots } from '@/components/stats/BucketDots';
@@ -120,6 +120,14 @@ interface CalibrationViewProps {
   unlockEstimate?: string | null;
   /** Plain counts over every category, for the first look at 10 (D62). */
   overallCounts?: CategoryCounts | null;
+  /**
+   * Whether Insights is the tab chosen in the tab bar (the route reads it from
+   * the tab navigator). The tab stays mounted, so "See what’s here so far"
+   * closes when another tab is chosen, and is closed on every visit (D85). A
+   * sheet over Insights isn't a visit elsewhere: it stays true under one, and
+   * the fold stays as it was. True when left out.
+   */
+  focused?: boolean;
 }
 
 /**
@@ -127,6 +135,10 @@ interface CalibrationViewProps {
  * actual, with a dashed perfect-calibration diagonal); below it each
  * non-empty bucket gets a row with the exact stated/actual numbers and the
  * sample size that point is built from.
+ *
+ * While the rating calibrates, only the summary shows; the chart and the
+ * badges wait behind one line, and from the first scored answer behind a
+ * fold, "See what’s here so far" (owner's note #2).
  */
 export function CalibrationView({
   userStat,
@@ -154,6 +166,7 @@ export function CalibrationView({
   categoryCounts = {},
   unlockEstimate = null,
   overallCounts = null,
+  focused = true,
 }: CalibrationViewProps) {
   // Re-render on a rename (roadmap D39): "Furthest off" kept the old name
   // until something else redrew Insights (blind playtest 2026-11-12d, run 2).
@@ -168,6 +181,18 @@ export function CalibrationView({
   const [showFine, setShowFine] = useState(false);
   // What would have matched, behind a tap on the furthest-off line (D76).
   const [showFurthest, setShowFurthest] = useState(false);
+  // While the rating calibrates, the chart and the badges wait behind one
+  // line and a fold (owner's note #2: Insights was too much for a new user).
+  // Not stored, and closed on every visit (D85): the tab stays mounted, so it
+  // closes when another tab is chosen, before the next visit can show it open.
+  const [showEarly, setShowEarly] = useState(false);
+  useEffect(() => {
+    if (!focused) setShowEarly(false);
+  }, [focused]);
+  const calibrating = !headline || headline.provisional;
+  // The fold only once there's a dot to show, and only once stats are read.
+  const canPeek = !!userStat && calibration.buckets.length > 0;
+  const showSections = !calibrating || (canPeek && showEarly);
   // The lines under the rating that only some people want (D62), in their
   // old order: the Brier line (secondary and quiet, D24; from BRIER_MIN_N,
   // D62), then what the record leaves out or counted.
@@ -376,142 +401,175 @@ export function CalibrationView({
         </View>
       ) : null}
 
-      {/* Title = takeaway, subtitle = natural frequencies (DESIGN_SYSTEM §7.2). */}
-      <Text accessibilityRole="header" style={styles.chartTitle} testID="chart-takeaway">
-        {holdRanges(takeaway.title)}
-      </Text>
-      {takeaway.subtitle && (
-        <Text style={styles.chartSubtitle}>{holdRanges(takeaway.subtitle)}</Text>
-      )}
-
-      {/* Drawn even when empty: a ghost frame shows what's coming. */}
-      <CalibrationChart buckets={calibration.buckets} />
-      {calibration.buckets.length === 0 && (
-        <Text style={styles.empty}>Answer a prediction and your first dot lands here.</Text>
-      )}
-
-      <CoverageRow buckets={calibration.buckets} onSelectRange={onSelectRange} />
-
-      {calibration.buckets.length > 0 && (
+      {/* While the rating calibrates (owner's note #2), the chart and the
+          badges wait: one line says when they come, and from the first
+          scored answer a fold opens what's there so far. With no stats read
+          yet (a new install before its first write), the line alone. */}
+      {calibrating && (
         <>
-          <Pressable
-            onPress={() => setShowTable((v) => !v)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showTable }}
-            // The cross-platform prop as well: react-native-web maps this one (step 96).
-            aria-expanded={showTable}
-            hitSlop={8}
-            testID="chart-table-toggle"
-            style={styles.tableToggle}
-          >
-            <Text style={styles.tableToggleText}>
-              {showTable ? 'Hide the counts' : 'Show the counts'}
-            </Text>
-          </Pressable>
-          {showTable &&
-            calibration.buckets.map((b) => (
-              <View key={b.low} style={styles.bucket} testID={`bucket-${b.low}`}>
-                <View style={styles.bucketRow}>
-                  <Text style={styles.bucketLabel}>{rangeLabel(b)}</Text>
-                  <Text style={styles.bucketDetail}>
-                    said {Math.round(b.stated_confidence_mean)}%, happened{' '}
-                    {Math.round(b.actual_rate * 100)}%
-                    {/* The grey capsule's range, in numbers (roadmap D4). */}
-                    {holdRanges(`, chance ${Math.round(b.chance_low * 100)}–${Math.round(b.chance_high * 100)}%`)}
-                  </Text>
-                  <Text style={styles.bucketCount}>n={b.total_resolved}</Text>
-                </View>
-                {/* The same range as dots (roadmap D4): filled happened,
-                    the bar is where your numbers said they'd stop. */}
-                <BucketDots
-                  total={b.total_resolved}
-                  happened={b.resolved_yes}
-                  expected={b.expected_yes}
-                  testID={`bucket-${b.low}-dots`}
-                />
-                <Text style={styles.bucketExpected} testID={`bucket-${b.low}-expected`}>
-                  {/* One phrasing for an expected count, the chart title's (D57). */}
-                  {b.resolved_yes} of {b.total_resolved} happened; your numbers expected{' '}
-                  {expectedPhrase(b.expected_yes)}.
-                </Text>
-              </View>
-            ))}
-        </>
-      )}
-
-      <View style={styles.sectionGap}>
-        <SectionHeader title="Category badges" />
-      </View>
-      {/* What the medals are, once, where badges are introduced (D80: the
-          tier names were confusing at first). */}
-      <Text style={styles.badgesIntro} testID="badges-intro">
-        {BADGES_INTRO}
-      </Text>
-      {/* The area furthest off, said plainly (roadmap D37): a power user found
-          her finance pattern only through History's filters. What would have
-          matched, and how it fits the badge, unfold under it in place (D76),
-          as "More about your record" does. */}
-      {furthestOff && (
-        <>
-          <Pressable
-            onPress={() => setShowFurthest((v) => !v)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showFurthest }}
-            aria-expanded={showFurthest}
-            // The visible first line in both states (web accessibility
-            // snapshot, 2026-11-23); the expanded state says it is open, and
-            // the detail under it is read on its own, not twice (code review
-            // 2026-11-23).
-            accessibilityLabel={furthestOffLine(furthestOff, categoryTitle(furthestOff.category))}
-            style={styles.patternRow}
-            testID="stats-furthest-off-toggle"
-          >
-            <Text style={styles.pattern} testID="stats-furthest-off">
-              {furthestOffLine(furthestOff, categoryTitle(furthestOff.category))}
-            </Text>
-            <Icon
-              sf={showFurthest ? 'chevron.up' : 'chevron.down'}
-              fallback={showFurthest ? 'chevron-up' : 'chevron-down'}
-              size={14}
-              color={colors.textTertiary}
-            />
-          </Pressable>
-          {showFurthest && (
-            <Text style={styles.patternDetail} testID="stats-furthest-off-detail">
-              {furthestOffDetail(furthestOff, furthestBadge)}
-            </Text>
+          <Text style={styles.later} testID="insights-later">
+            Your chart and badges show up here once your score unlocks.
+          </Text>
+          {canPeek && (
+            <Pressable
+              onPress={() => setShowEarly((v) => !v)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showEarly }}
+              aria-expanded={showEarly}
+              hitSlop={8}
+              style={[styles.tableToggle, showEarly && styles.earlyOpen]}
+              testID="insights-early-toggle"
+            >
+              <Text style={styles.tableToggleText}>
+                {/* Its own undo, not "Show less": open under an open "More
+                    about your record", two "Show less" sat one above the
+                    other (the review of 1.2.0). */}
+                {showEarly ? 'Hide what’s here so far' : 'See what’s here so far'}
+              </Text>
+              <Icon
+                sf={showEarly ? 'chevron.up' : 'chevron.down'}
+                fallback={showEarly ? 'chevron-up' : 'chevron-down'}
+                size={14}
+                color={colors.textSecondary}
+              />
+            </Pressable>
           )}
         </>
       )}
-      {/* When a first badge can come (roadmap D36): a first-timer saw a tier
-          name and nothing about when another could arrive. */}
-      {/* Spread thin: why no badge yet (step 173). */}
-      {spread !== null && (
-        <Text style={styles.empty} testID="badges-spread">
-          {spread}
-        </Text>
-      )}
-      {spread === null && categoryStats.every((c) => c.predictions_resolved < FIRST_BADGE_AT) && (
-        <Text style={styles.empty} testID="badges-first">
-          {/* "First badge", not "Bronze": Silver needs 20 too (blind
-              playtest 2026-11-12e, run 5 went from Getting started to
-              Forecaster, Silver since D80). What each tier takes is in How
-              scoring works (D76). */}
-          Each category earns its first badge at {FIRST_BADGE_AT} scored answers.
-        </Text>
-      )}
-      {categoryStats.length === 0 ? null : (
-        categoryStats.map((c) => (
-          <CategoryBadge
-            key={c.category}
-            stat={c}
-            next={nextBadges[c.category] ?? null}
-            giveOrTake={categoryRanges[c.category]?.giveOrTake ?? 0}
-            pillMinWidth={pillWidth}
-            onPillWidth={notePill}
-            counts={categoryCounts[c.category] ?? null}
-          />
-        ))
+
+      {showSections && (
+        <>
+          {/* Title = takeaway, subtitle = natural frequencies (DESIGN_SYSTEM §7.2). */}
+          <Text accessibilityRole="header" style={styles.chartTitle} testID="chart-takeaway">
+            {holdRanges(takeaway.title)}
+          </Text>
+          {takeaway.subtitle && (
+            <Text style={styles.chartSubtitle}>{holdRanges(takeaway.subtitle)}</Text>
+          )}
+
+          {/* Drawn even when empty: a ghost frame shows what's coming. */}
+          <CalibrationChart buckets={calibration.buckets} />
+          {calibration.buckets.length === 0 && (
+            <Text style={styles.empty}>Answer a prediction and your first dot lands here.</Text>
+          )}
+
+          <CoverageRow buckets={calibration.buckets} onSelectRange={onSelectRange} />
+
+          {calibration.buckets.length > 0 && (
+            <>
+              <Pressable
+                onPress={() => setShowTable((v) => !v)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showTable }}
+                // The cross-platform prop as well: react-native-web maps this one (step 96).
+                aria-expanded={showTable}
+                hitSlop={8}
+                testID="chart-table-toggle"
+                style={styles.tableToggle}
+              >
+                <Text style={styles.tableToggleText}>
+                  {showTable ? 'Hide the counts' : 'Show the counts'}
+                </Text>
+              </Pressable>
+              {showTable &&
+                calibration.buckets.map((b) => (
+                  <View key={b.low} style={styles.bucket} testID={`bucket-${b.low}`}>
+                    <View style={styles.bucketRow}>
+                      <Text style={styles.bucketLabel}>{rangeLabel(b)}</Text>
+                      <Text style={styles.bucketDetail}>
+                        said {Math.round(b.stated_confidence_mean)}%, happened{' '}
+                        {Math.round(b.actual_rate * 100)}%
+                        {/* The grey capsule's range, in numbers (roadmap D4). */}
+                        {holdRanges(`, chance ${Math.round(b.chance_low * 100)}–${Math.round(b.chance_high * 100)}%`)}
+                      </Text>
+                      <Text style={styles.bucketCount}>n={b.total_resolved}</Text>
+                    </View>
+                    {/* The same range as dots (roadmap D4): filled happened,
+                        the bar is where your numbers said they'd stop. */}
+                    <BucketDots
+                      total={b.total_resolved}
+                      happened={b.resolved_yes}
+                      expected={b.expected_yes}
+                      testID={`bucket-${b.low}-dots`}
+                    />
+                    <Text style={styles.bucketExpected} testID={`bucket-${b.low}-expected`}>
+                      {/* One phrasing for an expected count, the chart title's (D57). */}
+                      {b.resolved_yes} of {b.total_resolved} happened; your numbers expected{' '}
+                      {expectedPhrase(b.expected_yes)}.
+                    </Text>
+                  </View>
+                ))}
+            </>
+          )}
+
+          <View style={styles.sectionGap}>
+            <SectionHeader title="Category badges" />
+          </View>
+          {/* What the medals are, once, where badges are introduced (D80: the
+              tier names were confusing at first). */}
+          <Text style={styles.badgesIntro} testID="badges-intro">
+            {BADGES_INTRO}
+          </Text>
+          {/* The area furthest off, said plainly (roadmap D37): a power user found
+              her finance pattern only through History's filters. What would have
+              matched, and how it fits the badge, unfold under it in place (D76),
+              as "More about your record" does. */}
+          {furthestOff && (
+            <>
+              <Pressable
+                onPress={() => setShowFurthest((v) => !v)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showFurthest }}
+                aria-expanded={showFurthest}
+                // The visible first line in both states (web accessibility
+                // snapshot, 2026-11-23); the expanded state says it is open, and
+                // the detail under it is read on its own, not twice (code review
+                // 2026-11-23).
+                accessibilityLabel={furthestOffLine(furthestOff, categoryTitle(furthestOff.category))}
+                style={styles.patternRow}
+                testID="stats-furthest-off-toggle"
+              >
+                <Text style={styles.pattern} testID="stats-furthest-off">
+                  {furthestOffLine(furthestOff, categoryTitle(furthestOff.category))}
+                </Text>
+                <Icon
+                  sf={showFurthest ? 'chevron.up' : 'chevron.down'}
+                  fallback={showFurthest ? 'chevron-up' : 'chevron-down'}
+                  size={14}
+                  color={colors.textTertiary}
+                />
+              </Pressable>
+              {showFurthest && (
+                <Text style={styles.patternDetail} testID="stats-furthest-off-detail">
+                  {furthestOffDetail(furthestOff, furthestBadge)}
+                </Text>
+              )}
+            </>
+          )}
+          {/* When a first badge can come (roadmap D36) is the intro's second
+              sentence, "Bronze comes with 20 scored answers", right above:
+              "Each category earns its first badge at 20 scored answers." under
+              it said it twice (the review of 1.2.0). */}
+          {/* Spread thin: why no badge yet (step 173). */}
+          {spread !== null && (
+            <Text style={styles.empty} testID="badges-spread">
+              {spread}
+            </Text>
+          )}
+          {categoryStats.length === 0 ? null : (
+            categoryStats.map((c) => (
+              <CategoryBadge
+                key={c.category}
+                stat={c}
+                next={nextBadges[c.category] ?? null}
+                giveOrTake={categoryRanges[c.category]?.giveOrTake ?? 0}
+                pillMinWidth={pillWidth}
+                onPillWidth={notePill}
+                counts={categoryCounts[c.category] ?? null}
+              />
+            ))
+          )}
+        </>
       )}
     </View>
   );
@@ -549,6 +607,11 @@ const styles = StyleSheet.create({
   badgesIntro: { ...type.footnote, color: colors.textSecondary, marginTop: space.xs },
   // Apart from the chart's key above it, which it otherwise read as a line of.
   empty: { ...type.subhead, color: colors.textSecondary, marginTop: space.md },
+  // The calibrating line (owner's note #2): `empty`'s words, set under the
+  // summary, whose own margin already parts them.
+  later: { ...type.subhead, color: colors.textSecondary },
+  // Open, the fold keeps the summary's gap before the chart's title.
+  earlyOpen: { marginBottom: space.xxxl },
   chartTitle: { ...type.title3, color: colors.textPrimary, marginBottom: space.xs },
   chartSubtitle: { ...type.subhead, color: colors.textSecondary, marginBottom: space.md },
   tableToggle: {

@@ -295,7 +295,7 @@ export default function RootLayout() {
   if (error) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorTitle}>Couldn't start the app</Text>
+        <Text style={styles.errorTitle}>Couldn’t start the app</Text>
         <Text style={styles.errorBody}>{error}</Text>
       </View>
     );
@@ -361,16 +361,9 @@ export default function RootLayout() {
             sheetCornerRadius: 24,
           }}
         />
-        {/* The person's own categories (roadmap D39), from You: a sheet like scoring. */}
-        <Stack.Screen
-          name="categories"
-          options={{
-            presentation: 'formSheet',
-            sheetAllowedDetents: [1.0],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 24,
-          }}
-        />
+        {/* Categories moved into the You tab in 1.2.0; an old link to
+            /categories leaves at once for it, so nothing slides in. */}
+        <Stack.Screen name="categories" options={{ animation: 'none' }} />
         {/* Logging is an action, not a place (roadmap D3): the "+" opens it as a
             full-height sheet over whichever tab you're on. iOS's own page
             sheet, not a formSheet: on the first device run (2026-11-07, iOS
