@@ -245,13 +245,25 @@ describe('noticeText', () => {
     expect(noticeText('restored')).toBeTruthy();
     expect(noticeText('nothing_to_restore')).toBeTruthy();
     expect(noticeText('unavailable')).toBeTruthy();
+    expect(noticeText('failed')).toBeTruthy();
+    expect(noticeText('failed_maybe_charged')).toBeTruthy();
     expect(noticeText(null)).toBeNull();
   });
 
   // "Nothing was charged" is the sentence a user needs to see when a purchase
-  // fails, and the one they will look for before contacting support.
-  it('says nothing was charged when a purchase fails', () => {
-    expect(noticeText('failed')).toMatch(/[Nn]othing was charged/);
+  // fails, and the one they will look for before contacting support: only
+  // when the store certainly took no payment.
+  it('says nothing was charged when the store certainly took no payment', () => {
+    expect(noticeText('failed')).toBe('That didn’t go through. Nothing was charged.');
+  });
+
+  // When the store may have taken payment, a claim about money would be false
+  // (HANDOFF, "Known and left"): it points to Restore purchases instead.
+  it('points to Restore purchases when the store may have charged, and never says nothing was', () => {
+    expect(noticeText('failed_maybe_charged')).toBe(
+      'That didn’t go through. If Apple charged you, tap Restore purchases.',
+    );
+    expect(noticeText('failed_maybe_charged')).not.toMatch(/[Nn]othing was charged/);
   });
 
   // Charged, but to the account that was signed in when it started.

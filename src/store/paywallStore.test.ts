@@ -213,7 +213,9 @@ describe('purchase', () => {
     expect(useEntitlementStore.getState().isPlus).toBe(false);
   });
 
-  it('surfaces a failure and stays free', async () => {
+  // A thrown purchase with no code can't say whether the store took payment
+  // (it used to say "Nothing was charged": HANDOFF, "Known and left").
+  it('surfaces a failure with no code as maybe charged, and stays free', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     __setBillingDepsForTests(
       fakeDeps({
@@ -223,8 +225,62 @@ describe('purchase', () => {
       }),
     );
     await expect(usePaywallStore.getState().purchase('pkg_annual')).resolves.toBe(false);
-    expect(usePaywallStore.getState().notice).toBe('failed');
+    expect(usePaywallStore.getState().notice).toBe('failed_maybe_charged');
     expect(useEntitlementStore.getState().isPlus).toBe(false);
+  });
+
+  // Built inside each test, so no earlier test's restoreAllMocks touches it.
+  const rejectWith =
+    (code: string) => (): Partial<BillingDeps> => ({
+      purchasePackage: jest.fn(async (): Promise<RcCustomerInfo> => {
+        throw Object.assign(new Error(`code ${code}`), { code, userCancelled: false });
+      }),
+    });
+
+  // Each way a purchase can fail, the notice it leaves, and never Plus: not in
+  // the store, not in the mirror.
+  it.each<[string, () => Partial<BillingDeps>, 'failed' | 'failed_maybe_charged']>([
+    ['refused before payment (code 3)', rejectWith('3'), 'failed'],
+    ['not for sale (code 5)', rejectWith('5'), 'failed'],
+    ["the Test Store's simulated failure (code 42)", rejectWith('42'), 'failed'],
+    [
+      'the offering failing before the sheet opens',
+      () => ({
+        getOfferings: jest.fn(async (): Promise<RcOfferings> => {
+          throw new Error('offline');
+        }),
+      }),
+      'failed',
+    ],
+    ['a network error (code 10)', rejectWith('10'), 'failed_maybe_charged'],
+    ['a store problem (code 2)', rejectWith('2'), 'failed_maybe_charged'],
+    ['a pending payment (code 20)', rejectWith('20'), 'failed_maybe_charged'],
+    ['a code nobody knows', rejectWith('999'), 'failed_maybe_charged'],
+    [
+      'a thrown value that is not an error',
+      () => ({
+        purchasePackage: jest.fn(async (): Promise<RcCustomerInfo> => {
+          throw 'boom';
+        }),
+      }),
+      'failed_maybe_charged',
+    ],
+    [
+      'a completed purchase that grants no Plus',
+      () => ({ purchasePackage: jest.fn(async () => NO_PLUS_INFO) }),
+      'failed_maybe_charged',
+    ],
+  ])('%s leaves its notice and stays free', async (_what, overrides, notice) => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    __setBillingDepsForTests(fakeDeps(overrides()));
+    await expect(usePaywallStore.getState().purchase('pkg_annual')).resolves.toBe(false);
+    const s = usePaywallStore.getState();
+    expect(s.notice).toBe(notice);
+    expect(s.purchasing).toBeNull();
+    expect(useEntitlementStore.getState().isPlus).toBe(false);
+    expect(useEntitlementStore.getState().entitlement).toEqual(FREE_ENTITLEMENT);
+    const mirror = await getEntitlement();
+    expect(mirror?.is_plus ?? false).toBe(false);
   });
 });
 
@@ -241,6 +297,22 @@ describe('restore', () => {
     );
     await expect(usePaywallStore.getState().restore()).resolves.toBe(false);
     expect(usePaywallStore.getState().notice).toBe('nothing_to_restore');
+    expect(useEntitlementStore.getState().isPlus).toBe(false);
+  });
+
+  // A restore never charges: its failure keeps "Nothing was charged".
+  it('says a failed restore charged nothing, and stays free', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    __setBillingDepsForTests(
+      fakeDeps({
+        restorePurchases: jest.fn(async (): Promise<RcCustomerInfo> => {
+          throw Object.assign(new Error('network'), { code: '10' });
+        }),
+      }),
+    );
+    await expect(usePaywallStore.getState().restore()).resolves.toBe(false);
+    expect(usePaywallStore.getState().notice).toBe('failed');
+    expect(usePaywallStore.getState().restoring).toBe(false);
     expect(useEntitlementStore.getState().isPlus).toBe(false);
   });
 });

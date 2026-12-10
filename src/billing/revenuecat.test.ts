@@ -23,6 +23,7 @@ import {
   openManageSubscriptions,
   planForProduct,
   plansFromOfferings,
+  purchaseFailureFor,
   purchasePlan,
   restorePurchases,
   trialStatusFromCustomerInfo,
@@ -897,7 +898,27 @@ describe('purchasePlan', () => {
     });
   });
 
-  it('reports a thrown purchase as failed', async () => {
+  // The real SDK's cancel: code "1" with userCancelled set (react-native-purchases
+  // sets it exactly when the code is PURCHASE_CANCELLED_ERROR). Still silent.
+  it('reports the SDK-shaped cancel (code "1") as cancelled, not as a failure', async () => {
+    __setBillingDepsForTests(
+      fakeDeps({
+        purchasePackage: jest.fn(async () => {
+          throw Object.assign(new Error('Purchase was cancelled.'), {
+            code: '1',
+            userCancelled: true,
+          });
+        }),
+      }),
+    );
+    await expect(purchasePlan(`pkg_${PRODUCT_IDS.annual}`)).resolves.toEqual({
+      status: 'cancelled',
+    });
+  });
+
+  // A thrown purchase with no code can't say whether the store took payment
+  // (HANDOFF, "Known and left": it used to say "Nothing was charged").
+  it('reports a thrown purchase with no code as maybe charged', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     __setBillingDepsForTests(
       fakeDeps({
@@ -907,8 +928,67 @@ describe('purchasePlan', () => {
       }),
     );
     await expect(purchasePlan(`pkg_${PRODUCT_IDS.annual}`)).resolves.toEqual({
+      status: 'failed_maybe_charged',
+    });
+  });
+
+  it.each([
+    ['3', 'PURCHASE_NOT_ALLOWED_ERROR', 'failed'],
+    ['5', 'PRODUCT_NOT_AVAILABLE_FOR_PURCHASE_ERROR', 'failed'],
+    ['42', 'TEST_STORE_SIMULATED_PURCHASE_ERROR', 'failed'],
+    ['2', 'STORE_PROBLEM_ERROR', 'failed_maybe_charged'],
+    ['4', 'PURCHASE_INVALID_ERROR', 'failed_maybe_charged'],
+    ['10', 'NETWORK_ERROR', 'failed_maybe_charged'],
+    ['20', 'PAYMENT_PENDING_ERROR', 'failed_maybe_charged'],
+    ['0', 'UNKNOWN_ERROR', 'failed_maybe_charged'],
+  ] as const)(
+    'reports a purchase rejected with code %s (%s) as %s',
+    async (code, readable, status) => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      __setBillingDepsForTests(
+        fakeDeps({
+          purchasePackage: jest.fn(async () => {
+            // The shape react-native-purchases rejects with.
+            throw Object.assign(new Error(readable), {
+              code,
+              userCancelled: false,
+              userInfo: { readableErrorCode: readable },
+            });
+          }),
+        }),
+      );
+      await expect(purchasePlan(`pkg_${PRODUCT_IDS.annual}`)).resolves.toEqual({ status });
+    },
+  );
+
+  it('reports a thrown non-error value as maybe charged', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    __setBillingDepsForTests(
+      fakeDeps({
+        purchasePackage: jest.fn(async () => {
+          throw 'boom';
+        }),
+      }),
+    );
+    await expect(purchasePlan(`pkg_${PRODUCT_IDS.annual}`)).resolves.toEqual({
+      status: 'failed_maybe_charged',
+    });
+  });
+
+  // The offering is read before the store sheet opens: whatever its error,
+  // nothing was charged.
+  it('reports an offering that fails to load as failed (nothing charged), without opening the sheet', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const deps = fakeDeps({
+      getOfferings: jest.fn(async () => {
+        throw Object.assign(new Error('offline'), { code: '10' });
+      }),
+    });
+    __setBillingDepsForTests(deps);
+    await expect(purchasePlan(`pkg_${PRODUCT_IDS.annual}`)).resolves.toEqual({
       status: 'failed',
     });
+    expect(deps.purchasePackage).not.toHaveBeenCalled();
   });
 
   it('is unavailable when the package is not in the current offering', async () => {
@@ -918,14 +998,86 @@ describe('purchasePlan', () => {
   });
 
   // A purchase that completes without granting the entitlement means the
-  // dashboard is misconfigured. Never report that as success.
-  it('fails when the completed purchase grants no entitlement', async () => {
+  // dashboard is misconfigured. Never report that as success, and never as
+  // "nothing was charged": the store completed it.
+  it('reports a completed purchase that grants no entitlement as maybe charged', async () => {
     __setBillingDepsForTests(
       fakeDeps({ purchasePackage: jest.fn(async () => customerInfo(null)) }),
     );
     await expect(purchasePlan(`pkg_${PRODUCT_IDS.annual}`)).resolves.toEqual({
-      status: 'failed',
+      status: 'failed_maybe_charged',
     });
+  });
+});
+
+// Only codes after which the store certainly took no payment say "nothing was
+// charged"; everything else, unknown codes included, is maybe charged.
+describe('purchaseFailureFor', () => {
+  it.each([
+    ['3', 'PURCHASE_NOT_ALLOWED_ERROR'],
+    ['5', 'PRODUCT_NOT_AVAILABLE_FOR_PURCHASE_ERROR'],
+    ['42', 'TEST_STORE_SIMULATED_PURCHASE_ERROR'],
+  ])('reads code %s (%s) as nothing charged', (code) => {
+    expect(purchaseFailureFor({ code })).toBe('failed');
+    expect(purchaseFailureFor(Object.assign(new Error('x'), { code }))).toBe('failed');
+  });
+
+  it.each([
+    ['0', 'UNKNOWN_ERROR'],
+    ['1', 'PURCHASE_CANCELLED_ERROR (handled as a cancel before this is asked)'],
+    ['2', 'STORE_PROBLEM_ERROR'],
+    ['4', 'PURCHASE_INVALID_ERROR (also a server error after the receipt is posted)'],
+    ['6', 'PRODUCT_ALREADY_PURCHASED_ERROR'],
+    ['7', 'RECEIPT_ALREADY_IN_USE_ERROR'],
+    ['8', 'INVALID_RECEIPT_ERROR'],
+    ['10', 'NETWORK_ERROR'],
+    ['12', 'UNEXPECTED_BACKEND_RESPONSE_ERROR'],
+    ['15', 'OPERATION_ALREADY_IN_PROGRESS_ERROR'],
+    ['16', 'UNKNOWN_BACKEND_ERROR'],
+    ['18', 'INELIGIBLE_ERROR'],
+    ['20', 'PAYMENT_PENDING_ERROR'],
+    ['23', 'CONFIGURATION_ERROR'],
+    ['32', 'PRODUCT_REQUEST_TIMED_OUT_ERROR'],
+    ['35', 'OFFLINE_CONNECTION_ERROR'],
+  ])('reads code %s (%s) as maybe charged', (code) => {
+    expect(purchaseFailureFor({ code })).toBe('failed_maybe_charged');
+  });
+
+  it('reads exactly three of the codes 0 to 99 as nothing charged', () => {
+    const notCharged = Array.from({ length: 100 }, (_, i) => String(i)).filter(
+      (code) => purchaseFailureFor({ code }) === 'failed',
+    );
+    expect(notCharged).toEqual(['3', '5', '42']);
+  });
+
+  it('reads a code it does not know as maybe charged', () => {
+    expect(purchaseFailureFor({ code: '999' })).toBe('failed_maybe_charged');
+    expect(purchaseFailureFor({ code: 'PURCHASE_NOT_ALLOWED_ERROR' })).toBe(
+      'failed_maybe_charged',
+    );
+    expect(purchaseFailureFor({ code: ' 3' })).toBe('failed_maybe_charged');
+    expect(purchaseFailureFor({ code: '' })).toBe('failed_maybe_charged');
+  });
+
+  // The SDK always rejects with the code as text; anything else is not its code.
+  it('reads a code that is not text as maybe charged', () => {
+    expect(purchaseFailureFor({ code: 3 })).toBe('failed_maybe_charged');
+    expect(purchaseFailureFor({ code: null })).toBe('failed_maybe_charged');
+    expect(purchaseFailureFor({ code: ['3'] })).toBe('failed_maybe_charged');
+  });
+
+  it('reads an error with no code as maybe charged', () => {
+    expect(purchaseFailureFor(new Error('declined'))).toBe('failed_maybe_charged');
+    expect(purchaseFailureFor({})).toBe('failed_maybe_charged');
+    expect(purchaseFailureFor({ userCancelled: false })).toBe('failed_maybe_charged');
+  });
+
+  it('reads a thrown value that is not an error as maybe charged', () => {
+    expect(purchaseFailureFor('3')).toBe('failed_maybe_charged');
+    expect(purchaseFailureFor(3)).toBe('failed_maybe_charged');
+    expect(purchaseFailureFor(null)).toBe('failed_maybe_charged');
+    expect(purchaseFailureFor(undefined)).toBe('failed_maybe_charged');
+    expect(purchaseFailureFor(true)).toBe('failed_maybe_charged');
   });
 });
 
@@ -950,6 +1102,19 @@ describe('restorePurchases', () => {
       fakeDeps({
         restorePurchases: jest.fn(async () => {
           throw new Error('network');
+        }),
+      }),
+    );
+    await expect(restorePurchases()).resolves.toEqual({ status: 'failed' });
+  });
+
+  // A restore never charges, so its failure keeps saying so, whatever the code.
+  it('reports a failed restore as failed (nothing charged), even with a maybe-charged code', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    __setBillingDepsForTests(
+      fakeDeps({
+        restorePurchases: jest.fn(async () => {
+          throw Object.assign(new Error('network'), { code: '10' });
         }),
       }),
     );

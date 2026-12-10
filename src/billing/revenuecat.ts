@@ -43,6 +43,8 @@
 // module only translates what it reports into our Entitlement shape.
 
 import { Linking, Platform } from 'react-native';
+// Types only, erased at build: the SDK itself is required lazily (`defaultDeps`).
+import type { PURCHASES_ERROR_CODE } from 'react-native-purchases';
 
 import { isLocalOnly } from '@/store/ageStore';
 import {
@@ -166,8 +168,21 @@ export type PurchaseResult =
   | { status: 'cancelled' }
   /** No SDK, no key, or no such package. The paywall shows an unavailable state. */
   | { status: 'unavailable' }
-  /** Everything else, including a declined card. */
-  | { status: 'failed' };
+  /**
+   * Didn't go through, and the store certainly took no payment: the store
+   * sheet never opened (the offering couldn't be read, or the identity changed
+   * first), or the store refused the purchase before payment
+   * (`purchaseFailureFor`). The paywall says nothing was charged.
+   */
+  | { status: 'failed' }
+  /**
+   * Didn't go through, and whether the store took payment can't be told: any
+   * other error (a network drop or a store problem after the sheet was
+   * confirmed, a code we don't know, no code at all), or a purchase the store
+   * completed that granted no Plus. The paywall points to Restore purchases
+   * and never says nothing was charged.
+   */
+  | { status: 'failed_maybe_charged' };
 
 export type RestoreResult =
   | { status: 'restored'; entitlement: Entitlement }
@@ -984,6 +999,66 @@ export async function fetchPlans(): Promise<PlusPlan[]> {
   }
 }
 
+/**
+ * A RevenueCat error code as a rejected SDK promise carries it: the native
+ * code number as text (`code`; react-native-purchases' RNPurchases.m,
+ * `rejectPromiseWithBlock`). Typed against the SDK's own enum, so a code that
+ * moved fails to compile.
+ */
+type RcErrorCodeText<C extends PURCHASES_ERROR_CODE> = `${C}`;
+
+/**
+ * The only error codes after which a purchase certainly took no payment.
+ * Read in RevenueCat's iOS sources at the versions this SDK pins
+ * (react-native-purchases 10.9.0 → PurchasesHybridCommon 18.33.1 →
+ * purchases-ios 5.87.1), checked 2026-12-09:
+ *
+ *   - PURCHASE_NOT_ALLOWED_ERROR (3), "The device or user is not allowed to
+ *     make the purchase.": made only from StoreKit refusing the payment
+ *     before it is authorized (SKError paymentNotAllowed, clientInvalid,
+ *     privacyAcknowledgementRequired, cloudServicePermissionDenied,
+ *     overlayInvalidConfiguration, unsupportedPlatform; StoreKit 2
+ *     Product.PurchaseError.purchaseNotAllowed). No RevenueCat server error
+ *     maps to it (BackendErrorCode.toPurchasesErrorCode).
+ *   - PRODUCT_NOT_AVAILABLE_FOR_PURCHASE_ERROR (5), "The product is not
+ *     available for purchase.": StoreKit's product-not-for-sale errors
+ *     (storeProductNotAvailable, notAvailableInStorefront,
+ *     productUnavailable), PurchasesHybridCommon's "Couldn't find package"
+ *     before it calls the purchase, and RevenueCat's own check while it builds
+ *     the purchase options. No server error maps to it.
+ *   - TEST_STORE_SIMULATED_PURCHASE_ERROR (42): "only used when simulating
+ *     the failure of a purchase in the Test Store" (ErrorUtils), which takes
+ *     no money; and a Test Store key never reaches a release build
+ *     (`apiKeyForPlatform`).
+ *
+ * Deliberately not here: PURCHASE_INVALID_ERROR (4), which RevenueCat's server
+ * also returns (7105) after the receipt is posted, so after Apple charged;
+ * STORE_PROBLEM_ERROR (2), which "could also indicate the purchase dialog was
+ * cancelled" and covers StoreKit's unknown and system errors;
+ * PAYMENT_PENDING_ERROR (20), which Ask to Buy can still charge;
+ * OPERATION_ALREADY_IN_PROGRESS_ERROR (15), another purchase of the product
+ * still running; and every other code. Anything not listed reads as
+ * maybe charged (`purchaseFailureFor`).
+ */
+const NOT_CHARGED_CODES: ReadonlySet<string> = new Set<string>([
+  '3' satisfies RcErrorCodeText<PURCHASES_ERROR_CODE.PURCHASE_NOT_ALLOWED_ERROR>,
+  '5' satisfies RcErrorCodeText<PURCHASES_ERROR_CODE.PRODUCT_NOT_AVAILABLE_FOR_PURCHASE_ERROR>,
+  '42' satisfies RcErrorCodeText<PURCHASES_ERROR_CODE.TEST_STORE_SIMULATED_PURCHASE_ERROR>,
+]);
+
+/**
+ * What a purchase that threw says about money, for anything but the store
+ * sheet dismissed (`isCancelledError`, checked first): 'failed' (nothing was
+ * charged) only for a code in NOT_CHARGED_CODES, 'failed_maybe_charged' for
+ * everything else: any other code, a code this SDK doesn't know, a code that
+ * isn't text, an error with no code, or a thrown value that isn't an error.
+ * Pure and total; never throws.
+ */
+export function purchaseFailureFor(e: unknown): 'failed' | 'failed_maybe_charged' {
+  const code = e !== null && typeof e === 'object' ? (e as { code?: unknown }).code : undefined;
+  return typeof code === 'string' && NOT_CHARGED_CODES.has(code) ? 'failed' : 'failed_maybe_charged';
+}
+
 /** Buy a plan. The returned entitlement is whatever RevenueCat reports after. */
 export async function purchasePlan(packageId: string): Promise<PurchaseResult> {
   if (!apiKeyForPlatform()) return { status: 'unavailable' };
@@ -992,36 +1067,42 @@ export async function purchasePlan(packageId: string): Promise<PurchaseResult> {
   // Never onto a signed-out account's customer.
   const generation = await settledIdentity();
   if (generation === null) return { status: 'unavailable' };
+  let pkg: RcPackage | undefined;
   try {
     // Re-reading the offering rather than holding the package object from
     // fetchPlans keeps the SDK's own object — which carries fields we don't
     // model — as the thing that actually gets purchased.
     const offerings = await d.getOfferings();
-    const pkg = offerings?.current?.availablePackages?.find(
-      (p) => p.identifier === packageId,
-    );
-    if (!pkg) return { status: 'unavailable' };
-    // The under-13 rule came on while the offering loaded (no key now): the
-    // store sheet isn't opened (review round 2, item 5).
-    if (!apiKeyForPlatform()) return { status: 'unavailable' };
-    // An identity change asked for while the offering loaded: the store sheet
-    // isn't opened for an identity on its way out. Nothing has been charged,
-    // which is what 'failed' says.
-    if (generation !== identityGeneration) return { status: 'failed' };
-
+    pkg = offerings?.current?.availablePackages?.find((p) => p.identifier === packageId);
+  } catch (e) {
+    // The store sheet never opened: nothing was charged, whatever the error.
+    // eslint-disable-next-line no-console
+    console.warn('[billing] purchase failed:', e);
+    return { status: 'failed' };
+  }
+  if (!pkg) return { status: 'unavailable' };
+  // The under-13 rule came on while the offering loaded (no key now): the
+  // store sheet isn't opened (review round 2, item 5).
+  if (!apiKeyForPlatform()) return { status: 'unavailable' };
+  // An identity change asked for while the offering loaded: the store sheet
+  // isn't opened for an identity on its way out. Nothing has been charged,
+  // which is what 'failed' says.
+  if (generation !== identityGeneration) return { status: 'failed' };
+  try {
     const info = await d.purchasePackage(pkg);
     if (generation !== identityGeneration) return await purchaseAfterIdentityChange(d);
     const entitlement = entitlementFromCustomerInfo(info);
     // A completed purchase that doesn't grant the entitlement means a
     // misconfigured dashboard. Report failure rather than handing back a free
-    // entitlement the caller would read as success.
-    if (!entitlement.is_plus) return { status: 'failed' };
+    // entitlement the caller would read as success; never as "nothing was
+    // charged", since the store completed it.
+    if (!entitlement.is_plus) return { status: 'failed_maybe_charged' };
     return { status: 'purchased', entitlement: answered(entitlement, generation) };
   } catch (e) {
     if (d.isCancelledError(e)) return { status: 'cancelled' };
     // eslint-disable-next-line no-console
     console.warn('[billing] purchase failed:', e);
-    return { status: 'failed' };
+    return { status: purchaseFailureFor(e) };
   }
 }
 

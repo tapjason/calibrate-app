@@ -38,7 +38,18 @@ export type PaywallNotice =
   | 'restored'
   | 'nothing_to_restore'
   | 'unavailable'
-  | 'failed';
+  /**
+   * Didn't go through, and certainly nothing was charged: a purchase the store
+   * refused before payment or never saw (src/billing decides), or a restore
+   * that failed (a restore never charges).
+   */
+  | 'failed'
+  /**
+   * A purchase didn't go through, and the store may have taken payment (a
+   * network drop or a store problem after the sheet was confirmed, an unknown
+   * error). Never worded as "nothing was charged".
+   */
+  | 'failed_maybe_charged';
 
 interface PaywallState {
   /** Purchasable plans, annual first. Empty until loadPlans() succeeds. */

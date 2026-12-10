@@ -371,6 +371,25 @@ describe('PaywallView', () => {
     );
   });
 
+  // A failure the store may have charged for points to Restore purchases, so
+  // that control is on the same screen, and pressable, while it shows.
+  it('shows a maybe-charged failure with Restore purchases on the same screen', async () => {
+    const { restore } = seed();
+    render(<PaywallView />);
+    act(() => usePaywallStore.setState({ notice: 'failed_maybe_charged' }));
+    expect(screen.getByTestId('paywall-notice').props.children).toBe(
+      'That didn’t go through. If Apple charged you, tap Restore purchases.',
+    );
+    expect(screen.queryByText(/[Nn]othing was charged/)).toBeNull();
+    // Nothing is Plus, so the offer and its Restore stay.
+    expect(screen.queryByTestId('paywall-active')).toBeNull();
+    expect(screen.getByText('Restore purchases')).toBeTruthy();
+    const restoreButton = screen.getByTestId('paywall-restore');
+    await waitFor(() => expect(restoreButton.props.accessibilityState.disabled).toBe(false));
+    fireEvent.press(restoreButton);
+    expect(restore).toHaveBeenCalledTimes(1);
+  });
+
   // Review round 1, item 1: Apple charged, but the account on the phone
   // changed while the purchase finished, so it went to the other account.
   it('says where a purchase went when the account changed while it finished, in the same place', () => {
@@ -507,6 +526,7 @@ describe('PaywallView — the notice is said aloud', () => {
     'nothing_to_restore',
     'unavailable',
     'failed',
+    'failed_maybe_charged',
   ] as const)('says "%s" once when it appears, in the words shown', (notice) => {
     seed();
     const announce = spyAnnounce();
