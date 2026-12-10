@@ -2,55 +2,64 @@
 
 What a new session needs to pick up the work. Overwritten each PR; the history is in git.
 
-## Now (2026-12-07)
+## Now (2026-12-09)
 
-- Branch `builder/1.2.0`, committed, not merged or pushed.
-- Live: 1.1.3 (build 22). `master` = `origin/master` = 8d345b8 (the 1.2.0 policy and support page, pushed
-  2026-12-07); tags `submitted-1.1.2`, `submitted-1.1.3`
-  (47824a4) pushed. Local tag `docs-full-2026-12-06` (7572efd) holds every document in full before the
+- Branch `builder/1.2.1`, from `master`; the 1.2.1 changes below are committed, not pushed.
+- Live: 1.2.0 (build 24). Local only, nothing pushed: tag `submitted-1.2.0` at 905dbe4 (the commit build 24 was
+  made from); `builder/1.2.0` merged into `master` as 48aad55 (master's content equals builder/1.2.0's tip).
+  He pushes `master`, the tag and the branch; `origin/master` is still 8d345b8. Tags `submitted-1.1.2` and
+  `submitted-1.1.3` are pushed. Local tag `docs-full-2026-12-06` (7572efd) holds every document in full before the
   compaction.
-- 1.2.0 is built: the You page with pages (D84, Appearance, Categories as an iOS list), Insights for a new user
-  (D85), the card's one sentence (D86), reminders that can show the words (D87), the largest text sizes (#43).
-  JS only, no migration.
-- **Build 24 passed his phone checks (2026-12-07)** and is the one to submit (not 23). His note #65 (the
-  paywall shows no free month to an Apple ID that has subscribed before) stays as D62 has it, his call.
-- After 1.2.0 is live: the campaign (#63; `GROWTH_AND_MONETIZATION.md` §0, §7), once his campaign decisions
-  below are made. Then his calls: #49, #50, #52 (D81-D83), #17, #5 with #21, #53, and the lean-level question
-  under "Known and left".
+- 1.2.1 so far (the first two went to Opus at xhigh, these documents to Sonnet; no review called):
+  1. `app.json`: version 1.2.1; `ios.privacyManifests.NSPrivacyCollectedDataTypes` declares Device ID (linked, not
+     tracking, App Functionality), matching the App Privacy label. Coarse Location is not declared: his call.
+     Native config, so it needs a new build.
+  2. Billing: a failed purchase says "That didn’t go through. Nothing was charged." only when the store
+     certainly took no payment (the offering couldn't be read, the identity changed before the sheet, or
+     RevenueCat codes 3, 5, 42). Every other failure is the new notice `failed_maybe_charged`: "That didn’t go
+     through. If Apple charged you, tap Restore purchases." Cancel stays silent; a failed restore keeps "Nothing
+     was charged." (`purchaseFailureFor`, `NOT_CHARGED_CODES`, `PaywallNotice`, `noticeText`). `check.sh` passed
+     (276 suites, 6593 tests).
+  3. `eas.json`: a `dev-simulator` profile (development client, internal, simulator), used to record the app
+     preview.
+- The App Store campaign is paused at his word (2026-12-09, OWNER_NOTES #66): no links, nothing posted.
+- The app preview video is made (OWNER_NOTES #67): `screenshots/store/preview/fairly-sure-preview-v3.mp4`
+  (28.27 s, 886 x 1920, silent; end line "Free to use. Plus is an optional subscription.") and `-v4.mp4` (end line
+  "Plus is an optional subscription.", larger; being built 12-09, to use once the main session has checked it).
+  v1 and v2 are not for upload. The end line's wording is his to approve. Nobody has watched it play.
+- After 1.2.1: his calls #49, #50, #52 (D81-D83), #17, #5 with #21, #53, and the lean-level question under
+  "Known and left".
 
 ## The owner's next steps, in order
 
-1. Build 24 (EAS `1f5a2033`, from 905dbe4) is uploaded to App Store Connect (submission `ecbc64aa`,
-   2026-12-07); Apple's processing email comes next. Choose build 24, not 23, on the version page.
-2. Phone checks: passed on build 24 (12-07). Check Apple's email for build 24 for any ITMS-91xxx warning.
-3. Policy and support page: published, pushed 12-07 ("Effective: December 7, 2026"; reviewed 12-07: 1.2.0's
-   paths, D87, RevenueCat's IDFV and country).
-4. App Privacy, the same day (no build): Identifiers → Device ID: Collected, Linked, not Tracking, App
-   Functionality (RevenueCat keeps the IDFV, his answer 12-07). Coarse Location (RevenueCat keeps a country from
-   the IP): his call, recommended Yes, Linked, not Tracking, Analytics (`docs/APP_PRIVACY.md` §1).
-5. On the 1.2.0 version page: upload `01` to `06` from `screenshots/store/final-1206/` into "iPhone with
-   Dynamic Island (medium display)", replacing the old six (not `screenshots/store/final/`, the stale 11-20 set;
-   leave out `07-you`, a web capture without the Privacy row).
-6. Paste from `docs/APP_STORE_LISTING.md`, from a rendered view: the **description (§2)** (the live one still
-   says "SHARP IN HEALTH" and "practice questions"), What's New in 1.2.0, the promo line, keywords, the review
-   notes (§4). Subtitle (App Information): "Learn when to trust your gut" (recommended; it matches the
-   screenshots and cards).
-7. Walk the age-rating questionnaire against the draft (4+; Apple's list now has about ten questions the
-   listing's table lacks). Confirm in Supabase that `COACH_ALLOW_UNENTITLED` and `REVENUECAT_IGNORE_SANDBOX` are
-   absent and the delete-account secrets are set.
-8. Re-seed the demo account (`node scripts/seed-demo-sql.mjs <user-uuid>`, SQL editor), confirm its Lifetime
-   grant in RevenueCat, sign in once and tap Insights → Get feedback.
-9. Add for Review with build 24 and the Plus products. Then the main session tags `submitted-1.2.0` and merges
-   into `master`; he pushes both.
-10. Before the campaign: decide paid installs or not (GROWTH §0 says none while revenue per install is below
-    cost); counsel on the under-13 rule and Supabase Pro (both "before the public release": do or waive);
-    storefront availability matching "no EU or UK" and trader status; the OpenAI $20 limit (the Coach fails
-    silently for paying users if hit).
+1. Push `master`, the tag `submitted-1.2.0` and the branch `builder/1.2.1` (local only so far).
+2. Confirm the exact production build command so the main session can run `eas build` (worded as for earlier
+   builds; see the `/build` skill), then his `eas submit`.
+3. In App Store Connect create version 1.2.1, choose the new build, paste What's New (`docs/APP_STORE_LISTING.md`
+   §1, a draft).
+4. Upload the preview video (v4 once checked, else v3) into "iPhone with Dynamic Island (medium display)", wait for
+   processing, then set the poster frame before submitting: 1.5 s is recommended (the full chart under "How sure
+   are you, really?"); the default 5 s lands mid-typing. Approve the end line first. Not confirmed: whether
+   uploading a preview or setting its poster frame works from a Windows browser (Apple's page lists a Mac with
+   Safari), or whether a custom product page takes a preview.
+5. Phone checks on the new build: the paywall still loads and buys in sandbox; a purchase interrupted by airplane
+   mode after confirming shows the new sentence and Restore purchases recovers it; a cancelled sheet stays silent.
+6. Add for Review; then the main session tags `submitted-1.2.1` and merges; he pushes `master` and both tags.
+7. Waiting while the campaign is paused (#66): decide paid installs or not (GROWTH §0 says none while revenue per
+   install is below cost); counsel on the under-13 rule and Supabase Pro (both "before the public release": do or
+   waive); storefront availability matching "no EU or UK" and trader status; the OpenAI $20 limit (the Coach fails
+   silently for paying users if hit). If he makes links later, `launch-<place>` was proposed (`ct` must not start
+   with `share-`, which the in-app share link uses).
 
 ## Not verified
 
 Build 24 passed his phone checks 1–29 (12-07). Never run on any build: VoiceOver (not his priority), a
 cold-start baseline.
+
+1.2.1: the privacy manifest inside a built `.ipa`, and Apple's privacy report; no real purchase has run on the
+new billing notices (only the phone shows which codes real StoreKit failures carry, and that Restore recovers a
+charged-but-failed purchase). The preview video: nobody has watched it play (scroll smoothness and the two
+tap-cuts in Log are what to watch), and whether Apple's page takes it from his browser is unconfirmed.
 
 ## Known and left
 
@@ -67,9 +76,9 @@ Most consequential first.
 - Reminders: a failed iOS cancel leaves an orphan reminder until the next launch.
 - Remote migration history lists 001-009 though 010-012 are applied (SQL, 2026-11-20). No
   `supabase db push` until he repairs it (`supabase/README.md`, "Applying a new migration", 6).
-- Next build: declare Device ID (and Coarse Location if chosen) in `app.json`'s
-  `ios.privacyManifests.NSPrivacyCollectedDataTypes` so the privacy report matches the label (RevenueCat's manifest
-  lists only Purchase History). Once OpenAI's DPA is signed: policy §4 names OpenAI "on our behalf".
+- Device ID is declared in `app.json`'s `ios.privacyManifests.NSPrivacyCollectedDataTypes` in 1.2.1 (needs the
+  new build); Coarse Location waits on his choice (RevenueCat's manifest lists only Purchase History). Once
+  OpenAI's DPA is signed: policy §4 names OpenAI "on our behalf".
   For counsel too: Texas SB 2420's "significant change" (in force; the app has no PermissionKit), and the IDFV in
   RevenueCat's record from before an under-13 band (COPPA).
 - Counsel not yet asked, with the app live in the US: the under-13 rule (D70;
@@ -77,8 +86,7 @@ Most consequential first.
   frozen account's server data, the name (SHIP_READINESS 14, 24, 34).
 - PRIVACY_POLICY §11 promises an in-app notice before a change that matters; none is built
   (`docs/PRIVACY_POLICY.notes.md`). Needed before D81 (b) or `UTC_OFFSET_SYNC` change the policy.
-- Billing: "Nothing was charged." shows whenever the purchase call throws, false if Apple
-  charged; a read under way at sign-out can put the old account's Plus in the guest's mirror
+- Billing: a read under way at sign-out can put the old account's Plus in the guest's mirror
   until the next refresh; Restore doesn't schedule the trial reminder (SHIP_READINESS 25, 30).
 - His: RevenueCat's Restore behaviour setting (SHIP_READINESS 33); `docs/OWNER_MESSAGES.md` 4
   (RevenueCat sandbox access) and 5 (OpenAI's DPA), unsent.

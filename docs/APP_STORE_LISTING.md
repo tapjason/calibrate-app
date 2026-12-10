@@ -56,6 +56,13 @@ included; not entered anywhere)
 > • Your category card now says its read in one sentence.
 > • Better at the largest text sizes.
 
+**What's New in 1.2.1** [4000] (a draft for the owner, 2026-12-09, checked against `builder/1.2.1`: 104 characters,
+110 bytes,
+counted by script, line breaks included; not entered anywhere)
+
+> • If a purchase doesn’t go through, the message now says what to do if Apple charged you.
+> • Small fixes.
+
 **Keywords** [100 bytes, comma-separated, no spaces, no words already in the name]
 
 > forecast,prediction,confidence,journal,decision,goal,self,insight,bias,overconfidence,tracker
@@ -277,3 +284,23 @@ store order; most people see only the first three.
 `screenshots/store/frame/` (`shots.js` holds the captions; `?shot=<name>&size=1206`). Not
 "Badges you can’t luck into": luck clears a bar about 1 time in 10. Mocks (the stageshow skill)
 may frame a capture, never replace one (Guideline 2.3.3).
+
+**App preview** (made 2026-12-09, for the 1.2.1 version page; his to upload; `screenshots/store/preview/`,
+git-ignored): upload `fairly-sure-preview-v4.mp4` once the main session has checked it, else
+`fairly-sure-preview-v3.mp4`.
+Real iOS footage from the Expo cloud simulator (Guideline 2.3.4), 886 × 1920, 28.27 s, silent, on a plain canvas.
+Slot: "iPhone with Dynamic Island (medium display)". Poster frame: 1.5 s (the full chart under the first caption;
+the default, 5 s, lands mid-typing); set it after processing, before submitting. Captions, in order:
+
+1. How sure are you, really?
+2. Say how sure you are.
+3. Find out later.
+4. See exactly where you’re overconfident
+5. Gold in health. Bronze in finance.
+6. Learn when to trust your gut
+
+End line: v3 "Free to use. Plus is an optional subscription."; v4 "Plus is an optional subscription." (larger).
+Apple asks for a disclosure when an app uses a subscription model; it may sit in the footage or the end frame
+(app previews page). No prices or terms (Guideline 2.3.7). The end line’s wording is his to approve.
+Not confirmed: whether uploading a preview or setting its poster frame works from a Windows browser, or whether a
+custom product page takes a preview.

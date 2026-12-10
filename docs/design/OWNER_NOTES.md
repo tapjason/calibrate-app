@@ -14,8 +14,8 @@ release. Read it before planning any release. Started 2026-11-25 (#1–#34); eac
 - The main session updates it with every release, review and new note, with a line in the change log.
   HANDOFF.md points here. Phone checks: `docs/HUMAN_VERIFICATION.md`; *Verified* only when he reports it.
 
-**Now (2026-12-07):** 1.2.0 build 24 passed his phone checks; his store steps and Add for Review next. The
-campaign follows once 1.2.0 is live (#63).
+**Now (2026-12-09):** 1.2.0 (build 24) is live. 1.2.1 is in progress (billing wording, the Device ID privacy manifest, the app preview). The
+campaign links are paused at his word (#66).
 
 ---
 
@@ -32,7 +32,7 @@ campaign follows once 1.2.0 is live (#63).
 | 64 | Reminders show the prediction's words | In 1.2.0; his checks passed on build 24 (12-07) (D87; partly reverses #23) | A switch, off by default, never while the app lock is on. The policy and support pages publish with 1.2.0. |
 | 45 | Retake the six App Store screenshots | Owner; a gate on 1.2.0's submission | Retaken 2026-12-06 from the 1.2.0 screens (`screenshots/store/final-1206/`; an optional `07-you`, his call). He uploads them on the 1.2.0 version page before Add for Review. Shot list: `APP_STORE_LISTING.md` §5. |
 | 11b | Subtitle and promotional text to the new slogan | Owner | At 1.2.0's submission: confirm the subtitle "Learn when to trust your gut", paste the medal promo line (`APP_STORE_LISTING.md`). |
-| 63 | No installs or impressions; a campaign once the UI is revamped, the You page first | Planned: after 1.2.0 is live (Owner) | 1.2.0 live with the new screenshots. #7's prices are met (12-05). Plan: `GROWTH_AND_MONETIZATION.md` §0 and §7. |
+| 63 | No installs or impressions; a campaign once the UI is revamped, the You page first | Paused at his word, 12-09 (#66); was planned after 1.2.0 (Owner) | 1.2.0 is live with the new screenshots. #7’s prices are met (12-05). Plan: `GROWTH_AND_MONETIZATION.md` §0 and §7; nothing is posted. |
 | 49 | Coach more personalized, not a list of categories | Order and voice shipped 1.1.3 (verified build 21); the rest after 1.2.0 | D81 (`research/coach-next-2026-11.md`): (a) cite a drift or the weakest weekday only beyond luck; (b) give the Coach the per-range counts and the app's "furthest off" (the privacy policy §3 first). |
 | 50 | Coach insights as cleaner cards (Airbnb as a reference) | Planned after 1.2.0; proposal for his call | D82: a small drawn picture of said against happened in the lean colours, a headline in counts, "Next time" as its own row, no new hue. He reviews a mock first. |
 | 52 | A short survey at the start; Coach guides by that focus | Open; proposal for his call, after 1.2.0 | D83: no start survey; one optional "Focus" on the Plus page when Coach is first turned on, sent as a built-in category id. |
@@ -40,6 +40,8 @@ campaign follows once 1.2.0 is live (#63).
 | 5 | Insights: less, or move under You? | Open, after 1.2.0 | A tab decision (D3), now that #2–#4 slim Insights. |
 | 21 | Categories replace Insights for now? | Open, with #5 | |
 | 17 | A due date of today | *Won't do* for now (below); re-raised 12-02 | A `/design` pass on D41 is his to call. |
+| 66 | "Pause the campaign links for now, I don’t really want to create a new campaigning social media nor posting on current ones" (12-09) | Owner; paused | No links made, nothing posted. `launch-<place>` was proposed for his own links (`ct` must not start with `share-`, which the in-app share link uses). Store-page tools and the in-app share loop stay. |
+| 67 | An app preview video for the store page (12-09) | Made, waiting on his viewing and on version 1.2.1 | `screenshots/store/preview/fairly-sure-preview-v3.mp4` and `-v4.mp4` (v4 only changes the end line to "Plus is an optional subscription."; its wording is his to approve). Real simulator footage, 28.27 s, silent. Nobody has watched it play. He uploads it with 1.2.1 and sets the poster frame (`APP_STORE_LISTING.md` §5). |
 
 ## Shipped
 
@@ -84,11 +86,13 @@ deleting the RevenueCat customer resets it).
 2. **1.1.3** (build 22, passed review 12-06, without the new screenshots): #38, #44, #49 (order), #54 (first part), #55, #57, #58, #60, #62.
 3. **1.2.0** (build 24, checks passed): #2–#4, #8–#10, #13–#16, #25–#27, #29, #31, #32, #34, #43, #54, #59, #61, #64.
    Before Add for Review: his phone checks, the policy published (push `master`), the screenshots (#45), the store text (#11b).
-4. **The campaign** once 1.2.0 is live (#63).
-5. **After 1.2.0:** the Coach work (#49, #50, #52), then the tab question (#5, #21).
+4. **1.2.1** (billing wording, Device ID in the privacy manifest, the app preview #67): in progress, 12-09.
+5. **The campaign** (#63): paused at his word, 12-09 (#66).
+6. **After 1.2.0:** the Coach work (#49, #50, #52), then the tab question (#5, #21).
 
 ## Change log
 
+- **2026-12-09:** 1.2.0 (build 24) is live. New #66 (the campaign links paused, his words) and #67 (the app preview video, v3 and v4, made, waiting on his viewing and on 1.2.1); #63 says paused. 1.2.1 begun on `builder/1.2.1`.
 - **2026-12-07:** build 24's phone checks passed ("the fixes all pass"). New #65 (the paywall hides Annual's free month from his sandbox Apple ID): a fix was built, then withdrawn at his word; D62 stays. Build 24 is the one to submit.
 - **2026-12-06, compacted** at his request ("reduce context needed"): shipped notes to one line, the change log
   from 12-04; every number kept, the full rows in git. Brought up to date on the way: 1.1.3's notes read

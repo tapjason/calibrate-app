@@ -78,6 +78,27 @@ fix. Add one when a quirk costs time; the stories are in git.
 - **Permissions:** `.claude/settings.json` (the owner's, 2026-11-21); `build_submit` and the public-link flags
   are denied, `build_run` and file-sending controls ask.
 
+## Recording the app on the cloud simulator (app preview)
+
+- **Method (2026-12-09):** EAS build `1eed9b2f` (profile `dev-simulator`: development client, internal, simulator)
+  installed on an Expo cloud simulator session; Metro through `EXPO_UNSTABLE_TUNNEL_V2=1 npx expo start
+  --dev-client --tunnel --port 8082` (never 8081); demo data from `/dev/seed`, which exists only in development
+  builds; recorded with `npx agent-device@latest record start <path> --hide-touches` and `record stop`, run through
+  `npx --yes eas-cli@latest simulator:exec`. 16.5 of the 35 minutes he allowed were used (his limit: $3.50).
+- **Decoding:** recordings are variable-frame-rate HEVC, 1206 × 2622, and need `-fflags +igndts` to decode; tagged
+  Display P3 but the values are sRGB.
+- **Quirks:** the Dynamic Island blinks at each screenshot, so no cut may include those instants; typing through
+  the controller hides the software keyboard, so the Log beat is cut without it; the simulator leaves a 1-pixel
+  line at the bottom edge after the keyboard, so the bottom 2 source rows are cropped; the status bar shows the
+  real time.
+- **Editing:** ffmpeg is the Gyan full build 9.1 (winget; not on PATH) under
+  `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_...\ffmpeg-9.1-full_build\bin`; Playwright's bundled ffmpeg
+  is VP8 only. Rebuild: `bash screenshots/store/preview/v2/tools/make.sh` (`PREVIEW_VERSION=v2|v3|v4`); edit list
+  in `v2/tools/edl.py`; source takes in `screenshots/store/preview/sim/`. The files are git-ignored.
+- **Apple's rules** (read 2026-12-09): previews use only screen captures of the app (Guideline 2.3.4); an app with
+  a subscription or a login must disclose it, in the footage or the end frame; no prices or terms (2.3.7); 15 to 30
+  s; the default poster frame is 5 s; a live version's previews change only with a new version.
+
 ## The web build
 
 - `bash scripts/web-serve.sh start|status|stop` serves `CI=1 npx expo start --web --port 8097` (waits up to 3

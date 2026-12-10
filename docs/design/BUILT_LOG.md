@@ -1,6 +1,6 @@
 # Fairly Sure — UI build log
 
-One line per roadmap step built, 0 to 221. Step numbers (and the "D" decision numbers they cite)
+One line per roadmap step built, 0 to 222. Step numbers (and the "D" decision numbers they cite)
 are referenced from code comments, tests and `CLAUDE.md`, so they stay. The full account of any
 step (who built it, tests, reviews, what was left) is in git history: `git log -S "| <step number> "
 -- docs/design/BUILT_LOG.md`, or the commit that built it. Decisions are in `docs/design/UI_ROADMAP.md`
@@ -232,7 +232,7 @@ section 2; the owner's phone checks are in `docs/HUMAN_VERIFICATION.md`. New ste
 | 219 A reminder can show the prediction's words | A reminder can show the prediction's words (1.2.0; note #64; D87). 2026-12-06 |
 | 220 1.2.0's leftovers: the largest text sizes, curly apostrophes, cleanups | 1.2.0's leftovers: largest text sizes, curly apostrophes, cleanups (note #43). 2026-12-06 |
 | 221 The 1.2.0 release gate and its fixes | The 1.2.0 release gate (check passed, audits run) and its fixes. 2026-12-06 |
-
+| 222 1.2.1: a failed purchase no longer says nothing was charged unless that is certain; the privacy manifest declares Device ID; a simulator profile | A failed purchase says "That didn’t go through. Nothing was charged." only when the store certainly took no payment (offering unreadable, identity changed before the sheet, RevenueCat codes 3, 5, 42); every other failure is the new notice `failed_maybe_charged`, "That didn’t go through. If Apple charged you, tap Restore purchases." (cancel silent; a failed restore keeps "Nothing was charged."; `purchaseFailureFor`, `NOT_CHARGED_CODES`, `PaywallNotice`, `noticeText`). `app.json`: version 1.2.1 and `NSPrivacyCollectedDataTypes` declares Device ID (linked, not tracking, App Functionality); Coarse Location not declared, his call. `eas.json`: a `dev-simulator` profile for the app preview. Opus at xhigh for the billing fix and the `app.json` edit; Sonnet for the documents; no review called. `check.sh` passed (276 suites, 6593 tests). Not verified: no real purchase has run (the phone shows which codes real StoreKit failures carry and whether Restore recovers a charged-but-failed purchase); the manifest inside a built `.ipa` and Apple’s privacy report. 2026-12-09 |
 ### 1.1 The batches of 2026-10-04 to 10-06 (steps 16–78)
 
 Steps 16–63 were built on 10-04 and 10-05, 64–78 on 10-06, from web playthroughs as a new user and from `research/confidence-2026-10.md`. D13 (54), D14 (55), D9 (60), D2 (61), D4 (62) and the streak checkpoints (64) came with them.

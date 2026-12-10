@@ -40,11 +40,14 @@ their numbers below.
   prediction's words, opt-in); whether that needs the notice isn't settled.
 - **Pins** (item 18, on the owner's yes): `jose` (`npm:jose@5` in the Edge Functions),
   `decode-uri-component`, `supabase/config.toml`. None exploitable.
-- **Known and left** (items 25, 30): Restore doesn't call `refreshTrialReminder`; "Nothing was
-  charged." shows whenever a purchase throws, false if Apple charged; `app/paywall.tsx` imports
+- **Known and left** (items 25, 30): Restore doesn't call `refreshTrialReminder`; `app/paywall.tsx` imports
   `@/billing/init`; a note saved mid-sync joins the transaction; Erase doesn't await the
   lock-screen dismissal; after a guest Erase the Warm-up returns only at the next launch; the
   paywall doesn't reload when billing starts while open; You shows no build number.
+- **Fixed in 1.2.1 (2026-12-09; not verified on a phone):** "Nothing was charged." now shows only when the store
+  certainly took no payment; any other failed purchase says "If Apple charged you, tap Restore purchases."
+  (`purchaseFailureFor`, `failed_maybe_charged`). No real purchase has run: the phone shows which codes real
+  StoreKit failures carry and that Restore recovers a charged-but-failed purchase.
 
 ## Standing rules
 

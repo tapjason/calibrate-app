@@ -321,5 +321,6 @@ Purchase History, not linked, App Functionality, no tracking. `expo-age-range`,
 `expo-local-authentication`, `expo-secure-store` and `expo-crypto` ship none and need none: the
 Keychain, LocalAuthentication, the age-range API, random bytes and SHA-256 aren't required-reason
 types.
+The app's own manifest (`app.json`, `ios.privacyManifests.NSPrivacyCollectedDataTypes`) declares Device ID (linked, not tracking, App Functionality) from 1.2.1, to match the label in §1; the config plugin merges it with the packages' entries. Coarse Location is not declared: the owner's open call. Not verified: the manifest inside a built `.ipa`, and Apple's privacy report.
 The app adds no native code of its own. A missing manifest surfaces as an App Store Connect email
 after upload, not a build failure: check that email on each upload.
