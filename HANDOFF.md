@@ -25,7 +25,7 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 - **Build 1.2.1 (25) is built** (2026-12-10): EAS `e6ef2852`, profile production, from d275fe1, run by the main
   session at his confirmation. The release auditor said READY (`check.sh --release` passed, `expo-doctor` 20/20,
   dependencies up to date, the three production env names present); he waived `/release-gate` for this small
-  release. His `eas submit` is next.
+  release. He submitted it 12-10 (submission `a078f4f2`); Apple is processing it.
 - The App Store campaign links were paused at his word (2026-12-09, OWNER_NOTES #66); on 2026-12-10 he asked for
   an X campaign plan on a new, app-only account (given in the session, not yet a document; nothing posted, no
   account made). Links for it: `launch-x-bio`, `launch-x-pin`, `launch-x-post`.
@@ -40,9 +40,8 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 ## The owner's next steps, in order
 
 1. Push `master`, the tag `submitted-1.2.0` and the branch `builder/1.2.1` (local only so far).
-2. Build 25 is ready: run
-   `npx eas submit --profile production --platform ios --id e6ef2852-1b6b-445d-91f9-b07e128d01ea --non-interactive`,
-   then wait for Apple's processing email and check it for any ITMS-91xxx warning.
+2. Build 25 (EAS `e6ef2852`) is uploaded to App Store Connect (submission `a078f4f2`, 2026-12-10, by him);
+   Apple's processing email comes next: check it for any ITMS-91xxx warning.
 3. In App Store Connect create version 1.2.1, choose the new build, paste What's New (`docs/APP_STORE_LISTING.md`
    §1, a draft).
 4. Upload the preview video (v4 once checked, else v3) into "iPhone with Dynamic Island (medium display)", wait for
