@@ -37,7 +37,7 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   finding), the review notes and What's New. Round 2: code reviewer clean; policy auditor failed one sentence of
   the notes, corrected, round 3 passed. No simulator pass was run (no layout change). **Build 26 is the build for review:**
   1.2.1 (26), EAS `865b9be9`, profile production, from 5816a1c, built 2026-12-10 by the main session at his
-  confirmation (he chose to build before reading build 25's processing email). His `eas submit` is next.
+  confirmation (he chose to build before reading build 25's processing email). He submitted it 12-10 (submission `468b7b63`); Apple is processing it.
 - The App Store campaign links were paused at his word (2026-12-09, OWNER_NOTES #66); on 2026-12-10 he asked for
   an X campaign plan on a new, app-only account (given in the session, not yet a document; nothing posted, no
   account made). Links for it: `launch-x-bio`, `launch-x-pin`, `launch-x-post`.
@@ -52,8 +52,8 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 ## The owner's next steps, in order
 
 1. Push `master`, the tag `submitted-1.2.0` and the branch `builder/1.2.1` (local only so far).
-2. Submit build 26:
-   `npx eas submit --profile production --platform ios --id 865b9be9-cb8d-4053-8cb2-485c0c5c1177 --non-interactive`.
+2. Build 26 is uploaded to App Store Connect (submission `468b7b63`, 2026-12-10, by him; the command was
+   `npx eas submit --profile production --platform ios --id 865b9be9-cb8d-4053-8cb2-485c0c5c1177 --non-interactive`).
    Read Apple's processing emails for builds 25 and 26 for any ITMS-91xxx warning and tell the main session
    (ITMS-91053 would mean `app.json` also needs `NSPrivacyAccessedAPITypes`, and another build).
 3. In App Store Connect create version 1.2.1, choose build 26 (not 25), paste What's New and the review notes
