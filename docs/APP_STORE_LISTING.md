@@ -56,12 +56,11 @@ included; not entered anywhere)
 > • Your category card now says its read in one sentence.
 > • Better at the largest text sizes.
 
-**What's New in 1.2.1** [4000] (a draft for the owner, 2026-12-09, checked against `builder/1.2.1`: 104 characters,
-110 bytes,
-counted by script, line breaks included; not entered anywhere)
+**What's New in 1.2.1** [4000] (a draft for the owner, 2026-12-10, checked against `builder/1.2.1`: 89 characters,
+93 bytes, counted by script; "Small fixes." removed at the release gate, nothing stood behind it; not entered
+anywhere)
 
 > • If a purchase doesn’t go through, the message now says what to do if Apple charged you.
-> • Small fixes.
 
 **Keywords** [100 bytes, comma-separated, no spaces, no words already in the name]
 
@@ -184,14 +183,14 @@ Non-Renewing Subscription by mistake. Group **Fairly Sure Plus**: annual level 1
 
 ## 4. App Review notes
 
-Paste-ready for 1.2.0: 3,959 of Apple’s 4,000 characters, 3,997 bytes as UTF-8, counted by
-script, the block between the fences, line breaks included. The demo login goes in
+Paste-ready for 1.2.1 (the second paragraph replaced at the release gate, 2026-12-10): 3,876 of Apple’s 4,000
+characters, 3,926 bytes as UTF-8, counted by script, the block between the fences, line breaks included. The demo login goes in
 **Sign-In Information**, never here.
 
 ```text
 Fairly Sure works fully without an account. To try the core loop on a fresh install: log a prediction with + on Today, then tap it and choose Answer it now. A new prediction is due tomorrow at the earliest, and an answer given the day it was logged is kept but not scored, by design. The demo account shows a scored record.
 
-New in 1.2.0: You is a summary card and rows that open pages (Categories, Notifications, Appearance, Privacy, Help, Advanced; Fairly Sure Plus for a subscriber). New: You → Notifications (allow notifications first) → "Show the prediction in reminders" (off by default; never while the app lock is on; still local, still no action buttons); You → Appearance; deleting a category you added with nothing filed under it. Insights shows the Plus card only once the score unlocks.
+New in 1.2.1: when a purchase fails and the app can’t be sure Apple took no payment, the paywall says “That didn’t go through. If Apple charged you, tap Restore purchases.” (Restore purchases is just below). Only a failure known to be before payment still says “Nothing was charged.” A failed restore says “Restore didn’t go through. Try again in a moment.” Nothing else changed since 1.2.0.
 
 Fairly Sure Plus: before signing in, open You → Fairly Sure Plus and buy any plan with your sandbox account (Annual offers new subscribers a free month; Restore purchases is on the same screen). The demo account already has Plus, so signed in to it that row opens the Plus page instead (Coach switch, Restore purchases).
 

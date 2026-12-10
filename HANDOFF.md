@@ -10,22 +10,33 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   He pushes `master`, the tag and the branch; `origin/master` is still 8d345b8. Tags `submitted-1.1.2` and
   `submitted-1.1.3` are pushed. Local tag `docs-full-2026-12-06` (7572efd) holds every document in full before the
   compaction.
-- 1.2.1 so far (the first two went to Opus at xhigh, these documents to Sonnet; no review called):
-  1. `app.json`: version 1.2.1; `ios.privacyManifests.NSPrivacyCollectedDataTypes` declares Device ID (linked, not
-     tracking, App Functionality), matching the App Privacy label. Coarse Location is not declared: his call.
-     Native config, so it needs a new build.
+- 1.2.1 (code and config by Opus at xhigh, documents by Sonnet and the main session):
+  1. `app.json`: version 1.2.1; `ios.privacyManifests.NSPrivacyCollectedDataTypes` declares the label's eight
+     collected types, each linked and not tracking, with the label's purposes (Email Address, Name, Other User
+     Content, User ID, Product Interaction, Other Diagnostic Data, Purchase History, Device ID; build 25 held
+     Device ID alone). Coarse Location is not declared: his call. Native config, so it needs a new build.
   2. Billing: a failed purchase says "That didn’t go through. Nothing was charged." only when the store
      certainly took no payment (the offering couldn't be read, the identity changed before the sheet, or
      RevenueCat codes 3, 5, 42). Every other failure is the new notice `failed_maybe_charged`: "That didn’t go
-     through. If Apple charged you, tap Restore purchases." Cancel stays silent; a failed restore keeps "Nothing
-     was charged." (`purchaseFailureFor`, `NOT_CHARGED_CODES`, `PaywallNotice`, `noticeText`). `check.sh` passed
-     (276 suites, 6593 tests).
+     through. If Apple charged you, tap Restore purchases." A failed restore is `restore_failed`: "Restore didn’t
+     go through. Try again in a moment." (the gate's fix; build 25 still said "Nothing was charged." there).
+     Cancel stays silent, by `userCancelled` or code 1 (`purchaseFailureFor`, `NOT_CHARGED_CODES`,
+     `isCancelledError`, `RESTORE_NOTICE`, `noticeText`). `check.sh` passed (276 suites, 6611 tests).
   3. `eas.json`: a `dev-simulator` profile (development client, internal, simulator), used to record the app
      preview.
 - **Build 1.2.1 (25) is built** (2026-12-10): EAS `e6ef2852`, profile production, from d275fe1, run by the main
   session at his confirmation. The release auditor said READY (`check.sh --release` passed, `expo-doctor` 20/20,
   dependencies up to date, the three production env names present); he waived `/release-gate` for this small
-  release. He submitted it 12-10 (submission `a078f4f2`); Apple is processing it.
+  release. He submitted it 12-10 (submission `a078f4f2`). **Build 25 is not the one to send for review.**
+- **`/release-gate`, called by him 2026-12-10 on build 25's code: NO-GO** (BUILT_LOG 223). `check.sh --release`
+  passed; the §8 checks against `submitted-1.2.0` passed; the record auditor: holds, nothing new; the web
+  playtester: works, no console errors, numbers agree, the footer reads 1.2.1; the release auditor: no blocking
+  flag. Blocking: a failed restore said "Nothing was charged." (code reviewer and policy auditor); the review
+  notes were 1.2.0's and What's New's "Small fixes." had nothing behind it (policy auditor); no phone check on any
+  1.2.1 build. Fixed after it: `restore_failed`, the cancel check, the eight-type manifest (the policy auditor's
+  finding), the review notes and What's New. Round 2: code reviewer clean; policy auditor failed one sentence of
+  the notes, corrected, round 3 passed. No simulator pass was run (no layout change). **Build 26, from the fixes'
+  commit, is the build for review**, once he confirms the build command.
 - The App Store campaign links were paused at his word (2026-12-09, OWNER_NOTES #66); on 2026-12-10 he asked for
   an X campaign plan on a new, app-only account (given in the session, not yet a document; nothing posted, no
   account made). Links for it: `launch-x-bio`, `launch-x-pin`, `launch-x-post`.
@@ -40,17 +51,22 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 ## The owner's next steps, in order
 
 1. Push `master`, the tag `submitted-1.2.0` and the branch `builder/1.2.1` (local only so far).
-2. Build 25 (EAS `e6ef2852`) is uploaded to App Store Connect (submission `a078f4f2`, 2026-12-10, by him);
-   Apple's processing email comes next: check it for any ITMS-91xxx warning.
-3. In App Store Connect create version 1.2.1, choose the new build, paste What's New (`docs/APP_STORE_LISTING.md`
-   §1, a draft).
+2. Read Apple's processing email for build 25 for any ITMS-91xxx warning (ITMS-91053 would mean build 26 also
+   needs `NSPrivacyAccessedAPITypes` in `app.json`) and tell the main session. Then confirm
+   `npx eas build --profile production --platform ios` for build 26, and run `eas submit` for it.
+3. In App Store Connect create version 1.2.1, choose build 26 (not 25), paste What's New and the review notes
+   (`docs/APP_STORE_LISTING.md` §1 and §4), and check the App Privacy label lists the eight types of
+   `docs/APP_PRIVACY.md` §1.
 4. Upload the preview video (v4 once checked, else v3) into "iPhone with Dynamic Island (medium display)", wait for
    processing, then set the poster frame before submitting: 1.5 s is recommended (the full chart under "How sure
    are you, really?"); the default 5 s lands mid-typing. Approve the end line first. Not confirmed: whether
    uploading a preview or setting its poster frame works from a Windows browser (Apple's page lists a Mac with
    Safari), or whether a custom product page takes a preview.
-5. Phone checks on the new build: the paywall still loads and buys in sandbox; a purchase interrupted by airplane
-   mode after confirming shows the new sentence and Restore purchases recovers it; a cancelled sheet stays silent.
+5. Phone checks on build 26 (none has run on 1.2.1; the gate's NO-GO stands until they pass): Batch C; D2 (the
+   paywall loads and buys in sandbox; a purchase interrupted by airplane mode after confirming shows the new
+   sentence; Restore while still offline says "Restore didn’t go through. Try again in a moment."; online it
+   recovers the purchase; a cancelled sheet stays silent); D13 (over 1.2.0: data, settings and Plus kept); D8
+   (launch three times, and a first cold-start time as the baseline).
 6. Add for Review; then the main session tags `submitted-1.2.1` and merges; he pushes `master` and both tags.
 7. Waiting while the campaign is paused (#66): decide paid installs or not (GROWTH §0 says none while revenue per
    install is below cost); counsel on the under-13 rule and Supabase Pro (both "before the public release": do or
@@ -93,6 +109,13 @@ Most consequential first.
   frozen account's server data, the name (SHIP_READINESS 14, 24, 34).
 - PRIVACY_POLICY §11 promises an in-app notice before a change that matters; none is built
   (`docs/PRIVACY_POLICY.notes.md`). Needed before D81 (b) or `UTC_OFFSET_SYNC` change the policy.
+- Paywall notices, left by the 1.2.1 gate for a later build: "Plus isn’t available on this build yet." can show
+  on a production build (RevenueCat's identity untrusted, for example its log-in failed offline, or a package
+  missing from the offering); "Try again in a moment." gives no next step when a retry can't help; Ask to Buy
+  (code 20) reads "That didn’t go through" while a parent may still approve; no test covers a restore that
+  succeeds after a failed one (the code is right).
+- Layout at 320 wide (the gate's web playtest): the Warm-up question needs a scroll to reach ±5; in dark the
+  "80–100%" range chip wraps to two lines.
 - Billing: a read under way at sign-out can put the old account's Plus in the guest's mirror
   until the next refresh; Restore doesn't schedule the trial reminder (SHIP_READINESS 25, 30).
 - His: RevenueCat's Restore behaviour setting (SHIP_READINESS 33); `docs/OWNER_MESSAGES.md` 4
