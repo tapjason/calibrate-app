@@ -50,6 +50,15 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   "Plus is an optional subscription.", larger; checked by the main session 12-10 from its frames and ffprobe, and
   the one to upload). v1 and v2 are not for upload. The end line's wording is his to approve. Nobody has watched
   it play.
+- A header image for the App Store's iOS 27 "creative assets" (product page header and search results; submitted
+  alone from the Asset Library, no app version needed) is made, at his request 2026-12-10, not uploaded:
+  `screenshots/store/header/medals-midnight-row-v2.png` (recommended) and `medals-midnight-pair-v2.png`, each
+  5244 x 2950, sRGB-tagged, no alpha. The app's own Lens emblem twice on the Midnight card ground, "Gold / in
+  health" beside "Bronze / in finance", inside Apple's art safe area (1402 x 962 at x 1921, y 660, read from
+  Apple's Photoshop template); the row version continues outward with dimmed category medals as auxiliary art.
+  Page and tools beside it (`index-v2.html`, `render-v2.js`, `proof-v2.py`). Not verified: how Apple crops it
+  and what it draws over it (not published; App Store Connect's preview tool is the test). His calls: row or
+  pair, and whether "finance" may lead the first impression.
 - After 1.2.1: his calls #49, #50, #52 (D81-D83), #17, #5 with #21, #53, and the lean-level question under
   "Known and left".
 
