@@ -35,8 +35,9 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   notes were 1.2.0's and What's New's "Small fixes." had nothing behind it (policy auditor); no phone check on any
   1.2.1 build. Fixed after it: `restore_failed`, the cancel check, the eight-type manifest (the policy auditor's
   finding), the review notes and What's New. Round 2: code reviewer clean; policy auditor failed one sentence of
-  the notes, corrected, round 3 passed. No simulator pass was run (no layout change). **Build 26, from the fixes'
-  commit, is the build for review**, once he confirms the build command.
+  the notes, corrected, round 3 passed. No simulator pass was run (no layout change). **Build 26 is the build for review:**
+  1.2.1 (26), EAS `865b9be9`, profile production, from 5816a1c, built 2026-12-10 by the main session at his
+  confirmation (he chose to build before reading build 25's processing email). His `eas submit` is next.
 - The App Store campaign links were paused at his word (2026-12-09, OWNER_NOTES #66); on 2026-12-10 he asked for
   an X campaign plan on a new, app-only account (given in the session, not yet a document; nothing posted, no
   account made). Links for it: `launch-x-bio`, `launch-x-pin`, `launch-x-post`.
@@ -51,9 +52,10 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 ## The owner's next steps, in order
 
 1. Push `master`, the tag `submitted-1.2.0` and the branch `builder/1.2.1` (local only so far).
-2. Read Apple's processing email for build 25 for any ITMS-91xxx warning (ITMS-91053 would mean build 26 also
-   needs `NSPrivacyAccessedAPITypes` in `app.json`) and tell the main session. Then confirm
-   `npx eas build --profile production --platform ios` for build 26, and run `eas submit` for it.
+2. Submit build 26:
+   `npx eas submit --profile production --platform ios --id 865b9be9-cb8d-4053-8cb2-485c0c5c1177 --non-interactive`.
+   Read Apple's processing emails for builds 25 and 26 for any ITMS-91xxx warning and tell the main session
+   (ITMS-91053 would mean `app.json` also needs `NSPrivacyAccessedAPITypes`, and another build).
 3. In App Store Connect create version 1.2.1, choose build 26 (not 25), paste What's New and the review notes
    (`docs/APP_STORE_LISTING.md` §1 and §4), and check the App Privacy label lists the eight types of
    `docs/APP_PRIVACY.md` §1.
