@@ -4,6 +4,7 @@ import {
   PRODUCT_IDS,
   __setBillingDepsForTests,
   configureBilling,
+  isCancelledError,
   type BillingDeps,
   type RcCustomerInfo,
   type RcOfferings,
@@ -57,8 +58,8 @@ function fakeDeps(overrides: Partial<BillingDeps> = {}): BillingDeps {
     getCustomerInfo: jest.fn(async () => PLUS_INFO),
     purchasePackage: jest.fn(async () => PLUS_INFO),
     restorePurchases: jest.fn(async () => PLUS_INFO),
-    isCancelledError: (e) =>
-      Boolean(e && typeof e === 'object' && (e as { userCancelled?: boolean }).userCancelled),
+    // The real check, as the real SDK seam hands it on.
+    isCancelledError,
     ...overrides,
   };
 }
@@ -300,20 +301,88 @@ describe('restore', () => {
     expect(useEntitlementStore.getState().isPlus).toBe(false);
   });
 
-  // A restore never charges: its failure keeps "Nothing was charged".
-  it('says a failed restore charged nothing, and stays free', async () => {
+  // Built inside each test, so no earlier test's restoreAllMocks touches it.
+  const restoreThrows =
+    (thrown: unknown) => (): Partial<BillingDeps> => ({
+      restorePurchases: jest.fn(async (): Promise<RcCustomerInfo> => {
+        throw thrown;
+      }),
+    });
+
+  // A failed restore has its own notice, never `failed` ("Nothing was
+  // charged."): it often follows a purchase that may have charged, where that
+  // sentence would read as said of the purchase (1.2.1 release gate).
+  it.each<[string, () => Partial<BillingDeps>]>([
+    ['offline (code 10)', restoreThrows(Object.assign(new Error('network'), { code: '10' }))],
+    ['a store problem (code 2)', restoreThrows(Object.assign(new Error('store'), { code: '2' }))],
+    [
+      'a code a purchase reads as nothing charged (code 3)',
+      restoreThrows(Object.assign(new Error('not allowed'), { code: '3' })),
+    ],
+    ['an error with no code', restoreThrows(new Error('boom'))],
+    ['a thrown value that is not an error', restoreThrows('boom')],
+  ])('a restore that fails, %s, says restore_failed, never failed, and stays free', async (_what, overrides) => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    __setBillingDepsForTests(fakeDeps(overrides()));
+    await expect(usePaywallStore.getState().restore()).resolves.toBe(false);
+    const s = usePaywallStore.getState();
+    expect(s.notice).toBe('restore_failed');
+    expect(s.notice).not.toBe('failed');
+    expect(s.restoring).toBe(false);
+    expect(useEntitlementStore.getState().isPlus).toBe(false);
+    expect(useEntitlementStore.getState().entitlement).toEqual(FREE_ENTITLEMENT);
+    const mirror = await getEntitlement();
+    expect(mirror?.is_plus ?? false).toBe(false);
+  });
+
+  // The finding itself: a purchase that may have charged points to Restore;
+  // that restore failing must not then say nothing was charged.
+  it('replaces failed_maybe_charged with restore_failed when the restore it points to fails', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     __setBillingDepsForTests(
       fakeDeps({
+        purchasePackage: jest.fn(async (): Promise<RcCustomerInfo> => {
+          throw Object.assign(new Error('network'), { code: '10', userCancelled: false });
+        }),
         restorePurchases: jest.fn(async (): Promise<RcCustomerInfo> => {
           throw Object.assign(new Error('network'), { code: '10' });
         }),
       }),
     );
+    await usePaywallStore.getState().purchase('pkg_annual');
+    expect(usePaywallStore.getState().notice).toBe('failed_maybe_charged');
+
     await expect(usePaywallStore.getState().restore()).resolves.toBe(false);
-    expect(usePaywallStore.getState().notice).toBe('failed');
-    expect(usePaywallStore.getState().restoring).toBe(false);
+    expect(usePaywallStore.getState().notice).toBe('restore_failed');
     expect(useEntitlementStore.getState().isPlus).toBe(false);
+    const mirror = await getEntitlement();
+    expect(mirror?.is_plus ?? false).toBe(false);
+  });
+
+  // Every outcome but a restore: no Plus, in the store or the mirror.
+  it.each<[string, () => void, string]>([
+    [
+      'nothing owned',
+      () => __setBillingDepsForTests(fakeDeps({ restorePurchases: jest.fn(async () => NO_PLUS_INFO) })),
+      'nothing_to_restore',
+    ],
+    ['no billing on this build', () => delete process.env[KEY_VAR], 'unavailable'],
+    [
+      'a failure',
+      () => {
+        jest.spyOn(console, 'warn').mockImplementation(() => {});
+        __setBillingDepsForTests(fakeDeps(restoreThrows(new Error('offline'))()));
+      },
+      'restore_failed',
+    ],
+  ])('a restore that finds %s grants no Plus and writes none to the mirror', async (_what, arrange, notice) => {
+    arrange();
+    await expect(usePaywallStore.getState().restore()).resolves.toBe(false);
+    expect(usePaywallStore.getState().notice).toBe(notice);
+    expect(useEntitlementStore.getState().isPlus).toBe(false);
+    expect(useEntitlementStore.getState().entitlement).toEqual(FREE_ENTITLEMENT);
+    const mirror = await getEntitlement();
+    expect(mirror?.is_plus ?? false).toBe(false);
   });
 });
 

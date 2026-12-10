@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import type { PlusPlan } from '@/billing/revenuecat';
+import * as revenuecat from '@/billing/revenuecat';
 import { PRIVACY_POLICY_URL } from '@/constants/app';
 import { __resetAgeStoreForTests, useAgeStore } from '@/store/ageStore';
 import { useEntitlementStore } from '@/store/entitlementStore';
@@ -42,6 +43,9 @@ const PLANS: PlusPlan[] = [
     trialPeriod: null,
   },
 ];
+
+// The store's real actions, before any test stubs them.
+const realPaywall = usePaywallStore.getState();
 
 // The store's own actions are covered in paywallStore.test.ts; here they are
 // stubbed so the component is tested for what it renders and what it calls.
@@ -789,5 +793,66 @@ describe('PaywallView — Try again when the plans did not load', () => {
     expect(screen.getByTestId('paywall-retry').props.accessibilityState.disabled).toBe(true);
     fireEvent.press(screen.getByTestId('paywall-retry'));
     expect(loadPlans).not.toHaveBeenCalled();
+  });
+});
+
+// 1.2.1 release gate: a purchase that may have charged points to Restore
+// purchases, and that restore failing said "Nothing was charged.", read as
+// said of the purchase. The store's real purchase and restore, over billing's
+// answers, so the store's mapping is what is shown.
+describe('PaywallView — a failed restore', () => {
+  const RESTORE_FAILED = 'Restore didn’t go through. Try again in a moment.';
+  let spies: jest.SpyInstance[] = [];
+  beforeEach(() => {
+    seed();
+    usePaywallStore.setState({ purchase: realPaywall.purchase, restore: realPaywall.restore });
+    spies = [
+      jest.spyOn(revenuecat, 'purchasePlan').mockResolvedValue({ status: 'failed_maybe_charged' }),
+      jest.spyOn(revenuecat, 'restorePurchases').mockResolvedValue({ status: 'failed' }),
+    ];
+  });
+  // One by one: restoreAllMocks would also empty this file's module mocks.
+  afterEach(() => {
+    for (const spy of spies) spy.mockRestore();
+  });
+
+  it('says the restore did not go through, never that nothing was charged', async () => {
+    render(<PaywallView />);
+    const restoreButton = screen.getByTestId('paywall-restore');
+    await waitFor(() => expect(restoreButton.props.accessibilityState.disabled).toBe(false));
+    fireEvent.press(restoreButton);
+
+    await waitFor(() => expect(screen.getByTestId('paywall-notice')).toHaveTextContent(RESTORE_FAILED));
+    expect(usePaywallStore.getState().notice).toBe('restore_failed');
+    expect(screen.queryByText(/[Nn]othing was charged/)).toBeNull();
+    expect(useEntitlementStore.getState().isPlus).toBe(false);
+  });
+
+  it('replaces the maybe-charged line with it when the restore that line points to fails', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
+    spies.push(announce);
+    render(<PaywallView />);
+
+    const cta = screen.getByTestId('paywall-cta');
+    await waitFor(() => expect(cta.props.accessibilityState?.disabled ?? false).toBe(false));
+    fireEvent.press(cta);
+    await waitFor(() =>
+      expect(screen.getByTestId('paywall-notice')).toHaveTextContent(
+        'That didn’t go through. If Apple charged you, tap Restore purchases.',
+      ),
+    );
+
+    const restoreButton = screen.getByTestId('paywall-restore');
+    await waitFor(() => expect(restoreButton.props.accessibilityState.disabled).toBe(false));
+    fireEvent.press(restoreButton);
+
+    await waitFor(() => expect(screen.getByTestId('paywall-notice')).toHaveTextContent(RESTORE_FAILED));
+    expect(screen.queryByText(/[Nn]othing was charged/)).toBeNull();
+    expect(screen.queryByText(/If Apple charged you/)).toBeNull();
+    // Said aloud in the words shown, and never the old sentence.
+    expect(announce).toHaveBeenLastCalledWith(RESTORE_FAILED);
+    expect(announce).not.toHaveBeenCalledWith(expect.stringMatching(/[Nn]othing was charged/));
+    expect(useEntitlementStore.getState().isPlus).toBe(false);
   });
 });

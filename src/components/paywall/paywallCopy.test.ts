@@ -247,12 +247,22 @@ describe('noticeText', () => {
     expect(noticeText('unavailable')).toBeTruthy();
     expect(noticeText('failed')).toBeTruthy();
     expect(noticeText('failed_maybe_charged')).toBeTruthy();
+    expect(noticeText('restore_failed')).toBeTruthy();
     expect(noticeText(null)).toBeNull();
+  });
+
+  // A failed restore often follows a purchase that may have charged; words
+  // about money there would read as said of the purchase (1.2.1 release gate).
+  it('says a restore did not go through, with no claim about money', () => {
+    expect(noticeText('restore_failed')).toBe('Restore didn’t go through. Try again in a moment.');
+    expect(noticeText('restore_failed')).not.toMatch(/charge|paid|pay|money|refund/i);
+    expect(noticeText('restore_failed')).not.toBe(noticeText('failed'));
   });
 
   // "Nothing was charged" is the sentence a user needs to see when a purchase
   // fails, and the one they will look for before contacting support: only
-  // when the store certainly took no payment.
+  // when the store certainly took no payment. Unchanged by 1.2.1's
+  // restore_failed: only a purchase sets it now.
   it('says nothing was charged when the store certainly took no payment', () => {
     expect(noticeText('failed')).toBe('That didn’t go through. Nothing was charged.');
   });

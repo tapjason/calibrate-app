@@ -189,6 +189,12 @@ export type RestoreResult =
   /** Restore worked, but this account owns nothing. */
   | { status: 'nothing_to_restore' }
   | { status: 'unavailable' }
+  /**
+   * The restore didn't go through: an error, whatever its code, or no answer
+   * for the identity the app means. A restore never charges, but the paywall
+   * store gives this words of its own that say nothing about money
+   * (`restore_failed`): it often follows a purchase that may have charged.
+   */
   | { status: 'failed' };
 
 // ---------------------------------------------------------------------------
@@ -500,13 +506,8 @@ function defaultDeps(): BillingDeps | null {
           .map(([id]) => id),
       );
     },
-    isCancelledError(e) {
-      return Boolean(
-        e &&
-          typeof e === 'object' &&
-          (e as { userCancelled?: boolean }).userCancelled,
-      );
-    },
+    // The module's own pure check, so the tests' fakes can hand on the same one.
+    isCancelledError,
   };
 }
 
@@ -1045,6 +1046,28 @@ const NOT_CHARGED_CODES: ReadonlySet<string> = new Set<string>([
   '5' satisfies RcErrorCodeText<PURCHASES_ERROR_CODE.PRODUCT_NOT_AVAILABLE_FOR_PURCHASE_ERROR>,
   '42' satisfies RcErrorCodeText<PURCHASES_ERROR_CODE.TEST_STORE_SIMULATED_PURCHASE_ERROR>,
 ]);
+
+/**
+ * The code a rejected SDK promise carries when the person dismissed the store
+ * sheet (PURCHASE_CANCELLED_ERROR), tied to the SDK's enum as
+ * NOT_CHARGED_CODES is.
+ */
+const PURCHASE_CANCELLED_CODE =
+  '1' satisfies RcErrorCodeText<PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR>;
+
+/**
+ * Whether a thrown value is the person backing out of the store sheet, which
+ * says nothing (a purchase's 'cancelled'). The SDK's `userCancelled` flag, or
+ * the cancel code itself: the SDK marks the flag deprecated in favour of the
+ * code (@revenuecat/purchases-typescript-internal, dist/errors.d.ts, the
+ * PurchasesError interface), so a later SDK that drops the flag still reads a
+ * cancel as one. Pure and total; never throws.
+ */
+export function isCancelledError(e: unknown): boolean {
+  if (e === null || typeof e !== 'object') return false;
+  const { userCancelled, code } = e as { userCancelled?: unknown; code?: unknown };
+  return Boolean(userCancelled) || code === PURCHASE_CANCELLED_CODE;
+}
 
 /**
  * What a purchase that threw says about money, for anything but the store

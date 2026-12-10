@@ -24,6 +24,7 @@ import {
   purchasePlan,
   restorePurchases,
   type PlusPlan,
+  type RestoreResult,
 } from '@/billing/revenuecat';
 import { refreshTrialReminder } from '@/notifications/trialReminder';
 
@@ -39,9 +40,9 @@ export type PaywallNotice =
   | 'nothing_to_restore'
   | 'unavailable'
   /**
-   * Didn't go through, and certainly nothing was charged: a purchase the store
-   * refused before payment or never saw (src/billing decides), or a restore
-   * that failed (a restore never charges).
+   * A purchase didn't go through, and certainly nothing was charged: the store
+   * refused it before payment or never saw it (src/billing decides). Only a
+   * purchase sets it.
    */
   | 'failed'
   /**
@@ -49,7 +50,14 @@ export type PaywallNotice =
    * network drop or a store problem after the sheet was confirmed, an unknown
    * error). Never worded as "nothing was charged".
    */
-  | 'failed_maybe_charged';
+  | 'failed_maybe_charged'
+  /**
+   * A restore didn't go through (offline, a store error, no answer for this
+   * account). Its words make no claim about money: it often comes right after
+   * `failed_maybe_charged`, where "Nothing was charged." would read as said of
+   * the purchase (1.2.1 release gate).
+   */
+  | 'restore_failed';
 
 interface PaywallState {
   /** Purchasable plans, annual first. Empty until loadPlans() succeeds. */
@@ -93,6 +101,17 @@ interface PaywallState {
   clearNotice: () => void;
   reset: () => void;
 }
+
+/**
+ * The notice for a restore that restored nothing. A failed one gets its own
+ * words (`restore_failed`), never `failed`'s, which say nothing was charged.
+ * Exhaustive: a result billing adds without a notice here fails to compile.
+ */
+const RESTORE_NOTICE: Record<Exclude<RestoreResult['status'], 'restored'>, PaywallNotice> = {
+  nothing_to_restore: 'nothing_to_restore',
+  unavailable: 'unavailable',
+  failed: 'restore_failed',
+};
 
 const INITIAL = {
   plans: [] as PlusPlan[],
@@ -183,7 +202,7 @@ export const usePaywallStore = create<PaywallState>((set) => ({
       return true;
     }
 
-    set({ restoring: false, notice: result.status });
+    set({ restoring: false, notice: RESTORE_NOTICE[result.status] });
     return false;
   },
 

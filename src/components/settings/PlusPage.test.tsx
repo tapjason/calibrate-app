@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
+import * as revenuecat from '@/billing/revenuecat';
 import { useAuthStore } from '@/store/authStore';
 import { useEntitlementStore } from '@/store/entitlementStore';
 import { usePaywallStore } from '@/store/paywallStore';
@@ -184,5 +185,39 @@ describe('Plus: the subscription', () => {
     renderPage();
     expect(screen.queryByTestId('plus-notice')).toBeNull();
     expect(usePaywallStore.getState().notice).toBeNull();
+  });
+
+  // 1.2.1 release gate: a failed restore said "Nothing was charged.", the
+  // paywall's words for a purchase. The store's real restore over billing's
+  // answer, so the store's mapping is what is shown.
+  it.each([
+    ['a subscriber', () => subscriber('annual')],
+    ['someone whose Plus has lapsed', () => {}],
+  ])('says a failed restore did not go through for %s, never that nothing was charged', async (_who, arrange) => {
+    arrange();
+    usePaywallStore.setState({ restore: realPaywall.restore });
+    const failed = jest.spyOn(revenuecat, 'restorePurchases').mockResolvedValue({ status: 'failed' });
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
+    try {
+      renderPage();
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('plus-restore'));
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId('plus-notice')).toHaveTextContent(
+          'Restore didn’t go through. Try again in a moment.',
+        ),
+      );
+      expect(failed).toHaveBeenCalledTimes(1);
+      expect(usePaywallStore.getState().notice).toBe('restore_failed');
+      expect(screen.queryByText(/[Nn]othing was charged/)).toBeNull();
+      expect(announce).toHaveBeenCalledWith('Restore didn’t go through. Try again in a moment.');
+      expect(announce).not.toHaveBeenCalledWith(expect.stringMatching(/[Nn]othing was charged/));
+      expect(screen.getByTestId('plus-restore')).toHaveTextContent('Restore purchases');
+    } finally {
+      failed.mockRestore();
+      announce.mockRestore();
+    }
   });
 });

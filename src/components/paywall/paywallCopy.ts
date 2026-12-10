@@ -257,8 +257,8 @@ export function noticeText(notice: PaywallNotice): string | null {
       return 'No previous purchase found on this account.';
     case 'unavailable':
       return "Plus isn’t available on this build yet.";
-    // Certainly nothing was charged: the store refused the purchase before
-    // payment or never saw it (src/billing decides), or a restore failed.
+    // A purchase only, and only when certainly nothing was charged: the store
+    // refused it before payment or never saw it (src/billing decides).
     case 'failed':
       return "That didn’t go through. Nothing was charged.";
     // The store may have taken payment (a network drop or a store problem
@@ -266,6 +266,12 @@ export function noticeText(notice: PaywallNotice): string | null {
     // charged". Restore purchases is on the same screen. Decided copy.
     case 'failed_maybe_charged':
       return "That didn’t go through. If Apple charged you, tap Restore purchases.";
+    // A restore that didn't go through, on the paywall and the Plus page. No
+    // claim about money: it often follows `failed_maybe_charged`, where
+    // "Nothing was charged." would read as said of the purchase (1.2.1
+    // release gate). Decided copy.
+    case 'restore_failed':
+      return "Restore didn’t go through. Try again in a moment.";
     // No default: a notice added without words here fails to compile
     // (review round 2, item 6).
     case null:

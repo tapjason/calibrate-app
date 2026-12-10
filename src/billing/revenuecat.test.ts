@@ -17,6 +17,7 @@ import {
   fetchPlans,
   fetchTrialStatus,
   isBillingAvailable,
+  isCancelledError,
   isStaleEntitlement,
   logOutBilling,
   MANAGE_SUBSCRIPTIONS_URL,
@@ -101,8 +102,8 @@ function fakeDeps(overrides: Partial<BillingDeps> = {}): BillingDeps {
     getCustomerInfo: jest.fn(async () => customerInfo({})),
     purchasePackage: jest.fn(async () => customerInfo({})),
     restorePurchases: jest.fn(async () => customerInfo({})),
-    isCancelledError: (e) =>
-      Boolean(e && typeof e === 'object' && (e as { userCancelled?: boolean }).userCancelled),
+    // The real check, as the real SDK seam hands it on (no copy to drift).
+    isCancelledError,
     ...overrides,
   };
 }
@@ -916,6 +917,23 @@ describe('purchasePlan', () => {
     });
   });
 
+  // The flag is deprecated in the SDK's types: a later SDK that drops it
+  // still rejects a cancel with code "1", and that stays silent too.
+  it('reports a cancel with code "1" and no userCancelled flag as cancelled', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    __setBillingDepsForTests(
+      fakeDeps({
+        purchasePackage: jest.fn(async (): Promise<RcCustomerInfo> => {
+          throw Object.assign(new Error('Purchase was cancelled.'), { code: '1' });
+        }),
+      }),
+    );
+    await expect(purchasePlan(`pkg_${PRODUCT_IDS.annual}`)).resolves.toEqual({
+      status: 'cancelled',
+    });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   // A thrown purchase with no code can't say whether the store took payment
   // (HANDOFF, "Known and left": it used to say "Nothing was charged").
   it('reports a thrown purchase with no code as maybe charged', async () => {
@@ -1081,6 +1099,47 @@ describe('purchaseFailureFor', () => {
   });
 });
 
+// The store sheet dismissed: the SDK's deprecated flag, or the cancel code
+// (PURCHASE_CANCELLED_ERROR, "1") on its own, so a later SDK that drops the
+// flag keeps a cancel silent. The real check, the one the SDK seam uses.
+describe('isCancelledError', () => {
+  it('reads the deprecated userCancelled flag as a cancel', () => {
+    expect(isCancelledError({ userCancelled: true })).toBe(true);
+    // The real SDK's cancel carries both.
+    expect(
+      isCancelledError(Object.assign(new Error('Purchase was cancelled.'), { code: '1', userCancelled: true })),
+    ).toBe(true);
+  });
+
+  it('reads code "1" as a cancel without the flag, or with it false or null', () => {
+    expect(isCancelledError({ code: '1' })).toBe(true);
+    expect(isCancelledError(Object.assign(new Error('Purchase was cancelled.'), { code: '1' }))).toBe(true);
+    expect(isCancelledError({ code: '1', userCancelled: false })).toBe(true);
+    expect(isCancelledError({ code: '1', userCancelled: null })).toBe(true);
+  });
+
+  it('reads any other code as no cancel', () => {
+    for (const code of ['0', '2', '3', '5', '10', '42', '999', '', ' 1', '01']) {
+      expect(isCancelledError({ code, userCancelled: false })).toBe(false);
+      expect(isCancelledError({ code })).toBe(false);
+    }
+    // The SDK's codes are text: the number 1 is not its cancel code.
+    expect(isCancelledError({ code: 1 })).toBe(false);
+    expect(isCancelledError({ code: 'PURCHASE_CANCELLED_ERROR' })).toBe(false);
+  });
+
+  it('reads a value with no code and no flag as no cancel', () => {
+    expect(isCancelledError(new Error('declined'))).toBe(false);
+    expect(isCancelledError({})).toBe(false);
+    expect(isCancelledError({ userCancelled: false })).toBe(false);
+    expect(isCancelledError({ userCancelled: null })).toBe(false);
+    expect(isCancelledError('1')).toBe(false);
+    expect(isCancelledError(1)).toBe(false);
+    expect(isCancelledError(null)).toBe(false);
+    expect(isCancelledError(undefined)).toBe(false);
+  });
+});
+
 describe('restorePurchases', () => {
   it('returns the restored entitlement', async () => {
     await expect(restorePurchases()).resolves.toMatchObject({
@@ -1108,8 +1167,10 @@ describe('restorePurchases', () => {
     await expect(restorePurchases()).resolves.toEqual({ status: 'failed' });
   });
 
-  // A restore never charges, so its failure keeps saying so, whatever the code.
-  it('reports a failed restore as failed (nothing charged), even with a maybe-charged code', async () => {
+  // A restore never charges, so billing reports one plain failure whatever the
+  // code; the paywall store gives it words that say nothing about money
+  // (`restore_failed`).
+  it('reports a failed restore as failed, even with a code a purchase would read as maybe charged', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     __setBillingDepsForTests(
       fakeDeps({
