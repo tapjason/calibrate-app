@@ -13,6 +13,7 @@
 // - never the streak: it counts resolutions, and a notification that nags
 //   about it is the guilt the design avoids.
 
+import { expectedPhrase } from '@/constants/expectedPhrase';
 import { dateLocale, localTime } from '@/constants/locale';
 import { splitGraphemes } from '@/engine/graphemes';
 import type { PracticeReminderTime } from '@/store/settingsStore';
@@ -58,13 +59,21 @@ export const DIGEST_PLACEHOLDER = 'Weekly check-in';
 
 export const REMINDER_TITLE = 'Did it happen';
 export const DIGEST_TITLE = 'Your week ahead';
+/**
+ * The digest's title when it announces the week (1.3.0 B2, D91 as the audit
+ * rulings revised it; the owner's words, 2026-12-10): a week with a scored
+ * answer, with the app lock on or off.
+ */
+export const DIGEST_RECAP_TITLE = 'Your week';
 
 /**
  * The longest a reminder's body with the words gets, in UTF-16 units (a
  * string's `length`): 80 letters of plain text. An emoji or a flag takes more
- * than one unit, so a title with them is cut sooner, never longer.
+ * than one unit, so a title with them is cut sooner, never longer. The
+ * digest's bodies stay within it too (1.3.0 B2), with no trimming: they hold
+ * counts only, under 70 units at four-digit counts.
  */
-const MAX_BODY = 80;
+export const MAX_BODY = 80;
 
 /**
  * The reminder's body with the words (roadmap D87, the owner's note #64,
@@ -121,11 +130,84 @@ export function reminderTimeLabel(time: PracticeReminderTime): string {
   });
 }
 
-/** The weekly digest. A leisure read — sent at the passive level. */
-export function digestBody(pendingCount: number): string {
-  if (pendingCount === 0) {
-    return 'No open predictions. What do you think will happen this week?';
-  }
+/** How many predictions are open, as the digest says it. */
+function openSentence(pendingCount: number): string {
+  if (pendingCount === 0) return 'No open predictions.';
   if (pendingCount === 1) return '1 prediction is open.';
   return `${pendingCount} predictions are open.`;
+}
+
+/** The weekly digest. A leisure read — sent at the passive level. */
+export function digestBody(pendingCount: number): string {
+  if (pendingCount === 0) return `${openSentence(0)} What do you think will happen this week?`;
+  return openSentence(pendingCount);
+}
+
+/**
+ * A digest week's counts, as the store's `nextDigestRecap` gives them: scored
+ * Yes / No answers in the week (same-day answers and "Can't tell" out), how
+ * many of them happened, and the sum of their confidence / 100.
+ */
+export interface DigestWeekCounts {
+  scored: number;
+  happened: number;
+  expected: number;
+}
+
+/** What one digest says, and whether it announces the week (its tap opens the recap). */
+export interface DigestContent {
+  title: string;
+  body: string;
+  recap: boolean;
+}
+
+/**
+ * What a digest says (1.3.0 B2; the owner's words, 2026-12-10, after the
+ * record audit's S-2). `week`: the counts of the week the digest closes, or
+ * null for a digest planned past the next one, which can't know them.
+ *
+ *   - Nothing scored that week (same-day answers and "Can't tell" alone
+ *     included), or `week` null: the plain digest, word for word as before
+ *     ("Your week ahead", the open count). Never "0 scored".
+ *   - The app lock on (read strictly by the caller: anything but a stored
+ *     `false`), something scored: "Your week is ready. 3 predictions are
+ *     open." No outcome counts on the lock screen with the lock on (D64's
+ *     spirit, as D87 keeps words off). With nothing open, "No open
+ *     predictions." without the plain digest's question, which would take
+ *     the body past MAX_BODY.
+ *   - One scored: "This week: 1 prediction scored."
+ *   - Two or more: "This week: 5 scored, 3 happened. You expected about 3.",
+ *     the expected count worded as the week card words it (`expectedPhrase`,
+ *     no-break spaces and all), so the delivered text and the card read
+ *     alike. "Happened" is never said without what was expected beside it
+ *     (R8: a bare hit count rewards being right). The open count is left
+ *     out: with it the body ran past MAX_BODY.
+ *
+ * Never a rating, a lean, a badge, a category or a prediction's words,
+ * whatever "Show the prediction in reminders" says (D79, D87).
+ */
+export function digestContent(
+  week: DigestWeekCounts | null,
+  pendingCount: number,
+  lockOn: boolean,
+): DigestContent {
+  const scored = week !== null && Number.isFinite(week.scored) ? Math.floor(week.scored) : 0;
+  if (week === null || scored < 1) {
+    return { title: DIGEST_TITLE, body: digestBody(pendingCount), recap: false };
+  }
+  if (lockOn) {
+    return {
+      title: DIGEST_RECAP_TITLE,
+      body: `Your week is ready. ${openSentence(pendingCount)}`,
+      recap: true,
+    };
+  }
+  if (scored === 1) {
+    return { title: DIGEST_RECAP_TITLE, body: 'This week: 1 prediction scored.', recap: true };
+  }
+  return {
+    title: DIGEST_RECAP_TITLE,
+    body: `This week: ${scored} scored, ${week.happened} happened. You expected ${expectedPhrase(week.expected)}.`,
+    recap: true,
+  };
 }

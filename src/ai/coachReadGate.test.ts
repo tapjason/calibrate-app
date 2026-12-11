@@ -421,6 +421,41 @@ describe('Coach 1.3.0 — the honest cards, kept', () => {
   });
 });
 
+// "worst" joins the words a single day may be described with (1.3.0 B2's
+// brief), in both validators' DAY_ALLOWED_DESCRIBERS. The day's other rules
+// stand: only the citable weakest day, never another, never a part of the week.
+describe('Coach 1.3.0 — "worst" describes the citable weakest day', () => {
+  /** Monday, 44 from 30 answers, 41 under the rating: past the luck gate (41² × 30 > 11,772). */
+  const MONDAY_44: CoachContext = {
+    ...BASE,
+    patterns: [
+      { kind: 'weakest_day_of_week', value: 1 },
+      { kind: 'weakest_day_score', value: 44 },
+      { kind: 'weakest_day_answers', value: 30 },
+    ],
+  };
+  /** The same Monday, under the gate: 24 answers and 22 under the rating don't clear it (22² × 24 < 11,772). */
+  const MONDAY_UNGATED: CoachContext = {
+    ...BASE,
+    patterns: [
+      { kind: 'weakest_day_of_week', value: 1 },
+      { kind: 'weakest_day_score', value: 63 },
+      { kind: 'weakest_day_answers', value: 24 },
+    ],
+  };
+
+  it.each<Row>([
+    P('w1, the brief’s fixture', 'Mondays are your worst day: those answers score 44.', 44, MONDAY_44, 'pattern', 'overall', 'kept'),
+    P('w2, another day', 'Tuesdays are your worst day: those answers score 44.', 44, MONDAY_44, 'pattern', 'overall'),
+    P('w3, a part of the week', 'Your weekend answers are your worst: they score 44.', 44, MONDAY_44, 'pattern', 'overall'),
+    P('w4, the weekday under the gate', 'Mondays are your worst day: those answers score 63.', 63, MONDAY_UNGATED, 'pattern', 'overall'),
+    P('w5, no weekday in the context', 'Mondays are your worst day. Your overall rating is 85.', 85, BASE, 'pattern', 'overall'),
+    P('w6, "worst" beside a word still refused', 'Mondays are your worst and toughest day: those answers score 44.', 44, MONDAY_44, 'pattern', 'overall'),
+  ])('%s', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+});
+
 describe('Coach 1.3.0 — the deliberate over-drops, pinned (round 3 ruling 2)', () => {
   it('drops an encouragement that says "this week"', () => {
     expect(verdict(P('o2', 'Keep logging social calls this week: you have 12 scored answers so far.', 12, BASE, 'encouragement', 'social')[1], BASE)).toBe('dropped');

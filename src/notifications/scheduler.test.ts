@@ -21,6 +21,7 @@ import { useStatsStore } from '@/store/statsStore';
 
 import {
   __setDepsForTests,
+  dismissDeliveredForLock,
   dismissDeliveredNotifications,
   dismissDeliveredReminderWords,
   initNotifications,
@@ -80,8 +81,12 @@ interface FakeNotifications extends NotificationsApi {
     /** What the delivered reminder carried: its data, when it arrived. */
     extra?: { data?: Record<string, unknown>; date?: number },
   ): Promise<void>;
-  /** A tap on a notification carrying `data` (the digest's, the practice reminder's). */
-  triggerTapData(data: Record<string, unknown>): Promise<void>;
+  /**
+   * A tap on a notification carrying `data` (the digest's, the practice
+   * reminder's). Pass an identifier for a request iOS delivered under a fixed
+   * one (the digest's).
+   */
+  triggerTapData(data: Record<string, unknown>, identifier?: string): Promise<void>;
 }
 
 interface FakeNavigator extends Navigator {
@@ -97,6 +102,8 @@ function makeFakeNotifications(
     launchAction?: string;
     /** Not asked yet: the check says no, and asking returns `answer`. */
     undetermined?: { answer: boolean };
+    /** A tap on a notification with this data and identifier launched the app (the digest's). */
+    launchData?: { identifier: string; data: Record<string, unknown> };
   } = {},
 ): FakeNotifications {
   let tapListener: ((event: {
@@ -195,11 +202,11 @@ function makeFakeNotifications(
         }),
       );
     },
-    triggerTapData(data: Record<string, unknown>) {
+    triggerTapData(data: Record<string, unknown>, identifier = `tap-data-${nextId++}`) {
       if (!tapListener) throw new Error('no tap listener installed');
       return Promise.resolve(
         tapListener({
-          notification: { request: { identifier: `tap-data-${nextId++}`, content: { data } } },
+          notification: { request: { identifier, content: { data } } },
         }),
       );
     },
@@ -207,6 +214,13 @@ function makeFakeNotifications(
       // Simulates the cold-start launch response: null when the app was
       // opened normally, a response payload when launched by a reminder tap.
       // The identifier is stable so a replayed tap of the same launch dedupes.
+      if (options.launchData) {
+        return {
+          notification: {
+            request: { identifier: options.launchData.identifier, content: { data: options.launchData.data } },
+          },
+        };
+      }
       if (!options.launchPredictionId) return null;
       return {
         actionIdentifier: options.launchAction,
@@ -577,6 +591,79 @@ describe('scheduler: tap handler', () => {
     notifications.triggerTapData({ kind: 'digest' });
     notifications.triggerTapData({ kind: 'practice' });
     expect(navigator.pushed).toEqual(['/practice']);
+  });
+});
+
+// 1.3.0 B2: a digest that announces the week opens the week's recap, the
+// Share sheet on "This week". The sheet picks the window, so a late tap is no
+// special case (round 3 ruling 5).
+describe('scheduler: a tap on the weekly digest', () => {
+  const WEEK_13 = {
+    kind: 'digest',
+    recap: true,
+    weekStart: '2026-12-06T18:00:00.000Z',
+    weekEnd: '2026-12-13T18:00:00.000Z',
+    fireAt: '2026-12-13T18:00:00.000Z',
+  };
+  const WEEK_20 = {
+    kind: 'digest',
+    recap: true,
+    weekStart: '2026-12-13T18:00:00.000Z',
+    weekEnd: '2026-12-20T18:00:00.000Z',
+    fireAt: '2026-12-20T18:00:00.000Z',
+  };
+
+  async function ready(options: Parameters<typeof makeFakeNotifications>[1] = {}) {
+    const notifications = makeFakeNotifications(true, options);
+    const navigator = makeFakeNavigator();
+    __setDepsForTests({ notifications, navigator });
+    await initNotifications();
+    return { notifications, navigator };
+  }
+
+  it('one that announces the week opens Share on "This week"', async () => {
+    const { notifications, navigator } = await ready();
+    await notifications.triggerTapData(WEEK_13, 'calibrate-weekly-digest');
+    expect(navigator.pushed).toEqual(['/share?tab=week']);
+  });
+
+  it('a plain digest, and an older build’s, open the app and nothing more', async () => {
+    const { notifications, navigator } = await ready();
+    await notifications.triggerTapData({ kind: 'digest', fireAt: '2026-12-20T18:00:00.000Z' }, 'calibrate-weekly-digest-2');
+    await notifications.triggerTapData({ kind: 'digest' }, 'calibrate-weekly-digest');
+    await notifications.triggerTapData({ kind: 'digest', recap: false }, 'calibrate-weekly-digest');
+    expect(navigator.pushed).toEqual([]);
+  });
+
+  it('reads a stored true handed back as 1', async () => {
+    const { notifications, navigator } = await ready();
+    await notifications.triggerTapData({ ...WEEK_13, recap: 1 }, 'calibrate-weekly-digest');
+    expect(navigator.pushed).toEqual(['/share?tab=week']);
+  });
+
+  it('two weeks’ taps on the same identifier both open it; the same delivery twice opens it once', async () => {
+    const { notifications, navigator } = await ready();
+    await notifications.triggerTapData(WEEK_13, 'calibrate-weekly-digest');
+    await notifications.triggerTapData(WEEK_13, 'calibrate-weekly-digest');
+    await notifications.triggerTapData(WEEK_20, 'calibrate-weekly-digest');
+    expect(navigator.pushed).toEqual(['/share?tab=week', '/share?tab=week']);
+  });
+
+  it('from a cold start, once the navigator is up, and once only', async () => {
+    const { notifications, navigator } = await ready({
+      launchData: { identifier: 'calibrate-weekly-digest', data: WEEK_13 },
+    });
+    // The OS replays the launching response to the new listener too.
+    await notifications.triggerTapData(WEEK_13, 'calibrate-weekly-digest');
+    await routeFromLaunchNotification();
+    expect(navigator.pushed).toEqual(['/share?tab=week']);
+  });
+
+  it('with the app lock on, it still opens the recap (behind the lock)', async () => {
+    useSettingsStore.setState({ appLock: true });
+    const { notifications, navigator } = await ready();
+    await notifications.triggerTapData(WEEK_13, 'calibrate-weekly-digest');
+    expect(navigator.pushed).toEqual(['/share?tab=week']);
   });
 });
 
@@ -1867,6 +1954,76 @@ describe('scheduler: dismissDeliveredReminderWords', () => {
     useSettingsStore.setState({ dueReminderTime: { hour: 20, minute: 0 } });
     await flush();
     expect(dismiss).not.toHaveBeenCalled();
+  });
+
+  // 1.3.0 B2 (the policy audit, 2026-12-10): a delivered digest that
+  // announces the week may show its outcome counts; the lock switched on
+  // takes it off, as it takes off the words.
+  describe('a digest that announces the week', () => {
+    const WITH_DIGESTS = [
+      ...PRESENTED,
+      delivered('recap', { kind: 'digest', recap: true, weekEnd: '2026-12-13T18:00:00.000Z' }),
+      delivered('recap-one', { kind: 'digest', recap: 1, weekEnd: '2026-12-13T18:00:00.000Z' }),
+      delivered('plain', { kind: 'digest', fireAt: '2026-12-20T18:00:00.000Z' }),
+    ];
+
+    function installWithDigests(dismiss: jest.Mock, granted = true) {
+      __setDepsForTests({
+        notifications: {
+          ...makeFakeNotifications(granted),
+          getPresentedNotificationsAsync: async () => WITH_DIGESTS,
+          dismissNotificationAsync: dismiss,
+        },
+        navigator: makeFakeNavigator(),
+      });
+    }
+
+    it('goes when the app lock is switched on, permission or not; a plain digest and the trial notice stay', async () => {
+      for (const granted of [true, false]) {
+        const dismiss = jest.fn(async (_id: string) => {});
+        installWithDigests(dismiss, granted);
+        await initNotifications();
+        useSettingsStore.setState({ appLock: true });
+        await flush();
+        const gone = dismiss.mock.calls.map(([id]) => id);
+        expect(gone).toEqual(expect.arrayContaining(['recap', 'recap-one', 'words-on']));
+        expect(gone).not.toContain('plain');
+        expect(gone).not.toContain('digest');
+        expect(gone).not.toContain('trial');
+        useSettingsStore.setState({ appLock: false });
+        __setDepsForTests(null);
+      }
+    });
+
+    it('stays when only the words go (the switch off, or sign-out)', async () => {
+      const dismiss = jest.fn(async (_id: string) => {});
+      installWithDigests(dismiss);
+      await dismissDeliveredReminderWords();
+      expect(dismiss.mock.calls.map(([id]) => id)).not.toContain('recap');
+
+      useSettingsStore.setState({ reminderShowsWords: true });
+      await initNotifications();
+      useSettingsStore.setState({ reminderShowsWords: false });
+      await flush();
+      expect(dismiss.mock.calls.map(([id]) => id)).not.toContain('recap');
+    });
+
+    it('dismissDeliveredForLock takes it and the words, and never throws', async () => {
+      const dismiss = jest.fn(async (_id: string) => {});
+      installWithDigests(dismiss);
+      await dismissDeliveredForLock();
+      expect(dismiss.mock.calls.map(([id]) => id)).toEqual([
+        'words-on',
+        'pre-d60',
+        'words-one',
+        'no-data',
+        'unknown',
+        'recap',
+        'recap-one',
+      ]);
+      __setDepsForTests({ notifications: null, navigator: makeFakeNavigator() });
+      await expect(dismissDeliveredForLock()).resolves.toBeUndefined();
+    });
   });
 
   it('never throws, and does nothing on web', async () => {

@@ -71,6 +71,7 @@ import {
   reminderBody,
   reminderBodyWithoutWords,
 } from './copy';
+import { isWeekRecapDigest, responseKey, WEEK_RECAP_PATH } from './digestData';
 
 /**
  * Whether the app lock is on and this build can keep it (D64). Happened /
@@ -214,14 +215,17 @@ const scheduledByPredictionId = new Map<string, string>();
 // every store update.
 let lastPendingById = new Map<string, Prediction>();
 
-// Identifiers of notification responses we've already navigated from. Guards
+// Keys of notification responses we've already navigated from. Guards
 // against handling the same launching tap twice: the OS can deliver the
 // cold-start response to BOTH the runtime listener (replayed once installed)
-// and getLastNotificationResponseAsync. Whichever routes first records the id;
-// the other is then a no-op.
+// and getLastNotificationResponseAsync. Whichever routes first records the
+// key; the other is then a no-op. The key is the request identifier, and for
+// a digest the instant it fired too (`responseKey`, 1.3.0 B2): the next
+// digest's identifier is the same every week, and keyed on it alone a second
+// week's tap in a long-lived process went nowhere.
 const routedResponseIdentifiers = new Set<string>();
 
-// Response identifier → the answer it recorded. A cold start can fail to
+// Response key → the answer it recorded. A cold start can fail to
 // navigate (the root layout isn't mounted yet) and then succeed on the retry.
 // The retry must still open the resolved state, and must not write again.
 const recordedAnswers = new Map<string, 'happened' | 'didnt'>();
@@ -734,13 +738,19 @@ function handleStoreUpdate(pending: Prediction[]): void {
 
 /**
  * Where a tapped notification leads: a reminder to its prediction's Resolve
- * screen, the practice reminder (roadmap step 89) to today's practice, and
- * anything else (the digest, the trial reminder) nowhere past opening the app.
+ * screen, the practice reminder (roadmap step 89) to today's practice, a
+ * digest that announces the week (1.3.0 B2, `recap`) to the Share sheet on
+ * "This week", and anything else (a plain digest, an older build's digest,
+ * the trial reminder) nowhere past opening the app. The Share sheet picks the
+ * window, the announced week while Today's "Your week" row shows and the last
+ * seven days otherwise, so a late tap needs nothing here (round 3 ruling 5).
+ * With the app lock on, the sheet opens behind the lock, as Resolve does.
  */
 function pathFor(data: Record<string, unknown> | undefined): string | null {
   const predictionId = predictionIdOf(data);
   if (predictionId) return `/resolve/${predictionId}`;
   if (data?.kind === 'practice') return '/practice';
+  if (isWeekRecapDigest(data)) return WEEK_RECAP_PATH;
   return null;
 }
 
@@ -883,12 +893,13 @@ function routeToResolve(request: {
   identifier: string;
   content: { data?: Record<string, unknown> };
 }): void {
-  if (routedResponseIdentifiers.has(request.identifier)) return;
+  const key = responseKey(request);
+  if (routedResponseIdentifiers.has(key)) return;
   const path = pathFor(request.content.data);
   if (!path) return;
   try {
     deps?.navigator.push(path);
-    routedResponseIdentifiers.add(request.identifier);
+    routedResponseIdentifiers.add(key);
   } catch (e) {
     // eslint-disable-next-line no-console
     console.warn('[notifications] navigation failed:', e);
@@ -905,7 +916,8 @@ function routeToResolve(request: {
  */
 async function handleResponse(response: NotificationResponseEvent): Promise<void> {
   const request = response.notification.request;
-  if (routedResponseIdentifiers.has(request.identifier)) return;
+  const key = responseKey(request);
+  if (routedResponseIdentifiers.has(key)) return;
 
   const slug = answerSlug(response.actionIdentifier);
   const predictionId = predictionIdOf(request.content.data);
@@ -917,9 +929,9 @@ async function handleResponse(response: NotificationResponseEvent): Promise<void
     return;
   }
 
-  routedResponseIdentifiers.add(request.identifier);
+  routedResponseIdentifiers.add(key);
   try {
-    let show = recordedAnswers.get(request.identifier) ?? null;
+    let show = recordedAnswers.get(key) ?? null;
     if (!show) {
       const outcome = slug === 'happened' ? 'resolved_yes' : 'resolved_no';
       const data = request.content.data;
@@ -929,7 +941,7 @@ async function handleResponse(response: NotificationResponseEvent): Promise<void
       // The other delivery is the one that opens the screen.
       if (result === 'folded') return;
       if (result === 'recorded') {
-        recordedAnswers.set(request.identifier, slug);
+        recordedAnswers.set(key, slug);
         show = slug;
       }
     }
@@ -940,7 +952,7 @@ async function handleResponse(response: NotificationResponseEvent): Promise<void
   } catch (e) {
     // The answer, if it landed, is remembered in recordedAnswers, so the
     // retry opens the resolved state and does not write again.
-    routedResponseIdentifiers.delete(request.identifier);
+    routedResponseIdentifiers.delete(key);
     // eslint-disable-next-line no-console
     console.warn('[notifications] action navigation failed:', e);
   }
@@ -1029,10 +1041,16 @@ export async function initNotifications(): Promise<void> {
   // whether or not notifications are allowed, since what was delivered before
   // permission was withdrawn can still be showing. The same subscription starts
   // reminders when permission arrives while the app runs (below).
+  //
+  // The app lock switched on also takes off a delivered digest that announces
+  // the week (1.3.0 B2; the policy audit, 2026-12-10): it may show how many of
+  // the week's calls happened, which the lock keeps off the lock screen from
+  // then on (digest.ts plans the next one with "Your week is ready." instead).
   privacyUnsub = useSettingsStore.subscribe((state, prev) => {
     const lockOn = !prev.appLock && state.appLock;
     const wordsGone = remindersShowWords(prev) && !remindersShowWords(state);
-    if (lockOn || wordsGone) void dismissDeliveredReminderWords();
+    if (lockOn) void dismissDeliveredForLock();
+    else if (wordsGone) void dismissDeliveredReminderWords();
     // Permission granted while the app runs: the person allowed notifications
     // in iOS Settings, which the Notifications switch sends them to once iOS
     // has said no (the owner's note #54), and came back, where
@@ -1120,6 +1138,16 @@ function mayShowWords(data: Record<string, unknown> | null | undefined): boolean
  */
 export async function dismissDeliveredReminderWords(): Promise<void> {
   await dismissDelivered(mayShowWords);
+}
+
+/**
+ * For the app lock switched on: what `dismissDeliveredReminderWords` takes
+ * off, and a delivered digest that announces the week (`recap`, 1.3.0 B2),
+ * which may show the week's outcome counts. A plain digest (the open count)
+ * and the trial notice stay. Never throws.
+ */
+export async function dismissDeliveredForLock(): Promise<void> {
+  await dismissDelivered((data) => mayShowWords(data) || isWeekRecapDigest(data));
 }
 
 /** Dismiss every delivered notification `shouldGo` picks. Never throws. */

@@ -1934,8 +1934,12 @@ const DAY_INDEX: Readonly<Record<string, number>> = {
   satur: 6,
   sat: 6,
 };
-/** The words a single day may be described with (round 3 ruling 3), removed before DAY_DESCRIBERS is read. */
-export const DAY_ALLOWED_DESCRIBERS = /\b(?:weakest|trickiest|shakiest|furthest\s+off|lowest|hardest|off)\b/;
+/**
+ * The words a single day may be described with (round 3 ruling 3, and "worst"
+ * since 1.3.0 B2: "Mondays are your worst day" names the weakest day
+ * plainly), removed before DAY_DESCRIBERS is read.
+ */
+export const DAY_ALLOWED_DESCRIBERS = /\b(?:weakest|worst|trickiest|shakiest|furthest\s+off|lowest|hardest|off)\b/;
 /**
  * Any other word that describes a day: a superlative (not the words that
  * only end in "-est"), a comparative or a judgement. One left in an insight
@@ -1989,8 +1993,8 @@ function namesATime(scan: string, cased: string): boolean {
  * Whether the days the words name are backed (round 3 ruling 3): no part of
  * the week ever; a single weekday only where `weakest_day_score` is citable,
  * every day named is `weakest_day_of_week`, and no word describes it but the
- * allowed ones (weakest, trickiest, shakiest, furthest off, lowest, hardest,
- * off). Naming no day passes.
+ * allowed ones (weakest, worst, trickiest, shakiest, furthest off, lowest,
+ * hardest, off). Naming no day passes.
  */
 function daysAreBacked(scan: string, cased: string, context: CoachContext): boolean {
   if (PART_OF_WEEK_WORDS.test(scan)) return false;

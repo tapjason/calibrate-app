@@ -552,6 +552,19 @@ const KEEP: Fixture[] = [
     name: 'a weekday said to have the lowest score, an allowed word (1.3.0, round 3 ruling 3)',
     insight: { type: 'pattern', category: 'overall', message: 'Mondays have your lowest score, at 58.', evidence: 58 },
   },
+  // "worst" joined the words a day may be described with in 1.3.0 B2. These
+  // two were dropped for "worst" alone before then: the citable weekday
+  // (Monday at 58, past the luck gate) is kept, as until 1.3.0. "calibrate
+  // worst" stays a phrase the prompt asks the model never to write (plain
+  // words); no validator has refused it for that.
+  {
+    name: 'a weekday "worst calibrated" on the citable weekday ("worst" allowed since 1.3.0 B2)',
+    insight: { type: 'pattern', category: 'overall', message: 'Mondays are your worst calibrated day, at 58.', evidence: 58 },
+  },
+  {
+    name: '"calibrate worst" on the citable weekday ("worst" allowed since 1.3.0 B2; the prompt still asks for plain words)',
+    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+  },
 
   // --- Item 3: leans in plain words, in a card the direction backs ---
   ...[
@@ -1077,15 +1090,7 @@ const DROP: Fixture[] = [
   },
   // --- 1.3.0: the weekday cards these replaced in KEEP ---
   {
-    name: '1.3.0 dropped: a weekday "worst calibrated" (kept until 1.3.0): "worst" is not one of the words a day may be described with',
-    insight: { type: 'pattern', category: 'overall', message: 'Mondays are your worst calibrated day, at 58.', evidence: 58 },
-  },
-  {
-    name: '1.3.0 dropped: "calibrate worst" on a citable weekday (the prompt’s banned phrase; now not an allowed word either)',
-    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
-  },
-  {
-    name: '1.3.0 dropped: the live weekday card as it was (kept until 1.3.0): its weekday is under the luck gate, and "worst" is not allowed',
+    name: '1.3.0 dropped: the live weekday card as it was (kept until 1.3.0): its weekday is under the luck gate',
     context: DEMO_SEED,
     insight: { type: 'pattern', category: 'overall', message: 'Your Tuesday answers calibrate worst with a score of 71.', evidence: 71 },
   },
@@ -2340,8 +2345,8 @@ describe('Coach lockstep — a generic suggestion is left off, the card kept (1.
   });
 
   // Until 1.3.0 the second card, the weekday, was kept as it was. Its weekday
-  // (16 under the rating from 21 answers) is under the luck gate now, and
-  // "worst" is not a word a day may be described with: both drop it.
+  // (16 under the rating from 21 answers) is under the luck gate now: both
+  // drop it.
   it('answers the live call’s three cards: the first without its phrase, the second and third dropped (1.3.0)', () => {
     const tuesday = { type: 'pattern', category: 'overall', message: 'Your Tuesday answers calibrate worst with a score of 71.', evidence: 71 };
     const health = {

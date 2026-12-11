@@ -1,4 +1,13 @@
-import { digestBody, REMINDER_ACTIONS, reminderBody, reminderBodyWithoutWords } from './copy';
+import { expectedPhrase } from '@/components/stats/expectedPhrase';
+
+import {
+  digestBody,
+  digestContent,
+  MAX_BODY,
+  REMINDER_ACTIONS,
+  reminderBody,
+  reminderBodyWithoutWords,
+} from './copy';
 
 // Roadmap D87 (the owner's note #64, 2026-12-06): the words come back on the
 // reminder when the person turns them on, in the form they had before D79.
@@ -177,6 +186,108 @@ describe('digestBody', () => {
   it('counts open predictions in plain sentences', () => {
     expect(digestBody(1)).toBe('1 prediction is open.');
     expect(digestBody(3)).toBe('3 predictions are open.');
+  });
+
+  it('asks about the week when nothing is open, as before 1.3.0', () => {
+    expect(digestBody(0)).toBe('No open predictions. What do you think will happen this week?');
+  });
+});
+
+// 1.3.0 B2: the digest announces the week (the owner's words, 2026-12-10,
+// after the record audit's S-2; D91 as the audit rulings revised it).
+describe('digestContent', () => {
+  const week = (scored: number, happened: number, expected: number) => ({ scored, happened, expected });
+
+  it('two or more scored: the counts and what was expected, worded as the week card words it', () => {
+    expect(digestContent(week(5, 3, 3.1), 3, false)).toEqual({
+      title: 'Your week',
+      body: 'This week: 5 scored, 3 happened. You expected about 3.',
+      recap: true,
+    });
+    // Each edge of the expected count, through the card's own helper.
+    for (const [expected, words] of [
+      [2.5, '2 or 3'],
+      [0.3, 'less than 1'],
+      [0, 'none'],
+      [14.2, 'about 14'],
+    ] as const) {
+      expect(expectedPhrase(expected)).toBe(words);
+      expect(digestContent(week(4, 2, expected), 0, false).body).toBe(
+        `This week: 4 scored, 2 happened. You expected ${words}.`,
+      );
+    }
+  });
+
+  it('says "0 happened" as a numeral, the same shape for any outcome', () => {
+    expect(digestContent(week(3, 0, 2.1), 1, false).body).toBe(
+      'This week: 3 scored, 0 happened. You expected about 2.',
+    );
+    expect(digestContent(week(3, 3, 2.1), 1, false).body).toBe(
+      'This week: 3 scored, 3 happened. You expected about 2.',
+    );
+  });
+
+  it('one scored: "This week: 1 prediction scored."', () => {
+    expect(digestContent(week(1, 1, 0.7), 4, false)).toEqual({
+      title: 'Your week',
+      body: 'This week: 1 prediction scored.',
+      recap: true,
+    });
+    expect(digestContent(week(1, 0, 0.7), 4, false).body).toBe('This week: 1 prediction scored.');
+  });
+
+  it('nothing scored, or a later week: the plain digest, unchanged, never "0 scored"', () => {
+    for (const open of [0, 1, 3]) {
+      expect(digestContent(week(0, 0, 0), open, false)).toEqual({
+        title: 'Your week ahead',
+        body: digestBody(open),
+        recap: false,
+      });
+      expect(digestContent(week(0, 0, 0), open, true)).toEqual({
+        title: 'Your week ahead',
+        body: digestBody(open),
+        recap: false,
+      });
+      expect(digestContent(null, open, false)).toEqual({
+        title: 'Your week ahead',
+        body: digestBody(open),
+        recap: false,
+      });
+    }
+    expect(digestContent(week(Number.NaN, 0, 0), 2, false).recap).toBe(false);
+  });
+
+  it('the app lock on: "Your week is ready." and the open count, no outcome counts', () => {
+    expect(digestContent(week(5, 3, 3.1), 3, true)).toEqual({
+      title: 'Your week',
+      body: 'Your week is ready. 3 predictions are open.',
+      recap: true,
+    });
+    expect(digestContent(week(1, 1, 0.7), 1, true).body).toBe('Your week is ready. 1 prediction is open.');
+    // Without the plain digest's question, which would run past 80.
+    expect(digestContent(week(2, 1, 1.4), 0, true).body).toBe('Your week is ready. No open predictions.');
+  });
+
+  it('within 80 UTF-16 units at every count up to four digits, and never a rating, lean, badge, category or "%"', () => {
+    const counts = [1, 2, 9, 10, 99, 100, 999, 1000, 9999];
+    const forbidden =
+      /%|\brating\b|\bscore\b|\blean|too sure|too cautious|calibrat|badge|medal|bronze|silver|gold|platinum|getting started|\b(?:work|health|finance|social|personal|other)\b|\b0 scored|streak|tap/i;
+    for (const scored of counts) {
+      for (const happened of [0, 1, Math.floor(scored / 2), scored]) {
+        if (happened > scored) continue;
+        for (const expected of [0, 0.4, 2.5, scored * 0.55, scored * 0.99, scored]) {
+          for (const open of [0, 1, 9999]) {
+            for (const lockOn of [false, true]) {
+              const { title, body } = digestContent(week(scored, happened, expected), open, lockOn);
+              expect(body.length).toBeLessThanOrEqual(MAX_BODY);
+              expect(`${title} ${body}`).not.toMatch(forbidden);
+              if (lockOn) expect(body).not.toMatch(/happened|scored/);
+            }
+          }
+        }
+      }
+    }
+    expect(MAX_BODY).toBe(80);
   });
 });
 
