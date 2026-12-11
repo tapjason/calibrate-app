@@ -5,8 +5,6 @@ import { LOCAL_ONLY_COACH } from '@/components/age/localOnlyCopy';
 import { Button } from '@/components/ui/Button';
 import { PLUS_NAME } from '@/constants/app';
 import { colors, FONT_FAMILY, radius, space, tabularNums, type } from '@/constants/theme';
-import { useAgeStore } from '@/store/ageStore';
-import { useAuthStore } from '@/store/authStore';
 import { useCoachStore } from '@/store/coachStore';
 import { useEntitlementStore } from '@/store/entitlementStore';
 import { usePredictionStore } from '@/store/predictionStore';
@@ -15,6 +13,7 @@ import { useStatsStore } from '@/store/statsStore';
 import { MIN_N_OVERALL, type CoachInsight } from '@/types';
 import { categoryLabel, categoryTitle, useCategoryStore } from '@/store/categoryStore';
 
+import { useCoachGate } from './coachGate';
 import { coachReceipt } from './coachReceipt';
 
 /**
@@ -46,9 +45,10 @@ export function CoachPanel({
   upsell?: boolean;
 } = {}) {
   useCategoryStore((s) => s.defs); // re-render on a rename (roadmap D39)
+  // Which of the branches below applies: the one rule What leaves this phone
+  // reads too (coachGate), so the page and this panel can't disagree.
+  const gate = useCoachGate();
   const isPlus = useEntitlementStore((s) => s.isPlus);
-  const localOnly = useAgeStore((s) => s.localOnly);
-  const authStatus = useAuthStore((s) => s.status);
   const coachEnabled = useSettingsStore((s) => s.coachEnabled);
   const userStat = useStatsStore((s) => s.userStat);
   const resolved = usePredictionStore((s) => s.resolved);
@@ -71,7 +71,7 @@ export function CoachPanel({
   const [dismissed, setDismissed] = useState<ReadonlySet<number>>(new Set());
   useEffect(() => setDismissed(new Set()), [lastAnsweredAt]);
 
-  if (localOnly) {
+  if (gate === 'local-only') {
     // No upsell and no sign-in here: neither is offered on this phone.
     if (!isPlus) return null;
     return (
@@ -82,9 +82,8 @@ export function CoachPanel({
     );
   }
 
-  if (!isPlus && !upsell) return null;
-
-  if (!isPlus) {
+  if (gate === 'free') {
+    if (!upsell) return null;
     // Soft, contextual, and one line (§5.3). The upsell sits below the user's
     // own numbers rather than over them, and it never blocks anything on this
     // screen — the score, the curve, the badges, and the share card are all
@@ -110,7 +109,7 @@ export function CoachPanel({
   // Plus is on the device (a guest can buy it), but the Coach runs on the
   // server, which answers 401 to anyone without a session. Asking anyway just
   // renders "unavailable" to someone who paid for this, so say what's needed.
-  if (authStatus === 'guest') {
+  if (gate === 'needs-sign-in') {
     return (
       <View style={styles.wrap} testID="coach-needs-account">
         <Text accessibilityRole="header" style={styles.heading}>Coach</Text>
@@ -130,7 +129,7 @@ export function CoachPanel({
     );
   }
 
-  if (!coachEnabled) {
+  if (gate === 'off') {
     return (
       <View style={styles.wrap} testID="coach-disabled">
         <Text accessibilityRole="header" style={styles.heading}>Coach</Text>

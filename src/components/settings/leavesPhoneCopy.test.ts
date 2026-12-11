@@ -33,7 +33,7 @@ const GUEST: LeavesPhoneState = {
   localOnly: false,
   signedIn: false,
   plus: false,
-  coachOn: false,
+  coachSends: false,
   usageCountsOn: true,
 };
 
@@ -45,8 +45,8 @@ const page = (state: LeavesPhoneState) =>
 const EVERY_STATE: LeavesPhoneState[] = [true, false].flatMap((localOnly) =>
   [true, false].flatMap((signedIn) =>
     [true, false].flatMap((plus) =>
-      [true, false].flatMap((coachOn) =>
-        [true, false].map((usageCountsOn) => ({ localOnly, signedIn, plus, coachOn, usageCountsOn })),
+      [true, false].flatMap((coachSends) =>
+        [true, false].map((usageCountsOn) => ({ localOnly, signedIn, plus, coachSends, usageCountsOn })),
       ),
     ),
   ),
@@ -145,8 +145,8 @@ describe('What leaves this phone: by state', () => {
     expect(page({ ...signedIn, usageCountsOn: false })).toEqual(expected(USAGE_OFF));
   });
 
-  it('Plus with the Coach on: payment, then the Coach, before the IP address', () => {
-    expect(page({ ...GUEST, signedIn: true, plus: true, coachOn: true })).toEqual([
+  it('Plus with a Coach that can send: payment, then the Coach, before the IP address', () => {
+    expect(page({ ...GUEST, signedIn: true, plus: true, coachSends: true })).toEqual([
       [HERE, SIGNED_IN_CATEGORIES],
       [HERE, REMINDERS],
       [HERE, AGE_RANGE],
@@ -163,12 +163,15 @@ describe('What leaves this phone: by state', () => {
     ]);
   });
 
-  it('Plus with the Coach off: payment, no Coach', () => {
-    const lines = page({ ...GUEST, signedIn: true, plus: true, coachOn: false }).map(([, l]) => l);
-    expect(lines).toContain(PLUS_PAYMENT);
-    expect(lines).not.toContain(COACH);
-    // A switch left on from a lapsed subscription says nothing of the Coach.
-    expect(page({ ...GUEST, signedIn: true, coachOn: true }).map(([, l]) => l)).not.toContain(COACH);
+  // Whether it can send is the Coach panel's rule (coachGate): a guest with
+  // Plus and the switch on, or a lapsed subscription with the switch left on,
+  // arrives here as false (LeavesPhonePage.test.tsx).
+  it('Plus with a Coach that can’t send: payment, no Coach', () => {
+    for (const signedIn of [true, false]) {
+      const lines = page({ ...GUEST, signedIn, plus: true, coachSends: false }).map(([, l]) => l);
+      expect(lines).toContain(PLUS_PAYMENT);
+      expect(lines).not.toContain(COACH);
+    }
   });
 
   it('a local-only phone: the local-only lines, nothing that does not run there', () => {
@@ -182,7 +185,7 @@ describe('What leaves this phone: by state', () => {
   });
 
   it('a local-only phone with a frozen account: its sentence too', () => {
-    expect(page({ ...GUEST, localOnly: true, signedIn: true, plus: true, coachOn: true })).toEqual([
+    expect(page({ ...GUEST, localOnly: true, signedIn: true, plus: true, coachSends: true })).toEqual([
       [HERE, LOCAL_ONLY],
       [HERE, REMINDERS],
       [HERE, AGE_RANGE],

@@ -69,8 +69,33 @@ describe('PlusTeaser', () => {
 
   it('names the months from nearly two', () => {
     render(<PlusTeaser onUpgrade={jest.fn()} monthsOnFile="nearly 2 months" />);
-    expect(screen.getByText(/^Trends: your nearly 2 months on file, /)).toBeTruthy();
+    expect(screen.getByText(/^Trends: nearly 2 months on file, /)).toBeTruthy();
   });
+
+  // Web playtest of 1.3.0: "Trends: your nearly 5 months on file". "your" goes
+  // only before a bare count; monthsOnFileWords gives a count or "nearly".
+  it.each([
+    ['3 months', 'Trends: your 3 months on file, and what your 80% really means once a range has 10.'],
+    ['12 months', 'Trends: your 12 months on file, and what your 80% really means once a range has 10.'],
+    [
+      'nearly 5 months',
+      'Trends: nearly 5 months on file, and what your 80% really means once a range has 10.',
+    ],
+  ])('reads "%s" whole', (months, line) => {
+    render(<PlusTeaser onUpgrade={jest.fn()} monthsOnFile={months} />);
+    expect(screen.getByText(line)).toBeTruthy();
+    expect(screen.queryByText(/your nearly/)).toBeNull();
+  });
+
+  // Any qualifier, not only the one monthsOnFileWords gives today.
+  it.each([['almost 4 months'], ['about 4 months'], ['over 4 months']])(
+    'leaves out "your" before "%s"',
+    (months) => {
+      render(<PlusTeaser onUpgrade={jest.fn()} monthsOnFile={months} />);
+      expect(screen.getByText(new RegExp(`^Trends: ${months} on file, `))).toBeTruthy();
+      expect(screen.queryByText(/^Trends: your /)).toBeNull();
+    },
+  );
 });
 
 describe('panels under a shared teaser', () => {

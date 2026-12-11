@@ -44,8 +44,11 @@ export function PlusTeaser({ onUpgrade, monthsOnFile = null, sample = null }: Pl
   // of 1.3.0). "your 1 month on file" read oddly, so the months are named
   // from two (or "nearly 2"); one month takes the month-by-month line.
   const months = monthsOnFile && monthsOnFile !== ONE_MONTH ? monthsOnFile : null;
+  // "your" only before a bare count: "your 3 months", but "nearly 5 months"
+  // (web playtest of 1.3.0 read "your nearly 5 months"). monthsOnFileWords
+  // gives a count or "nearly"; any qualifier it may gain drops "your" too.
   const trendsLine = months
-    ? `Trends: your ${months} on file, and what your 80% really means once a range has\u00A010.`
+    ? `Trends: ${/^\d/.test(months) ? 'your ' : ''}${months} on file, and what your 80% really means once a range has\u00A010.`
     : 'Trends: your answers month by month, and what your 80% really means once a range has\u00A010.';
 
   if (localOnly) return null;

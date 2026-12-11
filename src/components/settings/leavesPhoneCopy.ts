@@ -23,8 +23,12 @@ export interface LeavesPhoneState {
   signedIn: boolean;
   /** Plus is active (`useEntitlementStore.isPlus`). */
   plus: boolean;
-  /** The Coach's switch, on the Plus page (`coachEnabled`). */
-  coachOn: boolean;
+  /**
+   * The Coach can send: the Coach panel offers "Get feedback" (`coachGate` is
+   * `ready`: Plus, signed in, the Coach's switch on, not local-only). Not the
+   * switch alone: a guest with Plus and the switch on can't use the Coach.
+   */
+  coachSends: boolean;
   /** Usage counts are on (`selectUsageStatsOn`, the setting's one reader). */
   usageCountsOn: boolean;
 }
@@ -129,7 +133,7 @@ export const REVENUECAT_SIGNED_IN = `Each time it opens, ${APP_NAME} asks Revenu
 export const PLUS_PAYMENT = 'Apple handles payment. We learn whether you have Plus, which plan and when it renews.';
 
 /**
- * Plus with the Coach on. §2, the Coach row: aggregated numbers only, built-in
+ * The Coach can send (`coachSends`). §2, the Coach row: aggregated numbers only, built-in
  * category ids, an added category left out, no account id or email, sent on
  * the "Get feedback" tap; §1, the note on the Coach's summary (the AI service
  * may keep it up to 30 days); §5, the in-app disclosure (a third-party AI
@@ -162,9 +166,9 @@ export const FROZEN_ACCOUNT =
  * local-only line and the ones that hold there (reminders, the age range,
  * the lock, sharing), the frozen account's if one is signed in, and nothing
  * about an account, usage counts, RevenueCat or the Coach, none of which run
- * there. Everyone else: what stays, then what is sent, by sign-in, Plus, the
- * Coach's switch and usage counts; the IP address line after every request
- * it covers.
+ * there. Everyone else: what stays, then what is sent, by sign-in, Plus,
+ * whether the Coach can send and usage counts; the IP address line after
+ * every request it covers.
  */
 export function leavesPhoneSections(state: LeavesPhoneState): LeavesPhoneSection[] {
   if (state.localOnly) {
@@ -186,7 +190,7 @@ export function leavesPhoneSections(state: LeavesPhoneState): LeavesPhoneSection
         usage,
         state.signedIn ? REVENUECAT_SIGNED_IN : REVENUECAT_GUEST,
         ...(state.plus ? [PLUS_PAYMENT] : []),
-        ...(state.plus && state.coachOn ? [COACH] : []),
+        ...(state.coachSends ? [COACH] : []),
         IP_ADDRESS,
         SHARING,
         NO_TRACKING,

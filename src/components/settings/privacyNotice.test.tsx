@@ -8,9 +8,10 @@
 // library registers its own (as weekCardRoutes.test.tsx does).
 import 'react-native-reanimated';
 import { openBrowserAsync } from 'expo-web-browser';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { router, Stack, Tabs } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { render } from '@testing-library/react-native';
 
 import { PRIVACY_NOTICE_VERSION, PRIVACY_POLICY_URL } from '@/constants/app';
 import { __resetAgeStoreForTests, useAgeStore } from '@/store/ageStore';
@@ -28,6 +29,7 @@ import {
 import PrivacyNoticeScreen from '../../../app/privacy-notice';
 
 import { PRIVACY_NOTICES, privacyNoticeFor } from './privacyNoticeCopy';
+import { PrivacyNoticeSheet } from './PrivacyNoticeSheet';
 import { PRIVACY_NOTICE_DELAY_MS, usePrivacyNoticeOpener } from './usePrivacyNoticeOpener';
 
 jest.mock('react-native-reanimated', () => {
@@ -260,6 +262,41 @@ describe('the notice: when it shows', () => {
     useAuthStore.setState({ status: 'guest' });
     renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByTestId('privacy-notice-title')).toHaveTextContent('What changed');
+  });
+});
+
+// Web playtest of 1.3.0: the notice read as a plain heading, text and two
+// buttons. Its root is modal for VoiceOver, and on web a dialog named by its
+// title. (None of the other sheets mark themselves yet.)
+describe('the notice: read as a dialog', () => {
+  const realOS = Platform.OS;
+  afterEach(() => {
+    Platform.OS = realOS;
+  });
+
+  it('on the iPhone, its root is modal', async () => {
+    await launch(memoryRecord(UPDATING).persistence);
+    renderRouter(routes, { initialUrl: '/' });
+    const root = await screen.findByTestId('privacy-notice');
+    expect(root.props.accessibilityViewIsModal).toBe(true);
+    // The role and the name are web's; VoiceOver reads the title, a header, first.
+    expect(root.props.role).toBeUndefined();
+  });
+
+  it('on web, a modal dialog named "What changed"', async () => {
+    __setPersistenceForTests(memoryRecord(UPDATING).persistence);
+    Platform.OS = 'web';
+    const view = render(<PrivacyNoticeSheet onClose={jest.fn()} />);
+    const root = screen.getByTestId('privacy-notice');
+    expect(root.props.role).toBe('dialog');
+    expect(root.props['aria-label']).toBe('What changed');
+    expect(root.props['aria-label']).toBe(privacyNoticeFor()!.title);
+    expect(root.props.accessibilityViewIsModal).toBe(true);
+    // Closed here, so its acknowledgement lands in this test's record.
+    view.unmount();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
   });
 });
 

@@ -7,6 +7,7 @@ import {
 import { openPrivacyPolicy } from '@/components/settings/openPrivacyPolicy';
 import { SettingsGroup } from '@/components/settings/SettingsGroup';
 import { SettingsRow } from '@/components/settings/SettingsRow';
+import { useCoachGate } from '@/components/stats/coachGate';
 import { colors, space, type } from '@/constants/theme';
 import { useAgeStore } from '@/store/ageStore';
 import { useAuthStore } from '@/store/authStore';
@@ -16,8 +17,10 @@ import { selectUsageStatsOn, useSettingsStore } from '@/store/settingsStore';
 /**
  * You, then Privacy, then What leaves this phone (1.3.0, C4): plain
  * statements of what stays and what is sent, chosen from this phone's state
- * as it is now (the age range, who is signed in, Plus, the Coach's switch,
- * usage counts), read from the stores and worded in leavesPhoneCopy.ts. Built
+ * as it is now (the age range, who is signed in, Plus, whether the Coach can
+ * send, usage counts), read from the stores and worded in leavesPhoneCopy.ts.
+ * The Coach's line follows the Coach panel's own rule (`useCoachGate`): only
+ * where the panel offers "Get feedback", never for the switch alone. Built
  * as How scoring works is: a heading over its paragraphs, each statement one
  * paragraph; the route scrolls it, so every line is reachable at the largest
  * text. Under the headings, the policy, as Help opens it.
@@ -29,7 +32,7 @@ export function LeavesPhonePage() {
   const localOnly = useAgeStore((s) => s.localOnly);
   const status = useAuthStore((s) => s.status);
   const plus = useEntitlementStore((s) => s.isPlus);
-  const coachOn = useSettingsStore((s) => s.coachEnabled);
+  const coachSends = useCoachGate() === 'ready';
   const usageCountsOn = useSettingsStore(selectUsageStatsOn);
   const sections =
     status === 'loading'
@@ -38,7 +41,7 @@ export function LeavesPhonePage() {
           localOnly,
           signedIn: status === 'authenticated',
           plus,
-          coachOn,
+          coachSends,
           usageCountsOn,
         });
 

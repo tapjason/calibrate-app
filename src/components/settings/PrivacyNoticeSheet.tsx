@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { openPrivacyPolicy } from '@/components/settings/openPrivacyPolicy';
 import {
@@ -31,6 +31,11 @@ import { useSettingsStore } from '@/store/settingsStore';
  * Laid out as Share and trivia are on the phone: the scroll view is the
  * sheet's only child, the title inside it (docs/app-profile.md §18), so at the
  * largest text everything scrolls into reach.
+ *
+ * A dialog to assistive tech (web playtest of 1.3.0: it read as a plain
+ * heading, text and two buttons): the root is modal for VoiceOver, and on web
+ * it is a dialog named by its title. None of the app's other sheets (Resolve,
+ * Log, the paywall) mark themselves yet.
  */
 export function PrivacyNoticeSheet({ onClose }: { onClose: () => void }) {
   const notice = privacyNoticeFor();
@@ -66,8 +71,15 @@ export function PrivacyNoticeSheet({ onClose }: { onClose: () => void }) {
   }, []);
   if (!notice) return null;
 
+  const webDialog = Platform.OS === 'web' ? { role: 'dialog' as const, 'aria-label': notice.title } : null;
+
   return (
-    <ScrollView contentContainerStyle={styles.content} testID="privacy-notice">
+    <ScrollView
+      contentContainerStyle={styles.content}
+      accessibilityViewIsModal
+      {...webDialog}
+      testID="privacy-notice"
+    >
       <Text style={styles.title} accessibilityRole="header" testID="privacy-notice-title">
         {notice.title}
       </Text>

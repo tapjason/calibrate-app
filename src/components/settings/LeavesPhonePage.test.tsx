@@ -1,6 +1,7 @@
 import { openBrowserAsync } from 'expo-web-browser';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import { CoachPanel } from '@/components/stats/CoachPanel';
 import { PRIVACY_POLICY_URL } from '@/constants/app';
 import { __setDeviceLocaleForTests } from '@/constants/locale';
 import { __resetAgeStoreForTests, useAgeStore } from '@/store/ageStore';
@@ -9,7 +10,7 @@ import { useEntitlementStore } from '@/store/entitlementStore';
 import { __setPersistenceForTests, useSettingsStore } from '@/store/settingsStore';
 import { FREE_ENTITLEMENT } from '@/types';
 
-import { leavesPhoneSections, type LeavesPhoneState } from './leavesPhoneCopy';
+import { COACH, leavesPhoneSections, PLUS_PAYMENT, type LeavesPhoneState } from './leavesPhoneCopy';
 import { LeavesPhonePage } from './LeavesPhonePage';
 
 // 1.3.0 C4: the page reads its state from the stores (the age store, the
@@ -31,7 +32,7 @@ const BASE: LeavesPhoneState = {
   localOnly: false,
   signedIn: false,
   plus: false,
-  coachOn: false,
+  coachSends: false,
   usageCountsOn: true,
 };
 
@@ -84,14 +85,19 @@ describe('What leaves this phone: the page by state', () => {
     [
       'Plus with the Coach on',
       { signedIn: true, plus: true, coachOn: true },
-      { ...BASE, signedIn: true, plus: true, coachOn: true },
+      { ...BASE, signedIn: true, plus: true, coachSends: true },
     ],
     ['Plus with the Coach off', { signedIn: true, plus: true }, { ...BASE, signedIn: true, plus: true }],
+    [
+      'a guest with Plus and the Coach on',
+      { plus: true, coachOn: true },
+      { ...BASE, plus: true, coachSends: false },
+    ],
     ['a local-only phone', { localOnly: true }, { ...BASE, localOnly: true }],
     [
       'a local-only phone with a frozen account',
       { localOnly: true, signedIn: true, plus: true, coachOn: true },
-      { ...BASE, localOnly: true, signedIn: true, plus: true, coachOn: true },
+      { ...BASE, localOnly: true, signedIn: true, plus: true },
     ],
   ])('%s', (_name, stores, state) => {
     set(stores);
@@ -123,6 +129,54 @@ describe('What leaves this phone: the page by state', () => {
     render(<LeavesPhonePage />);
     expect(screen.queryAllByTestId('leaves-phone-line')).toHaveLength(0);
     expect(screen.getByTestId('leaves-phone-policy')).toBeTruthy();
+  });
+});
+
+// Web playtest of 1.3.0: a guest with Plus and the Coach's switch on read the
+// Coach's sentence, but the Coach needs a sign-in. The line follows the Coach
+// panel's own rule (coachGate): where it offers "Get feedback", and nowhere else.
+describe('What leaves this phone: the Coach’s line', () => {
+  it('a guest with Plus and the switch on: no Coach line, the payment line stays', () => {
+    set({ plus: true, coachOn: true });
+    render(<LeavesPhonePage />);
+    expect(drawn()).not.toContain(COACH);
+    expect(drawn()).toContain(PLUS_PAYMENT);
+  });
+
+  it('signed in with Plus and the switch on: the Coach line', () => {
+    set({ signedIn: true, plus: true, coachOn: true });
+    render(<LeavesPhonePage />);
+    expect(drawn()).toContain(COACH);
+    expect(drawn()).toContain(PLUS_PAYMENT);
+  });
+
+  it('signed in with Plus and the switch off: no Coach line', () => {
+    set({ signedIn: true, plus: true, coachOn: false });
+    render(<LeavesPhonePage />);
+    expect(drawn()).not.toContain(COACH);
+    expect(drawn()).toContain(PLUS_PAYMENT);
+  });
+
+  it('agrees with the Coach panel in every state: the line only where it offers Get feedback', () => {
+    for (const localOnly of [false, true]) {
+      for (const signedIn of [false, true]) {
+        for (const plus of [false, true]) {
+          for (const coachOn of [false, true]) {
+            set({ localOnly, signedIn, plus, coachOn });
+            const page = render(<LeavesPhonePage />);
+            const line = drawn().includes(COACH);
+            page.unmount();
+            const panel = render(<CoachPanel upsell={false} />);
+            const offers = screen.queryByTestId('coach-ask') !== null;
+            panel.unmount();
+            // The state rides along, so a failure names it.
+            const state = { localOnly, signedIn, plus, coachOn };
+            expect({ ...state, line }).toEqual({ ...state, line: offers });
+            expect(line).toBe(!localOnly && signedIn && plus && coachOn);
+          }
+        }
+      }
+    }
   });
 });
 
