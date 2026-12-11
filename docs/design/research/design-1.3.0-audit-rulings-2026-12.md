@@ -282,3 +282,61 @@ each audit finds new paraphrases; an allow-list of sentence shapes would end tha
 6. **Tests to pin beyond the fixtures:** half-open boundaries at both ends; badges as of `weekStart` and
    `weekEnd` with a correction keeping the first answer's time; Trends' lead skipping a top row that belongs
    to a category under 20.
+
+---
+
+# Appendix: the sentences for "What leaves this phone" (C4) and the notice (A4)
+
+From the policy audit of 2026-12-10 (item 5), each tied to a row of `docs/APP_PRIVACY.md`. The page chooses
+its sentences from live state; nothing else may be claimed. Wording may be trimmed for the app's voice (D76)
+but no claim may be added or strengthened.
+
+**Everyone not on an under-13 phone (a guest, or signed in):**
+- "What you log stays on this phone: predictions, notes, categories, their names and icons." (guest; §2)
+- Usage counts on: "A few counts of what you do, such as logging, answering and sharing, with numbers like the
+  confidence you chose and never your words, go to our server with no account, device or install id. The
+  warm-up's score and how many trivia you got right are among them." Off: "Usage counts are off. None are sent."
+- "Each time it opens, Fairly Sure asks RevenueCat, which handles subscriptions, whether you have Plus. That
+  request carries an id RevenueCat makes for this install and Apple's id for this iPhone's apps from one
+  developer, never anything you typed. RevenueCat keeps the country it works out from the request, not the
+  address."
+- "Like any internet request, these arrive with your IP address."
+- "Reminders are made on this phone; nothing is sent to send them."
+- "If this iPhone shares an age range, only the range is kept, on this phone."
+- "Anything you share goes only where you send it."
+- "The lock uses your iPhone's own check; Fairly Sure learns only whether it passed."
+- "No ads, and no tracking across other companies' apps or websites."
+
+**Signed in, in place of or added to the above:**
+- "Your predictions, with their words and notes, are backed up to our server so they survive a new phone."
+- "Category names and icons stay on this phone; a prediction carries only the category's id."
+- "Your email address (Apple's relay address if you chose it) signs you in."
+- "Usage counts, if on, go with your account."
+- "RevenueCat gets your account's id in place of the install id."
+- For Google's name: a link to the policy, not a sentence.
+
+**Plus with the Coach on:**
+- "Coach sends nothing until you tap Get feedback. Then your calibration numbers (scores, counts, average
+  confidence, how often things happened, whether each built-in category leans and a few patterns), never your
+  words and never the names of categories you added, go through our server to a third-party AI service, which
+  writes the feedback. No account id or email goes with them."
+- Optional: "The AI service may keep them up to 30 days."
+- "Apple handles payment; we learn whether you have Plus, which plan and when it renews."
+
+**An under-13 (local-only) phone:**
+- "Because of the age range this iPhone shares with Fairly Sure, what you log stays on this phone: there's no
+  sign-in, backup, usage counts, Coach or Plus."
+- If an account is frozen there: "This iPhone is still signed in, but nothing new is backed up. If the sign-in
+  has expired when the app opens, it is renewed, which sends no predictions."
+- The lines about reminders, the age range, sharing and the lock still apply.
+
+**Never on the page:** "anonymous"; "nothing leaves your phone" for a guest; "no location" (say "never your
+precise location" if location is mentioned at all); "we can't see your predictions"; "encrypted end to end";
+that the Coach sends nothing about added categories (their answers count in the overall figures); that turning
+usage counts off deletes what was sent; "deleted everywhere at once"; any age; the AI provider's name;
+"health data", "wellness", "HIPAA".
+
+**The notice sheet (A4), 1.3.0's two lines** (main session's wording, for the owner's eye):
+"The weekly digest now says how your week went: how many predictions were scored and how many happened, in
+place of how many are open. With the app lock on it only says your week is ready." A link, "Privacy policy",
+and one button, "OK". No consent wall; nothing is counted.

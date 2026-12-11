@@ -227,6 +227,7 @@ wins.
   | `habit` | Three weeks of one walk, logged the evening before; 16 of 21 at 90% | Marcus, Piotr, Hannah |
   | `return` | Six weeks in bursts, then 22 days away | Jun, Carol, Bea |
   | `threshold` | 19 scored in health; the answer due today unlocks the rating | Tomás, Ravi, Kai, Noor |
+  | `so-far` | 7 scored in health (1.3.0): Today's "So far: 7 scored, 4 happened. You expected 4 or 5. Early days."; a same-day answer and a "Can't tell" kept beside them; one due today, one in 5 days | Maya, Destiny, Jun |
   | `long-time` | The demo data, every category unlocked | Priya, Bex, Seun, Mei |
   | `stress` | 36 open; long, Arabic, Japanese, Ge'ez, Hindi and emoji titles; 8 added categories; 0% and 100% | Dana, Rosa, Amira, Viktor |
   | `years` | A 1,000-day streak: four-digit counts | Piotr, Keisha, Tunde |
