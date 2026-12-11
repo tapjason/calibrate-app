@@ -70,6 +70,15 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   positioning stays self-knowledge in Productivity (D88). Open: one name for the overall number (recommended
   "rating", and "Calibration rating 87/100" on cards). Design passes for A1 and A2 (leans, the Coach's gate) and
   B1 and B2 (the "So far" row, the recap in the digest) come before any `/step`.
+  **Both design passes are in (2026-12-10; proposals, his yes still owed on the words):**
+  `research/design-1.3.0-leans-coach-2026-12.md` (D89 as one decision table: a range with 10 that leans decides,
+  a pooled lean only when no range has 10 and worded "on average", never "well calibrated" from pooled numbers;
+  four new sentences; a closed-form luck gate for the Coach's drift and weekday cards, simulated false positives
+  2 to 4%; one `coach` deploy, his) and `research/design-1.3.0-first-weeks-2026-12.md` ("So far: 4 scored, 3
+  happened." in the provisional block's own line, no new row; the digest gains "This week: 5 scored, 3
+  happened." and becomes dated one-shots, four weeks ahead; a "Your week" row on Today; fallback: the row
+  without the sentence if the scheduler can't be checked on his phone by 22 December). Both drafted a "D90":
+  numbers are assigned when he decides.
 - A header image for the App Store's iOS 27 "creative assets" (product page header and search results; submitted
   alone from the Asset Library, no app version needed) is made, at his request 2026-12-10, not uploaded:
   `screenshots/store/header/medals-midnight-row-v2.png` (recommended) and `medals-midnight-pair-v2.png`, each
