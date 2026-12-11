@@ -3,10 +3,13 @@ import type { BucketStat, Direction } from '@/types';
 
 import {
   chartRead,
+  chartReadTitle,
   chartTakeaway,
+  chartVerdict,
   closeToSaid,
   headlineRange,
   naturalFrequency,
+  pooledAnswers,
   recordRead,
 } from './chartTakeaway';
 
@@ -259,14 +262,28 @@ describe('chartRead', () => {
     expect(chartRead([sure, cautious])).toEqual({ kind: 'both', sure, cautious });
     const onLine = bucket(60, 20, 14, 'calibrated', 0);
     expect(chartRead([sure, onLine])).toEqual({ kind: 'lean', range: sure, direction: 'overconfident' });
-    expect(chartRead([onLine])).toEqual({ kind: 'calibrated', close: true, shown: onLine, one: true });
+    expect(chartRead([onLine])).toEqual({
+      kind: 'calibrated',
+      close: true,
+      pooledApart: false,
+      pooled: pooledAnswers([onLine]),
+      shown: onLine,
+      one: true,
+    });
   });
 
   it('is not close when a range inside luck is 5 points or more off', () => {
     // 70% said, 55% happened, inside luck at 20.
     const off = { ...bucket(60, 20, 11, 'calibrated', 0.15), stated_confidence_mean: 70 };
     const onLine = bucket(20, 10, 3, 'calibrated', 0);
-    expect(chartRead([off, onLine])).toEqual({ kind: 'calibrated', close: false, shown: off, one: false });
+    expect(chartRead([off, onLine])).toEqual({
+      kind: 'calibrated',
+      close: false,
+      pooledApart: false,
+      pooled: pooledAnswers([off, onLine]),
+      shown: off,
+      one: false,
+    });
   });
 });
 
@@ -296,5 +313,29 @@ describe('recordRead (re-exported from the engine)', () => {
     const sure = bucket(80, 10, 0, 'overconfident', 0.9);
     const onLine = bucket(60, 20, 14, 'calibrated', 0);
     expect(recordRead([sure, onLine])).toMatchObject(chartRead([sure, onLine])!);
+  });
+});
+
+// Audit ruling N-6 (round 2, 1.3.0): two ranges on the line beside a thin
+// range far off average 67% said against 80% happened (design fixture F6).
+// The chart, Today's read, the recap's whole-record line and the share card
+// word `chartRead`, so none of them may say "well calibrated" there.
+describe('chartRead’s wordings, ranges close but the pooled answers apart (N-6)', () => {
+  const calls = (confidence: number, n: number, yes: number): CalibrationPoint[] =>
+    Array.from({ length: n }, (_, i) => ({ confidence, yes: i < yes }));
+  const f6 = computeCalibrationPoints([...calls(70, 20, 14), ...calls(90, 12, 11), ...calls(30, 9, 8)]).buckets;
+
+  it('never says well calibrated', () => {
+    const read = chartRead(f6)!;
+    expect(read).toMatchObject({ kind: 'calibrated', close: false, pooledApart: true });
+    expect(chartTakeaway(f6, false).title).not.toMatch(/well calibrated/i);
+    expect(chartVerdict(f6, false)?.title).not.toMatch(/well calibrated/i);
+    expect(chartReadTitle(read, 'me')).not.toMatch(/well calibrated/i);
+    expect(chartVerdict(f6, false)?.lean).toBe('calibrated');
+  });
+
+  it('still says it when the pooled answers are close too (F7)', () => {
+    const f7 = computeCalibrationPoints([...calls(70, 20, 14), ...calls(90, 12, 11)]).buckets;
+    expect(chartTakeaway(f7, false).title).toBe('You’re well calibrated overall');
   });
 });

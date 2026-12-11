@@ -4,7 +4,7 @@
 
 import { computeCalibrationPoints, type CalibrationPoint } from './calibration';
 import { classifyDirection } from './direction';
-import { coachLean, pooledAnswers, recordRead, type RecordRead } from './read';
+import { chartRead, coachLean, pooledAnswers, recordRead, type RecordRead } from './read';
 
 /** `n` answers at `confidence`, the first `yes` of them happened. */
 const calls = (confidence: number, n: number, yes: number): CalibrationPoint[] =>
@@ -110,6 +110,76 @@ describe('recordRead: the D89 decision table (design §4 fixtures)', () => {
       kind: 'pooled_no_lean',
       pooled: { answers: 0, happened: 0, statedPercent: 0, happenedPercent: 0, direction: 'calibrated', close: true },
     });
+  });
+});
+
+// Audit ruling N-6 (round 2): "well calibrated" on the chart, Today, the
+// recap's whole-record line and the share card, which word `chartRead`, also
+// needs the pooled answers of every range within 5 whole points.
+describe('chartRead: close needs the pooled answers close too (ruling N-6)', () => {
+  const chartOf = (...groups: CalibrationPoint[][]) => chartRead(bucketsOf(...groups));
+
+  it('F6: two close ranges and a thin one far off are not close, marked pooled apart', () => {
+    const read = chartOf(...F6);
+    expect(read).toMatchObject({ kind: 'calibrated', close: false, pooledApart: true, one: false, shown: { low: 80 } });
+    if (read?.kind !== 'calibrated') return;
+    expect(read.pooled).toEqual(pooledAnswers(bucketsOf(...F6)));
+    expect(read.pooled).toMatchObject({ answers: 41, happened: 33, close: false });
+    expect(Math.round(read.pooled.statedPercent)).toBe(67);
+  });
+
+  it('F7: ranges and pooled answers all close stay close', () => {
+    expect(chartOf(...F7)).toMatchObject({ kind: 'calibrated', close: true, pooledApart: false, one: false });
+  });
+
+  it('F8: a range 5 off is not close, and not marked pooled apart', () => {
+    expect(chartOf(...F8)).toMatchObject({ kind: 'calibrated', close: false, pooledApart: false, shown: { low: 60 } });
+  });
+
+  it('follows the same rule when only one range has 10', () => {
+    // 20 at 70% (14 happened) beside 9 at 30% (8): 58% said, 76% happened.
+    expect(chartOf(calls(70, 20, 14), calls(30, 9, 8))).toMatchObject({
+      kind: 'calibrated',
+      close: false,
+      pooledApart: true,
+      one: true,
+      shown: { low: 60 },
+    });
+    // Beside 4 at 30% (1): 63% said, 63% happened.
+    expect(chartOf(calls(70, 20, 14), calls(30, 4, 1))).toMatchObject({
+      kind: 'calibrated',
+      close: true,
+      pooledApart: false,
+      one: true,
+    });
+  });
+
+  it('agrees with recordRead on close, for any record', () => {
+    let seed = 6;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let calibrated = 0;
+    for (let trial = 0; trial < 300; trial++) {
+      const groups: CalibrationPoint[][] = [];
+      for (const low of [0, 20, 40, 60, 80]) {
+        if (rnd() < 0.3) continue;
+        const n = 1 + Math.floor(rnd() * 30);
+        const confidence = Math.min(100, low + Math.floor(rnd() * 20));
+        // Mostly near what was said, so close reads come up often.
+        const rate = Math.min(1, Math.max(0, confidence / 100 + (rnd() - 0.5) * 0.3));
+        groups.push(calls(confidence, n, Math.round(n * rate)));
+      }
+      const buckets = bucketsOf(...groups);
+      const chart = chartRead(buckets);
+      const record = recordRead(buckets);
+      if (record.kind === 'close') expect(chart).toMatchObject({ kind: 'calibrated', close: true });
+      if (chart?.kind === 'calibrated') {
+        calibrated += 1;
+        expect(record.kind === 'close').toBe(chart.close);
+        expect(chart.pooled).toEqual(record.pooled);
+        if (record.kind === 'no_lean') expect(record.rangesClose).toBe(chart.pooledApart);
+      }
+    }
+    expect(calibrated).toBeGreaterThan(50);
   });
 });
 

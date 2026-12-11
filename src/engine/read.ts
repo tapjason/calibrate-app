@@ -69,21 +69,39 @@ export function headlineRange<T extends Pick<BucketStat, 'bucket_error' | 'direc
  * the lean rule names, or inside luck everywhere (`close` when every range is
  * fewer than 5 whole points from what was said, `closeToSaid`; exactly 5
  * isn't close). Over ranges with MIN_N_BAND answers or more; null when none
- * has that many. Insights' chart title and the share card word this read.
+ * has that many. Insights' chart title, Today's read, the recap's
+ * whole-record line and the share card word this read.
  *
- * Unchanged by 1.3.0: it reads the ranges only. `recordRead` below is the
- * same read with the pooled answers beside it (D89), and its `close` row also
- * needs the pooled answers within 5 whole points (ruling N-6), so a chart
- * worded from `recordRead` gets that rule.
+ * Since 1.3.0 (audit ruling N-6, round 2) `close` also needs the pooled
+ * answers of every range, thin ones included, fewer than 5 whole points
+ * apart: two ranges on the line beside a range of nine far off read "well
+ * calibrated overall" over averages 13 points apart (design fixture F6). It is
+ * the same test as `recordRead`'s `close` row, so the two can't disagree.
  */
 export type ChartRead =
   | { kind: 'both'; sure: BucketStat; cautious: BucketStat }
   | { kind: 'lean'; range: BucketStat; direction: 'overconfident' | 'underconfident' }
   | {
       kind: 'calibrated';
-      /** Every range fewer than 5 whole points from what was said (`closeToSaid`). */
+      /**
+       * Every range with MIN_N_BAND answers, and the pooled answers of all the
+       * ranges, fewer than 5 whole points from what was said (`closeToSaid`):
+       * the only read that may say "well calibrated".
+       */
       close: boolean;
-      /** The range the read is about: the furthest off when not close. */
+      /**
+       * Every range with MIN_N_BAND answers is close but the pooled answers
+       * are 5 or more whole points apart, so `close` is false for them and not
+       * for a range: the wording gives the pooled figures (`pooled`), not a
+       * range that matched (ruling N-6). False whenever a range is 5+ off.
+       */
+      pooledApart: boolean;
+      /** The answers of every range taken together (`pooledAnswers`). */
+      pooled: PooledAnswers;
+      /**
+       * The range the read is about: the furthest off in whole percents when
+       * a range is 5+ off, else the largest gap (also when `pooledApart`).
+       */
       shown: BucketStat;
       /** Only one range has enough answers. */
       one: boolean;
@@ -119,9 +137,18 @@ export function chartRead(buckets: readonly BucketStat[]): ChartRead | null {
   // percents, the one that made it "no clear lean".
   const gap = (b: BucketStat) =>
     Math.abs(Math.round(b.stated_confidence_mean) - Math.round(b.actual_rate * 100));
-  const close = solid.every((b) => closeToSaid(b.stated_confidence_mean, b.actual_rate * 100));
-  const shown = close ? worst : solid.reduce((a, b) => (gap(b) > gap(a) ? b : a));
-  return { kind: 'calibrated', close, shown, one: solid.length === 1 };
+  const rangesClose = solid.every((b) => closeToSaid(b.stated_confidence_mean, b.actual_rate * 100));
+  const shown = rangesClose ? worst : solid.reduce((a, b) => (gap(b) > gap(a) ? b : a));
+  // And the pooled answers, over every range (ruling N-6).
+  const pooled = pooledAnswers(buckets);
+  return {
+    kind: 'calibrated',
+    close: rangesClose && pooled.close,
+    pooledApart: rangesClose && !pooled.close,
+    pooled,
+    shown,
+    one: solid.length === 1,
+  };
 }
 
 /**
@@ -248,8 +275,9 @@ export function recordRead(buckets: readonly BucketStat[]): RecordRead {
   }
   if (read.kind === 'both') return { kind: 'both', sure: read.sure, cautious: read.cautious, pooled };
   if (read.kind === 'lean') return { kind: 'lean', range: read.range, direction: read.direction, pooled };
-  if (read.close && pooled.close) return { kind: 'close', shown: read.shown, one: read.one, pooled };
-  return { kind: 'no_lean', shown: read.shown, one: read.one, rangesClose: read.close, pooled };
+  // `chartRead`'s `close` already needs the pooled answers close (N-6).
+  if (read.close) return { kind: 'close', shown: read.shown, one: read.one, pooled };
+  return { kind: 'no_lean', shown: read.shown, one: read.one, rangesClose: read.pooledApart, pooled };
 }
 
 /** What the Coach context may add beside `direction: 'calibrated'` (1.3.0, A1). */
