@@ -16,15 +16,18 @@ async function readLock(): Promise<LockInfo> {
 }
 
 /**
- * You, then Privacy (1.2.0): the app lock and Lock after. On a phone or
- * build that can't lock, You has no Privacy row; a link straight here goes
- * back to You's top page rather than show an empty page.
+ * You, then Privacy (1.2.0): the app lock and Lock after, then What leaves
+ * this phone (1.3.0, C4), pushed in the tab. On a phone or build that can't
+ * lock, that row alone.
  */
 export default function PrivacyScreen() {
   const router = useRouter();
   return (
     <ScrollView testID="you-privacy-scroll">
-      <PrivacyPage readLock={readLock} onUnavailable={() => router.dismissTo('/you' as never)} />
+      <PrivacyPage
+        readLock={readLock}
+        onOpenLeavesPhone={() => router.push('/you/what-leaves' as never)}
+      />
     </ScrollView>
   );
 }

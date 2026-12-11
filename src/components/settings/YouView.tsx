@@ -32,8 +32,9 @@ interface YouViewProps {
   onOpen: (target: YouTarget) => void;
   /**
    * What the phone has for the app lock (the route composes it from
-   * src/lock/appLock.ts). Without it, or on a phone that can't lock, there
-   * is no Privacy row (inventory row 35: nothing else lives there).
+   * src/lock/appLock.ts), for the Privacy row's value. Without it, or on a
+   * phone that can't lock, the row has no value: since 1.3.0 the page also
+   * holds What leaves this phone (C4), so the row is always there.
    */
   readLock?: ReadLock;
 }
@@ -63,8 +64,10 @@ export function YouView({ onOpen, readLock }: YouViewProps) {
   const permission = useSettingsStore((s) => s.notificationPermission);
   const appearance = useSettingsStore((s) => s.appearance);
   const appLock = useSettingsStore((s) => s.appLock);
-  // Null until read: the row waits rather than appear and go.
+  // Null until read: the row waits for its value rather than gain one after.
   const { info: lock } = useLockInfo(readLock);
+  const lockRead = readLock === undefined || lock !== null;
+  const canLock = lock !== null && lock.support !== 'unsupported';
   const version = versionLine(APP_VERSION);
 
   return (
@@ -107,10 +110,10 @@ export function YouView({ onOpen, readLock }: YouViewProps) {
           onPress={() => onOpen('appearance')}
           testID="you-appearance"
         />
-        {lock && lock.support !== 'unsupported' && (
+        {lockRead && (
           <SettingsRow
             label="Privacy"
-            value={privacyValue(appLock, lock.support, lock.method)}
+            value={canLock ? privacyValue(appLock, lock.support, lock.method) : undefined}
             icon={{ sf: 'lock', ion: 'lock-closed-outline' }}
             onPress={() => onOpen('privacy')}
             testID="you-privacy"

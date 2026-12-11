@@ -51,6 +51,7 @@ const routes = {
   '(tabs)/you/notifications': page('notifications'),
   '(tabs)/you/appearance': page('appearance'),
   '(tabs)/you/privacy': page('privacy'),
+  '(tabs)/you/what-leaves': page('what-leaves'),
   '(tabs)/you/help': page('help'),
   '(tabs)/you/advanced': page('advanced'),
   '(tabs)/you/plus': page('plus'),
@@ -105,6 +106,19 @@ describe('You’s stack', () => {
     // Its back control, the tall one, goes to the top page.
     expect(screen.getByTestId('you-back')).toBeTruthy();
     expect(screen.getByLabelText('You, back')).toBeTruthy();
+  });
+
+  // 1.3.0 C4: pushed from Privacy, titled as its row, with "‹ Privacy".
+  it('pushes What leaves this phone over Privacy, with its title and "‹ Privacy"', () => {
+    const view = renderRouter(routes, { initialUrl: '/you' });
+    act(() => router.push('/you/privacy' as never));
+    act(() => router.push('/you/what-leaves' as never));
+    expect(view.getPathname()).toBe('/you/what-leaves');
+    expect(screen.getByTestId('page-what-leaves')).toBeTruthy();
+    expect(screen.getAllByText('What leaves this phone')).toHaveLength(1);
+    expect(screen.getByLabelText('Privacy, back')).toBeTruthy();
+    act(() => router.back());
+    expect(view.getPathname()).toBe('/you/privacy');
   });
 
   it('takes the back control away again on returning to the top page', () => {

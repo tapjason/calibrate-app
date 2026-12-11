@@ -45,7 +45,8 @@ async function readLock(): Promise<LockInfo> {
   return { support, method, page };
 }
 
-const renderPage = () => render(<PrivacyPage readLock={readLock} />);
+let onOpenLeavesPhone = jest.fn();
+const renderPage = () => render(<PrivacyPage readLock={readLock} onOpenLeavesPhone={onOpenLeavesPhone} />);
 
 /** The no-break space that holds a count to its unit. */
 const NB = ' ';
@@ -61,6 +62,7 @@ beforeEach(() => {
   level = 3;
   types = [2];
   asked = 0;
+  onOpenLeavesPhone = jest.fn();
   install();
   __setPersistenceForTests({ load: async () => null, save: async () => {} });
   __resetLockStoreForTests();
@@ -174,6 +176,44 @@ describe('Privacy: the app lock', () => {
       await Promise.resolve();
     });
     expect(screen.queryByTestId('toggle-app-lock-row')).toBeNull();
+  });
+});
+
+// 1.3.0 C4: What leaves this phone, last on the page, in its own group.
+describe('Privacy: What leaves this phone', () => {
+  /** The test ids of the page's rows, in the order drawn. */
+  const rowOrder = () =>
+    screen.UNSAFE_root.findAll(
+      (n: { type: unknown; props: Record<string, unknown> }) =>
+        typeof n.type === 'string' &&
+        ['toggle-app-lock-row', 'settings-lock-after', 'privacy-leaves-phone'].includes(n.props.testID as string),
+    ).map((n: { props: Record<string, unknown> }) => n.props.testID);
+
+  it('comes after the lock and Lock after, as a row that opens its page', async () => {
+    useSettingsStore.setState({ appLock: true });
+    renderPage();
+    const row = await screen.findByTestId('privacy-leaves-phone');
+    await screen.findByTestId('settings-lock-after');
+    expect([...new Set(rowOrder())]).toEqual(['toggle-app-lock-row', 'settings-lock-after', 'privacy-leaves-phone']);
+    expect(row.props.accessibilityRole).toBe('button');
+    expect(row.props.accessibilityLabel).toBe('What leaves this phone');
+    fireEvent.press(row);
+    expect(onOpenLeavesPhone).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for the lock’s answer, so nothing moves when it comes', async () => {
+    renderPage();
+    expect(screen.queryByTestId('privacy-leaves-phone')).toBeNull();
+    expect(await screen.findByTestId('privacy-leaves-phone')).toBeTruthy();
+    expect(screen.getByTestId('toggle-app-lock-row')).toBeTruthy();
+  });
+
+  it('is the only row on a build that cannot lock', async () => {
+    install(false);
+    renderPage();
+    expect(await screen.findByTestId('privacy-leaves-phone')).toBeTruthy();
+    expect(screen.queryByTestId('toggle-app-lock-row')).toBeNull();
+    expect(screen.queryByTestId('settings-lock-after')).toBeNull();
   });
 });
 

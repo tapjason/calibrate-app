@@ -11,6 +11,7 @@ import { AppLockGate } from '@/components/launch/AppLockGate';
 import { LaunchPage } from '@/components/launch/LaunchPage';
 import { LaunchScreen } from '@/components/launch/LaunchScreen';
 import { holdSplash, useLaunchSplash } from '@/components/launch/useLaunchSplash';
+import { usePrivacyNoticeOpener } from '@/components/settings/usePrivacyNoticeOpener';
 import { SHARE_SHEET } from '@/components/share/shareSheet';
 import { useAppearance } from '@/components/ui/useAppearance';
 import { usageCountsMayGoUp } from '@/components/warmup/usageNotice';
@@ -74,6 +75,10 @@ export default function RootLayout() {
   // first frame after the splash is the screen the person will use.
   const [launched, setLaunched] = useState(false);
   useLaunchSplash(launched || error !== null);
+  // The privacy-change notice (1.3.0, A4), once, when due: on Today after the
+  // launch is decided and the app lock passed, never over the Warm-up or
+  // another sheet (the hook says how).
+  usePrivacyNoticeOpener(launched);
   // Becomes defined once the root navigator has mounted; until then any
   // router.push throws ("navigate before mounting the Root Layout").
   const navState = useRootNavigationState();
@@ -380,6 +385,18 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
+        {/* The privacy-change notice (1.3.0, A4): reading, then OK. At
+            Resolve's detents, which hold a title, a paragraph and a button
+            on the smallest phone; it grows at large text sizes. */}
+        <Stack.Screen
+          name="privacy-notice"
+          options={{
+            presentation: 'formSheet',
+            sheetAllowedDetents: [0.75, 1.0],
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 24,
+          }}
+        />
         {/* Google sign-in's return address, if iOS ever opens it as a link:
             it leaves at once, so nothing slides in (step 192). */}
         <Stack.Screen name="google-auth" options={{ animation: 'none' }} />

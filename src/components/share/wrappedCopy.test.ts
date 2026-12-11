@@ -267,6 +267,27 @@ describe('wrappedStory verdict, by recordRead', () => {
       'This year, no clear lean in any one range. You said about 78%, and 50% happened.',
     );
   });
+
+  // 1.3.0, a loose end from A1: 400 answers at 70%, 260 happening (65%).
+  // Exactly 5 apart, so the lean rule's floor keeps them calibrated; at 400,
+  // luck rarely moves them that far (`pooled.beyondLuck`), so "luck often
+  // moves it that far" would be false. The sentence for a no-lean read whose
+  // pooled answers lean, week and year.
+  it('never says luck moved averages exactly 5 apart that luck doesn’t explain (400 answers)', () => {
+    const big = year([[70, 400, 260]]);
+    expect(big.direction).toBe('calibrated');
+    const verdict = 'no clear lean in any one range. You said about 70%, and 65% happened.';
+    expect(wrappedStory(big).verdict).toBe(`This year, ${verdict}`);
+    expect(wrappedStory({ ...big, span: 'week' }).verdict).toBe(`This week, ${verdict}`);
+    expect(wrappedStory(big).verdict).not.toMatch(/luck often moves/);
+  });
+
+  // The same 5 points on 20 answers are inside luck, and luck still says why.
+  it('keeps the luck sentence for the same gap on 20 answers, which luck explains', () => {
+    expect(wrappedStory(year([[70, 20, 13]])).verdict).toBe(
+      'This year, no clear lean. You said about 70%, and 65% happened. On 20 answers, luck often moves it that far.',
+    );
+  });
 });
 
 // D89 (1.3.0, A1): the design's fixtures F1–F8 (design-1.3.0-leans-coach

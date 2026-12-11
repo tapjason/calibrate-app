@@ -21,6 +21,7 @@ import YouScreen from '../../../app/(tabs)/you/index';
 import NotificationsScreen from '../../../app/(tabs)/you/notifications';
 import PlusScreen from '../../../app/(tabs)/you/plus';
 import PrivacyScreen from '../../../app/(tabs)/you/privacy';
+import WhatLeavesScreen from '../../../app/(tabs)/you/what-leaves';
 
 const mockRouter = {
   push: jest.fn(),
@@ -120,14 +121,31 @@ describe('You’s pages’ routes', () => {
     expect(mockRouter.dismissTo).not.toHaveBeenCalled();
   });
 
-  // You shows no Privacy row on a phone or build that can't lock; a link
-  // straight to the page went to an empty page under its title.
-  it('Privacy goes back to You’s top page on a phone that can’t lock', async () => {
+  // 1.3.0 C4: What leaves this phone, pushed in You's stack.
+  it('Privacy opens What leaves this phone in the tab', async () => {
+    render(<PrivacyScreen />);
+    fireEvent.press(await screen.findByTestId('privacy-leaves-phone'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/you/what-leaves');
+  });
+
+  // Before 1.3.0 a phone that can't lock went back to You's top page; the
+  // page now holds What leaves this phone there too.
+  it('Privacy stays on a phone that can’t lock, with What leaves this phone alone', async () => {
     (lockSupport as jest.Mock).mockResolvedValueOnce('unsupported');
     render(<PrivacyScreen />);
-    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/you'));
-    expect(mockRouter.dismissTo).toHaveBeenCalledTimes(1);
+    expect(await screen.findByTestId('privacy-leaves-phone')).toBeTruthy();
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
     expect(screen.queryByTestId('toggle-app-lock-row')).toBeNull();
+  });
+
+  it('What leaves this phone scrolls, with its headings and the policy', () => {
+    render(<WhatLeavesScreen />);
+    expect(screen.getByTestId('you-what-leaves-scroll')).toBeTruthy();
+    expect(screen.getAllByRole('header').map((h) => h.props.children)).toEqual([
+      'On this phone',
+      'Sent from this phone',
+    ]);
+    expect(screen.getByTestId('leaves-phone-policy')).toBeTruthy();
   });
 
   it('Help opens How scoring works as the root sheet', () => {

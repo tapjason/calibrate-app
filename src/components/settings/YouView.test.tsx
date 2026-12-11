@@ -337,17 +337,23 @@ describe('You: the settings rows', () => {
     expect(label('you-privacy')).toBe(`Privacy, ${words}`);
   });
 
-  // Row 35: nothing else lives on Privacy.
-  it('has no Privacy row where the phone can’t lock, or with nothing to ask', async () => {
+  // Row 35, as 1.3.0 (C4) changed it: Privacy also holds What leaves this
+  // phone, so the row is there where the phone can't lock, with no value.
+  it('keeps the Privacy row, with no value, where the phone can’t lock or with nothing to ask', async () => {
     renderYou(lockOf('unsupported'));
-    await waitFor(() => expect(screen.getByTestId('you-help')).toBeTruthy());
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(screen.queryByTestId('you-privacy')).toBeNull();
+    expect(await screen.findByTestId('you-privacy')).toBeTruthy();
+    expect(label('you-privacy')).toBe('Privacy');
+    expect(screen.queryByTestId('you-privacy-value')).toBeNull();
     screen.unmount();
     renderYou();
+    expect(screen.getByTestId('you-privacy')).toBeTruthy();
+    expect(screen.queryByTestId('you-privacy-value')).toBeNull();
+  });
+
+  it('waits for the lock’s answer before drawing the row, so its value never comes late', async () => {
+    renderYou(lockOf('ready'));
     expect(screen.queryByTestId('you-privacy')).toBeNull();
+    expect(await screen.findByTestId('you-privacy-value')).toHaveTextContent('Lock off');
   });
 
   it.each([

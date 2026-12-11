@@ -240,8 +240,12 @@ function verdictLine(summary: WrappedSummary, span: keyof typeof WINDOW): string
   // about 70%, and 66% happened.", without the sentence on the ranges further
   // off. With the averages apart, luck still says why it isn't a lean.
   const saidAbout = `You said about ${stated}%, and ${hitRate}% happened.`;
+  // Never of a gap luck doesn't explain (1.3.0, a loose end from A1): at
+  // large counts the averages can sit exactly 5 points apart, which the lean
+  // rule's floor keeps calibrated while luck rarely moves them that far
+  // (`pooled.beyondLuck`). Then the sentence stops at what was said.
   const noLean = () =>
-    closeToSaid(stated, hitRate)
+    closeToSaid(stated, hitRate) || read.pooled.beyondLuck
       ? `${w}, no clear lean. ${saidAbout}`
       : `${w}, no clear lean. ${saidAbout} On ${summary.resolved} answers, luck often moves it that far.`;
 
@@ -262,11 +266,12 @@ function verdictLine(summary: WrappedSummary, span: keyof typeof WINDOW): string
     case 'close':
       return `${w}, ${VERDICTS.calibrated} — ${averages}`;
     // Ranges with 10, none leaning, while the answers taken together lean
-    // beyond luck (D89 row 3b, the cost it names): "luck often moves it that
-    // far" would be false of the averages, so the sentence says where the
-    // lean isn't shown.
+    // beyond luck (D89 row 3b, the cost it names), or sit outside luck by the
+    // floor alone (`beyondLuck`, exactly 5 apart at large counts): "luck
+    // often moves it that far" would be false of the averages, so the
+    // sentence says where the lean isn't shown.
     case 'no_lean':
-      return read.pooled.direction !== 'calibrated'
+      return read.pooled.direction !== 'calibrated' || read.pooled.beyondLuck
         ? `${w}, no clear lean in any one range. ${saidAbout}`
         : noLean();
     // No range has 10 and the averages don't lean: never "well calibrated",

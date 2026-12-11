@@ -1,0 +1,106 @@
+import { useEffect, useRef } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { openPrivacyPolicy } from '@/components/settings/openPrivacyPolicy';
+import {
+  PRIVACY_NOTICE_LINK,
+  PRIVACY_NOTICE_OK,
+  privacyNoticeFor,
+} from '@/components/settings/privacyNoticeCopy';
+import { Button } from '@/components/ui/Button';
+import { TextButton } from '@/components/ui/TextButton';
+import { colors, space, type } from '@/constants/theme';
+import { useSettingsStore } from '@/store/settingsStore';
+
+/**
+ * The privacy-change notice (1.3.0, A4): this build's notice, once. A title,
+ * two lines, the policy and one button, OK; no consent wall, no second
+ * choice, nothing counted or sent.
+ *
+ * Seen means acknowledged, however it ends: OK, a swipe down, or the policy
+ * opened from it (the person may never come back to the sheet). Each calls the
+ * settings store's `acknowledgePrivacyNotice` once; the store turns the notice
+ * off in memory at once, so it can't come back in this run, and stores it for
+ * the next. A write that fails leaves the record as it was: the sheet still
+ * closes and may show at the next launch.
+ *
+ * A swipe is seen as the sheet leaving (it unmounts). The check waits a tick,
+ * so React's development double mount, which unmounts and mounts again at
+ * once, doesn't count as a close.
+ *
+ * Laid out as Share and trivia are on the phone: the scroll view is the
+ * sheet's only child, the title inside it (docs/app-profile.md §18), so at the
+ * largest text everything scrolls into reach.
+ */
+export function PrivacyNoticeSheet({ onClose }: { onClose: () => void }) {
+  const notice = privacyNoticeFor();
+  const acknowledge = useSettingsStore((s) => s.acknowledgePrivacyNotice);
+  const acknowledgeRef = useRef(acknowledge);
+  acknowledgeRef.current = acknowledge;
+  const done = useRef(false);
+  const mounted = useRef(false);
+
+  const acknowledgeOnce = () => {
+    if (done.current) return;
+    done.current = true;
+    void acknowledgeRef.current();
+  };
+  const acknowledgeOnceRef = useRef(acknowledgeOnce);
+  acknowledgeOnceRef.current = acknowledgeOnce;
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      setTimeout(() => {
+        if (!mounted.current) acknowledgeOnceRef.current();
+      }, 0);
+    };
+  }, []);
+
+  // A build whose version has no words (its copy test fails first): nothing to show.
+  useEffect(() => {
+    if (!notice) onClose();
+    // Once, on opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!notice) return null;
+
+  return (
+    <ScrollView contentContainerStyle={styles.content} testID="privacy-notice">
+      <Text style={styles.title} accessibilityRole="header" testID="privacy-notice-title">
+        {notice.title}
+      </Text>
+      <Text style={styles.body} testID="privacy-notice-body">
+        {notice.body}
+      </Text>
+      <View style={styles.link}>
+        <TextButton
+          label={PRIVACY_NOTICE_LINK}
+          onPress={() => {
+            acknowledgeOnce();
+            openPrivacyPolicy();
+          }}
+          testID="privacy-notice-policy"
+        />
+      </View>
+      <Button
+        label={PRIVACY_NOTICE_OK}
+        onPress={() => {
+          acknowledgeOnce();
+          onClose();
+        }}
+        testID="privacy-notice-ok"
+      />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  // The local-only page's measure (LocalOnlyPage): title, paragraph, button.
+  content: { gap: space.md, padding: space.xxl, paddingBottom: space.huge },
+  title: { ...type.title2, color: colors.textPrimary },
+  body: { ...type.body, color: colors.textSecondary },
+  // The link at the paragraph's edge, its 44pt target kept.
+  link: { alignItems: 'flex-start', marginBottom: space.sm },
+});

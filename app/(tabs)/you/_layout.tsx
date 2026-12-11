@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 
+import { LEAVES_PHONE_TITLE } from '@/components/settings/leavesPhoneCopy';
 import { pageHeaderRight } from '@/components/settings/pageHeader';
 import { YouHeader } from '@/components/settings/YouHeader';
 import { PLUS_NAME } from '@/constants/app';
@@ -43,6 +44,8 @@ export default function YouLayout() {
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="appearance" options={{ title: 'Appearance' }} />
       <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
+      {/* 1.3.0, C4: under Privacy, so Back reads "Privacy". */}
+      <Stack.Screen name="what-leaves" options={{ title: LEAVES_PHONE_TITLE }} />
       <Stack.Screen name="help" options={{ title: 'Help' }} />
       <Stack.Screen name="advanced" options={{ title: 'Advanced' }} />
       <Stack.Screen name="plus" options={{ title: PLUS_NAME }} />
