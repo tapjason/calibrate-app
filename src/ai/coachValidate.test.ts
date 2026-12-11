@@ -5,8 +5,11 @@ import { validateCoachOutput } from './coachValidate';
 /**
  * A user with a well-populated finance category (over MIN_N_CATEGORY) and a
  * thin health one, overall past MIN_N_OVERALL. The weekday carries its answer
- * count (24, past WEEKDAY_MIN_N), as the app sends it from 2026-11-18. It was
- * 12 until the weekday's floor rose from 10 to 20 (2026-11-19).
+ * count, as the app sends it from 2026-11-18: 20, the floor (12 until the
+ * floor rose from 10 to 20, 2026-11-19). Monday scores 47, 25 under the
+ * rating, which clears the 1.3.0 luck gate from 20 answers (25² × 20 =
+ * 12,500 > 11,772) with the other days holding 20; until 1.3.0 it was 58
+ * from 24, which the gate withholds.
  */
 const CONTEXT: CoachContext = {
   overall: { calibration_rating: 72, total_resolved: 40 },
@@ -30,8 +33,8 @@ const CONTEXT: CoachContext = {
   ],
   patterns: [
     { kind: 'weakest_day_of_week', value: 1 },
-    { kind: 'weakest_day_score', value: 58 },
-    { kind: 'weakest_day_answers', value: 24 },
+    { kind: 'weakest_day_score', value: 47 },
+    { kind: 'weakest_day_answers', value: 20 },
   ],
 };
 
@@ -267,8 +270,8 @@ describe('validateCoachOutput — grounding', () => {
           {
             type: 'pattern',
             category: 'overall',
-            message: 'Your Monday resolutions calibrate worst, at 58.',
-            evidence: 58,
+            message: 'Your Monday resolutions run furthest off, at 47.',
+            evidence: 47,
           },
         ],
         safe: true,
@@ -604,11 +607,11 @@ describe('validateCoachOutput — evidence source', () => {
       value: 40,
     });
     expect(
-      sourceOf({ type: 'pattern', category: 'overall', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 }),
+      sourceOf({ type: 'pattern', category: 'overall', message: 'Your Monday answers run furthest off, at 47.', evidence: 47 }),
     ).toEqual({
       field: 'pattern',
       scope: 'overall',
-      value: 58,
+      value: 47,
       kind: 'weakest_day_score',
     });
   });
@@ -746,7 +749,7 @@ describe('validateCoachOutput — a context from an older build', () => {
     ...CONTEXT,
     patterns: [
       { kind: 'weakest_day_of_week', value: 1 },
-      { kind: 'weakest_day_score', value: 58 },
+      { kind: 'weakest_day_score', value: 47 },
     ],
   };
 
@@ -757,8 +760,8 @@ describe('validateCoachOutput — a context from an older build', () => {
           {
             type: 'pattern',
             category: 'overall',
-            message: 'Your Monday resolutions calibrate worst, at 58.',
-            evidence: 58,
+            message: 'Your Monday resolutions run furthest off, at 47.',
+            evidence: 47,
           },
         ],
         safe: true,
@@ -777,22 +780,22 @@ describe('validateCoachOutput — a context from an older build', () => {
 // about Mondays. The label is the card's heading (CoachPanel's categoryTitle),
 // and its receipt (coachReceipt) follows the label it ends up with.
 describe('validateCoachOutput — the label is the heading (1.1.2)', () => {
-  /** Finance past the gate, scoring 58, the same as the weakest weekday. */
+  /** Finance past the gate, scoring 47, the same as the weakest weekday. */
   const SAME: CoachContext = {
     ...CONTEXT,
     by_category: CONTEXT.by_category.map((c) =>
-      c.category === 'finance' ? { ...c, calibration_score: 58 } : c,
+      c.category === 'finance' ? { ...c, calibration_score: 47 } : c,
     ),
   };
   const monday = (category: string) => ({
-    insights: [{ type: 'pattern', category, message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 }],
+    insights: [{ type: 'pattern', category, message: 'Your Monday answers run furthest off, at 47.', evidence: 47 }],
     safe: true,
   });
 
   it('heads a card about Mondays "overall", with the weekday as its receipt', () => {
     const [card] = validateCoachOutput(monday('finance'), CONTEXT).insights;
     expect(card.category).toBe('overall');
-    expect(card.evidence_source).toEqual({ field: 'pattern', scope: 'overall', value: 58, kind: 'weakest_day_score' });
+    expect(card.evidence_source).toEqual({ field: 'pattern', scope: 'overall', value: 47, kind: 'weakest_day_score' });
   });
 
   // Until 1.1.2 the receipt read "58 · your finance score" under "Finance",
@@ -800,7 +803,7 @@ describe('validateCoachOutput — the label is the heading (1.1.2)', () => {
   it('does so when the label’s own score is the same number', () => {
     const [card] = validateCoachOutput(monday('finance'), SAME).insights;
     expect(card.category).toBe('overall');
-    expect(card.evidence_source).toEqual({ field: 'pattern', scope: 'overall', value: 58, kind: 'weakest_day_score' });
+    expect(card.evidence_source).toEqual({ field: 'pattern', scope: 'overall', value: 47, kind: 'weakest_day_score' });
   });
 
   it('leaves a card about its own category as it was', () => {
@@ -811,6 +814,6 @@ describe('validateCoachOutput — the label is the heading (1.1.2)', () => {
 
   it('returns the words as checked, under the new heading, and nothing else changed', () => {
     const [card] = validateCoachOutput(monday('finance'), CONTEXT).insights;
-    expect(card).toMatchObject({ type: 'pattern', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 });
+    expect(card).toMatchObject({ type: 'pattern', message: 'Your Monday answers run furthest off, at 47.', evidence: 47 });
   });
 });

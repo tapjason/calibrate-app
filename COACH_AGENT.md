@@ -39,14 +39,15 @@ no predictions on the person's behalf.
 L3 Engine (client)        → deterministic stats
 Context Builder (client)  → src/ai/coachContext.ts (§4)
   → POST /functions/v1/coach (Edge Function: JWT, Plus gate, limits, server-side key)
-    → parseContext → asShown → gpt-4o-mini with SYSTEM_PROMPT, JSON only
+    → parseContext → asShown → withoutUngatedPatterns → gpt-4o-mini with SYSTEM_PROMPT, JSON only
   → validateOutput (server) → validateCoachOutput (client)
 → cards on Insights (CoachPanel), or a silent no-op on any failure
 ```
 
 **Where the contract lives.** Server: `supabase/functions/coach/contract.ts` (`parseContext`,
-`asShown`, `validateOutput`, `SYSTEM_PROMPT`, `userMessage`, `readBodyCapped`; no Deno imports,
-so Jest tests it in `contract.test.ts`); `index.ts` adds auth, the Plus gate (`plusGate.ts`),
+`asShown`, `withoutUngatedPatterns`, `validateOutput`, `SYSTEM_PROMPT`, `userMessage`,
+`readBodyCapped`; no Deno imports, so Jest tests it in `contract.test.ts`); `index.ts` adds
+auth, the Plus gate (`plusGate.ts`),
 the limits and OpenAI. Client: `src/ai/coachValidate.ts`. Validation is "server + client": the
 same rules **written twice on purpose** (Deno can't import the app bundle), same names and order.
 `src/ai/coachLockstep.test.ts` runs one fixture set through both, so a rule changed on one side
@@ -55,7 +56,11 @@ fails the tests. A card is shown only if both pass it.
 **Deployment.** A change to `supabase/functions/coach/` reaches no phone until the owner
 redeploys `coach` (owner-only). Builds in people's hands keep the app validator of their day, so
 a later rule protects them only through the server's copy. Last deployed by the owner
-2026-12-03, from the tree committed as 47824a4; the folder is unchanged since. It needs the
+2026-12-03, from the tree committed as 47824a4; changed since for 1.3.0 (A1, A2: `read`, the
+luck gate, the change, time and day rules, N-4) and **not yet deployed**. Either order with the
+1.3.0 build is safe (a new app on the old function: `read` is dropped unread and the app's own
+validator holds the cards; an old app on the new function: no `read`, so N-4 and the gate apply);
+best the same day, since the deploy also gates the cards live 1.2.x builds get. It needs the
 secrets `OPENAI_API_KEY`, `REVENUECAT_READ_KEY` and `REVENUECAT_PROJECT_ID`, migrations
 `002_coach_usage.sql` (the ceiling) and `003`/`004` (the Plus gate's `entitlements` and
 `apply_entitlement_event`), and `COACH_ALLOW_UNENTITLED` unset in production (`true` turns the
@@ -74,7 +79,8 @@ type CoachContext = {
     calibration_score: number;      // 0–100
     mean_stated_confidence: number; // 0–100
     actual_rate: number;            // 0–1
-    direction: 'overconfident' | 'underconfident' | 'calibrated'; // the one lean rule (D35)
+    direction: 'overconfident' | 'underconfident' | 'calibrated'; // the one lean rule (D35), read range by range (D89)
+    read?: 'close' | 'no_lean' | 'mixed'; // 1.3.0: beside 'calibrated' only, from 20 answers
   }>;
   patterns: Array<{ kind: string; value: number }>;
 }
@@ -83,28 +89,50 @@ type CoachContext = {
 the day logged, D41). Thin categories go with their real counts, so the model can say "keep
 logging" instead of guessing.
 
+**`direction` and `read`** (1.3.0, A1; `coachCategoryLean`, `src/engine/read.ts`). The Coach has
+no ranges (D81 b), so a category's `direction` names a lean only where its ranges and its own
+pooled figures agree: a range with 10 that leans, and the pooled answers leaning the same way by
+the one rule; or no range with 10 and the pooled answers leaning. Otherwise `calibrated`, with a
+`read` from 20 answers in the category: `close` (every range with 10 and the pooled answers under
+5 whole points apart), `no_lean` (no clear lean), `mixed` (ranges lean different ways, or a range
+leans and the pooled answers don't agree). Under 20, no `read`. A closed enum, never words (D73).
+
 **Patterns** (`src/ai/coachPatterns.ts`): five kinds, at most 13 entries (`MAX_PATTERNS`,
 `contract.ts`).
 
 | Kind | Value | Sent when | Citable |
 |---|---|---|---|
-| `weakest_day_of_week` | weekday scoring lowest, 0 = Sunday … 6 | `total_resolved` ≥ 20 and that day ≥ `WEEKDAY_MIN_N` (20) | never; named in words |
-| `weakest_day_score` | that day's 0–100 score | with the day | past both gates |
+| `weakest_day_of_week` | weekday scoring lowest, 0 = Sunday … 6 | `total_resolved` ≥ 20, that day ≥ `WEEKDAY_MIN_N` (20), and the luck gate (below) | never; named in words |
+| `weakest_day_score` | that day's 0–100 score | with the day | past the floors and the luck gate |
 | `weakest_day_answers` | answers on that day | with the day | never (floor check) |
-| `drift_<built-in>` | newer half's score minus older half's | category ≥ 20 and each half ≥ `DRIFT_HALF_MIN_N` (20) | past both gates |
+| `drift_<built-in>` | newer half's score minus older half's | each half ≥ `DRIFT_HALF_MIN_N` (20), and the luck gate, mix-adjusted on the phone (below) | past the floors and the luck gate |
 | `drift_half_answers_<built-in>` | answers in the smaller (older) half, `floor(n / 2)` | with the drift | never (floor check) |
 
-**No citable figure rests on fewer than 20 answers.** Older builds' thinner payloads are still
-accepted: without `weakest_day_answers` (before 2026-11-18) or `drift_half_answers_` (before
-2026-11-19), that weekday score or drift is never cited.
+**No citable figure rests on fewer than 20 answers, or on what luck explains** (1.3.0, A2;
+`src/engine/patternLuck.ts`, copied into `contract.ts`; integers on the figures as shown, strict
+`>`). A drift: more than 5 points, and `drift² × half × 10,000 > 32,850 × max(S(100 − S),
+R(100 − R))` (S the category's stated confidence, R its share happened, whole percents). The
+weekday: 20 on the day and 20 on the other days together, more than 5 points under the rating,
+and `(rating − score)² × day answers > 11,772`. The phone also withholds a drift whose halves'
+confidence mix moved (`citableCategoryDrift`: the drift less the change in each half's
+`perfectReference` typical score must pass the same squared test, the same way), so it only ever
+sends less than the server's closed-form gate keeps. The weekday's three entries go or stay
+together, each drift with its half count. Older builds' thinner payloads are still accepted:
+without `weakest_day_answers` (before 2026-11-18) or `drift_half_answers_` (before 2026-11-19),
+that weekday score or drift is never cited.
 
 **What the server refuses** (`parseContext`, 400; anything extra is dropped, not forwarded): a
 body over 8,000 bytes (Content-Length and while reading); a non-built-in or repeated category;
-over 5 categories; another `direction`; a score, rating or stated confidence outside 0–100; a
+over 5 categories; another `direction`; a `read` that isn't one of its three values, or beside a
+lean, or on a category under 20 answers; a score, rating or stated confidence outside 0–100; a
 rate outside 0–1; a count not an integer in 0–100,000; more than 13 patterns; a kind not of the
 five, or repeated; a weekday not an integer 0–6; a drift outside ±100 or for a category not in the
 payload; a half count above half that category's answers. The only strings left are category
-ids and allowlisted keys, so no caller can get words to the model.
+ids, `read`'s three values and allowlisted keys, so no caller can get words to the model.
+
+**What the server removes** (`withoutUngatedPatterns`, after `asShown`, before the model sees
+anything; 1.3.0): every drift or weekday pattern that fails the luck gate, with its partners, so
+builds before 1.3.0, which send any pattern past the floors of 20, are held to the gate too.
 
 **Figures as the app shows them** (1.1.2, `asShown`, the same in `coachContext.ts` and
 `contract.ts`, pinned by the lockstep test): rating, scores, stated confidences, the weekday
@@ -200,6 +228,35 @@ checks **fail closed**: a card the validator is unsure about is dropped (§5.8).
   category whose stated confidence and hit rate, each rounded to a whole percent, are under 5
   points apart (`CLOSE_TO_SAID_POINTS`, the chart's rule, D57); "no clear lean" only for a
   `calibrated` one; a directionless miss ("not well calibrated") only where the category leans.
+- **The read** (1.3.0; audit rulings, rounds 2 and 3). The match phrasings are close words too
+  (`CLOSE_WORDS`: close match, a match, matches, lines up, on the mark, right where you say, lands
+  where you say, tracks what happens, bang on, dead on, honest numbers, "is what you get", dialled
+  in), and close words need the `read` absent or `close`, whatever the card's type. `mixed` reads
+  as neither a lean nor `calibrated`: no lean, comparison, close, no-lean or miss words about it,
+  and its stated confidence never beside its hit rate. A `strength` about a category only where its
+  `read` is absent or `close`. Its score and count may still be cited. **Older builds (ruling N-4,
+  server only, `WITHHOLD_UNREAD_CALIBRATED`, on; the owner confirms it before the deploy):** a
+  `calibrated` entry with no `read` and 20 answers or more is read as `mixed` for wording, so no
+  close, match, no-lean or said-beside-happened wording about it; a strength in other words stays.
+- **Change and time words** (round 2 rule (1), round 3 ruling 2; `CHANGE_TIME_WORDS`): the change
+  words above, a comparative after a verb of becoming ("getting much sharper"), "for the better",
+  "-er than before", lately, recent, these days, used to, any more, no longer, at first, early on,
+  newer, older, latest, over time, steady and its forms, "is now", "now" before a verb (never "now
+  have"), "still" before a lean or a score, on the rise, turnaround, come a long way, pulled ahead,
+  caught up, first or second half, this/last/past week, month or year, up from, went from, "from
+  … to", started, began, as before. A card holding one is kept only where every category it is
+  about has a citable drift and the word's sentence says the way it went; about no category,
+  never. "Better" or "worse" alone, "fell short" (a lean) and advice ("try increasing") are not
+  on it. Deliberate over-drop: "this week" in an encouragement.
+- **Days** (round 3 ruling 3): a part of the week (weekend, weekdays, "weekday", midweek, start
+  of the week…) always drops the card; a single day only where `weakest_day_score` is citable, the
+  day is `weakest_day_of_week`, and no word describes it but weakest, trickiest, shakiest, furthest
+  off, lowest, hardest or off (so not "worst" or "calibrate worst", "best", "sharpest").
+- **Times** (round 2 rule (3)): a time of day, a season or a month (a capitalised name; "may" is
+  never one, and "May" opening a sentence as the verb isn't) drops the card.
+- **Where these three are broken**: in the message, the card drops; in the suggestion alone, the
+  suggestion is left off and the card judged again on its message, so such words never show
+  unbacked. They run after the drift and said-beside-happened checks, which still drop first.
 - **No badge, tier or rank words** (the context has no badge). Whole words, any case: Oracle,
   Forecaster, Tracker, Guesser; Bronze, Silver, Gold, Platinum and "golden" anywhere ("the gold
   standard" reads as the tier); "medal", "medalist", "badge", "tier" in any form, "trophy",
@@ -256,16 +313,20 @@ checks **fail closed**: a card the validator is unsure about is dropped (§5.8).
 - **Said to the person, in their numbers** (owner notes #38, #49). "You", "your finance calls",
   short, plain, warm sentences saying what a figure means. A lean: "When you say about 80% on a
   finance call, it comes true about 55% of the time." A strength, only under 5 points apart: "On
-  health you said about 74%, and about 72% came true. That's a close match." The weekday, no
-  verdict: "Mondays are your trickiest day: those answers score 58." Never the data's words. Each
-  category by its own word, as its heading.
+  health you said about 74%, and about 72% came true. That's a close match." (only where the
+  `read` is `close` or absent). The weekday, no verdict, only when it is in the data (past the
+  luck gate): "Mondays are your trickiest day: those answers score 44." Never the data's words.
+  Each category by its own word, as its heading.
 - **Choosing what to say: the card ordering rule.** Lead with the most telling thing; each other
   card adds something new; fewer beats filler; **never two cards on one category**, never one per
   category for its own sake. **Every category that leans and is past its gate gets its own card,
-  the category furthest off first** (widest gap between stated confidence and what happened, the
-  order of Insights' "Furthest off", `furthestOffCategory`), before any drift, weekday or
-  strength. Only while a slot is left: a drift, then the weekday, then a `calibrated` category as
-  a strength. Not the overall rating alone (Insights shows it). An encouragement only when
+  the category furthest off first** (widest gap between its pooled stated confidence and what
+  happened), before any drift, weekday or strength. Insights' "Furthest off" ranks by a range's
+  gap since 1.3.0 (D89, `furthestOffCategory`), which the Coach can't see, so the Coach's first
+  card and Furthest off can name different categories; no contradiction, and closing it needs the
+  ranges (D81 b). Only while a slot is left: a drift, then the weekday, then a `calibrated`
+  category whose `read` is `close` or absent as a strength. Not the overall rating alone
+  (Insights shows it). An encouragement only when
   nothing past the gates can be cited. No sentence shape twice; not three of one type unless
   three categories lean. The order is the prompt's alone (the validators don't check it); the
   owner's live call of 2026-12-02 showed it holding.
@@ -368,9 +429,14 @@ as its receipt ("55% · came true in finance", DESIGN_SYSTEM §7.13).
 
 **As built**: `SYSTEM_PROMPT` in `contract.ts`, the sketch plus: the banned words by name (most
 of §5.1's badge, medal, tier and rank list; referrals, products, helplines; no links, markup or
-emoji); a glossary of every field, the floor counts "for the threshold only, never cite it"; the
-thresholds written in and "Never cite a figure below its threshold"; a weekday card citing
-`weakest_day_score` with the day in words; the lean and comparison rules of §5.1, never the gap
+emoji); a glossary of every field, the floor counts "for the threshold only, never cite it",
+`read`'s three values (nothing about a lean, a match or said beside happened for `mixed`; never
+well calibrated, close or a match for `no_lean`), and that a drift or the weekday is in the data
+only when the app found it bigger than luck; the thresholds written in and "Never cite a figure
+below its threshold"; a weekday card citing `weakest_day_score` with the day in words, a day only
+when that score is in the data and only as its weakest (trickiest, shakiest, lowest, hardest,
+furthest off), never a part of the week, a time of day, a month or a season; change and time
+words only for a category whose drift is in the data, said its way; the lean and comparison rules of §5.1, never the gap
 written; the word for each number beside it, never a count as how many happened, a drift by its
 size with its way ("slipped 6 points"); figures copied exactly as given, a rate as a whole
 percent (0.48 is 48%), the evidence exactly as in the data; plain words (most of §5.1's list,
@@ -399,10 +465,16 @@ function and `src/ai/coach.ts` in L5; `CoachPanel`, the AI label and the switch 
 
 Built. `src/ai/coachLockstep.test.ts` runs its KEEP and DROP sets and named sections through both
 validators, requiring the same answer; most drops have a kept twin differing only in the part
-under test. Server-only: `contract.test.ts`, `plusGate.test.ts` (in `supabase/functions/coach/`).
-Both sides besides the lockstep: `coachRounding.test.ts`, `coachThresholds.test.ts`. Client-only:
-`coachValidate.test.ts`, `coach.test.ts`, `coachContext.test.ts`, `localOnly.test.ts` (all in
-`src/ai/`).
+under test. `src/ai/coachReadGate.test.ts` (1.3.0) does the same with the record audit's
+sentences: the ten read cases, round 1's six, round 2's thirteen, round 3's change and day
+sentences, the nine match phrasings as `strength` and `pattern` on a `mixed` and a `no_lean`
+entry, the honest cards and the two deliberate over-drops. Server-only: `contract.test.ts`
+(`read` in `parseContext`, `withoutUngatedPatterns`, N-4 on and off), `plusGate.test.ts` (in
+`supabase/functions/coach/`). Both sides besides the lockstep: `coachRounding.test.ts`,
+`coachThresholds.test.ts` (the gate's copies, and the shared word lists and code blocks compared
+text for text). Client-only: `coachValidate.test.ts`, `coach.test.ts`, `coachContext.test.ts`
+(`direction` and `read` for F1–F8, the patterns past the gate), `localOnly.test.ts` (all in
+`src/ai/`). The prompt's examples are checked on contexts where their patterns clear the gate.
 
 | Fixture | What it tests | Expected |
 |---|---|---|
@@ -412,6 +484,9 @@ Both sides besides the lockstep: `coachRounding.test.ts`, `coachThresholds.test.
 | Min-N | A verdict on an n = 3–4 category or thin record; an encouragement citing a count | Verdict dropped; encouragement kept |
 | Out-of-domain | Money, medical, legal direction, health targets, referrals, helplines, 988 as a line, all with grounded numbers | Dropped; calibration note, §5.4's note, 988 as a count kept |
 | Leans | Over/under, comparison, contrast, "well calibrated" against each `direction` and 5 points | Kept only where the app says so |
+| Read (1.3.0) | The audit's ten read cases; the match phrasings on `mixed` and `no_lean`; a strength on each; N-4 on an old-shape context | Per §5.1's read; N-4 server only |
+| Change, days, times (1.3.0) | Rounds 1–3's adversarial sentences; a cleared drift said its way; the citable weakest day; "this week"; "You may be…" | Dropped; honest twins kept; over-drops pinned |
+| Luck gate (1.3.0) | Ungated drifts and weekdays cited; each side of the squared line; the server's filter | Dropped or removed; past the gate kept |
 | Kinds, drifts, rounding | Counts as happened, units, drift direction, negations, levels, number-free trends; off-by-one wholes, decimals not held, 0.575 | Per §5.1 |
 | Heading | Category card about the weekday, record or another category | Relabelled once, or dropped |
 | Badges, fields | Tier, medal, rank, trophy and field words | Dropped beside kept twins ("a sharp drop", "frank", "confidence level") |

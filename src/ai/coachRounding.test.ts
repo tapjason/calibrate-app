@@ -17,17 +17,25 @@ import { asShown as serverAsShown, validateOutput as serverValidate } from '../.
 import { asShown as clientAsShown } from './coachContext';
 import { validateCoachOutput as clientValidate } from './coachValidate';
 
+/**
+ * Since 1.3.0 the weekday and the drift are citable only past the luck gate,
+ * so this context carries them where every value below clears it: the
+ * weekday from 70 answers of 150 (Monday 13 under the rating at 70 answers:
+ * 13² × 70 = 11,830 > 11,772), the drift from halves of 226 (6 points at 80%
+ * said and 55% happened clears from 226). Until 1.3.0 they were 24 of 81 and
+ * halves of 22, where these figures are what luck does.
+ */
 const BASE: CoachContext = {
-  overall: { calibration_rating: 72.4, total_resolved: 81 },
+  overall: { calibration_rating: 72.4, total_resolved: 150 },
   by_category: [
-    { category: 'finance', resolved: 44, calibration_score: 61.37, mean_stated_confidence: 80, actual_rate: 0.55, direction: 'overconfident' },
+    { category: 'finance', resolved: 452, calibration_score: 61.37, mean_stated_confidence: 80, actual_rate: 0.55, direction: 'overconfident' },
   ],
   patterns: [
     { kind: 'weakest_day_of_week', value: 1 },
     { kind: 'weakest_day_score', value: 58 },
-    { kind: 'weakest_day_answers', value: 24 },
+    { kind: 'weakest_day_answers', value: 70 },
     { kind: 'drift_finance', value: -6.5 },
-    { kind: 'drift_half_answers_finance', value: 22 },
+    { kind: 'drift_half_answers_finance', value: 226 },
   ],
 };
 
@@ -66,7 +74,7 @@ const KINDS: Kind[] = [
     name: 'the rating',
     values: [82.5, 72.49, 72.51, 0.5, 99.5],
     long: 73.33333333333333,
-    context: (v) => ({ ...BASE, overall: { calibration_rating: v, total_resolved: 81 } }),
+    context: (v) => ({ ...BASE, overall: { calibration_rating: v, total_resolved: 150 } }),
     source: (v) => ({ field: 'calibration_rating', scope: 'overall', value: v }),
     insight: (v, n) => ({ type: 'pattern', category: 'overall', message: `Your rating is ${n} overall.`, evidence: v }),
     copied: (v) => String(v),
@@ -104,12 +112,15 @@ const KINDS: Kind[] = [
     long: 41.66666666666667,
     context: (v) => pattern('weakest_day_score', v),
     source: (v) => ({ field: 'pattern', scope: 'overall', value: v, kind: 'weakest_day_score' }),
-    insight: (v, n) => ({ type: 'pattern', category: 'overall', message: `Your Monday answers calibrate worst, at ${n}.`, evidence: v }),
+    // "furthest off": one of the words a day may be described with (1.3.0).
+    insight: (v, n) => ({ type: 'pattern', category: 'overall', message: `Your Monday answers run furthest off, at ${n}.`, evidence: v }),
     copied: (v) => String(v),
   },
   {
     name: 'a drift, written by its size with its direction',
-    values: [-6.5, 6.5, -2.5, 7.3, -7.5, 1.5],
+    // -12.5 and 11.5 were -2.5 and 1.5 until 1.3.0: a drift of 5 points or
+    // less is never cited now, whatever the count.
+    values: [-6.5, 6.5, -12.5, 7.3, -7.5, 11.5],
     long: -6.428571428571431,
     context: (v) => pattern('drift_finance', v),
     source: (v) => ({ field: 'pattern', scope: 'overall', value: v, kind: 'drift_finance' }),

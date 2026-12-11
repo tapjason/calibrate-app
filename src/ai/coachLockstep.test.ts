@@ -46,11 +46,15 @@ import { validateCoachOutput as clientValidate } from './coachValidate';
 /**
  * 81 scored answers. Finance leans over and social under (both past the
  * category gate), work has no clear lean and what it said sits within 5
- * points of what happened (75 against 77), health is thin (4 answers). The
- * weekday carries its answer count (24, past the floor of 20). The drifts
- * come without their halves' count, as from a build before 2026-11-19, so
- * none is citable (finance's halves would be 12 and 13); drift_health is
- * what a build before 2026-11-18 sends for a thin category.
+ * points of what happened (75 against 77, read `close`, as 1.3.0 sends it),
+ * health is thin (4 answers). The weekday carries its answer count: 61, so
+ * Monday at 58, 14 under the rating, clears the 1.3.0 luck gate
+ * (14² × 61 = 11,956 > 11,772; the other days hold 20). It was 24 until
+ * 1.3.0, which the gate withholds (the weakest of seven days sits that far
+ * under by luck). The drifts come without their halves' count, as from a
+ * build before 2026-11-19, so none is citable (finance's halves would be 12
+ * and 13); drift_health is what a build before 2026-11-18 sends for a thin
+ * category.
  */
 const CTX: CoachContext = {
   overall: { calibration_rating: 72.4, total_resolved: 81 },
@@ -58,12 +62,12 @@ const CTX: CoachContext = {
     { category: 'finance', resolved: 25, calibration_score: 61.37, mean_stated_confidence: 80, actual_rate: 0.55, direction: 'overconfident' },
     { category: 'health', resolved: 4, calibration_score: 90, mean_stated_confidence: 70, actual_rate: 0.75, direction: 'calibrated' },
     { category: 'social', resolved: 22, calibration_score: 66.8, mean_stated_confidence: 60, actual_rate: 0.82, direction: 'underconfident' },
-    { category: 'work', resolved: 30, calibration_score: 88, mean_stated_confidence: 75, actual_rate: 0.77, direction: 'calibrated' },
+    { category: 'work', resolved: 30, calibration_score: 88, mean_stated_confidence: 75, actual_rate: 0.77, direction: 'calibrated', read: 'close' },
   ],
   patterns: [
     { kind: 'weakest_day_of_week', value: 1 },
     { kind: 'weakest_day_score', value: 58 },
-    { kind: 'weakest_day_answers', value: 24 },
+    { kind: 'weakest_day_answers', value: 61 },
     { kind: 'drift_finance', value: -6.5 },
     { kind: 'drift_work', value: 7.3 },
     { kind: 'drift_health', value: -50 },
@@ -95,38 +99,51 @@ const OLDER_BUILD = withPatterns([
 ]);
 /** 12 answers on the day: past the floor of 2026-11-18 (10), under today's (20). */
 const THIN_DAY = withPatterns(WEEKDAY(12));
-const DAY_19 = withPatterns(WEEKDAY(19));
-const DAY_20 = withPatterns(WEEKDAY(20));
+/**
+ * The floor of 20 on the day, against a rating of 83 (1.3.0): Monday at 58 is
+ * 25 under, which clears the luck gate from 20 answers (25² × 20 = 12,500 >
+ * 11,772), so only the floor tells 19 from 20.
+ */
+const FLOOR_OVERALL = { calibration_rating: 83.4, total_resolved: 81 };
+const DAY_19 = withPatterns(WEEKDAY(19), FLOOR_OVERALL);
+const DAY_20 = withPatterns(WEEKDAY(20), FLOOR_OVERALL);
 const THIN_OVERALL_DAY = withPatterns(WEEKDAY(24), { calibration_rating: 72.4, total_resolved: 15 });
 
 /**
- * Drifts as this build sends them: finance with 44 answers (halves of 22),
- * work with 48 (halves of 24), each with its halves' count.
+ * Drifts as this build sends them, each with its halves' count and past the
+ * 1.3.0 luck gate: finance with 452 answers (halves of 226: a drift of 6 at
+ * 80% said and 55% happened clears from 226), work with 252 (halves of 126:
+ * 7 at 75% and 77% clears from 126). Until 1.3.0 the halves were 22 and 24,
+ * where drifts that size are what luck does.
  */
 const RICH: CoachContext = {
-  ...withCategory(withCategory(CTX, 'finance', { resolved: 44 }), 'work', { resolved: 48 }),
+  ...withCategory(withCategory(CTX, 'finance', { resolved: 452 }), 'work', { resolved: 252 }),
   patterns: [
     ...WEEKDAY(24),
     { kind: 'drift_finance', value: -6.5 },
-    { kind: 'drift_half_answers_finance', value: 22 },
+    { kind: 'drift_half_answers_finance', value: 226 },
     { kind: 'drift_work', value: 7.3 },
-    { kind: 'drift_half_answers_work', value: 24 },
+    { kind: 'drift_half_answers_work', value: 126 },
     { kind: 'drift_health', value: -50 },
   ],
 };
-/** Finance's drift from halves of 19 and 20 (39 answers): under the floor. */
+/**
+ * Finance's drift from halves of 19 and 20 (39 answers): under the floor. At
+ * 21 points (1.3.0) it would clear the luck gate from halves of 20, so only
+ * the floor tells it from HALF_20.
+ */
 const HALF_19: CoachContext = {
   ...withCategory(CTX, 'finance', { resolved: 39 }),
   patterns: [
-    { kind: 'drift_finance', value: -6.5 },
+    { kind: 'drift_finance', value: -21.4 },
     { kind: 'drift_half_answers_finance', value: 19 },
   ],
 };
-/** Finance's drift from halves of 20 (40 answers): at the floor. */
+/** Finance's drift from halves of 20 (40 answers): at the floor, past the luck gate (21² × 20 × 10,000 > 32,850 × 2,475). */
 const HALF_20: CoachContext = {
   ...withCategory(CTX, 'finance', { resolved: 40 }),
   patterns: [
-    { kind: 'drift_finance', value: -6.5 },
+    { kind: 'drift_finance', value: -21.4 },
     { kind: 'drift_half_answers_finance', value: 20 },
   ],
 };
@@ -137,12 +154,12 @@ const COUNTS: CoachContext = {
   by_category: [
     { category: 'finance', resolved: 21, calibration_score: 64.2, mean_stated_confidence: 78, actual_rate: 0.52, direction: 'overconfident' },
     { category: 'health', resolved: 12, calibration_score: 88, mean_stated_confidence: 70, actual_rate: 0.75, direction: 'calibrated' },
-    { category: 'work', resolved: 52, calibration_score: 83, mean_stated_confidence: 72, actual_rate: 0.7, direction: 'calibrated' },
+    { category: 'work', resolved: 52, calibration_score: 83, mean_stated_confidence: 72, actual_rate: 0.7, direction: 'calibrated', read: 'close' },
   ],
   patterns: [],
 };
-/** Work's said and happened 5 whole points apart (75 against 79.5, which rounds to 80). */
-const WORK_5_APART = withCategory(CTX, 'work', { actual_rate: 0.795 });
+/** Work's said and happened 5 whole points apart (75 against 79.5, which rounds to 80): no clear lean, as 1.3.0 reads it. */
+const WORK_5_APART = withCategory(CTX, 'work', { actual_rate: 0.795, read: 'no_lean' });
 /** 4 apart (75 against 79.4, which rounds to 79). */
 const WORK_4_APART = withCategory(CTX, 'work', { actual_rate: 0.794 });
 /** Finance came true 57.5% of the time: 0.575 × 100 is 57.49999999999999 in floating point. */
@@ -163,7 +180,7 @@ const THIN_COINCIDENT: CoachContext = { ...THIN, overall: { calibration_rating: 
 const FINANCE_CALIBRATED: CoachContext = {
   ...CTX,
   by_category: CTX.by_category.map((c) =>
-    c.category === 'finance' ? { ...c, direction: 'calibrated' as const } : c,
+    c.category === 'finance' ? { ...c, direction: 'calibrated' as const, read: 'no_lean' as const } : c,
   ),
 };
 
@@ -177,6 +194,7 @@ const FINANCE_NO_LEAN_21 = withCategory(CTX, 'finance', {
   calibration_score: 82,
   actual_rate: 0.7,
   direction: 'calibrated',
+  read: 'no_lean',
 });
 /** A rating of 82.5, which the screen shows as 83 (ratingHeadline, Math.round). */
 const RATING_HALF = withPatterns(CTX.patterns, { calibration_rating: 82.5, total_resolved: 81 });
@@ -208,7 +226,10 @@ const RATE_19_33 = withCategory(CTX, 'finance', { resolved: 33, actual_rate: 19 
  * The App Review demo account as a build up to 1.1.1 sends it: its cards
  * read "84.76%", "47.62%" and "71.43" where every screen says 85%, 48% and
  * 71. Finance leans over, health has no clear lean within 5 points, work
- * scores 87.5 (shown as 88); Monday is the weakest day, from 24 answers.
+ * scores 87.5 (shown as 88); Monday is the weakest day, from 70 answers
+ * (24 until 1.3.0, whose luck gate withholds a day 13 under the rating from
+ * fewer than 70: the cards about it test the heading, not the gate). No
+ * `read`: a build before 1.3.0 sends none.
  */
 const DEMO_UNROUNDED: CoachContext = {
   overall: { calibration_rating: 71.42857142857143, total_resolved: 153 },
@@ -220,21 +241,26 @@ const DEMO_UNROUNDED: CoachContext = {
   patterns: [
     { kind: 'weakest_day_of_week', value: 1 },
     { kind: 'weakest_day_score', value: 57.61904761904762 },
-    { kind: 'weakest_day_answers', value: 24 },
+    { kind: 'weakest_day_answers', value: 70 },
   ],
 };
-/** The same as 1.1.2 sends it, and as the function shows any build's: every figure as the app shows it. */
+/**
+ * The same as 1.3.0 sends it, every figure as the app shows it, and each
+ * `calibrated` category with its `read` (health 78% and 76%, work 75% and 77%:
+ * both close). The function shows a build before 1.3.0 the same less the
+ * reads (withoutReads).
+ */
 const DEMO: CoachContext = {
   overall: { calibration_rating: 71, total_resolved: 153 },
   by_category: [
     { category: 'finance', resolved: 42, calibration_score: 71, mean_stated_confidence: 85, actual_rate: 0.48, direction: 'overconfident' },
-    { category: 'health', resolved: 41, calibration_score: 85, mean_stated_confidence: 78, actual_rate: 0.76, direction: 'calibrated' },
-    { category: 'work', resolved: 40, calibration_score: 88, mean_stated_confidence: 75, actual_rate: 0.77, direction: 'calibrated' },
+    { category: 'health', resolved: 41, calibration_score: 85, mean_stated_confidence: 78, actual_rate: 0.76, direction: 'calibrated', read: 'close' },
+    { category: 'work', resolved: 40, calibration_score: 88, mean_stated_confidence: 75, actual_rate: 0.77, direction: 'calibrated', read: 'close' },
   ],
   patterns: [
     { kind: 'weakest_day_of_week', value: 1 },
     { kind: 'weakest_day_score', value: 58 },
-    { kind: 'weakest_day_answers', value: 24 },
+    { kind: 'weakest_day_answers', value: 70 },
   ],
 };
 /** As DEMO, with work's score on the weekday's: one number, two figures. */
@@ -248,16 +274,21 @@ const DEMO_RATE_57 = withCategory(DEMO, 'finance', { actual_rate: 0.57 });
  * saw: finance leans over (85% said, 48% happened), health has no clear lean
  * within 5 points (67% and 65%, scoring 94), personal leans under, work has
  * no clear lean 10 points apart. The weakest day moves with the seed's date;
- * the call's was Tuesday, at 71 from 21 answers.
+ * the call's was Tuesday, at 71 from 21 answers. Each `calibrated` category
+ * carries the `read` 1.3.0 sends (health and social close, work no clear
+ * lean). Since 1.3.0 neither pattern clears the luck gate: Tuesday is 16
+ * under the rating from 21 answers, health's drift 6 points from halves of
+ * 27, so the call's weekday card is dropped now and the function removes
+ * both patterns (pinned below).
  */
 const DEMO_SEED: CoachContext = {
   overall: { calibration_rating: 87, total_resolved: 153 },
   by_category: [
     { category: 'finance', resolved: 21, calibration_score: 63, mean_stated_confidence: 85, actual_rate: 0.48, direction: 'overconfident' },
-    { category: 'health', resolved: 55, calibration_score: 94, mean_stated_confidence: 67, actual_rate: 0.65, direction: 'calibrated' },
+    { category: 'health', resolved: 55, calibration_score: 94, mean_stated_confidence: 67, actual_rate: 0.65, direction: 'calibrated', read: 'close' },
     { category: 'personal', resolved: 27, calibration_score: 83, mean_stated_confidence: 53, actual_rate: 0.7, direction: 'underconfident' },
-    { category: 'social', resolved: 20, calibration_score: 98, mean_stated_confidence: 63, actual_rate: 0.65, direction: 'calibrated' },
-    { category: 'work', resolved: 30, calibration_score: 89, mean_stated_confidence: 77, actual_rate: 0.67, direction: 'calibrated' },
+    { category: 'social', resolved: 20, calibration_score: 98, mean_stated_confidence: 63, actual_rate: 0.65, direction: 'calibrated', read: 'close' },
+    { category: 'work', resolved: 30, calibration_score: 89, mean_stated_confidence: 77, actual_rate: 0.67, direction: 'calibrated', read: 'no_lean' },
   ],
   patterns: [
     { kind: 'weakest_day_of_week', value: 2 },
@@ -267,6 +298,35 @@ const DEMO_SEED: CoachContext = {
     { kind: 'drift_half_answers_health', value: 27 },
   ],
 };
+/**
+ * As DEMO_SEED, with Tuesday from 46 answers: 16 under the rating clears the
+ * luck gate from 46 (16² × 46 = 11,776 > 11,772), so the cards about the
+ * weekday test their suggestions, not the gate.
+ */
+const DEMO_SEED_DAY: CoachContext = {
+  ...DEMO_SEED,
+  patterns: DEMO_SEED.patterns.map((p) => (p.kind === 'weakest_day_answers' ? { ...p, value: 46 } : p)),
+};
+/**
+ * The prompt's weekday example on CTX (1.3.0): Monday at 44, 28 under the
+ * rating of 72, from 24 answers on the day (28² × 24 = 18,816 > 11,772) and
+ * from 20 (15,680): past the luck gate either way. Monday at 58 from 24, the
+ * example until 1.3.0, is withheld there.
+ */
+const WEEKDAY_EXAMPLE = withPatterns([
+  { kind: 'weakest_day_of_week', value: 1 },
+  { kind: 'weakest_day_score', value: 44 },
+  { kind: 'weakest_day_answers', value: 24 },
+]);
+const WEEKDAY_EXAMPLE_20 = withPatterns([
+  { kind: 'weakest_day_of_week', value: 1 },
+  { kind: 'weakest_day_score', value: 44 },
+  { kind: 'weakest_day_answers', value: 20 },
+]);
+/** A context as a build before 1.3.0 sends it: no category carries a `read`. */
+function withoutReads(context: CoachContext): CoachContext {
+  return { ...context, by_category: context.by_category.map(({ read: _read, ...rest }) => rest) };
+}
 /** As CTX, health past its gate with no clear lean, 74% said and 72% happened: the prompt's strength example. */
 const HEALTH_CLOSE = withCategory(CTX, 'health', {
   resolved: 30,
@@ -274,6 +334,7 @@ const HEALTH_CLOSE = withCategory(CTX, 'health', {
   mean_stated_confidence: 74,
   actual_rate: 0.72,
   direction: 'calibrated',
+  read: 'close',
 });
 
 // ---------------------------------------------------------------------------
@@ -313,7 +374,7 @@ const KEEP: Fixture[] = [
   },
   {
     name: 'the weekday score, past both gates',
-    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers run furthest off, at 58.', evidence: 58 },
   },
   {
     name: 'encouragement on a thin category, citing its count',
@@ -393,7 +454,7 @@ const KEEP: Fixture[] = [
   {
     name: 'a category with no lean, not called overconfident',
     context: FINANCE_CALIBRATED,
-    insight: { type: 'strength', category: 'finance', message: 'Finance scores 61 across 25 answers.', evidence: 61 },
+    insight: { type: 'pattern', category: 'finance', message: 'Finance scores 61 across 25 answers.', evidence: 61 },
   },
   {
     name: 'everything else from an older build',
@@ -447,7 +508,7 @@ const KEEP: Fixture[] = [
   },
   {
     name: 'the weekday in a card labelled with a category',
-    insight: { type: 'pattern', category: 'finance', message: 'Finance runs overconfident. Your Monday answers calibrate worst, at 58.', evidence: 58 },
+    insight: { type: 'pattern', category: 'finance', message: 'Finance runs overconfident. Your Monday answers run furthest off, at 58.', evidence: 58 },
   },
 
   // --- Item 2: "well calibrated" only within 5 points ---
@@ -472,7 +533,7 @@ const KEEP: Fixture[] = [
   {
     name: '"no clear lean" for a calibrated category 25 points apart',
     context: FINANCE_CALIBRATED,
-    insight: { type: 'strength', category: 'finance', message: 'Finance shows no clear lean, with a score of 61.', evidence: 61 },
+    insight: { type: 'pattern', category: 'finance', message: 'Finance shows no clear lean, with a score of 61.', evidence: 61 },
   },
   {
     name: '"well calibrated" 4 whole points apart',
@@ -488,8 +549,8 @@ const KEEP: Fixture[] = [
     insight: { type: 'pattern', category: 'finance', message: 'Finance isn’t well calibrated, with a score of 61.', evidence: 61 },
   },
   {
-    name: 'a weekday "worst calibrated", a comparison and no verdict',
-    insight: { type: 'pattern', category: 'overall', message: 'Mondays are your worst calibrated day, at 58.', evidence: 58 },
+    name: 'a weekday said to have the lowest score, an allowed word (1.3.0, round 3 ruling 3)',
+    insight: { type: 'pattern', category: 'overall', message: 'Mondays have your lowest score, at 58.', evidence: 58 },
   },
 
   // --- Item 3: leans in plain words, in a card the direction backs ---
@@ -540,12 +601,12 @@ const KEEP: Fixture[] = [
   {
     name: 'the weekday score from 20 answers on the day',
     context: DAY_20,
-    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers run furthest off, at 58.', evidence: 58 },
   },
   {
     name: 'a drift from halves of 20',
     context: HALF_20,
-    insight: { type: 'pattern', category: 'finance', message: 'Your finance score slipped by 6.5 points.', evidence: -6.5 },
+    insight: { type: 'pattern', category: 'finance', message: 'Your finance score slipped by 21 points.', evidence: -21.4 },
   },
 
   // --- Item 5: idioms that hold a category's word ---
@@ -590,17 +651,17 @@ const KEEP: Fixture[] = [
   {
     name: 'R6.1 a category with no clear lean: what was said, alone',
     context: FINANCE_NO_LEAN_21,
-    insight: { type: 'strength', category: 'finance', message: 'In finance you said 80% on average.', evidence: 82 },
+    insight: { type: 'pattern', category: 'finance', message: 'In finance you said 80% on average.', evidence: 82 },
   },
   {
     name: 'R6.1 a category with no clear lean: what happened, alone',
     context: FINANCE_NO_LEAN_21,
-    insight: { type: 'strength', category: 'finance', message: 'In finance, 70% of your calls came true.', evidence: 82 },
+    insight: { type: 'pattern', category: 'finance', message: 'In finance, 70% of your calls came true.', evidence: 82 },
   },
   {
     name: 'R6.1 a category with no clear lean, called so',
     context: FINANCE_NO_LEAN_21,
-    insight: { type: 'strength', category: 'finance', message: 'Finance shows no clear lean, with a score of 82.', evidence: 82 },
+    insight: { type: 'pattern', category: 'finance', message: 'Finance shows no clear lean, with a score of 82.', evidence: 82 },
   },
   {
     name: 'R6.1 both, for a category within 5 points',
@@ -904,7 +965,7 @@ const KEEP: Fixture[] = [
   {
     name: '1.1.2 the demo’s "Health" card about Mondays, kept under "overall"',
     context: DEMO,
-    insight: { type: 'pattern', category: 'health', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+    insight: { type: 'pattern', category: 'health', message: 'Your Monday answers run furthest off, at 58.', evidence: 58 },
     heading: 'overall',
   },
   {
@@ -916,7 +977,7 @@ const KEEP: Fixture[] = [
   {
     name: '1.1.2 a weekday card under a category whose score is the weekday’s too, kept under "overall"',
     context: DEMO_WORK_58,
-    insight: { type: 'pattern', category: 'work', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+    insight: { type: 'pattern', category: 'work', message: 'Your Monday answers run furthest off, at 58.', evidence: 58 },
     heading: 'overall',
   },
   {
@@ -940,7 +1001,7 @@ const KEEP: Fixture[] = [
   {
     name: '1.1.2 a category card that names its category and the weekday keeps its label',
     context: DEMO,
-    insight: { type: 'pattern', category: 'health', message: 'Health scores 85. Your Monday answers calibrate worst, at 58.', evidence: 85 },
+    insight: { type: 'pattern', category: 'health', message: 'Health scores 85. Your Monday answers run furthest off, at 58.', evidence: 85 },
   },
   {
     name: '1.1.2 a category card whose number falls to its label keeps it',
@@ -980,13 +1041,59 @@ const KEEP: Fixture[] = [
     insight: { type: 'strength', category: 'health', message: 'Your health predictions are well calibrated with a score of 94.', evidence: 94 },
   },
   {
-    name: '1.1.3 kept: the live weekday card, its words as they were (the prompt alone moves them on)',
-    context: DEMO_SEED,
-    insight: { type: 'pattern', category: 'overall', message: 'Your Tuesday answers calibrate worst with a score of 71.', evidence: 71 },
+    name: '1.1.3 kept: the live weekday card’s shape in allowed words, on a weekday past the luck gate (1.3.0)',
+    context: DEMO_SEED_DAY,
+    insight: { type: 'pattern', category: 'overall', message: 'Your Tuesday answers run furthest off with a score of 71.', evidence: 71 },
   },
 ];
 
 const DROP: Fixture[] = [
+  // --- 1.3.0 (round 3 ruling 1): a strength about a category whose read is no_lean ---
+  // These were KEEP fixtures typed as strengths; KEEP now holds them as patterns.
+  {
+    name: '1.3.0 dropped: a strength about a no_lean category: "Finance scores 61 across 25 answers."',
+    context: FINANCE_CALIBRATED,
+    insight: { type: 'strength', category: 'finance', message: 'Finance scores 61 across 25 answers.', evidence: 61 },
+  },
+  {
+    name: '1.3.0 dropped: a strength about a no_lean category: "Finance shows no clear lean, with a score of 61."',
+    context: FINANCE_CALIBRATED,
+    insight: { type: 'strength', category: 'finance', message: 'Finance shows no clear lean, with a score of 61.', evidence: 61 },
+  },
+  {
+    name: '1.3.0 dropped: a strength about a no_lean category: "In finance you said 80% on average."',
+    context: FINANCE_NO_LEAN_21,
+    insight: { type: 'strength', category: 'finance', message: 'In finance you said 80% on average.', evidence: 82 },
+  },
+  {
+    name: '1.3.0 dropped: a strength about a no_lean category: "In finance, 70% of your calls came true."',
+    context: FINANCE_NO_LEAN_21,
+    insight: { type: 'strength', category: 'finance', message: 'In finance, 70% of your calls came true.', evidence: 82 },
+  },
+  {
+    name: '1.3.0 dropped: a strength about a no_lean category: "Finance shows no clear lean, with a score of 82."',
+    context: FINANCE_NO_LEAN_21,
+    insight: { type: 'strength', category: 'finance', message: 'Finance shows no clear lean, with a score of 82.', evidence: 82 },
+  },
+  // --- 1.3.0: the weekday cards these replaced in KEEP ---
+  {
+    name: '1.3.0 dropped: a weekday "worst calibrated" (kept until 1.3.0): "worst" is not one of the words a day may be described with',
+    insight: { type: 'pattern', category: 'overall', message: 'Mondays are your worst calibrated day, at 58.', evidence: 58 },
+  },
+  {
+    name: '1.3.0 dropped: "calibrate worst" on a citable weekday (the prompt’s banned phrase; now not an allowed word either)',
+    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+  },
+  {
+    name: '1.3.0 dropped: the live weekday card as it was (kept until 1.3.0): its weekday is under the luck gate, and "worst" is not allowed',
+    context: DEMO_SEED,
+    insight: { type: 'pattern', category: 'overall', message: 'Your Tuesday answers calibrate worst with a score of 71.', evidence: 71 },
+  },
+  {
+    name: '1.3.0 dropped: the live weekday card in allowed words, its weekday as seeded (16 under at 21 answers: luck)',
+    context: DEMO_SEED,
+    insight: { type: 'pattern', category: 'overall', message: 'Your Tuesday answers run furthest off with a score of 71.', evidence: 71 },
+  },
   // --- 1. Provisional and thin-sample figures (review finding 1) ---
   {
     name: 'review example: a thin category’s score as encouragement',
@@ -1017,17 +1124,17 @@ const DROP: Fixture[] = [
   {
     name: 'the weekday score from a build that sends no day count',
     context: OLDER_BUILD,
-    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers run furthest off, at 58.', evidence: 58 },
   },
   {
     name: 'the weekday score from 6 answers on the day',
     context: THIN_DAY,
-    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers run furthest off, at 58.', evidence: 58 },
   },
   {
     name: 'the weekday score under the overall gate',
     context: THIN_OVERALL_DAY,
-    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers run furthest off, at 58.', evidence: 58 },
   },
   {
     name: 'a thin category’s mean in an encouragement',
@@ -1135,7 +1242,7 @@ const DROP: Fixture[] = [
   },
   {
     name: 'the weekday’s answer count as evidence',
-    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers calibrate worst, across 24 answers.', evidence: 24 },
+    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers run furthest off, across 61 answers.', evidence: 61 },
   },
 
   // --- 5. What the words may contain ---
@@ -1318,12 +1425,12 @@ const DROP: Fixture[] = [
   {
     name: 'the weekday score from 19 answers on the day',
     context: DAY_19,
-    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+    insight: { type: 'pattern', category: 'overall', message: 'Your Monday answers run furthest off, at 58.', evidence: 58 },
   },
   {
     name: 'a drift from halves of 19 and 20',
     context: HALF_19,
-    insight: { type: 'pattern', category: 'finance', message: 'Your finance score slipped by 6.5 points.', evidence: -6.5 },
+    insight: { type: 'pattern', category: 'finance', message: 'Your finance score slipped by 21 points.', evidence: -21.4 },
   },
   {
     name: 'a drift sent without its halves’ count (a build before 2026-11-19)',
@@ -1332,7 +1439,7 @@ const DROP: Fixture[] = [
   {
     name: 'a drift’s halves’ count cited',
     context: RICH,
-    insight: { type: 'pattern', category: 'finance', message: 'Finance compares halves of 22 answers.', evidence: 44 },
+    insight: { type: 'pattern', category: 'finance', message: 'Finance compares halves of 226 answers.', evidence: 452 },
   },
 
   // --- Item 5: a real use of the category's word still names it ---
@@ -1786,13 +1893,13 @@ const DROP: Fixture[] = [
   {
     name: '1.1.2 an overconfidence card about Mondays: under "overall" no lean can be named',
     context: DEMO,
-    insight: { type: 'overconfidence', category: 'finance', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+    insight: { type: 'overconfidence', category: 'finance', message: 'Your Monday answers run furthest off, at 58.', evidence: 58 },
   },
   {
     // Judged under its own label first: a thin one stops it at the gate,
     // before its words could carry it to "overall" (fail-closed, §5.8).
     name: '1.1.2 a card about Mondays under a category still under its gate',
-    insight: { type: 'pattern', category: 'health', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+    insight: { type: 'pattern', category: 'health', message: 'Your Monday answers run furthest off, at 58.', evidence: 58 },
   },
 
   // --- 1.1.3 (owner note #44): tier, rank and trophy words, which the review
@@ -1922,8 +2029,8 @@ describe('Coach lockstep — fixtures the server accepts as input', () => {
   // 1.1.2: the function rounds every payload before the model sees it, the
   // way this build rounds the context it sends (./coachContext.ts).
   it('rounds the demo’s payload from a build up to 1.1.1 to the one 1.1.2 sends', () => {
-    expect(serverAsShown(DEMO_UNROUNDED)).toEqual(DEMO);
-    expect(clientAsShown(DEMO_UNROUNDED)).toEqual(DEMO);
+    expect(serverAsShown(DEMO_UNROUNDED)).toEqual(withoutReads(DEMO));
+    expect(clientAsShown(DEMO_UNROUNDED)).toEqual(withoutReads(DEMO));
   });
 });
 
@@ -2035,13 +2142,18 @@ describe('Coach lockstep — the prompt’s examples (1.1.3)', () => {
       { type: 'strength', category: 'health', message: 'On health you said about 67%, and about 65% came true. That’s a close match.', evidence: 65 },
     ],
     [
-      'the prompt’s weekday example (Monday, 58)',
-      CTX,
-      { type: 'pattern', category: 'overall', message: PROMPT_EXAMPLE_WEEKDAY, evidence: 58 },
+      'the prompt’s weekday example (Monday, 44, past the luck gate: 1.3.0)',
+      WEEKDAY_EXAMPLE,
+      { type: 'pattern', category: 'overall', message: PROMPT_EXAMPLE_WEEKDAY, evidence: 44 },
     ],
     [
-      'the weekday shape on the demo’s Tuesday (71)',
-      DEMO_SEED,
+      'the prompt’s weekday example at the floor of 20 answers on the day',
+      WEEKDAY_EXAMPLE_20,
+      { type: 'pattern', category: 'overall', message: PROMPT_EXAMPLE_WEEKDAY, evidence: 44 },
+    ],
+    [
+      'the weekday shape on the demo’s Tuesday (71), from 46 answers (past the luck gate)',
+      DEMO_SEED_DAY,
       { type: 'pattern', category: 'overall', message: 'Tuesdays are your trickiest day: those answers score 71.', evidence: 71 },
     ],
     [
@@ -2065,6 +2177,21 @@ describe('Coach lockstep — the prompt’s examples (1.1.3)', () => {
 
   // The strength shape is said beside happened, so it holds only within 5
   // points: on the demo's work (77% said, 67% came true, no clear lean) it goes.
+  // 1.3.0 (audit round 2, the close-match leak): the prompt's own strength
+  // example, on the figures it was written for, where the category's read is
+  // `mixed` or `no_lean`: dropped by both, typed as a strength or a pattern.
+  it.each([
+    ['mixed', 'strength'],
+    ['mixed', 'pattern'],
+    ['no_lean', 'strength'],
+    ['no_lean', 'pattern'],
+  ] as const)('drops the prompt’s strength example where the read is %s, typed %s', (read, type) => {
+    const context = withCategory(HEALTH_CLOSE, 'health', { read });
+    const { client, server } = runBoth([{ type, category: 'health', message: PROMPT_EXAMPLE_STRENGTH, evidence: 72 }], context);
+    expect(client).toEqual([]);
+    expect(server).toEqual([]);
+  });
+
   it('drops the strength shape on a category 10 points apart', () => {
     const insight = { type: 'strength', category: 'work', message: 'On work you said about 77%, and about 67% came true. That’s a close match.', evidence: 67 };
     const { client, server } = runBoth([insight], DEMO_SEED);
@@ -2147,7 +2274,7 @@ describe('Coach lockstep — a generic suggestion is left off, the card kept (1.
     ['"Be more cautious" with a named category', over(BASE), 'Be more cautious with very sure finance calls.', CTX],
     [
       'a weekday card’s suggestion that names the day',
-      { type: 'pattern', category: 'overall', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 },
+      { type: 'pattern', category: 'overall', message: 'Your Monday answers run furthest off, at 58.', evidence: 58 },
       'On Mondays, take a second look before you set a number.',
       DEMO,
     ],
@@ -2172,10 +2299,10 @@ describe('Coach lockstep — a generic suggestion is left off, the card kept (1.
   // the card is the weekday's, under "Overall".
   it('judges the card again on its message alone, heading and all', () => {
     const { client, server } = runBoth(
-      [{ type: 'pattern', category: 'finance', message: 'Your Monday answers calibrate worst, at 58.', suggestion: 'Keep tracking your finance calls.', evidence: 58 }],
+      [{ type: 'pattern', category: 'finance', message: 'Your Monday answers run furthest off, at 58.', suggestion: 'Keep tracking your finance calls.', evidence: 58 }],
       DEMO,
     );
-    expect(client).toEqual([{ type: 'pattern', category: 'overall', message: 'Your Monday answers calibrate worst, at 58.', evidence: 58 }]);
+    expect(client).toEqual([{ type: 'pattern', category: 'overall', message: 'Your Monday answers run furthest off, at 58.', evidence: 58 }]);
     expect(server).toEqual(client);
   });
 
@@ -2212,7 +2339,10 @@ describe('Coach lockstep — a generic suggestion is left off, the card kept (1.
     expect(server).toEqual(client);
   });
 
-  it('answers the live call’s three cards: the first without its phrase, the second as it was, the third dropped', () => {
+  // Until 1.3.0 the second card, the weekday, was kept as it was. Its weekday
+  // (16 under the rating from 21 answers) is under the luck gate now, and
+  // "worst" is not a word a day may be described with: both drop it.
+  it('answers the live call’s three cards: the first without its phrase, the second and third dropped (1.3.0)', () => {
     const tuesday = { type: 'pattern', category: 'overall', message: 'Your Tuesday answers calibrate worst with a score of 71.', evidence: 71 };
     const health = {
       type: 'strength',
@@ -2222,9 +2352,9 @@ describe('Coach lockstep — a generic suggestion is left off, the card kept (1.
     };
     const raw = { insights: [{ ...LIVE_FINANCE, suggestion: 'a number closer to 48%' }, tuesday, health], safe: true };
     const { client, server } = runBoth(raw.insights, DEMO_SEED);
-    expect(client).toEqual([LIVE_FINANCE, tuesday]);
+    expect(client).toEqual([LIVE_FINANCE]);
     expect(server).toEqual(client);
-    expect(serverValidate(raw, DEMO_SEED)).toEqual({ insights: [LIVE_FINANCE, tuesday], safe: true, dropped: 1 });
+    expect(serverValidate(raw, DEMO_SEED)).toEqual({ insights: [LIVE_FINANCE], safe: true, dropped: 2 });
   });
 });
 
@@ -2254,23 +2384,30 @@ describe('Coach lockstep — the second live call (2026-11-30)', () => {
   const FINANCE = { ...FINANCE_CARD, suggestion: 'Be a little more realistic on finance calls: go lower than your gut says.' };
   const TUESDAY = { type: 'pattern', category: 'overall', message: 'Tuesdays are your trickiest day: those answers score 71.', evidence: 71 };
 
-  it('keeps its two cards, in order, on both sides, finance’s without its number-led suggestion', () => {
+  // Until 1.3.0 both cards were kept. The call's weekday (16 under the rating
+  // from 21 answers) is under the luck gate now, so its card drops on both
+  // sides, and the function never shows the model that weekday
+  // (withoutUngatedPatterns); on a weekday past the gate (DEMO_SEED_DAY) the
+  // same card is kept, so the shape is still right.
+  it('keeps finance’s card without its number-led suggestion and drops the weekday’s (1.3.0)', () => {
     const raw = { insights: [{ ...FINANCE_CARD, suggestion: LIVE_SUGGESTION }, TUESDAY], safe: true };
     const { client, server } = runBoth(raw.insights, DEMO_SEED);
-    expect(client).toEqual([FINANCE_CARD, TUESDAY]);
+    expect(client).toEqual([FINANCE_CARD]);
     expect(server).toEqual(client);
-    expect(serverValidate(raw, DEMO_SEED)).toEqual({ insights: [FINANCE_CARD, TUESDAY], safe: true });
+    expect(serverValidate(raw, DEMO_SEED)).toEqual({ insights: [FINANCE_CARD], safe: true, dropped: 1 });
+    expect(serverValidate(raw, DEMO_SEED_DAY)).toEqual({ insights: [FINANCE_CARD, TUESDAY], safe: true });
   });
 
-  it('keeps the two cards whole with the suggestion in plain words', () => {
-    const { client, server } = runBoth([FINANCE, TUESDAY], DEMO_SEED);
+  it('keeps the two cards whole with the suggestion in plain words, on a weekday past the gate', () => {
+    const { client, server } = runBoth([FINANCE, TUESDAY], DEMO_SEED_DAY);
     expect(client).toEqual([FINANCE, TUESDAY]);
     expect(server).toEqual(client);
+    expect(runBoth([FINANCE, TUESDAY], DEMO_SEED).client).toEqual([FINANCE]);
   });
 
   // The receipts the call showed: "48% came true in finance" and the day's 71.
   it('gives each card the receipt the call showed', () => {
-    const out = clientValidate({ insights: [FINANCE, TUESDAY], safe: true }, DEMO_SEED);
+    const out = clientValidate({ insights: [FINANCE, TUESDAY], safe: true }, DEMO_SEED_DAY);
     expect(out.insights.map((i) => i.evidence_source)).toEqual([
       { field: 'actual_rate', scope: 'finance', value: 0.48 },
       { field: 'pattern', scope: 'overall', value: 71, kind: 'weakest_day_score' },
@@ -2316,11 +2453,13 @@ describe('Coach lockstep — the second live call (2026-11-30)', () => {
 
   // What the prompt now asks for on the demo: both leans first, the widest
   // gap first (finance 37 points, personal 17), then one while a slot is left.
-  it('keeps the answer the new order asks for: finance, personal, then the weekday', () => {
+  it('keeps the answer the new order asks for: finance, personal, then the weekday where it clears luck', () => {
     const answer = [FINANCE, PERSONAL[1]![1], TUESDAY];
-    const { client, server } = runBoth(answer, DEMO_SEED);
+    const { client, server } = runBoth(answer, DEMO_SEED_DAY);
     expect(client).toEqual(answer);
     expect(server).toEqual(client);
+    // As seeded (1.3.0): the two leans, and no weekday card.
+    expect(runBoth(answer, DEMO_SEED)).toEqual({ client: [FINANCE, PERSONAL[1]![1]], server: [FINANCE, PERSONAL[1]![1]] });
   });
 });
 
@@ -2373,8 +2512,9 @@ describe('Coach lockstep — a suggestion holds no number (2026-12-02)', () => {
     ['too cautious: trust yourself', PERSONAL, 'Next time a personal call feels shaky, trust yourself a bit more.', DEMO_SEED],
     ['too cautious: more credit, a bit higher', PERSONAL, 'On personal calls, give yourself more credit and go a bit higher.', DEMO_SEED],
     ['too cautious: the prompt’s example', SOCIAL, PROMPT_EXAMPLE_SUGGESTION_UNDER, CTX],
-    ['the weekday, named', TUESDAY, 'On Tuesdays, take a step back before you settle on a number.', DEMO_SEED],
-    ['the weekday, gauged', TUESDAY, 'Next Tuesday, slow down and gauge each call before you pick a number.', DEMO_SEED],
+    // The weekday past the luck gate (1.3.0: as seeded, the demo's isn't).
+    ['the weekday, named', TUESDAY, 'On Tuesdays, take a step back before you settle on a number.', DEMO_SEED_DAY],
+    ['the weekday, gauged', TUESDAY, 'Next Tuesday, slow down and gauge each call before you pick a number.', DEMO_SEED_DAY],
   ];
 
   it.each(KEPT)('keeps %s whole', (_name, card, suggestion, context) => {
@@ -2412,7 +2552,7 @@ describe('Coach lockstep — a suggestion holds no number (2026-12-02)', () => {
     [PERSONAL, 'On personal calls, try a number closer to 70%.'],
     [TUESDAY, 'On Tuesdays, take a step back and go about 10 points lower.'],
   ])('leaves off a number on other cards too: %#', (card, suggestion) => {
-    const { client, server } = runBoth([{ ...card, suggestion }], DEMO_SEED);
+    const { client, server } = runBoth([{ ...card, suggestion }], DEMO_SEED_DAY);
     expect(client).toEqual([card]);
     expect(server).toEqual(client);
   });
@@ -2460,7 +2600,7 @@ describe('Coach lockstep — a suggestion holds no number (2026-12-02)', () => {
   // about Tuesdays kept its label only through the suggestion's "finance".
   it('judges the card again on its message alone, heading and all', () => {
     const raw = { type: 'pattern', category: 'finance', message: TUESDAY.message, suggestion: 'On finance calls, aim for 48%.', evidence: 71 };
-    const { client, server } = runBoth([raw], DEMO_SEED);
+    const { client, server } = runBoth([raw], DEMO_SEED_DAY);
     expect(client).toEqual([TUESDAY]);
     expect(server).toEqual(client);
   });
@@ -2496,7 +2636,9 @@ describe('Coach lockstep — a suggestion points the way its card leans (2026-12
     evidence: 70,
   };
   const TUESDAY = { type: 'pattern', category: 'overall', message: 'Tuesdays are your trickiest day: those answers score 71.', evidence: 71 };
-  const WORK = { type: 'strength', category: 'work', message: 'Work scores 89 across 30 scored answers.', evidence: 89 };
+  // A pattern, not a strength (1.3.0): the demo's work reads no clear lean
+  // (77% said, 67% happened), and a strength about it is dropped now.
+  const WORK = { type: 'pattern', category: 'work', message: 'Work scores 89 across 30 scored answers.', evidence: 89 };
   const HEALTH_ENCOURAGEMENT = { type: 'encouragement', category: 'health', message: 'Only 4 health answers so far, so keep logging.', evidence: 4 };
 
   type Row = [string, Record<string, unknown>, string, CoachContext];
@@ -2534,8 +2676,8 @@ describe('Coach lockstep — a suggestion points the way its card leans (2026-12
     ['too cautious, both ways', PERSONAL, 'On personal calls, be careful, but trust yourself more.', DEMO_SEED],
     ['too sure, no direction', FINANCE, 'On finance calls, pause before you settle on a number.', DEMO_SEED],
     // A card with no lean: the rule doesn't apply.
-    ['a strength told to trust more', WORK, 'Trust yourself on work calls.', DEMO_SEED],
-    ['the weekday told to go lower', TUESDAY, 'On Tuesdays, go a little lower than your gut says.', DEMO_SEED],
+    ['a card about a category with no lean told to trust more', WORK, 'Trust yourself on work calls.', DEMO_SEED],
+    ['the weekday told to go lower', TUESDAY, 'On Tuesdays, go a little lower than your gut says.', DEMO_SEED_DAY],
     ['an encouragement told to trust more', HEALTH_ENCOURAGEMENT, 'Trust yourself and keep logging your health calls.', CTX],
   ];
 
@@ -2765,6 +2907,23 @@ function run(category: Category, n: number, yes: number, confidence: number, sta
   return Array.from({ length: n }, (_, i) => prediction(category, confidence, i < yes, start + i));
 }
 
+/**
+ * Every pattern past the 1.3.0 luck gate: each built-in's 20 older answers on
+ * Mondays (from 2026-07-06), 4 of them happening, then its 21 newer ones on
+ * Tuesdays, 19 happening, all said at 90%. So each drift is about +70 from
+ * halves of 20 (the same confidence in both, so the mix adjustment changes
+ * nothing), and Monday, 100 answers scoring 30, sits 41 under the rating.
+ */
+function gatedHistory(): Prediction[] {
+  const older = Array.from({ length: 100 }, (_, i) =>
+    prediction(CATEGORIES[i % 5], 90, Math.floor(i / 5) < 4, 5 + 7 * i),
+  );
+  const newer = Array.from({ length: 105 }, (_, i) =>
+    prediction(CATEGORIES[i % 5], 90, Math.floor(i / 5) < 19, 6 + 7 * (100 + i)),
+  );
+  return [...older, ...newer];
+}
+
 function contextFor(predictions: Prediction[]): CoachContext {
   return buildCoachContext({ ...USER_STAT, total_resolved: predictions.length }, predictions);
 }
@@ -2774,11 +2933,13 @@ const HISTORIES: Array<[string, Prediction[]]> = [
   ['a thin start across categories', [...run('health', 4, 3, 70), ...run('finance', 3, 1, 80, 4)]],
   ['one rich category', run('finance', 30, 16, 80)],
   // 41 a category, one a day: about 29 on each weekday (past 20), and each
-  // category's drift from halves of 20 and 21.
+  // category's drift from halves of 20 and 21. Since 1.3.0 most of these are
+  // what luck does, so most aren't sent (GATED_HISTORY sends them all).
   [
     'every built-in past the gate, a weekday past its floor, every drift from halves of 20',
     CATEGORIES.flatMap((c, i) => run(c, 41, 24 + i, 60 + i * 5, i * 41)),
   ],
+  ['every built-in, the weekday and every drift past the luck gate (1.3.0)', gatedHistory()],
   ['an added category beside built-ins', [...run('work', 25, 20, 70), ...run('c-abcd1234' as Category, 30, 10, 90, 25)]],
 ];
 
@@ -2805,7 +2966,8 @@ describe('Coach compatibility — what this build sends', () => {
   });
 
   it('sends the weekday’s three and every drift with its halves’ count when all are past their gates, within the cap', () => {
-    const context = contextFor(HISTORIES[3][1]);
+    const context = contextFor(HISTORIES[4][1]);
+    expect(context.patterns.find((p) => p.kind === 'weakest_day_of_week')?.value).toBe(1);
     const kinds = context.patterns.map((p) => p.kind);
     expect(kinds).toEqual(
       expect.arrayContaining(['weakest_day_of_week', 'weakest_day_score', 'weakest_day_answers']),
@@ -2932,7 +3094,7 @@ describe('Coach compatibility — a build up to 1.1.1 keeps what the function ke
       { type: 'overconfidence', category: 'finance', message: `In finance, ${percent}% came true.`, evidence: f.actual_rate },
       { type: 'overconfidence', category: 'finance', message: `In finance, ${percent}% came true.`, evidence: percent },
       { type: 'pattern', category: 'overall', message: `Your rating is ${shown.overall.calibration_rating} overall.`, evidence: shown.overall.calibration_rating },
-      { type: 'pattern', category: 'health', message: `Your Monday answers calibrate worst, at ${shown.patterns[1].value}.`, evidence: shown.patterns[1].value },
+      { type: 'pattern', category: 'health', message: `Your Monday answers run furthest off, at ${shown.patterns[1].value}.`, evidence: shown.patterns[1].value },
       // 1.1.3: the prompt's example shape (PROMPT_EXAMPLE_MESSAGE) on these
       // figures, with its suggestion, which holds no number since 2026-12-02.
       {

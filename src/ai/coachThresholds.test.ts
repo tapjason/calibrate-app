@@ -1,4 +1,8 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
 import { closeToSaid as chartCloseToSaid } from '@/components/stats/chartTakeaway';
+import * as luck from '@/engine/patternLuck';
 import { CATEGORIES, MIN_N_CATEGORY, MIN_N_OVERALL } from '@/types';
 
 import * as server from '../../supabase/functions/coach/contract';
@@ -108,5 +112,100 @@ describe('the characters a Coach card may hold', () => {
     // And as a run, so nothing composes with its neighbour.
     const all = allowed.join('');
     expect(all.normalize('NFKC')).toBe(all);
+  });
+});
+
+// 1.3.0 (A2): the server's copy of the luck gate (contract.ts; Deno can't
+// import src/engine/patternLuck.ts) is the app's, constant for constant and
+// answer for answer, on the figures as shown and around each line.
+describe('the luck gate is the same on both sides (1.3.0)', () => {
+  it('uses the same constants', () => {
+    expect(server.DRIFT_LUCK_K).toBe(luck.DRIFT_LUCK_K);
+    expect(server.WEEKDAY_LUCK_K).toBe(luck.WEEKDAY_LUCK_K);
+    expect(server.PATTERN_MIN_GAP).toBe(luck.PATTERN_MIN_GAP);
+    expect(server.PATTERN_MIN_N).toBe(luck.PATTERN_MIN_N);
+  });
+
+  it('answers the same for every drift, half, stated confidence and share tried', () => {
+    let tried = 0;
+    for (const drift of [-40, -21, -20.5, -12, -6.5, -6, -5, -0.4, 0, 5, 5.5, 6, 7.3, 11, 12, 20, 21, 40]) {
+      for (const half of [0, 19, 20, 22, 25, 50, 100, 126, 226, 250]) {
+        for (const said of [15, 50, 55, 74.5, 80, 95]) {
+          for (const rate of [0.05, 0.5, 0.55, 0.575, 0.72, 0.9]) {
+            expect([drift, half, said, rate, server.driftBeyondLuck(drift, half, said, rate)]).toEqual([drift, half, said, rate, luck.driftBeyondLuck(drift, half, said, rate)]);
+            expect([drift, half, said, rate, server.driftClearsLuck(drift, half, said, rate)]).toEqual([drift, half, said, rate, luck.driftClearsLuck(drift, half, said, rate)]);
+            tried += 1;
+          }
+        }
+      }
+    }
+    expect(tried).toBe(18 * 10 * 6 * 6);
+  });
+
+  it('answers the same for every weekday tried', () => {
+    for (const rating of [50, 72, 72.4, 83.4, 85, 100]) {
+      for (const score of [20, 44, 47, 58, 58.5, 61.5, 71, 79, 85]) {
+        for (const answers of [12, 19, 20, 24, 30, 60, 61, 70, 100]) {
+          for (const total of [40, 49, 81, 140, 400]) {
+            expect([rating, score, answers, total, server.weekdayClearsLuck(score, answers, rating, total)]).toEqual([
+              rating,
+              score,
+              answers,
+              total,
+              luck.weekdayClearsLuck(score, answers, rating, total),
+            ]);
+          }
+        }
+      }
+    }
+  });
+
+  it('reads the three values of read the app sends', () => {
+    expect([...server.READS]).toEqual(['close', 'no_lean', 'mixed']);
+  });
+});
+
+// 1.3.0 (A1, A2): the word lists both validators read the new rules with,
+// one list each, the same text on both sides. Copied by hand like
+// ALLOWED_CHARACTERS above; a change to one must reach the other.
+describe('the 1.3.0 word lists are the same on both sides', () => {
+  it.each([
+    'CLOSE_WORDS',
+    'CHANGE_TIME_WORDS',
+    'CHANGE_WORD_NOT_A_CLAIM',
+    'PART_OF_WEEK_WORDS',
+    'DAY_NAME_WORDS',
+    'DAY_ABBREVIATIONS',
+    'DAY_ALLOWED_DESCRIBERS',
+    'DAY_DESCRIBERS',
+    'TIME_OF_DAY_WORDS',
+    'SEASON_WORDS',
+    'MONTH_NAMES',
+    'MAY_AS_VERB_AFTER',
+  ] as const)('%s', (name) => {
+    const c = client[name];
+    const s = server[name];
+    expect(c).toBeInstanceOf(RegExp);
+    expect(s.source).toBe(c.source);
+    expect(s.flags).toBe(c.flags);
+  });
+
+  // The code that reads them (daysNamed, namesATime, daysAreBacked,
+  // changeIsBacked) and the two citability tests sit in shared blocks, the
+  // same text in both files. Read from the source, line endings aside.
+  it.each([
+    ['the change, times and days block', '// --- Change, times and days (1.3.0, A2)', '  return true;\n}\n'],
+    ['the citability tests', "/**\n * Whether the weekday's score may be cited (1.3.0, A2)", '    driftClearsLuck(drift, half, stat.mean_stated_confidence, stat.actual_rate)\n  );\n}\n'],
+    ['the close words', '/**\n * Words that say what was said matched what happened', "  ].join('|'),\n);\n"],
+  ])('%s is the same text in both files', (_name, start, end) => {
+    const read = (path: string) => readFileSync(join(__dirname, path), 'utf8').replace(/\r\n/g, '\n');
+    const block = (text: string) => {
+      const from = text.indexOf(start);
+      const to = text.indexOf(end, from);
+      expect(from).toBeGreaterThanOrEqual(0);
+      expect(to).toBeGreaterThan(from);
+      return text.slice(from, to + end.length);
+    };
+    expect(block(read('../../supabase/functions/coach/contract.ts'))).toBe(block(read('./coachValidate.ts')));
   });
 });

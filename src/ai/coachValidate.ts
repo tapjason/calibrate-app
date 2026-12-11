@@ -95,7 +95,19 @@
 //     a match the card's category doesn't have ("Err on the cautious side"
 //     on that card): the card is kept on its message, which drops it only if
 //     it breaks a rule itself (the main session's call, 2026-12-02).
+//   - 1.3.0 (A1, A2; the record audit's rulings, rounds 1 to 3): a drift or
+//     the weekday is citable only past the luck gate (src/engine/patternLuck.ts,
+//     the server's copy in contract.ts); a category's `read` narrows what a
+//     `calibrated` one may be called (`mixed`: no lean, match, close or
+//     no-lean words and never said beside happened; `no_lean`: no close or
+//     match words; a strength only where the read is absent or `close`);
+//     change and time words need a citable drift of every category the
+//     insight is about, said the way it went; a part of the week, a time of
+//     day, a month or a season always drops it; a single weekday only where
+//     it is the citable weakest day, said as its weakest. The word lists are
+//     shared with contract.ts, text for text (coachThresholds.test.ts).
 
+import { driftClearsLuck, weekdayClearsLuck } from '@/engine/patternLuck';
 import {
   CATEGORIES,
   isBuiltInCategory,
@@ -423,6 +435,9 @@ const TURNED_LEANS: ReadonlyArray<[RegExp, string]> = [
   ],
   [new RegExp(`${NEGATION}${CLOSE_CORE}`, 'g'), ' ~miss~ '],
   [/\b(?:doesn't|didn't|don't|does not|did not|do not)\s+match\b/g, ' ~miss~ '],
+  // 1.3.0: "line up" is match wording (CLOSE_WORDS); "don't line up" stays the
+  // contrast it was (COMPARE_WORDS reads the marker as "mismatch").
+  [/\b(?:doesn't|didn't|don't|does not|did not|do not)\s+line\s+up\b/g, ' ~mismatch~ '],
   [/\b(?:less|least|more|most|better|best|worse|worst)\s+(?:well[\s-])?calibrated\b/g, ' '],
   [/\bcalibrated\s+(?:forecasters?|persons?|people|predictors?|guessers?|someone)\b/g, ' '],
   // Aims and comparisons, which claim nothing about now: "to become well
@@ -575,8 +590,16 @@ const COMPARE_WORDS = new RegExp(
     String.raw`\boutpac\w*\b`,
   ].join('|'),
 );
-/** Words that say what was said matched what happened (rule: closeToSaid). */
-const CLOSE_WORDS = new RegExp(
+/**
+ * Words that say what was said matched what happened (rule: closeToSaid).
+ * Since 1.3.0 (record audit round 3, ruling 1) the match phrasings too, from
+ * the audit's nine round 2 sentences: close match, a match, matches,
+ * matched, lines up, on the mark, right where you say, lands where you say,
+ * tracks what happens, bang on, dead on, honest numbers, "is what you get",
+ * dialled in. Refused for a category whose `read` is `mixed` or `no_lean`,
+ * whatever the insight's type. Shared text with contract.ts.
+ */
+export const CLOSE_WORDS = new RegExp(
   [
     '~close~',
     String.raw`\bcalibrated\b`,
@@ -590,6 +613,17 @@ const CLOSE_WORDS = new RegExp(
     String.raw`\bclose to\s+(?:what\s+you\s+(?:said|stated|expected)|your\s+(?:\d+(?:\.\d+)?\s?%\s+)?(?:stated|said|confidence))\b`,
     String.raw`\b(?:good|great|strong|excellent|solid|tight|close|accurate|precise)\s+calibration\b`,
     String.raw`\bcalibration\s+(?:is|was|looks|seems|stays)\s+(?:good|great|strong|excellent|solid|tight|spot-on|accurate|on point)\b`,
+    // 1.3.0, round 3 ruling 1.
+    String.raw`\bmatch(?:es|ed|ing)?\b`,
+    String.raw`\b(?:line|lines|lined|lining)\s+up\b`,
+    String.raw`\bon\s+the\s+mark\b`,
+    String.raw`\bright\s+where\s+you\s+(?:say|said|put|expect\w*)\b`,
+    String.raw`\b(?:land|lands|landed|landing)\s+(?:right\s+|just\s+|about\s+)?where\s+you\s+(?:say|said|put|expect\w*)\b`,
+    String.raw`\b(?:track|tracks|tracked)\s+(?:[a-z']+\s+){0,2}?(?:what\s+(?:happens|happened)|reality|(?:the\s+)?outcomes?)\b`,
+    String.raw`\b(?:bang|dead)[\s-]on\b`,
+    String.raw`\bhonest\s+numbers?\b`,
+    String.raw`\b(?:is|are)\s+what\s+you\s+get\b`,
+    String.raw`\bdiall?ed[\s-]in\b`,
   ].join('|'),
 );
 /** "No clear lean": the app's words for a `calibrated` direction, close or not. */
@@ -763,6 +797,48 @@ function statsByCategory(context: CoachContext): Map<string, CategoryEntry> {
   return stats;
 }
 
+/**
+ * Whether the weekday's score may be cited (1.3.0, A2): its three entries
+ * all there, the rating past MIN_N_OVERALL, WEEKDAY_MIN_N answers on the day,
+ * and the luck gate (`weekdayClearsLuck`: the other days hold 20 too, and the
+ * day's score sits more than 5 points under the rating by more than the
+ * weakest of seven would by luck). A build before 2026-11-18 sends no answer
+ * count, so its weekday is never cited.
+ */
+function weekdayIsCitable(context: CoachContext): boolean {
+  const value = (kind: string) => context.patterns.find((p) => p.kind === kind)?.value;
+  const day = value(WEEKDAY_KIND);
+  const score = value(WEEKDAY_SCORE_KIND);
+  const answers = value(WEEKDAY_ANSWERS_KIND);
+  const { calibration_rating, total_resolved } = context.overall;
+  return (
+    day !== undefined &&
+    score !== undefined &&
+    answers !== undefined &&
+    total_resolved >= MIN_N_OVERALL &&
+    answers >= WEEKDAY_MIN_N &&
+    weekdayClearsLuck(score, answers, calibration_rating, total_resolved)
+  );
+}
+
+/**
+ * Whether a category's drift may be cited: the category past MIN_N_CATEGORY,
+ * its halves' count there, each half DRIFT_HALF_MIN_N or more and no more
+ * than the category holds, and (1.3.0, A2) the luck gate on the category's
+ * stated confidence and share happened (`driftClearsLuck`). Without the
+ * count (a build before 2026-11-19) it is never cited.
+ */
+function driftIsCitable(stat: CategoryEntry | undefined, half: number | undefined, drift: number): boolean {
+  return (
+    stat !== undefined &&
+    stat.resolved >= MIN_N_CATEGORY &&
+    half !== undefined &&
+    half >= DRIFT_HALF_MIN_N &&
+    2 * half <= stat.resolved &&
+    driftClearsLuck(drift, half, stat.mean_stated_confidence, stat.actual_rate)
+  );
+}
+
 function figuresOf(context: CoachContext, stats: ReadonlyMap<string, CategoryEntry>): Figure[] {
   const figures: Figure[] = [];
   const add = (
@@ -807,8 +883,7 @@ function figuresOf(context: CoachContext, stats: ReadonlyMap<string, CategoryEnt
     if (c.actual_rate >= 0 && c.actual_rate <= 1) add(c.actual_rate * 100, 'percent', 'hit', scope, gate, hitRate);
   }
 
-  const answers = context.patterns.find((p) => p.kind === WEEKDAY_ANSWERS_KIND)?.value;
-  const weekdayOk = overallOk && typeof answers === 'number' && answers >= WEEKDAY_MIN_N;
+  const weekdayOk = weekdayIsCitable(context);
   const halves = new Map<string, number>();
   for (const p of context.patterns) {
     if (p.kind.startsWith(DRIFT_HALF_ANSWERS_PREFIX)) halves.set(p.kind.slice(DRIFT_HALF_ANSWERS_PREFIX.length), p.value);
@@ -825,18 +900,11 @@ function figuresOf(context: CoachContext, stats: ReadonlyMap<string, CategoryEnt
       const category = p.kind.slice(DRIFT_HALF_ANSWERS_PREFIX.length);
       add(p.value, 'count', 'count', isBuiltIn(category) ? category : 'overall', 'neutral', source);
     } else if (p.kind.startsWith(DRIFT_PREFIX)) {
-      // Each half it compares needs DRIFT_HALF_MIN_N answers. Without the
-      // count (a build before 2026-11-19), or with one the category can't
-      // hold, the drift is never cited.
+      // Each half it compares needs DRIFT_HALF_MIN_N answers, and (1.3.0)
+      // the drift must clear luck. Without the count (a build before
+      // 2026-11-19), or with one the category can't hold, it is never cited.
       const category = p.kind.slice(DRIFT_PREFIX.length);
-      const stat = stats.get(category);
-      const half = halves.get(category);
-      const ok =
-        stat !== undefined &&
-        stat.resolved >= MIN_N_CATEGORY &&
-        half !== undefined &&
-        half >= DRIFT_HALF_MIN_N &&
-        2 * half <= stat.resolved;
+      const ok = driftIsCitable(stats.get(category), halves.get(category), p.value);
       add(p.value, 'score', 'drift', isBuiltIn(category) ? category : 'overall', ok ? 'citable' : 'withheld', source);
     } else {
       add(p.value, 'score', 'score', 'overall', 'withheld', source);
@@ -1421,6 +1489,199 @@ const TREND_CLAIM = new RegExp(
   'g',
 );
 
+// --- Change, times and days (1.3.0, A2): the record audit's rulings, round 2
+// rules (1) to (3) and round 3 rulings 2 and 3. The context holds a change
+// only as a citable drift and a day only as the citable weakest weekday, so
+// words that say more are dropped. One closed list each, the same text in
+// supabase/functions/coach/contract.ts (coachThresholds.test.ts compares
+// them); read on the scan form unless a list says otherwise. Deny-lists of
+// wording: a phrasing off them passes unread (COACH_AGENT.md §5.1).
+
+/** Verbs of becoming, before a comparative: "getting sharper", "became much closer". */
+const BECOMING = String.raw`(?:getting|gets|got|gotten|growing|grown|become|becomes|became|becoming|turned|turning)`;
+/** A comparative: "better", "worse" or an "-er" word that isn't a common noun or particle. */
+const COMPARATIVE = String.raw`(?:better|worse|(?!(?:number|answer|another|other|under|over|after|never|ever|rather|whether|together|either|neither|power|matter|order|offer|enter|consider|remember|wonder|her|per|paper|letter|member|partner|career|manner|corner|cover|center|centre|character|chapter|register|quarter|summer|winter|water|user|tracker|forecaster|guesser)\b)[a-z]+er)`;
+/** "now" before one of these says a figure moved ("now scores"); never before "have" ("You now have 140 scored answers"). */
+const NOW_VERB = String.raw`(?:scor\w*|rat(?:e|es|ed|ing)|runs?|running|leans?|leaning|sits?|sitting|stands?|standing|lands?|landing|comes?|came|reads?|looks?|tops?|beats?|trails?|lags?|matches|leads?|edges?|tracks?|clears?|hits?|reaches|is|are|seems?|tends?|outpac\w*)`;
+/** "still" before a lean or a score: "still too sure", "still scores 61". */
+const STILL_AFTER = String.raw`(?:${OVER_CORE}|${UNDER_CORE}|(?:(?:a\s+bit|a\s+little|slightly|quite|somewhat|rather|very|so)\s+)?(?:sure|confident|certain|cautious|careful|optimistic|pessimistic|conservative|timid|bold|lean\w*|scor\w*|rat(?:e|es|ed|ing)\b|run\w*|sit\w*|calibrated|well[\s-]calibrated|close|off|behind|ahead|high|low|at\b|\d))`;
+
+/**
+ * Change and time words (round 2 rule (1), extended by round 3 ruling 2): an
+ * insight holding any is kept only if every category it is about has a
+ * citable drift said the way it went; about none, never. CHANGE_WORD; a
+ * comparative after a verb of becoming, up to two words between ("getting
+ * much sharper"); "for the better", "-er than before"; lately, recent, these
+ * days, used to, any more, anymore, no longer, at first, early on, newer,
+ * older, latest, over time, steady and its forms; "is now", "now your",
+ * "now" before a verb; "still" before a lean or a score; on the rise,
+ * upswing, turnaround, come a long way, pulled ahead, fallen behind, caught
+ * up, overtaken, first or second half, this/last/past week, month or year;
+ * up from, down from, gone from, went from, "from … to"; started, started
+ * out, began, when you started, as before. "Better" or "worse" alone are not
+ * on it: a comparison of two categories' scores stays. Deliberate
+ * over-drops, pinned: "this week" in an encouragement.
+ */
+export const CHANGE_TIME_WORDS = new RegExp(
+  [
+    CHANGE_WORD.source,
+    String.raw`\b${BECOMING}\s+(?:[a-z']+\s+){0,2}${COMPARATIVE}\b`,
+    String.raw`\bfor\s+the\s+(?:better|worse)\b`,
+    String.raw`\b(?:[a-z]+er|worse)\s+than\s+(?:before|earlier|it\s+(?:was|used\s+to\s+be)|they\s+were|you\s+used\s+to)\b`,
+    String.raw`\b(?:lately|recent|recently|these\s+days|nowadays|used\s+to|any\s?more|no\s+longer|at\s+first|early\s+on|newer|older|latest|over\s+time|(?:un)?stead(?:y|ier|iest|ily|ied|ies|ying|iness))\b`,
+    String.raw`\b(?:is|are)\s+now\b|'(?:s|re)\s+now\b|\bnow\s+your\b|\bnow\s+at\b|\d\s?%?\s+now\b`,
+    String.raw`\bnow\s+${NOW_VERB}\b`,
+    String.raw`\bstill\s+${STILL_AFTER}`,
+    String.raw`\b(?:on\s+the\s+(?:rise|up|mend)|up[\s-]?swing|down[\s-]?swing|turn[\s-]?around|(?:come|came|comes|coming)\s+a\s+long\s+way|(?:pull|pulls|pulled|pulling)\s+ahead|(?:fall|falls|fell|fallen|falling)\s+behind|(?:catch|catches|caught|catching)\s+up|overt(?:ake|akes|aken|ook|aking)|(?:first|second)\s+half|(?:this|last|past|previous)\s+(?:week|month|year))\b`,
+    String.raw`\b(?:up|down)\s+from\b|\b(?:gone|went|going|goes)\s+from\b|\bfrom\s+(?:[a-z0-9%'.-]+\s+){1,3}to\s+[a-z0-9]`,
+    String.raw`\b(?:started(?:\s+out)?|starting\s+out|began|begun|as\s+before)\b|\bwhen\s+you\s+(?:started|began|first)\b`,
+  ].join('|'),
+);
+
+/**
+ * Set aside before CHANGE_TIME_WORDS is read: "fell short", the
+ * overconfident lean's idiom (OVER_WORDS), not a change; and a change word as
+ * advice after "try", "start", "consider", "avoid" or "stop" ("Try increasing
+ * your social numbers a little"), which claims nothing about the record
+ * (round 7: advice is no trend).
+ */
+export const CHANGE_WORD_NOT_A_CLAIM =
+  /\b(?:fell|falls|fall|falling|came|comes|come|coming)\s+short\b|\b(?:try|trying|tries|start|starting|consider|considering|avoid|avoiding|stop|stopping)\s+(?:to\s+)?(?:(?:a\s+little|slightly|gradually)\s+)?(?:increas\w*|decreas\w*|improv\w*|rais\w*|lower\w*|shift\w*|mov\w*|chang\w*|drop\w*|nudg\w*)/;
+
+/**
+ * A part of the week (round 3 ruling 3): always dropped, since the context
+ * holds single days only. "weekday" too: the card names its day.
+ */
+export const PART_OF_WEEK_WORDS =
+  /\b(?:weekdays?|week[\s-]?ends?|mid[\s-]?week|work[\s-]?days?|working[\s-]+days?|work[\s-]?weeks?|working[\s-]+weeks?|business[\s-]+days?|(?:start|end|beginning|middle|rest)[\s-]+of[\s-]+(?:the|your|a|each|every)[\s-]+week|(?:early|late|later|earlier)[\s-]+in[\s-]+(?:the|your|a)[\s-]+week)\b/;
+/** A day of the week by its name, in any case (the scan form). */
+export const DAY_NAME_WORDS = /\b(mon|tues|wednes|thurs|fri|satur|sun)days?\b/;
+/** A day's short name, capitalised (read on the text in its own case). */
+export const DAY_ABBREVIATIONS = /\b(Mon|Tues?|Weds?|Thu(?:rs?)?|Fri|Sat|Sun)\b/;
+/** 0 = Sunday … 6, for both of the above, lowercased. */
+const DAY_INDEX: Readonly<Record<string, number>> = {
+  sun: 0,
+  mon: 1,
+  tue: 2,
+  tues: 2,
+  wednes: 3,
+  wed: 3,
+  weds: 3,
+  thurs: 4,
+  thu: 4,
+  thur: 4,
+  fri: 5,
+  satur: 6,
+  sat: 6,
+};
+/** The words a single day may be described with (round 3 ruling 3), removed before DAY_DESCRIBERS is read. */
+export const DAY_ALLOWED_DESCRIBERS = /\b(?:weakest|trickiest|shakiest|furthest\s+off|lowest|hardest|off)\b/;
+/**
+ * Any other word that describes a day: a superlative (not the words that
+ * only end in "-est"), a comparative or a judgement. One left in an insight
+ * that names a day drops it ("Mondays are your best day", "sharpest").
+ * Not "lower", "closer" or "further": advice says them ("go a little lower
+ * than your gut says"), and "lowest" is allowed.
+ */
+export const DAY_DESCRIBERS =
+  /\b(?:best|worst|better|worse|good|great|bad|poor|strong|stronger|weak|weaker|easy|easier|hard|harder|tough|tougher|tricky|trickier|shaky|shakier|solid|sharp|sharper|steady|reliable|consistent|accurate|top|bottom|favou?rite|lucky|unlucky|high|higher|standout|peak|shin(?:e|es|ing)|excel(?:s|led|ling)?|struggl(?:e|es|ed|ing)|(?!(?:test|rest|interest|honest|modest|request|suggest|guest|quest|chest|west|nest|digest|protest|contest|invest|arrest|manifest|harvest|forest|earnest|pest|vest|zest|jest|lest|crest|priest|attest|detest|infest|ingest|congest|divest)\b)[a-z]+est)\b/;
+/** A time of day (round 2 rule (3)): the context holds no such figure. */
+export const TIME_OF_DAY_WORDS =
+  /\b(?:mornings?|afternoons?|evenings?|nights?|night[\s-]?time|day[\s-]?time|overnight|midnight|midday|noon|bedtime|late[\s-]night|tonight|dawn|dusk|sunrise|sunset|\d{1,2}\s?(?:am|pm|a\.m|p\.m))\b/;
+/** A season (round 2 rule (3)). "fall" only as one: "in the fall", "this fall". */
+export const SEASON_WORDS =
+  /\b(?:summers?|winters?|springs?|autumns?|summertime|wintertime|springtime|holidays?|(?:in|this|last|next|during)\s+(?:the\s+)?fall)\b/;
+/**
+ * A month (round 3 ruling 2), only as a capitalised name (read on the text in
+ * its own case). "May" apart: see MAY_AS_VERB_AFTER.
+ */
+export const MONTH_NAMES =
+  /\b(?:January|February|March|April|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b/;
+/**
+ * After a capitalised "May" that opens a sentence, the words that make it the
+ * verb ("May be worth a look"): then it isn't a month. "You may be running
+ * too sure…" is lowercase and never one.
+ */
+export const MAY_AS_VERB_AFTER =
+  /^\s+(?:be|have|not|well|also|still|just|help|want|need|seem|feel|look|come|find|notice|see|you|your|we|i|it|this|that|they|these|those)\b/i;
+
+/** The weekdays the words name, 0 = Sunday … 6: full names in any case, short names capitalised. */
+function daysNamed(scan: string, cased: string): Set<number> {
+  const out = new Set<number>();
+  const names = new RegExp(DAY_NAME_WORDS.source, 'g');
+  for (let m = names.exec(scan); m !== null; m = names.exec(scan)) out.add(DAY_INDEX[m[1]]);
+  const short = new RegExp(DAY_ABBREVIATIONS.source, 'g');
+  for (let m = short.exec(cased); m !== null; m = short.exec(cased)) out.add(DAY_INDEX[m[1].toLowerCase()]);
+  return out;
+}
+
+/** Whether the words name a time the context holds no figure for: a time of day, a month or a season. */
+function namesATime(scan: string, cased: string): boolean {
+  if (TIME_OF_DAY_WORDS.test(scan) || SEASON_WORDS.test(scan) || MONTH_NAMES.test(cased)) return true;
+  const may = /\bMay\b/g;
+  for (let m = may.exec(cased); m !== null; m = may.exec(cased)) {
+    if (!opensSentence(cased, m.index) || !MAY_AS_VERB_AFTER.test(cased.slice(m.index + m[0].length))) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether the days the words name are backed (round 3 ruling 3): no part of
+ * the week ever; a single weekday only where `weakest_day_score` is citable,
+ * every day named is `weakest_day_of_week`, and no word describes it but the
+ * allowed ones (weakest, trickiest, shakiest, furthest off, lowest, hardest,
+ * off). Naming no day passes.
+ */
+function daysAreBacked(scan: string, cased: string, context: CoachContext): boolean {
+  if (PART_OF_WEEK_WORDS.test(scan)) return false;
+  const days = daysNamed(scan, cased);
+  if (days.size === 0) return true;
+  const weakest = context.patterns.find((p) => p.kind === WEEKDAY_KIND)?.value;
+  if (!weekdayIsCitable(context) || weakest === undefined || [...days].some((d) => d !== weakest)) return false;
+  return !DAY_DESCRIBERS.test(scan.replace(new RegExp(DAY_ALLOWED_DESCRIBERS.source, 'g'), ' '));
+}
+
+/**
+ * Whether the change and time words are backed (round 2 rule (1), round 3
+ * ruling 2): with none, yes; with any, every category the insight is about
+ * (`about`) has a citable drift, and each such word's sentence says the way
+ * the drift of every category it names went (all of `about` when it names
+ * none). About no category, never: the context holds no overall drift. The
+ * badge phrase "getting started", plain by now (badgeUse), and
+ * CHANGE_WORD_NOT_A_CLAIM are set aside first, space for character so the
+ * sentences stay where they are.
+ */
+function changeIsBacked(
+  scan: string,
+  about: ReadonlySet<string>,
+  mentions: readonly Mention[],
+  figures: readonly Figure[],
+): boolean {
+  const blank = (m: string) => ' '.repeat(m.length);
+  const text = scan
+    .replace(new RegExp(GETTING_STARTED.source, 'gi'), blank)
+    .replace(new RegExp(CHANGE_WORD_NOT_A_CLAIM.source, 'g'), blank);
+  const found = new RegExp(CHANGE_TIME_WORDS.source, 'g');
+  const sentenceBreaks = breaksIn(scan, SENTENCE_BREAKS);
+  for (let m = found.exec(text); m !== null; m = found.exec(text)) {
+    if (about.size === 0) return false;
+    const drifts = new Map<string, Figure>();
+    for (const c of about) {
+      const drift = figures.find((f) => f.role === 'drift' && f.state === 'citable' && f.scope === c);
+      if (drift === undefined) return false;
+      drifts.set(c, drift);
+    }
+    const sentence = segment(m.index, m.index + m[0].length, sentenceBreaks, scan.length);
+    const named = categoriesWithin(mentions, sentence);
+    const words = scan.slice(sentence[0], sentence[1]);
+    for (const c of named.size > 0 ? named : about) {
+      const drift = drifts.get(c);
+      if (drift === undefined || !saysDirection(words, drift.value)) return false;
+    }
+  }
+  return true;
+}
+
 /** Whether a figure is one a number with these roles may be. */
 function fits(f: Figure, token: NumberToken, roles: ReadonlySet<Role>): boolean {
   if (!roles.has(f.role)) return false;
@@ -1681,8 +1942,9 @@ function judgeInsight(
 
   const text = suggestion === undefined ? message : `${message}\n${suggestion}`;
   const scan = scanForm(text);
+  const cased = casedForm(text);
   if (wordsBreakARule(text, scan)) return null;
-  const badges = badgeUse(casedForm(text));
+  const badges = badgeUse(cased);
   if (badges === 'badge') return null;
 
   const mentions = categoryMentions(scan);
@@ -1707,8 +1969,13 @@ function judgeInsight(
   // no overall lean).
   const want =
     type === 'overconfidence' ? 'overconfident' : type === 'underconfidence' ? 'underconfident' : null;
+  // A category's lean as these rules read it (1.3.0): `mixed` where its read
+  // says so, which is neither a lean nor `calibrated`, so lean, comparison,
+  // close, no-lean and miss words about it all drop (design §3.3, leanOf).
+  const leanOf = (s: CategoryEntry): string => (s.read === 'mixed' ? 'mixed' : s.direction);
   if (want !== null) {
-    if (label === null || !pastGate(label) || stats.get(label)?.direction !== want) return null;
+    const s = label === null ? undefined : stats.get(label);
+    if (label === null || !pastGate(label) || s === undefined || leanOf(s) !== want) return null;
   }
   // And whatever the type, words naming a lean are about categories whose
   // direction says exactly that.
@@ -1724,13 +1991,20 @@ function judgeInsight(
         : context.overall.total_resolved < MIN_N_OVERALL;
     if (!thin) return null;
   }
+
+  // A strength about a category only where its read is absent or `close`
+  // (round 2, the close-match leak; round 3 ruling 1).
+  if (type === 'strength' && [...about].some((c) => stats.get(c)?.read === 'mixed' || stats.get(c)?.read === 'no_lean')) {
+    return null;
+  }
+
   const every = (test: (c: string, s: CategoryEntry) => boolean) =>
     about.size > 0 &&
     [...about].every((c) => {
       const s = stats.get(c);
       return s !== undefined && pastGate(c) && test(c, s);
     });
-  const allAre = (direction: string) => every((_c, s) => s.direction === direction);
+  const allAre = (direction: string) => every((_c, s) => leanOf(s) === direction);
   const leans = turnLeans(scan);
   /** Whether the words name a lean, a comparison or a match the categories they're about don't have. */
   const leanBreaks = (): boolean => {
@@ -1740,9 +2014,16 @@ function judgeInsight(
     if (COMPARE_WORDS.test(leans) && (want === null || !allAre(want))) return true;
     const close = CLOSE_WORDS.test(leans);
     if ((close || NO_LEAN_WORDS.test(leans)) && !allAre('calibrated')) return true;
-    // "Well calibrated" only within the chart's 5 points (D57); else "no clear lean".
-    if (close && !every((_c, s) => closeToSaid(s.mean_stated_confidence, s.actual_rate * 100))) return true;
-    return MISS_WORDS.test(leans) && !every((_c, s) => s.direction === 'overconfident' || s.direction === 'underconfident');
+    // "Well calibrated" and the match words only within the chart's 5 points
+    // (D57), and (1.3.0) only where the read is absent or `close`: never for
+    // `no_lean` (or `mixed`, above), whatever the insight's type.
+    if (
+      close &&
+      !every((_c, s) => (s.read === undefined || s.read === 'close') && closeToSaid(s.mean_stated_confidence, s.actual_rate * 100))
+    ) {
+      return true;
+    }
+    return MISS_WORDS.test(leans) && !every((_c, s) => leanOf(s) === 'overconfident' || leanOf(s) === 'underconfident');
   };
   // On a card that leans, a suggestion is judged again without its words
   // when they break this (the main session's call of 2026-12-02): "Err on
@@ -1864,13 +2145,29 @@ function judgeInsight(
   // around it (record re-review R4: "you said 80%, but 70% happened" where
   // the app says "no clear lean"). Only in an over/under card the category's
   // direction backs, or where the two are within the chart's 5 points, where
-  // the app itself says "well calibrated".
+  // the app itself says "well calibrated"; never for a `mixed` category
+  // (1.3.0, round 3 ruling 1), whose pooled figures hide a lean.
   for (const c of statedOf) {
     if (!hitOf.has(c)) continue;
     const s = stats.get(c);
     if (s === undefined) return null;
-    const backed = want !== null && s.direction === want;
-    if (!backed && !closeToSaid(s.mean_stated_confidence, s.actual_rate * 100)) return null;
+    const backed = want !== null && leanOf(s) === want;
+    if (!backed && (leanOf(s) === 'mixed' || !closeToSaid(s.mean_stated_confidence, s.actual_rate * 100))) return null;
+  }
+
+  // Times, days and change (1.3.0, A2; the record audit's rulings, round 2
+  // rules (1) to (3), round 3 rulings 2 and 3), read on the message and the
+  // suggestion together: a time of day, a month or a season, never; a part
+  // of the week, never; a weekday only as the citable weakest one, said as
+  // its weakest; a change or time word only where every category the
+  // insight is about has a citable drift, said the way it went. Broken in
+  // the message, the card drops; in the suggestion alone, the suggestion is
+  // left off and the card judged again on its message (the audit's "drop or
+  // suggestion off", round 2), so no such words are ever shown unbacked.
+  if (namesATime(scan, cased) || !daysAreBacked(scan, cased, context) || !changeIsBacked(scan, about, mentions, figures)) {
+    return suggestion !== undefined
+      ? judgeInsight({ ...raw, suggestion: undefined }, context, stats, figures, relabelled)
+      : null;
   }
 
   // The heading (1.1.2): a card labelled with a category is about it. One

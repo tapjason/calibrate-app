@@ -1,4 +1,12 @@
-import { categoryDrift, classifyDirection } from '@/engine/patterns';
+import {
+  categoryDrift,
+  citableCategoryDrift,
+  citableWeakestDay,
+  classifyDirection,
+  coachCategoryLean,
+  driftClearsLuck,
+  weekdayClearsLuck,
+} from '@/engine/patterns';
 import {
   MIN_N_CATEGORY,
   MIN_N_OVERALL,
@@ -6,6 +14,8 @@ import {
   type Prediction,
   type UserStat,
 } from '@/types';
+
+import { parseContext, withoutUngatedPatterns } from '../../supabase/functions/coach/contract';
 
 import { asShown, buildCoachContext, shownRate, shownWhole } from './coachContext';
 
@@ -144,13 +154,29 @@ describe('buildCoachContext', () => {
     );
   }
 
+  /**
+   * The weekday past the luck gate (1.3.0): 20 Monday answers at 90%, 2
+   * happening (a score of 20, 52 under the rating of 72), and 20 on Tuesdays,
+   * all happening, so the other days hold 20 too.
+   */
+  function weakMondays(): Prediction[] {
+    return [
+      ...Array.from({ length: MIN_N_CATEGORY }, (_, i) =>
+        prediction({ confidence: 90, status: i < 2 ? 'resolved_yes' : 'resolved_no', resolved_at: new Date(Date.UTC(2026, 7, 3 + i * 7)).toISOString() }),
+      ),
+      ...Array.from({ length: MIN_N_CATEGORY }, (_, i) =>
+        prediction({ confidence: 90, status: 'resolved_yes', resolved_at: new Date(Date.UTC(2026, 7, 4 + i * 7)).toISOString() }),
+      ),
+    ];
+  }
+
   // The weekday ran from 5 answers on a day, with no overall floor, until
   // 2026-11-18 (security review, finding 1); this test then asserted 6 were
   // enough, and from then MIN_N_BAND (10). No figure the Coach cites comes
   // from fewer than 20 answers (2026-11-19): it now needs MIN_N_CATEGORY on
-  // the day, and MIN_N_OVERALL scored.
+  // the day, and MIN_N_OVERALL scored; and since 1.3.0 the luck gate too.
   it('emits deterministic patterns as plain kind/value pairs', () => {
-    const ctx = buildCoachContext(USER_STAT, sameWeekday(MIN_N_CATEGORY));
+    const ctx = buildCoachContext(USER_STAT, weakMondays());
 
     for (const p of ctx.patterns) {
       expect(typeof p.kind).toBe('string');
@@ -268,19 +294,30 @@ describe('buildCoachContext', () => {
       expect(finance.direction).toBe(classifyDirection(1780 / 21, 10 / 21, 21));
     });
 
+    // Health's 20 older answers on Mondays (7 at 65%, 1 happening; 13 at 95%,
+    // 2 happening: a score of 30.5), its 20 newer on Tuesdays (5 of 7 and 11
+    // of 13: 91), so the drift is 60.5 and Monday's score 30.5, each past the
+    // 1.3.0 luck gate, and neither whole until shown.
     it('sends the weekday’s score and every drift as whole numbers', () => {
-      const ctx = buildCoachContext(USER_STAT, [
-        ...Array.from({ length: 2 * MIN_N_CATEGORY }, (_, i) =>
+      const half = (resolvedDay: (i: number) => number, yesAt65: number, yesAt95: number) =>
+        Array.from({ length: MIN_N_CATEGORY }, (_, i) =>
           prediction({
             category: 'health',
-            confidence: 60 + (i % 7) * 5,
-            status: i % 3 === 0 ? 'resolved_no' : 'resolved_yes',
-            resolved_at: new Date(Date.UTC(2026, 7, 3 + i * 7)).toISOString(),
+            confidence: i < 7 ? 65 : 95,
+            status: (i < 7 ? i < yesAt65 : i - 7 < yesAt95) ? 'resolved_yes' : 'resolved_no',
+            resolved_at: new Date(Date.UTC(2026, 7, resolvedDay(i))).toISOString(),
           }),
-        ),
+        );
+      const list = [...half((i) => 3 + i * 7, 1, 2), ...half((i) => 4 + (MIN_N_CATEGORY + i) * 7, 5, 11)];
+      expect(categoryDrift(list)?.delta).toBeCloseTo(60.5, 9);
+      const ctx = buildCoachContext(USER_STAT, list);
+      expect(ctx.patterns).toEqual([
+        { kind: 'weakest_day_of_week', value: 1 },
+        { kind: 'weakest_day_score', value: 31 },
+        { kind: 'weakest_day_answers', value: MIN_N_CATEGORY },
+        { kind: 'drift_health', value: 61 },
+        { kind: 'drift_half_answers_health', value: MIN_N_CATEGORY },
       ]);
-      const kinds = ctx.patterns.map((p) => p.kind);
-      expect(kinds).toEqual(expect.arrayContaining(['weakest_day_score', 'drift_health']));
       for (const p of ctx.patterns) expect(Number.isInteger(p.value)).toBe(true);
     });
 
@@ -321,6 +358,205 @@ describe('buildCoachContext', () => {
       });
       expect(asShown(shown)).toEqual(shown);
       expect(JSON.stringify(shown)).not.toMatch(/\d\.\d{3}|-0\b/);
+    });
+  });
+
+  // 1.3.0, A1 (design §3.3, the audit rulings): each category's lean as the
+  // Coach context carries it, from its read range by range. The design's
+  // fixtures F1 to F8 and the audit's C2, C3b and C6, one category each.
+  describe('each category’s direction and read (1.3.0, A1)', () => {
+    /** n finance answers at `confidence`, `yes` of them happening, one a day from `start`. */
+    function at(confidence: number, n: number, yes: number, start: number): Prediction[] {
+      return Array.from({ length: n }, (_, i) =>
+        prediction({
+          category: 'finance',
+          confidence,
+          status: i < yes ? 'resolved_yes' : 'resolved_no',
+          resolved_at: new Date(Date.UTC(2026, 7, 10 + start + i, 12)).toISOString(),
+        }),
+      );
+    }
+    /** Ranges as [confidence, answers, happened], laid one after another. */
+    function ranges(...spec: Array<[number, number, number]>): Prediction[] {
+      let start = 0;
+      return spec.flatMap(([confidence, n, yes]) => {
+        const out = at(confidence, n, yes, start);
+        start += n;
+        return out;
+      });
+    }
+    const entry = (list: Prediction[]) => {
+      const ctx = buildCoachContext({ ...USER_STAT, total_resolved: list.length }, list);
+      const { direction, read } = ctx.by_category[0];
+      return read === undefined ? { direction } : { direction, read };
+    };
+
+    it.each<[string, Array<[number, number, number]>, { direction: string; read?: string }]>([
+      ['F1, ranges leaning opposite ways cancel in the pooled answers', [[85, 15, 7], [65, 20, 18]], { direction: 'calibrated', read: 'mixed' }],
+      ['F2, one range leans and the pooled answers hide it', [[90, 12, 7], [65, 10, 8], [50, 8, 6]], { direction: 'calibrated', read: 'mixed' }],
+      ['F2b, a range and the pooled answers agree', [[90, 16, 9], [70, 10, 7]], { direction: 'overconfident' }],
+      ['F3, a same-way tilt no range clears', [[70, 14, 8], [90, 14, 11]], { direction: 'calibrated', read: 'no_lean' }],
+      ['F4, no range has 10 and the pooled answers lean', [[90, 9, 5], [70, 9, 4], [50, 4, 2]], { direction: 'overconfident' }],
+      ['F5, no range has 10 and the pooled answers don’t lean', [[90, 9, 8], [70, 9, 6], [50, 4, 2]], { direction: 'calibrated', read: 'no_lean' }],
+      ['F6, close ranges and a thin one far off', [[70, 20, 14], [90, 12, 11], [30, 9, 8]], { direction: 'calibrated', read: 'no_lean' }],
+      ['F7, all close', [[70, 20, 14], [90, 12, 11]], { direction: 'calibrated', read: 'close' }],
+      ['F8, a range exactly 5 off', [[70, 20, 13], [90, 20, 18]], { direction: 'calibrated', read: 'no_lean' }],
+      ['C2, a range over and the pooled answers under', [[90, 10, 5], [10, 9, 9], [30, 9, 9], [50, 9, 9]], { direction: 'calibrated', read: 'mixed' }],
+      ['C3b, ranges both ways and the pooled answers over', [[90, 30, 18], [30, 10, 7]], { direction: 'calibrated', read: 'mixed' }],
+      ['R1, the round 1 example', [[90, 12, 7], [60, 20, 14]], { direction: 'calibrated', read: 'mixed' }],
+    ])('%s', (_name, spec, want) => {
+      expect(entry(ranges(...spec))).toEqual(want);
+    });
+
+    // Ruling N-3: no read under 20 scored answers in the category.
+    it('sends no read under 20 scored answers, only the direction (C6)', () => {
+      const list = ranges([90, 12, 5], [60, 6, 3]);
+      expect(list).toHaveLength(18);
+      expect(entry(list)).toEqual({ direction: coachCategoryLean(list).direction });
+      expect(entry(list)).not.toHaveProperty('read');
+    });
+
+    it('sends the engine’s lean for the same list its entry is built from', () => {
+      const list = ranges([85, 15, 7], [65, 20, 18]);
+      expect(entry(list)).toEqual(coachCategoryLean(list));
+    });
+
+    it('never sends a read beside a lean', () => {
+      for (const spec of [[[90, 16, 9], [70, 10, 7]], [[90, 9, 5], [70, 9, 4], [50, 4, 2]]] as Array<Array<[number, number, number]>>) {
+        const got = entry(ranges(...spec));
+        expect(got.direction).not.toBe('calibrated');
+        expect(got).not.toHaveProperty('read');
+      }
+    });
+
+    // The same-day rule (D41) holds for the read too: an answer given the
+    // day it was logged counts toward nothing calibrated.
+    it('reads the category without its same-day answers', () => {
+      const list = ranges([70, 20, 14], [90, 12, 11]);
+      const sameDay = prediction({
+        category: 'finance',
+        confidence: 90,
+        status: 'resolved_no',
+        created_at: new Date(2026, 7, 5, 9).toISOString(),
+        resolved_at: new Date(2026, 7, 5, 20).toISOString(),
+      });
+      expect(entry([...list, sameDay])).toEqual(entry(list));
+    });
+
+    // The server takes what this build sends (contract.ts parseContext).
+    it('builds a read the server takes', () => {
+      const list = ranges([85, 15, 7], [65, 20, 18]);
+      const ctx = buildCoachContext({ ...USER_STAT, total_resolved: list.length }, list);
+      expect(parseContext(ctx)).toEqual(ctx);
+    });
+  });
+
+  // 1.3.0, A2: a drift or the weekday only past the luck gate, and the
+  // mix-adjusted check on the phone for the drift (audit round 3, ruling 4).
+  describe('the patterns past the luck gate (1.3.0, A2)', () => {
+    it('sends a drift exactly when the engine says it may be cited, with its half count', () => {
+      const cases = [daily(2 * MIN_N_CATEGORY, 20), daily(2 * MIN_N_CATEGORY, 30), daily(2 * MIN_N_CATEGORY + 6, 23)];
+      for (const list of cases) {
+        seq = 0;
+        const ctx = buildCoachContext(USER_STAT, list);
+        const drift = citableCategoryDrift(list);
+        const sent = ctx.patterns.filter((p) => p.kind.startsWith('drift_'));
+        expect(sent).toEqual(
+          drift
+            ? [
+                { kind: 'drift_health', value: shownWhole(drift.delta) },
+                { kind: 'drift_half_answers_health', value: drift.half },
+              ]
+            : [],
+        );
+      }
+    });
+
+    // 40 health answers at 80%, alternating yes and no: both halves score
+    // the same, a drift of 0, which luck explains.
+    it('withholds a drift luck explains, and its half count with it', () => {
+      const list = Array.from({ length: 2 * MIN_N_CATEGORY }, (_, i) =>
+        prediction({
+          category: 'health',
+          status: i % 2 === 0 ? 'resolved_yes' : 'resolved_no',
+          resolved_at: new Date(Date.UTC(2026, 7, 10 + i, 12)).toISOString(),
+        }),
+      );
+      expect(citableCategoryDrift(list)).toBeNull();
+      expect(buildCoachContext(USER_STAT, list).patterns.filter((p) => p.kind.startsWith('drift_'))).toEqual([]);
+    });
+
+    // 20 Monday answers scoring 70, 2 under the rating of 72: luck.
+    it('withholds the weekday luck explains, its three entries together', () => {
+      const list = sameWeekday(MIN_N_CATEGORY);
+      expect(citableWeakestDay(list, USER_STAT.calibration_rating, USER_STAT.total_resolved)).toBeNull();
+      expect(buildCoachContext(USER_STAT, list).patterns.filter((p) => p.kind.startsWith('weakest_day'))).toEqual([]);
+    });
+
+    it('sends the weekday exactly when the engine says it may be cited', () => {
+      const list = weakMondays();
+      const day = citableWeakestDay(list, USER_STAT.calibration_rating, USER_STAT.total_resolved);
+      expect(day).not.toBeNull();
+      expect(buildCoachContext(USER_STAT, list).patterns.filter((p) => p.kind.startsWith('weakest_day'))).toEqual([
+        { kind: 'weakest_day_of_week', value: day!.day },
+        { kind: 'weakest_day_score', value: shownWhole(day!.score) },
+        { kind: 'weakest_day_answers', value: day!.resolved },
+      ]);
+    });
+
+    // What the phone sends passes the server's closed-form gate, so the
+    // server's filter leaves it as it is (contract.ts withoutUngatedPatterns).
+    it('sends only patterns the server’s closed-form gate keeps', () => {
+      for (const list of [weakMondays(), daily(2 * MIN_N_CATEGORY, 20), daily(2 * MIN_N_CATEGORY + 6, 23)]) {
+        const ctx = buildCoachContext({ ...USER_STAT, total_resolved: list.length }, list);
+        expect(withoutUngatedPatterns(ctx)).toEqual(ctx);
+        const health = ctx.by_category.find((c) => c.category === 'health');
+        const drift = ctx.patterns.find((p) => p.kind === 'drift_health');
+        const half = ctx.patterns.find((p) => p.kind === 'drift_half_answers_health');
+        if (drift && half && health) {
+          expect(driftClearsLuck(drift.value, half.value, health.mean_stated_confidence, health.actual_rate)).toBe(true);
+        }
+        const score = ctx.patterns.find((p) => p.kind === 'weakest_day_score');
+        const answers = ctx.patterns.find((p) => p.kind === 'weakest_day_answers');
+        if (score && answers) {
+          expect(weekdayClearsLuck(score.value, answers.value, ctx.overall.calibration_rating, ctx.overall.total_resolved)).toBe(true);
+        }
+      }
+    });
+
+    // The mix adjustment (ruling S-4), on the engine's own fixture
+    // (patterns.test.ts): a calibrated person who narrows from 15–95% to
+    // 85–95% scores higher by luck alone. The closed-form gate the server and
+    // both validators apply would let that drift through; the phone, which
+    // sees the halves, withholds it, so the server never has to.
+    it('withholds a drift whose halves’ confidence mix moved, which the closed-form gate alone would send', () => {
+      let tick = 0;
+      const timed = (...groups: Array<[number, number, number]>) =>
+        groups.flatMap(([confidence, n, yes]) =>
+          Array.from({ length: n }, (_, i) =>
+            prediction({
+              category: 'health',
+              confidence,
+              status: i < yes ? 'resolved_yes' : 'resolved_no',
+              resolved_at: new Date(Date.UTC(2026, 7, 10, 12) + 60_000 * tick++).toISOString(),
+            }),
+          ),
+        );
+      const list = [
+        ...timed([15, 10, 3], [25, 5, 1], [35, 5, 0], [45, 5, 3], [55, 5, 3], [65, 5, 3], [75, 5, 3], [85, 5, 4], [95, 5, 4]),
+        ...timed([85, 25, 21], [95, 25, 24]),
+      ];
+      const ctx = buildCoachContext({ ...USER_STAT, total_resolved: list.length }, list);
+      const health = ctx.by_category[0];
+      const raw = shownWhole(categoryDrift(list)!.delta);
+      expect(driftClearsLuck(raw, 50, health.mean_stated_confidence, health.actual_rate)).toBe(true);
+      expect(citableCategoryDrift(list)).toBeNull();
+      expect(ctx.patterns.filter((p) => p.kind.startsWith('drift_'))).toEqual([]);
+      // Sent as a build before 1.3.0 would (the raw drift with its half
+      // count), the server's closed-form gate keeps it: the phone's check is
+      // the stricter one, as ruling 4 says.
+      const older = { ...ctx, patterns: [{ kind: 'drift_health', value: raw }, { kind: 'drift_half_answers_health', value: 50 }] };
+      expect(withoutUngatedPatterns(older).patterns).toEqual(older.patterns);
     });
   });
 

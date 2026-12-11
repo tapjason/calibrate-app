@@ -15,14 +15,19 @@
 // And since 1.1.2, every figure goes as the app shows it (asShown): the
 // prompt says to copy each figure as given, so an unrounded mean reached the
 // card as "84.76%" where every screen says 85%.
+//
+// Since 1.3.0 (A1, A2; the record audit's rulings): each category's
+// `direction` and `read` come from its read range by range (D89,
+// `coachCategoryLean`), and a drift or the weekday goes only past the luck
+// gate (`citableCategoryDrift`, `citableWeakestDay`). `read` is a closed enum,
+// never words (D73).
 
-import { categoryDrift, classifyDirection, weakestDayOfWeek } from '@/engine/patterns';
 import { computeCalibrationPoints } from '@/engine/calibration';
+import { citableCategoryDrift, citableWeakestDay, coachCategoryLean } from '@/engine/patterns';
 import { isSameDayAnswer } from '@/engine/sameDay';
 import {
   isBuiltInCategory,
   MIN_N_CATEGORY,
-  MIN_N_OVERALL,
   type CoachContext,
   type Category,
   type Prediction,
@@ -31,11 +36,9 @@ import {
 
 import {
   DRIFT_HALF_ANSWERS_PREFIX,
-  DRIFT_HALF_MIN_N,
   DRIFT_PREFIX,
   WEEKDAY_ANSWERS_KIND,
   WEEKDAY_KIND,
-  WEEKDAY_MIN_N,
   WEEKDAY_SCORE_KIND,
 } from './coachPatterns';
 
@@ -80,6 +83,10 @@ export function buildCoachContext(
         yes: p.status === 'resolved_yes',
       })),
     );
+    // A lean only where a range with 10 and the pooled answers agree, or no
+    // range has 10 and the pooled answers lean; `read` beside `calibrated`
+    // only, from MIN_N_CATEGORY answers (1.3.0, A1; src/engine/read.ts).
+    const lean = coachCategoryLean(list);
 
     categories.push({
       category,
@@ -87,7 +94,10 @@ export function buildCoachContext(
       calibration_score: rating,
       mean_stated_confidence: meanStated,
       actual_rate: actualRate,
-      direction: classifyDirection(meanStated, actualRate, list.length),
+      direction: lean.direction,
+      ...(lean.read !== undefined && lean.direction === 'calibrated' && list.length >= MIN_N_CATEGORY
+        ? { read: lean.read }
+        : {}),
     });
   }
 
@@ -103,7 +113,7 @@ export function buildCoachContext(
       total_resolved: userStat.total_resolved,
     },
     by_category: categories,
-    patterns: buildPatterns(yesNo, byCategory, userStat.total_resolved),
+    patterns: buildPatterns(yesNo, byCategory, userStat),
   });
 }
 
@@ -159,23 +169,26 @@ export function asShown(context: CoachContext): CoachContext {
  * these numbers.
  *
  * Only patterns that could ever be cited are sent: no figure from fewer than
- * MIN_N_CATEGORY (20) answers (main session's decision, 2026-11-19). The
- * weekday needs MIN_N_OVERALL scored answers and WEEKDAY_MIN_N (20) on that
- * day (5 on a day until 2026-11-18, then 10); a category's drift needs
- * DRIFT_HALF_MIN_N (20) in each half it compares (4 answers in all until
- * 2026-11-18, then 20 in all, so halves of 10). Below those the figures are
- * provisional, and a figure the model can't see is one it can't cite. Each
- * floor's count travels with its figure so the validators can check it,
- * including for builds that still send thinner figures.
+ * MIN_N_CATEGORY (20) answers (main session's decision, 2026-11-19), and
+ * since 1.3.0 (A2) none that luck explains. The weekday needs MIN_N_OVERALL
+ * scored answers, WEEKDAY_MIN_N (20) on that day and 20 on the others, and
+ * its score far enough under the rating (`citableWeakestDay`); its three
+ * entries go together. A category's drift needs DRIFT_HALF_MIN_N (20) in each
+ * half it compares, more than 5 points and the luck gate, and the same again
+ * once the halves' confidence mix is allowed for (`citableCategoryDrift`); it
+ * goes with its halves' count. A pattern that fails is not sent: the model
+ * can't cite what it can't see, and the server and both validators hold any
+ * build's context to the same closed-form gate. Each floor's count travels
+ * with its figure so the validators can check it.
  */
 function buildPatterns(
   yesNo: readonly Prediction[],
   byCategory: ReadonlyMap<Category, Prediction[]>,
-  totalResolved: number,
+  userStat: UserStat,
 ): CoachContext['patterns'] {
   const patterns: CoachContext['patterns'] = [];
 
-  const weakest = totalResolved >= MIN_N_OVERALL ? weakestDayOfWeek(yesNo, WEEKDAY_MIN_N) : null;
+  const weakest = citableWeakestDay(yesNo, userStat.calibration_rating, userStat.total_resolved);
   if (weakest) {
     patterns.push({ kind: WEEKDAY_KIND, value: weakest.day });
     patterns.push({ kind: WEEKDAY_SCORE_KIND, value: weakest.score });
@@ -183,28 +196,14 @@ function buildPatterns(
   }
 
   for (const [category, list] of byCategory) {
-    if (list.length < MIN_N_CATEGORY) continue;
-    const half = smallerDriftHalf(list);
-    if (half < DRIFT_HALF_MIN_N) continue;
-    const drift = categoryDrift(list);
+    // The list the category's entry is built from, so the gate's stated
+    // confidence and share happened are the entry's own.
+    const drift = citableCategoryDrift(list);
     if (drift) {
       patterns.push({ kind: `${DRIFT_PREFIX}${category}`, value: drift.delta });
-      patterns.push({ kind: `${DRIFT_HALF_ANSWERS_PREFIX}${category}`, value: half });
+      patterns.push({ kind: `${DRIFT_HALF_ANSWERS_PREFIX}${category}`, value: drift.half });
     }
   }
 
   return patterns;
-}
-
-/**
- * The answers in the smaller half `categoryDrift` compares: it splits the
- * category's yes/no answers that have a `resolved_at` in time, the older half
- * taking floor(n / 2) and the newer the rest (src/engine/patterns.ts). Counted
- * the same way here; coachContext.test.ts pins the two together.
- */
-function smallerDriftHalf(list: readonly Prediction[]): number {
-  const n = list.filter(
-    (p) => (p.status === 'resolved_yes' || p.status === 'resolved_no') && p.resolved_at,
-  ).length;
-  return Math.floor(n / 2);
 }

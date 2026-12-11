@@ -37,6 +37,13 @@
 // figure cited: the weekday score without the day's count, a drift without
 // its halves' count. From 1.1.2 the figures are rounded as the app shows them
 // (contract.ts, asShown) before the model sees them, whatever build sent them.
+// From 1.3.0 a category may carry `read` (close, no_lean or mixed, beside
+// `calibrated` from 20 answers; anything else is 400), and a drift or weekday
+// pattern that fails the luck gate is removed before the model sees it
+// (contract.ts, withoutUngatedPatterns), whatever build sent it. Builds
+// before 1.3.0 send no `read`; their `calibrated` categories get no close,
+// match, no-lean or said-beside-happened wording (ruling N-4,
+// WITHHOLD_UNREAD_CALIBRATED). Either deploy order is safe.
 //
 // Deploy:
 //   supabase functions deploy coach
@@ -71,6 +78,7 @@ import {
   SYSTEM_PROMPT,
   userMessage,
   validateOutput,
+  withoutUngatedPatterns,
   // @ts-expect-error — Deno module resolution, not TypeScript's.
 } from './contract.ts';
 // @ts-expect-error — Deno module resolution, not TypeScript's.
@@ -188,8 +196,9 @@ Deno.serve(async (req: Request) => {
   // its answer is checked against. Builds up to 1.1.1 send them unrounded, and
   // the prompt says to copy each as given, so cards read "84.76%" where every
   // screen says 85%. Builds from 1.1.2 send them rounded; for those it changes
-  // nothing.
-  const context = asShown(parsedContext);
+  // nothing. Then (1.3.0, A2) without any drift or weekday pattern that fails
+  // the luck gate, so the model never sees one, whatever build sent it.
+  const context = withoutUngatedPatterns(asShown(parsedContext));
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -301,7 +310,8 @@ Deno.serve(async (req: Request) => {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         // Delimited as data (§5.2). Everything inside is machine-generated
-        // by parseContext and asShown above — no user prose reaches this point.
+        // by parseContext, asShown and withoutUngatedPatterns above — no user
+        // prose reaches this point.
         { role: 'user', content: userMessage(context) },
       ],
     });
