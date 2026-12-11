@@ -63,10 +63,13 @@ export function TrendsPanel({
     return (
       <View style={styles.wrap} testID="trends-upsell">
         <Text accessibilityRole="header" style={styles.heading}>Trends</Text>
+        {/* Not drawn on Insights today (it passes upsell={false} and shows
+            the one Plus card), but this is the panel's default, so it says
+            what a trial can see, as the paywall does (A3, 2026-12-10). */}
         <Text style={styles.muted}>
           {months
-            ? `Plus tracks your calibration month by month — ${months} on file — and drills into each category.`
-            : 'Plus tracks your calibration month by month and drills into each category.'}
+            ? `Plus shows your answers month by month — ${months} on file — each scored once it holds ${MIN_N_OVERALL}, and drills into each category.`
+            : `Plus shows your answers month by month, each scored once it holds ${MIN_N_OVERALL}, and drills into each category.`}
         </Text>
         {onUpgrade && (
           <Button

@@ -35,10 +35,12 @@ interface PlusTeaserProps {
  */
 export function PlusTeaser({ onUpgrade, monthsOnFile = null, sample = null }: PlusTeaserProps) {
   const localOnly = useAgeStore((s) => s.localOnly);
+  // The owner's words (A3, 2026-12-10): the correction table needs a range
+  // with 10 answers, so the 80% clause says so, in both forms.
   const trendsLine =
     monthsOnFile
-      ? `Trends: your ${monthsOnFile} on file, and what your 80% really means.`
-      : 'Trends: your calibration month by month, and what your 80% really means.';
+      ? `Trends: your ${monthsOnFile} on file, and what your 80% really means once a range has 10.`
+      : 'Trends: your answers month by month, and what your 80% really means once a range has 10.';
 
   if (localOnly) return null;
 

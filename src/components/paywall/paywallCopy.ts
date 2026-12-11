@@ -44,7 +44,11 @@ export const PLUS_FEATURES: readonly string[] = [
   // Coach runs on the server for a signed-in person; say so before the
   // purchase, not after (playtest 2026-11-04b, run 4).
   'Coach: an AI read of what your calibration numbers mean, once you sign in',
-  'Trends: month by month, by category, and what your 80% really means',
+  // What a new subscriber can see from the first day (A3, the owner's words,
+  // 2026-12-10): a trial usually holds no scored month, so the line says when
+  // a row gets its score. The 80% clause is the Insights teaser's, with its
+  // own condition; it left the paywall.
+  'Trends: your answers by month and by category, each scored once it holds 20',
   'Extra themes for your cards; the cards themselves stay free',
 ];
 

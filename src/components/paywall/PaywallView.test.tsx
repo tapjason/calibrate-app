@@ -436,10 +436,16 @@ describe('PaywallView', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('names what Trends now includes', () => {
+  // A3 (the owner's words, 2026-12-10): what a trial can see, and when a row
+  // scores; the 80% clause left the paywall for the Insights teaser.
+  it('names what Trends shows, and when a row gets its score', () => {
     seed();
     render(<PaywallView />);
-    expect(screen.getByText(/what your 80% really means/)).toBeTruthy();
+    expect(
+      screen.getByText('Trends: your answers by month and by category, each scored once it holds 20'),
+    ).toBeTruthy();
+    expect(screen.queryByText(/80% really means/)).toBeNull();
+    expect(screen.queryByText(/Trends: month by month/)).toBeNull();
     // Without a way to close, there is nothing to draw at the top either.
     expect(screen.queryByTestId('paywall-dismiss')).toBeNull();
   });

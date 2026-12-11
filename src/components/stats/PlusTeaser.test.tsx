@@ -24,7 +24,23 @@ describe('PlusTeaser', () => {
 
   it('makes the Trends line concrete once there is history', () => {
     render(<PlusTeaser onUpgrade={jest.fn()} monthsOnFile="3 months" />);
-    expect(screen.getByText(/your 3 months on file/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Trends: your 3 months on file, and what your 80% really means once a range has 10.',
+      ),
+    ).toBeTruthy();
+  });
+
+  // The owner's words (A3, 2026-12-10): answers, not a monthly calibration
+  // a trial can't hold, and the correction table's condition.
+  it('names Trends by what it shows, and when the 80% read comes', () => {
+    render(<PlusTeaser onUpgrade={jest.fn()} />);
+    expect(
+      screen.getByText(
+        'Trends: your answers month by month, and what your 80% really means once a range has 10.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/your calibration month by month/)).toBeNull();
   });
 });
 

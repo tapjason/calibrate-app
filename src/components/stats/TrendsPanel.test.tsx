@@ -165,12 +165,23 @@ describe('TrendsPanel — free', () => {
       render(<TrendsPanel />);
       expect(screen.getByText(/3 months on file/)).toBeTruthy();
       // Trends has rows, not a chart (record audit of 1.2.0, round 4).
-      expect(screen.getByText(/^Plus tracks your calibration month by month/)).toBeTruthy();
+      // A trial usually holds no scored month, so it says when one scores (A3).
+      expect(
+        screen.getByText(
+          'Plus shows your answers month by month — 3 months on file — each scored once it holds 20, and drills into each category.',
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByText(/tracks your calibration/)).toBeNull();
       expect(screen.queryByText(/charts/)).toBeNull();
 
       seed({ isPlus: false, resolved: [p(70, true, '2026-11-02T12:00:00.000Z')] });
       render(<TrendsPanel />);
       expect(screen.queryByText(/on file/)).toBeNull();
+      expect(
+        screen.getByText(
+          'Plus shows your answers month by month, each scored once it holds 20, and drills into each category.',
+        ),
+      ).toBeTruthy();
     } finally {
       jest.useRealTimers();
     }
