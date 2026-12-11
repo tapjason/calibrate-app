@@ -1,4 +1,6 @@
+import { todayOwnLine } from '@/components/stats/beforeScoreCopy';
 import { __setTimeZoneForTests } from '@/engine/localTime';
+import { overallCounts } from '@/engine/patterns';
 import { isSameDayAnswer } from '@/engine/sameDay';
 import { CATEGORY_NAME_MAX } from '@/store/categoryStore';
 import { isCategory, MIN_N_CATEGORY, MIN_N_OVERALL, type Prediction } from '@/types';
@@ -72,8 +74,10 @@ describe('a repeated title keeps one category', () => {
 describe('across a clock change, late in the evening', () => {
   afterEach(() => __setTimeZoneForTests(null));
 
-  // The first weeks and threshold hold one same-day answer on purpose.
-  it.each(ids.filter((id) => !id.startsWith('first-week') && id !== 'threshold'))(
+  // The first weeks, so-far and threshold hold one same-day answer on purpose.
+  it.each(
+    ids.filter((id) => !id.startsWith('first-week') && id !== 'so-far' && id !== 'threshold'),
+  )(
     '%s has no answer on the day it was logged',
     (id) => {
       __setTimeZoneForTests('America/Chicago');
@@ -134,6 +138,27 @@ describe('what each profile is for', () => {
     expect(open(predictions).filter(dueBeforeToday)).toHaveLength(6);
     const latest = Math.max(...predictions.map((p) => new Date(p.created_at).getTime()));
     expect(NOW.getTime() - latest).toBeGreaterThan(21 * 24 * 3600e3);
+  });
+
+  // 1.3.0 B1: Today's own line from 5 to 9 scored answers.
+  it('so-far: seven scored, so Today’s block says "So far", one due today and one later', () => {
+    const { predictions } = get('so-far');
+    const s = scored(predictions);
+    expect(s).toHaveLength(7);
+    // A mix of outcomes and confidences, all from the threshold's record.
+    expect(s.filter((p) => p.status === 'resolved_yes')).toHaveLength(4);
+    expect(new Set(s.map((p) => p.confidence))).toEqual(new Set([30, 50, 70, 90]));
+    // Answered but not scored: the same-day one and the Can't tell.
+    expect(predictions.filter(isSameDayAnswer)).toHaveLength(1);
+    expect(predictions.filter((p) => p.status === 'skipped')).toHaveLength(1);
+    // The line Today's calibrating block shows, as the store counts it.
+    expect(todayOwnLine(overallCounts(s))?.replace(/\u00A0/g, ' ')).toBe(
+      'So far: 7 scored, 4 happened. You expected 4 or 5. Early days.',
+    );
+    const o = open(predictions);
+    expect(o).toHaveLength(2);
+    expect(o.filter((p) => !dueBeforeToday(p) && new Date(p.due_date) <= NOW)).toHaveLength(1);
+    expect(o.filter((p) => new Date(p.due_date) > NOW)).toHaveLength(1);
   });
 
   it('threshold: one scored answer short of both bars, the crossing one due today', () => {

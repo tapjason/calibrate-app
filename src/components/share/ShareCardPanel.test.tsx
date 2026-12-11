@@ -231,8 +231,9 @@ describe('ShareCardPanel — Day 0', () => {
     fireEvent.press(screen.getByTestId('share-switch-card'));
     expect(screen.getByTestId('warmup-card')).toBeTruthy();
     expect(screen.queryByTestId('identity-card')).toBeNull();
-    // The text share is the category card's; it goes while the warm-up shows.
-    expect(screen.queryByTestId('share-text-button')).toBeNull();
+    // The warm-up card has its own text share since 1.3.0 C2
+    // (shareTextLinks.test.tsx says what it sends).
+    expect(screen.getByTestId('share-text-button')).toBeTruthy();
     expect(screen.getByTestId('share-switch-card')).toHaveTextContent('Show my category card');
 
     fireEvent.press(screen.getByTestId('share-switch-card'));

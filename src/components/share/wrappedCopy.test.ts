@@ -1,14 +1,18 @@
 import { computeCalibrationPoints } from '@/engine/calibration';
 import { classifyDirection } from '@/engine/direction';
 import type { WrappedSummary } from '@/engine/wrapped';
-import type { BucketStat } from '@/types';
+import { appStoreLink, shareCampaign } from '@/share/link';
+import { useCategoryStore } from '@/store/categoryStore';
+import type { BucketStat, Prediction } from '@/types';
 
+import type { BadgeProgress } from './nextBadgeCopy';
 import {
   badgeNewsLine,
   expectedLine,
   receiptLine,
   streakLine,
   wrappedCardSummary,
+  wrappedShareText,
   wrappedStory,
 } from './wrappedCopy';
 
@@ -469,5 +473,155 @@ describe('the recap leads with its own badge news (D62)', () => {
       wrappedStory(s, { resolved: 148, provisional: false, rating: 87.4, giveOrTake: 3 }).allTime,
     ).toBe('All time: calibration rating 87/100, give or take 3, from 148 scored answers.');
     expect(wrappedStory(s, { resolved: 12, provisional: true, rating: 80 }).allTime).toBeNull();
+  });
+});
+
+// 1.3.0 C2: the recap card as text, so its share carries a counted link.
+describe('wrappedShareText', () => {
+  const weekLink = appStoreLink(shareCampaign('weekly', 'text'));
+  const answered = (confidence: number, status: Prediction['status'], title: string): Prediction => ({
+    id: title,
+    user_id: 'u1',
+    title,
+    category: 'health',
+    confidence,
+    created_at: '2026-12-01T08:30:00.000Z',
+    due_date: '2026-12-02T12:00:00.000Z',
+    status,
+    resolved_at: '2026-12-02T20:00:00.000Z',
+    reflection: null,
+    integrity_bonus: false,
+  });
+  const week: WrappedSummary = {
+    ...summary([bucket(60, 3, 2, 70), bucket(80, 1, 1, 85)]),
+    span: 'week',
+    start: '2026-11-26T15:00:00.000Z',
+    end: '2026-12-03T15:00:00.000Z',
+    resolved: 4,
+    happened: 3,
+    expected: 2.95,
+    mean_confidence: 73.75,
+    score_is_provisional: true,
+    categories: [
+      { category: 'health', resolved: 3, score: 80, direction: 'calibrated' },
+      { category: 'c-trips', resolved: 1, score: 85, direction: 'calibrated' },
+    ],
+    boldest_hit: answered(85, 'resolved_yes', 'Ship the beta'),
+    biggest_miss: answered(70, 'resolved_no', 'Call Ana back'),
+    receipt: { low: 60, high: 80, said: 3, happened: 2 },
+  };
+  const badge: BadgeProgress = {
+    category: 'health',
+    badge: 'tracker',
+    badgeLabel: 'Bronze',
+    text: 'To reach Bronze or higher in health: 17 more scored answers',
+    line: '17 more scored answers to your first badge in health.',
+    progress: 3 / 20,
+  };
+  const overall = { resolved: 12, provisional: true, streak: 4 };
+
+  beforeEach(() =>
+    useCategoryStore.setState({
+      defs: [
+        {
+          id: 'c-trips',
+          user_id: 'u1',
+          name: 'Trips',
+          icon: { kind: 'emoji', emoji: '🧳' },
+          hidden: false,
+          position: 1,
+          created_at: '2026-11-01T00:00:00.000Z',
+        },
+      ],
+    }),
+  );
+  afterEach(() => useCategoryStore.setState({ defs: [] }));
+
+  it('is the card’s own lines, in its order, then the link with its own campaign', () => {
+    const text = wrappedShareText(
+      { summary: week, overall, badge, hidden: new Set(['c-trips']) },
+      weekLink,
+    );
+    expect(text).toBe(
+      [
+        'Your week in predictions · Fairly Sure',
+        '4 scored',
+        '3 happened. You expected about\u00A03.',
+        '4-day streak',
+        'You said 60–80% 3 times. 2 of 3 happened.',
+        '12 of 20 scored answers toward your first calibration rating.',
+        'To reach Bronze or higher in health: 17 more scored answers',
+        'Health, 3 scored',
+        '1 category not shown (still counted)',
+        'Surest call that happened: 85%',
+        'Surest call that didn’t happen: 70%',
+        'Nothing under 40% answered this week. Log something you think won’t happen.',
+        'https://apps.apple.com/app/apple-store/id6831917395?pt=129758335&ct=share-weekly-text&mt=8',
+      ].join('\n'),
+    );
+    const last = text.split('\n').pop()!;
+    expect(last).toBe(weekLink);
+    expect(new URL(last).searchParams.get('ct')).toBe('share-weekly-text');
+  });
+
+  it('names a category the card shows under the person’s own name, never its icon', () => {
+    const text = wrappedShareText({ summary: week, overall, badge }, weekLink);
+    expect(text.split('\n')).toContain('Health, 3 scored; Trips, 1 scored');
+    expect(text).not.toContain('🧳');
+    expect(text).not.toMatch(/not shown/);
+  });
+
+  // D42: a category left off the card stays off its text, name and count.
+  it('leaves off what the person left off the card', () => {
+    const text = wrappedShareText(
+      { summary: week, overall, badge, hidden: new Set(['c-trips']) },
+      weekLink,
+    );
+    expect(text).not.toMatch(/Trips/);
+    expect(text).toContain('1 category not shown (still counted)');
+  });
+
+  // DESIGN_SYSTEM §7.5: the plain-text share carries no prediction's words.
+  it('never carries a prediction’s words', () => {
+    const text = wrappedShareText({ summary: week, overall, badge }, weekLink);
+    expect(text).not.toMatch(/Ship the beta|Call Ana back/);
+  });
+
+  it('leads with the span’s badge news in the next badge’s place, as the card does', () => {
+    const text = wrappedShareText(
+      {
+        summary: week,
+        overall,
+        badge,
+        badgeNews: { category: 'health', from: 'tracker', to: 'forecaster' },
+      },
+      weekLink,
+    );
+    expect(text).toContain('New this week: Silver in health.');
+    expect(text).not.toContain(badge.text);
+  });
+
+  it('carries the year card’s rating line, and its own campaign', () => {
+    const yearLink = appStoreLink(shareCampaign('yearly', 'text'));
+    const year = summary([bucket(60, 20, 14, 70), bucket(80, 20, 18, 88)]);
+    const text = wrappedShareText(
+      { summary: year, overall: { resolved: 148, provisional: false, rating: 87.4, giveOrTake: 3 } },
+      yearLink,
+    );
+    const lines = text.split('\n');
+    expect(lines[0]).toBe('Your year in predictions · Fairly Sure');
+    expect(lines).toContain('All time: calibration rating 87/100, give or take 3, from 148 scored answers.');
+    expect(lines[lines.length - 1]).toBe(yearLink);
+    expect(new URL(lines[lines.length - 1]).searchParams.get('ct')).toBe('share-yearly-text');
+  });
+
+  it('has no link line while the app has no App Store id', () => {
+    const none = appStoreLink(shareCampaign('weekly', 'text'), { id: null, providerToken: null });
+    expect(none).toBeNull();
+    const text = wrappedShareText({ summary: week, overall, badge }, none);
+    expect(text).not.toMatch(/https?:/);
+    expect(text.split('\n').pop()).toBe(
+      'Nothing under 40% answered this week. Log something you think won’t happen.',
+    );
   });
 });

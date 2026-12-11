@@ -7,6 +7,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
+import { scoringSections } from './stats/scoringCopy';
+
 const ROOT = join(__dirname, '..', '..');
 
 function sources(dir: string): string[] {
@@ -65,5 +67,38 @@ describe('one name per idea (roadmap D90)', () => {
     expect(caught('// "Your calibration score is unlocked" was the old title')).toBe(false);
     expect(caught('/* the calibration curve */ const url = "https://example.com";')).toBe(false);
     expect(caught("label: `your ${scope} score`")).toBe(false);
+  });
+});
+
+/**
+ * How scoring works called the overall number "the score" ("What the score
+ * measures", "The score is 100 minus your average miss", "not the score",
+ * "leaves the score"; web playtest of 1.3.0). On that page "the score", "a
+ * score of" and "those scores" now belong to a category only, so they may
+ * stand in the Badges section, which is about a category's score, and in the
+ * Brier section, which is about that score. Nowhere else on the page.
+ */
+const PAGE_RETIRED = [/\bthe score\b/i, /\ba score of\b/i, /\bthose scores\b/i];
+const PAGE_ALLOWED_SECTIONS = new Set(['Badges', 'The Brier score']);
+
+describe('How scoring works names the overall number "your rating" (roadmap D90)', () => {
+  it('says no "the score" for it outside the Badges and Brier sections', () => {
+    const offenders: string[] = [];
+    for (const section of scoringSections()) {
+      if (PAGE_ALLOWED_SECTIONS.has(section.title)) continue;
+      for (const text of [section.title, ...section.paragraphs]) {
+        for (const name of PAGE_RETIRED) {
+          const hit = name.exec(text);
+          if (hit) offenders.push(`${section.title}: "${hit[0]}"`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('still finds the sections it allows', () => {
+    const titles = scoringSections().map((s) => s.title);
+    for (const title of PAGE_ALLOWED_SECTIONS) expect(titles).toContain(title);
+    expect(titles).toContain('What your rating measures');
   });
 });

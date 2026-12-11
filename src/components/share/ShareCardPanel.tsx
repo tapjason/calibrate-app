@@ -22,7 +22,7 @@ import { CARD_RADIUS, ScaledCanvas } from './ScaledCanvas';
 import { ThemePicker } from './ThemePicker';
 import { buildShareCard, cardHiddenCategories, shareText as cardText, showsRanges } from './cardCopy';
 import { WarmupCard } from './WarmupCard';
-import { warmupCardCopy } from './warmupCardCopy';
+import { warmupCardCopy, warmupShareText } from './warmupCardCopy';
 
 export const SQUARES_LATER =
   `Shared as text, your card gets a row of coloured squares once your rating unlocks and a range has ${MIN_N_BAND} scored answers. How scoring works says what they mean.`;
@@ -128,14 +128,22 @@ export function ShareCardPanel({
     }
   };
 
+  // The card shown, as text. The text share can carry the App Store link;
+  // the image can't (GROWTH §0). Each card counts under its own campaign
+  // (1.3.0 C2): the Warm-up card's text is its own lines, then the link.
   const onShareText = async () => {
-    if (!sharingCard) return;
+    const surface = sharingCard ? 'card' : 'warmup';
+    const link = appStoreLink(shareCampaign(surface, 'text'));
+    const message = sharingCard
+      ? cardText(sharingCard, buckets, link)
+      : warmup
+        ? warmupShareText(warmup, link)
+        : null;
+    if (!message) return;
     setMessage(null);
-    // The text share can carry the App Store link; the image can't (GROWTH §0).
-    const link = appStoreLink(shareCampaign('card', 'text'));
-    const outcome = await shareText(cardText(sharingCard, buckets, link));
+    const outcome = await shareText(message);
     setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
-    if (outcome === 'shared') void track('share_completed', { surface: 'card' });
+    if (outcome === 'shared') void track('share_completed', { surface });
   };
 
   return (
@@ -175,15 +183,14 @@ export function ShareCardPanel({
         disabled={sharing}
         onPress={onShare}
       />
-      {sharingCard && (
-        <Button
-          label="Share as text"
-          variant="secondary"
-          testID="share-text-button"
-          disabled={sharing}
-          onPress={() => void onShareText()}
-        />
-      )}
+      {/* Under whichever card is shown, the Warm-up card's too (1.3.0 C2). */}
+      <Button
+        label="Share as text"
+        variant="secondary"
+        testID="share-text-button"
+        disabled={sharing}
+        onPress={() => void onShareText()}
+      />
 
       {/* Both cards one tap apart once there's a category card. */}
       {card && warmupCopy && (

@@ -18,6 +18,7 @@ export type ProfileId =
   | 'first-week-retired'
   | 'habit'
   | 'return'
+  | 'so-far'
   | 'threshold'
   | 'long-time'
   | 'stress'
@@ -81,6 +82,15 @@ export const PLAYTEST_PROFILES: readonly PlaytestProfile[] = [
     label: 'Back after three weeks away',
     summary: 'Six weeks in bursts, then nothing for 22 days: six came due while away.',
     personas: ['Jun', 'Carol', 'Conceição', 'Bea'],
+  },
+  // Today's "So far" line, from 5 to 9 scored answers (1.3.0 B1): no profile
+  // had a record between the first week's two and the threshold's 19.
+  {
+    id: 'so-far',
+    label: 'Seven scored, early days',
+    summary:
+      '7 scored answers in health (4 happened, 4 or 5 expected), so Today says "So far"; a same-day answer and a Can’t tell, neither scored; one due today, one next week.',
+    personas: ['Mateus', 'Rahel', 'Tomás', 'Kai'],
   },
   {
     id: 'threshold',
@@ -349,6 +359,43 @@ function returning(tag: string, userId: string, now: Date): ProfileData {
   return { predictions: rows(tag, userId, now, list), categories: [] };
 }
 
+/**
+ * The threshold's record trimmed to seven scored answers, between Today's
+ * "So far" (5) and the first look (10): three at 70% (two happened), two at
+ * 90% (one), one at 30% (no) and one at 50% (yes), so 4 happened against 4.7
+ * expected ("You expected 4 or 5"). The same-day answer and the Can't tell
+ * stay, so the line is seen to count scored answers only.
+ */
+function soFar(tag: string, userId: string, now: Date): ProfileData {
+  const list: Row[] = [];
+  const plan: Array<[number, boolean]> = [
+    [70, true],
+    [70, true],
+    [70, false],
+    [90, true],
+    [90, false],
+    [30, false],
+    [50, true],
+  ];
+  plan.forEach(([confidence, yes], i) => {
+    list.push({
+      title: ['I run before work', 'I sleep before 11', 'I drink no alcohol this week'][i % 3],
+      category: 'health',
+      confidence,
+      made: 16 - i * 2,
+      due: 14 - i * 2,
+      status: yes ? 'resolved_yes' : 'resolved_no',
+    });
+  });
+  // Not scored: answered the day it was logged (D41). And one Can't tell.
+  list.push({ title: 'I stretch tonight', category: 'health', confidence: 95, made: 3, due: 2, status: 'resolved_yes', sameDay: true });
+  list.push({ title: 'The physio slot opens up', category: 'health', confidence: 50, made: 6, due: 4, status: 'skipped' });
+  // Ready to answer today, and one due next week.
+  list.push({ title: 'I run before work', category: 'health', confidence: 70, made: 1, due: 0, status: 'pending' });
+  list.push({ title: 'The quarterly numbers beat the forecast', category: 'work', confidence: 65, made: 2, due: -5, status: 'pending' });
+  return { predictions: rows(tag, userId, now, list), categories: [] };
+}
+
 function threshold(tag: string, userId: string, now: Date): ProfileData {
   const list: Row[] = [];
   // 19 scored in health: 11 at 70%, 5 at 90%, and three lower down (two thin
@@ -519,6 +566,8 @@ export function buildProfile(
       return habit(tag, userId, now);
     case 'return':
       return returning(tag, userId, now);
+    case 'so-far':
+      return soFar(tag, userId, now);
     case 'threshold':
       return threshold(tag, userId, now);
     case 'long-time':

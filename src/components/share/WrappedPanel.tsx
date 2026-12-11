@@ -18,7 +18,8 @@ import { Button } from '@/components/ui/Button';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { track } from '@/analytics/track';
 import { resolveTheme, wrappedFreeTheme } from '@/constants/cardThemes';
-import { shareCard, type ShareOutcome } from '@/share/export';
+import { shareCard, shareText, type ShareOutcome } from '@/share/export';
+import { appStoreLink, shareCampaign } from '@/share/link';
 import { useEntitlementStore } from '@/store/entitlementStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { usePredictionStore } from '@/store/predictionStore';
@@ -35,6 +36,7 @@ import { nextBadgeProgress } from './nextBadgeCopy';
 import { CARD_RADIUS, ScaledCanvas } from './ScaledCanvas';
 import { useAnnouncedWeek } from './useAnnouncedWeek';
 import { WrappedCard } from './WrappedCard';
+import { wrappedShareText, type WrappedShareInput } from './wrappedCopy';
 
 interface WrappedPanelProps {
   span: WrappedSpan;
@@ -162,20 +164,58 @@ export function WrappedPanel({ span }: WrappedPanelProps) {
   const chosen = resolveTheme(cardThemeId, isPlus);
   const theme = chosen.plus ? chosen : wrappedFreeTheme(appearance === 'dark');
 
+  // What the card says, once: drawn by the card and written out by its text
+  // share (1.3.0 C2), so the two can't part.
+  const content: WrappedShareInput = {
+    summary,
+    overall: userStat
+      ? {
+          resolved: userStat.total_resolved,
+          provisional: userStat.rating_is_provisional,
+          // None on the recap while it's off in You (step 173).
+          streak: streakShown ? streak : 0,
+          // Insights' read, for the week's card to set beside its own.
+          lean: chartVerdict(buckets, userStat.rating_is_provisional)?.title ?? null,
+          // The year's card carries the rating (D62).
+          rating: userStat.calibration_rating,
+          giveOrTake: ratingRange?.giveOrTake ?? 0,
+        }
+      : null,
+    upcoming: span === 'week' ? dueWithin(pending, new Date(), 7) : 0,
+    hasOpen: pending.some((p) => p.status === 'pending'),
+    badge: nextBadgeProgress(
+      shownStats,
+      nextBadges,
+      Object.fromEntries(
+        Object.entries(categoryRanges).map(([c, r]) => [c, r?.giveOrTake ?? 0]),
+      ),
+    ),
+    badgeNews,
+    hidden,
+  };
+  const surface = span === 'week' ? 'weekly' : 'yearly';
+
   const onShare = async () => {
     setSharing(true);
     setMessage(null);
     try {
       const outcome = await shareCard(cardRef);
       setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
-      if (outcome === 'shared') {
-        void track('share_completed', {
-          surface: span === 'week' ? 'weekly' : 'yearly',
-        });
-      }
+      if (outcome === 'shared') void track('share_completed', { surface });
     } finally {
       setSharing(false);
     }
+  };
+
+  // The recap as text, as the category card offers its own (1.3.0 C2): only
+  // what the card says, never a title, then the App Store link under the
+  // recap's own campaign (GROWTH §0; an image can't carry one).
+  const onShareText = async () => {
+    setMessage(null);
+    const link = appStoreLink(shareCampaign(surface, 'text'));
+    const outcome = await shareText(wrappedShareText(content, link));
+    setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
+    if (outcome === 'shared') void track('share_completed', { surface });
   };
 
   return (
@@ -183,38 +223,7 @@ export function WrappedPanel({ span }: WrappedPanelProps) {
       <Animated.View style={revealStyle} testID="wrapped-reveal">
         {/* The 360pt card canvas, scaled to the screen (roadmap step 57). */}
         <ScaledCanvas radius={CARD_RADIUS.wrapped} testID="wrapped-preview">
-          <WrappedCard
-            ref={cardRef}
-            summary={summary}
-            overall={
-              userStat
-                ? {
-                    resolved: userStat.total_resolved,
-                    provisional: userStat.rating_is_provisional,
-                    // None on the recap while it's off in You (step 173).
-                    streak: streakShown ? streak : 0,
-                    // Insights' read, for the week's card to set beside its own.
-                    lean: chartVerdict(buckets, userStat.rating_is_provisional)?.title ?? null,
-                    // The year's card carries the rating (D62).
-                    rating: userStat.calibration_rating,
-                    giveOrTake: ratingRange?.giveOrTake ?? 0,
-                  }
-                : null
-            }
-            upcoming={span === 'week' ? dueWithin(pending, new Date(), 7) : 0}
-            hasOpen={pending.some((p) => p.status === 'pending')}
-            badge={nextBadgeProgress(
-              shownStats,
-              nextBadges,
-              Object.fromEntries(
-                Object.entries(categoryRanges).map(([c, r]) => [c, r?.giveOrTake ?? 0]),
-              ),
-            )}
-            badgeNews={badgeNews}
-            theme={theme}
-            showTitles={showTitles}
-            hidden={hidden}
-          />
+          <WrappedCard ref={cardRef} {...content} theme={theme} showTitles={showTitles} />
         </ScaledCanvas>
       </Animated.View>
 
@@ -245,6 +254,13 @@ export function WrappedPanel({ span }: WrappedPanelProps) {
         testID="wrapped-share-button"
         disabled={sharing || summary.resolved === 0}
         onPress={onShare}
+      />
+      <Button
+        label="Share as text"
+        variant="secondary"
+        testID="wrapped-share-text-button"
+        disabled={sharing || summary.resolved === 0}
+        onPress={() => void onShareText()}
       />
 
       {message && (

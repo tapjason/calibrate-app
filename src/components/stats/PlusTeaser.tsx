@@ -7,6 +7,9 @@ import { PLUS_NAME } from '@/constants/app';
 import { colors, FONT_FAMILY, radius, space, tabularNums, type } from '@/constants/theme';
 import { useAgeStore } from '@/store/ageStore';
 
+/** `monthsOnFileWords` for exactly one whole month. */
+const ONE_MONTH = '1 month';
+
 interface PlusTeaserProps {
   onUpgrade: () => void;
   /**
@@ -36,11 +39,14 @@ interface PlusTeaserProps {
 export function PlusTeaser({ onUpgrade, monthsOnFile = null, sample = null }: PlusTeaserProps) {
   const localOnly = useAgeStore((s) => s.localOnly);
   // The owner's words (A3, 2026-12-10): the correction table needs a range
-  // with 10 answers, so the 80% clause says so, in both forms.
-  const trendsLine =
-    monthsOnFile
-      ? `Trends: your ${monthsOnFile} on file, and what your 80% really means once a range has 10.`
-      : 'Trends: your answers month by month, and what your 80% really means once a range has 10.';
+  // with 10 answers, so the 80% clause says so, in both forms. "has 10" is
+  // held together: at 320 pt "10." stood alone on the last line (web playtest
+  // of 1.3.0). "your 1 month on file" read oddly, so the months are named
+  // from two (or "nearly 2"); one month takes the month-by-month line.
+  const months = monthsOnFile && monthsOnFile !== ONE_MONTH ? monthsOnFile : null;
+  const trendsLine = months
+    ? `Trends: your ${months} on file, and what your 80% really means once a range has\u00A010.`
+    : 'Trends: your answers month by month, and what your 80% really means once a range has\u00A010.';
 
   if (localOnly) return null;
 

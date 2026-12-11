@@ -26,7 +26,7 @@ describe('PlusTeaser', () => {
     render(<PlusTeaser onUpgrade={jest.fn()} monthsOnFile="3 months" />);
     expect(
       screen.getByText(
-        'Trends: your 3 months on file, and what your 80% really means once a range has 10.',
+        'Trends: your 3 months on file, and what your 80% really means once a range has\u00A010.',
       ),
     ).toBeTruthy();
   });
@@ -37,10 +37,39 @@ describe('PlusTeaser', () => {
     render(<PlusTeaser onUpgrade={jest.fn()} />);
     expect(
       screen.getByText(
-        'Trends: your answers month by month, and what your 80% really means once a range has 10.',
+        'Trends: your answers month by month, and what your 80% really means once a range has\u00A010.',
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/your calibration month by month/)).toBeNull();
+  });
+
+  // Web playtest of 1.3.0: at 320 pt "10." stood alone on the last line.
+  it.each([['3 months'], ['nearly 2 months'], [null]])(
+    'holds "has 10" together (%s)',
+    (months) => {
+      render(<PlusTeaser onUpgrade={jest.fn()} monthsOnFile={months} />);
+      const line = screen.getByText(/really means once a range has/);
+      const text = String(line.props.children);
+      expect(text).toMatch(/ has\u00A010\.$/);
+      expect(text).not.toMatch(/has 10\./);
+    },
+  );
+
+  // Web playtest of 1.3.0: "your 1 month on file". The months are named from
+  // two; one month takes the month-by-month line.
+  it('says month by month, not "your 1 month on file", at one month', () => {
+    render(<PlusTeaser onUpgrade={jest.fn()} monthsOnFile="1 month" />);
+    expect(
+      screen.getByText(
+        'Trends: your answers month by month, and what your 80% really means once a range has\u00A010.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/1 month on file/)).toBeNull();
+  });
+
+  it('names the months from nearly two', () => {
+    render(<PlusTeaser onUpgrade={jest.fn()} monthsOnFile="nearly 2 months" />);
+    expect(screen.getByText(/^Trends: your nearly 2 months on file, /)).toBeTruthy();
   });
 });
 

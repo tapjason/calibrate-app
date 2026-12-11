@@ -5,6 +5,7 @@
 // I was 77% sure. How sure are you?". It is labelled a warm-up so it can't pass
 // for a real calibration rating (CLAUDE.md: Warmup results never mix with real stats).
 
+import { APP_NAME } from '@/constants/app';
 import type { WarmupResult } from '@/types';
 
 export interface WarmupCardCopy {
@@ -34,4 +35,25 @@ export function warmupCardCopy(
     receipt: `I was ${stated}% sure. How sure are you?`,
     context: `${n} ${n === 1 ? 'question' : 'questions'}.${laterOn ? '' : ' Real predictions next.'}`,
   };
+}
+
+/**
+ * The Warm-up card as text (1.3.0 C2), so its share can carry the App Store
+ * link an image can't: the card's own lines in its order, first person as the
+ * card is, the eyebrow beside the name in its footer as the category card's
+ * text opens ("My calibration · Fairly Sure"). Nothing the card doesn't say.
+ *
+ *   My calibration warm-up · Fairly Sure
+ *   5 of 10 right
+ *   I was 77% sure. How sure are you?
+ *   10 questions. Real predictions next.
+ *   https://apps.apple.com/app/apple-store/id…?pt=…&ct=share-warmup-text&mt=8
+ *
+ * The link (`appStoreLink(shareCampaign('warmup', 'text'))`) is the last
+ * line, and absent while the app has no App Store id.
+ */
+export function warmupShareText(copy: WarmupCardCopy, link: string | null = null): string {
+  const lines = [`${copy.eyebrow} · ${APP_NAME}`, copy.headline, copy.receipt, copy.context];
+  if (link) lines.push(link);
+  return lines.join('\n');
 }

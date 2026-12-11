@@ -76,7 +76,7 @@ export function badgeRows(): { badge: BadgeLevel; label: string; criteria: strin
 export function scoringSections(): ScoringSection[] {
   return [
     {
-      title: 'What the score measures',
+      title: 'What your rating measures',
       paragraphs: [
         'How closely your confidence matches what happens. At 100, the things you call 70% likely happen 7 times in 10, and the things you call 90% likely happen 9 times in 10.',
         "It isn’t about being right. If you say 60%, about 4 in 10 should miss.",
@@ -90,8 +90,8 @@ export function scoringSections(): ScoringSection[] {
       title: "How it’s worked out",
       paragraphs: [
         'Your scored calls are grouped into five ranges by how sure you said you were: 0–20%, 20–40%, 40–60%, 60–80% and 80–100%. A call at exactly 20% goes in 20–40%, and 100% goes in 80–100%.',
-        'In each range, the app compares what you said, on average, with how often it happened. The gap is the miss. The score is 100 minus your average miss, with each range counting in proportion to the calls in it: a range of fifty counts for more than a range of one.',
-        'Say you called ten things 90% likely and five happened. You said 90%, 50% happened: a 40-point miss, and a score of 60. With misses of 5, 20 and 35 points in ranges of 20, 10 and 20 calls, the average miss is 20, so the score is 80.',
+        'In each range, the app compares what you said, on average, with how often it happened. The gap is the miss. Your rating is 100 minus your average miss, with each range counting in proportion to the calls in it: a range of fifty counts for more than a range of one. A category’s score is worked out the same way from its own answers.',
+        'Say you called ten things 90% likely and five happened. You said 90%, 50% happened: a 40-point miss, and a rating of 60. With misses of 5, 20 and 35 points in ranges of 20, 10 and 20 calls, the average miss is 20, so your rating is 80.',
       ],
     },
     {
@@ -111,7 +111,7 @@ export function scoringSections(): ScoringSection[] {
         `So your rating stays "calibrating" until ${MIN_N_OVERALL} answers are scored, a category’s score until ${MIN_N_CATEGORY} have in that category, and the app doesn’t say which way a range leans until it holds ${MIN_N_BAND}. A range leans when its calls came true clearly more or less often than you said, by more than luck gives and by more than 5 points. With fewer than ${MIN_N_BAND} answers in every range, a lean is read from all of them together and says "on average".`,
         // One word for it (roadmap D54): "answered" everywhere, said once here.
         "Scored answers are the Yes and No ones that count toward your numbers. A Can’t tell, or an answer given the day the prediction was logged, is answered but not scored.",
-        'Even then, every number has some luck in it. The grey bar behind each dot on the chart is where a perfectly calibrated forecaster’s dot lands 8 times in 10 with that many predictions, and the app calls a lean only for a dot outside it and more than 5 points from what you said. And your rating comes with a "give or take": how far it could move on the same habits with different luck, 8 times in 10. It comes from rescoring your own answers drawn again at random, hundreds of times: half the spread of the middle 80% of those scores, either side of your rating. A category’s give-or-take is worked out the same way from its own answers. Both narrow as you answer more.',
+        'Even then, every number has some luck in it. The grey bar behind each dot on the chart is where a perfectly calibrated forecaster’s dot lands 8 times in 10 with that many predictions, and the app calls a lean only for a dot outside it and more than 5 points from what you said. And your rating comes with a "give or take": how far it could move on the same habits with different luck, 8 times in 10. It comes from rescoring your own answers drawn again at random, hundreds of times: half the spread of the middle 80% of those ratings, either side of your rating. A category’s give-or-take is worked out the same way from its own answers. Both narrow as you answer more.',
       ],
     },
     {
@@ -150,14 +150,14 @@ export function scoringSections(): ScoringSection[] {
         `${dailyGoal()} a day is the daily goal. It fills today’s dots, and it’s there for the habit: the streak doesn’t need it.`,
         `Every ${REST_DAY_EVERY} days that count save a rest day, up to ${REST_DAYS_MAX}. A day that doesn’t count uses one, and the streak carries on without adding that day; with none saved, it ends.`,
         `The milestones are ${checkpointList()} days, then every year after that. Today names the day you reach one.`,
-        "The streak is about the habit, not the score: it doesn’t change your calibration, and nothing is lost when it ends. If it feels like pressure, you can hide it and the daily goal in You, under Notifications.",
+        "The streak is about the habit, not your rating: it doesn’t change your calibration, and nothing is lost when it ends. If it feels like pressure, you can hide it and the daily goal in You, under Notifications.",
       ],
     },
     {
       title: "What doesn’t count",
       paragraphs: [
-        '"Can’t tell / doesn’t apply" answers, which stay out of the score, the streak and your recaps. If you can tell later, you can answer one until a week after its due day, or until the end of the day after you chose Can’t tell, if that’s later; after that it stays Can’t tell. An answer you give it then can be changed for a day, like any other. And the Warmup and the daily trivia, which are kept apart from your real record.',
-        "An answer given the same day the prediction was logged. It stays in History and keeps your streak, but it isn’t scored: a call made and settled in one day says little, and it made the score easy to pad. So the earliest due date is tomorrow.",
+        '"Can’t tell / doesn’t apply" answers, which stay out of your rating, the streak and your recaps. If you can tell later, you can answer one until a week after its due day, or until the end of the day after you chose Can’t tell, if that’s later; after that it stays Can’t tell. An answer you give it then can be changed for a day, like any other. And the Warmup and the daily trivia, which are kept apart from your real record.',
+        "An answer given the same day the prediction was logged. It stays in History and keeps your streak, but it isn’t scored: a call made and settled in one day says little, and it made your rating easy to pad. So the earliest due date is tomorrow.",
         "Changing a prediction’s words makes it a new prediction from that day, with the same number: an answer that day isn’t scored, and its due date is tomorrow at the earliest. Otherwise a call could be turned into its opposite once the outcome was known. Fixing case or a full stop doesn’t count.",
         // Review round 7: an open prediction deleted on any day after the day
         // it was logged is counted (from the eve of its due day until then),
@@ -171,7 +171,7 @@ export function scoringSections(): ScoringSection[] {
         // of more than is counted (Edit says it exactly, before Save). A
         // Can't tell is deleted on the open one's terms (owner's list item
         // 20, 2026-11-19), so the sentence names it beside "still open".
-        "A deleted prediction leaves the score. If it had a scored answer, or was still open or Can’t tell and either logged before the day it was deleted or already due, Insights says how many were, so a deleted miss is still counted. The same goes for a due date moved later, new words or another category, from the day before the due day. Insights also counts a scored answer that ends up in a different category from the one it had at the end of the day it was logged; a category change made while it was open, that close to the due day, is counted once, as a late change. A change on the day a prediction was logged isn’t counted while it isn’t due yet: that’s fixing a slip. Only this phone keeps these counts; erasing your data here, deleting your account or deleting the app clears them.",
+        "A deleted prediction leaves your rating. If it had a scored answer, or was still open or Can’t tell and either logged before the day it was deleted or already due, Insights says how many were, so a deleted miss is still counted. The same goes for a due date moved later, new words or another category, from the day before the due day. Insights also counts a scored answer that ends up in a different category from the one it had at the end of the day it was logged; a category change made while it was open, that close to the due day, is counted once, as a late change. A change on the day a prediction was logged isn’t counted while it isn’t due yet: that’s fixing a slip. Only this phone keeps these counts; erasing your data here, deleting your account or deleting the app clears them.",
       ],
     },
   ];

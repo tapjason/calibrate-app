@@ -135,9 +135,9 @@ describe('scoringCopy (roadmap step 29)', () => {
   });
 
   // D76: the Warm-up's bridge no longer gives the study's figures, so the
-  // page does, where it says what the score measures.
+  // page does, where it says what the rating measures (D90's name).
   it('gives the planning study’s figures', () => {
-    const measures = scoringSections().find((s) => s.title === 'What the score measures');
+    const measures = scoringSections().find((s) => s.title === 'What your rating measures');
     expect(measures?.paragraphs).toContain(
       'People are most overconfident about their own plans. In one study, students who expected to finish a big school project in 34 days took 56.',
     );
@@ -216,11 +216,28 @@ describe('scoringCopy (roadmap step 29)', () => {
   // bands of 20, 10, 20 → a count-weighted 20 → 80 (roadmap D24).
   it("uses CLAUDE.md's worked examples", () => {
     const text = allText();
-    expect(text).toContain('a 40-point miss, and a score of 60');
+    expect(text).toContain('a 40-point miss, and a rating of 60');
     expect(text).toContain(
-      'misses of 5, 20 and 35 points in ranges of 20, 10 and 20 calls, the average miss is 20, so the score is 80',
+      'misses of 5, 20 and 35 points in ranges of 20, 10 and 20 calls, the average miss is 20, so your rating is 80',
     );
     expect(text).toContain('with each range counting in proportion to the calls in it');
+  });
+
+  // D90 (1.3.0 playtest): the overall number is "your rating" on this page,
+  // and the formula's paragraph says once that a category's score is the same
+  // sum over its own answers.
+  it('names the overall number "your rating", and a category’s number its score', () => {
+    const worked = scoringSections().find((s) => s.title === 'How it’s worked out');
+    expect(worked?.paragraphs[1]).toContain(
+      'The gap is the miss. Your rating is 100 minus your average miss, with each range counting in proportion to the calls in it: a range of fifty counts for more than a range of one. A category’s score is worked out the same way from its own answers.',
+    );
+    const text = allText();
+    expect(text).toContain('The streak is about the habit, not your rating:');
+    expect(text).toContain('answers, which stay out of your rating, the streak and your recaps.');
+    expect(text).toContain('and it made your rating easy to pad.');
+    expect(text).toContain('A deleted prediction leaves your rating.');
+    expect(text).toContain('half the spread of the middle 80% of those ratings, either side of your rating.');
+    expect(text.match(/A category’s score is worked out the same way/g)).toHaveLength(1);
   });
 
   // Roadmap D24: one paragraph on the Brier score, with what good looks like.

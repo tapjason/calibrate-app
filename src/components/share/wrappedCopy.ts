@@ -16,10 +16,14 @@
 import { closeToSaid, rangeLabel, recordRead } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
 import { localCount } from '@/components/ui/count';
+import { APP_NAME } from '@/constants/app';
 import { BADGE_META } from '@/constants/badges';
 import type { WrappedReceipt, WrappedSummary } from '@/engine/wrapped';
-import { categoryLabel } from '@/store/categoryStore';
-import { MIN_N_OVERALL, type BadgeChange } from '@/types';
+import { categoryLabel, categoryTitle } from '@/store/categoryStore';
+import { MIN_N_OVERALL, type BadgeChange, type Category } from '@/types';
+
+import { hiddenCountLine } from './cardCopy';
+import type { BadgeProgress } from './nextBadgeCopy';
 
 export interface WrappedStory {
   title: string;
@@ -367,6 +371,82 @@ function rangeNote(summary: WrappedSummary): string {
   }
   const plural = n === 1 ? 'call' : 'calls';
   return `${n} ${plural} under 40% ${when}. The unlikely end keeps your calibration rating honest.`;
+}
+
+/** What the recap card is drawn from: the props `WrappedCard` takes, less its look. */
+export interface WrappedShareInput {
+  summary: WrappedSummary;
+  overall?: OverallProgress | null;
+  upcoming?: number;
+  hasOpen?: boolean;
+  /** The badge closest to hand (nextBadgeProgress), among the card's categories. */
+  badge?: BadgeProgress | null;
+  /** A badge gained or lost over the span (D62), among the card's categories. */
+  badgeNews?: BadgeChange | null;
+  /** Categories left off the cards (cardHiddenCategories, D42). */
+  hidden?: ReadonlySet<Category>;
+}
+
+const NONE_HIDDEN: ReadonlySet<Category> = new Set();
+
+/**
+ * The recap card as text (1.3.0 C2), so its share can carry the App Store
+ * link an image can't. Only the card's own lines, in the card's order and in
+ * its words (`WrappedCard`): the title beside the name in its footer, as the
+ * category card's text opens, then the count, what was expected, the streak,
+ * the receipt, the read, the badge line, each category shown with its count,
+ * how many are left off, the two surest calls and the closing note. Never a
+ * prediction's words, whatever the titles switch says (DESIGN_SYSTEM §7.5:
+ * the plain-text share carries no titles), and no category the person left
+ * off (D42): the same `hidden` the card reads, its news and next badge
+ * already chosen among the categories shown.
+ *
+ *   Your week in predictions · Fairly Sure
+ *   4 scored
+ *   3 happened. You expected 3 or 4.
+ *   You said 60–80% 3 times. 2 of 3 happened.
+ *   12 of 20 scored answers toward your first calibration rating.
+ *   Health, 3 scored; Work, 1 scored
+ *   Surest call that happened: 80%
+ *   Nothing under 40% answered this week. Log something you think won’t happen.
+ *   https://apps.apple.com/app/apple-store/id…?pt=…&ct=share-weekly-text&mt=8
+ *
+ * The link (`appStoreLink(shareCampaign('weekly' | 'yearly', 'text'))`) is the
+ * last line, and absent while the app has no App Store id.
+ */
+export function wrappedShareText(input: WrappedShareInput, link: string | null = null): string {
+  const {
+    summary,
+    overall,
+    upcoming = 0,
+    hasOpen = false,
+    badge = null,
+    badgeNews = null,
+    hidden = NONE_HIDDEN,
+  } = input;
+  const story = wrappedStory(summary, overall, upcoming, hasOpen);
+  const shown = summary.categories.filter((c) => !hidden.has(c.category));
+  const lines = [
+    `${story.title} · ${APP_NAME}`,
+    story.statCount,
+    story.statRate,
+    streakLine(overall),
+    story.receipt,
+    story.verdict,
+    story.allTime,
+    story.provisionalNote,
+    // The news leads in the next badge's place, as on the card.
+    badgeNews ? badgeNewsLine(badgeNews, summary.span) : (badge?.text ?? null),
+    shown.length > 0
+      ? shown.map((c) => `${categoryTitle(c.category)}, ${c.resolved} scored`).join('; ')
+      : null,
+    hiddenCountLine(summary.categories.filter((c) => hidden.has(c.category)).length),
+    summary.boldest_hit ? `Surest call that happened: ${summary.boldest_hit.confidence}%` : null,
+    summary.biggest_miss ? `Surest call that didn’t happen: ${summary.biggest_miss.confidence}%` : null,
+    story.note,
+    link,
+  ];
+  return lines.filter((line): line is string => Boolean(line)).join('\n');
 }
 
 /** What a screen reader hears for the Wrapped card: one element (step 45). */
