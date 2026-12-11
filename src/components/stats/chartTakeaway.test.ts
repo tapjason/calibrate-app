@@ -272,14 +272,11 @@ describe('chartRead', () => {
 
 // Record audit of 1.2.0: Trends worded its rows off pooled averages, so
 // opposite leans cancelled. recordRead is chartRead with the pooled answers
-// beside it, shared by Trends' rows, the recaps and trivia's headline.
-describe('recordRead', () => {
-  const pooled = (statedPercent: number, happenedPercent: number, direction: Direction = 'calibrated') => ({
-    statedPercent,
-    happenedPercent,
-    direction,
-  });
-
+// beside it, shared by Trends' rows, the recaps and trivia's headline. Since
+// 1.3.0 it lives in the engine (src/engine/read.ts, D89), which derives the
+// pooled answers from the ranges itself; its rows are tested there
+// (read.test.ts). Here, that the re-export still reads.
+describe('recordRead (re-exported from the engine)', () => {
   it('reads the ranges before the pooled answers, which can cancel', () => {
     // 15 at 85% (7 happened) and 20 at 65% (18 happened): 74% said, 71%
     // happened pooled, "close", while each range leans its own way.
@@ -288,46 +285,16 @@ describe('recordRead', () => {
       ...Array.from({ length: 20 }, (_, i) => ({ confidence: 65, yes: i < 18 })),
     ];
     const { buckets } = computeCalibrationPoints(points);
-    const read = recordRead(buckets, pooled(73.6, 71.4));
+    const read = recordRead(buckets);
     expect(read.kind).toBe('both');
     if (read.kind !== 'both') return;
     expect([read.sure.low, read.cautious.low]).toEqual([80, 60]);
+    expect(read.pooled.close).toBe(true);
   });
 
   it('passes a lean through as the chart reads it', () => {
     const sure = bucket(80, 10, 0, 'overconfident', 0.9);
     const onLine = bucket(60, 20, 14, 'calibrated', 0);
-    expect(recordRead([sure, onLine], pooled(80, 80))).toEqual(chartRead([sure, onLine]));
-  });
-
-  it('is close only when the ranges and the pooled answers both are', () => {
-    const onLine = bucket(60, 12, 8, 'calibrated', 0.03);
-    // A range of 8 far off pulls the pooled answers 28 points apart.
-    expect(recordRead([onLine], pooled(78, 50, 'overconfident'))).toEqual({
-      kind: 'calibrated',
-      close: false,
-      shown: onLine,
-      one: true,
-    });
-    expect(recordRead([onLine], pooled(71, 69))).toEqual({
-      kind: 'calibrated',
-      close: true,
-      shown: onLine,
-      one: true,
-    });
-  });
-
-  it('reads the pooled answers only when no range has 10', () => {
-    const thin = bucket(80, 9, 2, 'overconfident', 0.6);
-    expect(recordRead([thin], pooled(71, 25, 'overconfident'))).toEqual({
-      kind: 'pooled',
-      direction: 'overconfident',
-      close: false,
-    });
-    expect(recordRead([thin], pooled(70, 66))).toEqual({
-      kind: 'pooled',
-      direction: 'calibrated',
-      close: true,
-    });
+    expect(recordRead([sure, onLine])).toMatchObject(chartRead([sure, onLine])!);
   });
 });

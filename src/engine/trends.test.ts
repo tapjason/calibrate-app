@@ -1,5 +1,6 @@
 import { computeRatingRange } from './calibration';
 import { __setTimeZoneForTests } from './localTime';
+import { furthestOffCategory } from './patterns';
 import { MIN_N_OVERALL, type Category, type Prediction } from '@/types';
 
 import {
@@ -8,6 +9,7 @@ import {
   buildTrendSummary,
   categoryTrends,
   confidenceCoverage,
+  correctionLead,
   correctionTable,
   horizonFor,
   horizonTrends,
@@ -285,7 +287,66 @@ describe('buildTrendSummary', () => {
       horizons: [],
       corrections: [],
       correction_progress: null,
+      correction_lead: null,
     });
+  });
+});
+
+// 1.3.0 (audit rulings N-8, round 2; round 3, item 6): the table's lead names
+// the category Insights' Furthest off names, with its 20-answer gate.
+describe('correctionLead', () => {
+  const T = '2026-03-01T12:00:00.000Z';
+  const calls = (n: number, hits: number, confidence: number, category: Category) =>
+    Array.from({ length: n }, (_, i) => p(confidence, i < hits, T, category));
+
+  it('skips a top row that belongs to a category under 20', () => {
+    const resolved = [
+      ...calls(12, 5, 90, 'finance'), // 90 against 42%: the top row, but 12 in the category
+      ...calls(20, 12, 90, 'work'), // 90 against 60%: leans, 20 in the category
+    ];
+    expect(correctionTable(resolved).rows[0]).toMatchObject({ category: 'finance', direction: 'overconfident' });
+    expect(correctionLead(resolved)).toMatchObject({
+      category: 'work',
+      low: 80,
+      high: 100,
+      resolved: 20,
+      happened: 12,
+      direction: 'overconfident',
+    });
+    expect(correctionLead(resolved)?.category).toBe(furthestOffCategory(resolved)?.category);
+  });
+
+  it('names nothing when only a category under 20 has a row that leans', () => {
+    const resolved = [...calls(12, 5, 90, 'finance'), ...calls(20, 16, 80, 'work')];
+    expect(correctionTable(resolved).rows.some((r) => r.direction !== 'calibrated')).toBe(true);
+    expect(correctionLead(resolved)).toBeNull();
+  });
+
+  it('names nothing when Furthest off is a pooled lean, which has no range with 10', () => {
+    const resolved = [...calls(9, 5, 90, 'finance'), ...calls(9, 4, 70, 'finance'), ...calls(4, 2, 50, 'finance')];
+    expect(furthestOffCategory(resolved)).toMatchObject({ kind: 'pooled' });
+    expect(correctionLead(resolved)).toBeNull();
+  });
+
+  it('leads a category that leans both ways with its larger side', () => {
+    const resolved = [...calls(15, 7, 85, 'finance'), ...calls(20, 18, 65, 'finance')];
+    expect(correctionLead(resolved)).toMatchObject({ category: 'finance', low: 80, resolved: 15, happened: 7 });
+  });
+
+  it('follows Furthest off’s order: a leaning range before a pooled lean with a larger gap', () => {
+    const resolved = [
+      ...calls(9, 2, 90, 'health'), // health: no range has 10, pooled 75% said, 18% happened
+      ...calls(9, 2, 70, 'health'),
+      ...calls(4, 0, 50, 'health'),
+      ...calls(10, 6, 90, 'social'), // social: 90 against 60% over 10
+      ...calls(10, 7, 70, 'social'),
+    ];
+    expect(correctionLead(resolved)).toMatchObject({ category: 'social', low: 80 });
+  });
+
+  it('is carried on the summary', () => {
+    const resolved = calls(20, 12, 90, 'work');
+    expect(buildTrendSummary(resolved).correction_lead).toEqual(correctionLead(resolved));
   });
 });
 

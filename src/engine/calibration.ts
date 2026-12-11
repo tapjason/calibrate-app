@@ -206,6 +206,28 @@ export function perfectReference(resolved: readonly Prediction[]): PerfectRefere
   // of step 178: 400 simulations ran inside every write's transaction).
   const key = confidences.join(',');
   if (perfectCache && perfectCache.key === key) return perfectCache.value;
+  const value = simulatePerfect(confidences);
+  perfectCache = { key, value };
+  return value;
+}
+
+let perfectCache: { key: string; value: PerfectReference | null } | null = null;
+
+/**
+ * `perfectReference` without its cache: the same simulation, same seed, same
+ * answer for the same answers in the same order, and the single cached entry
+ * (the whole record's, which Insights reads) is neither read nor replaced.
+ * For a part of a record, as the Coach's drift gate scores each half of a
+ * category (1.3.0, A2, audit ruling round 3, item 4): through the cached call
+ * every Coach request would evict the whole record's entry and the next
+ * write would run its 400 simulations again.
+ */
+export function perfectReferenceUncached(resolved: readonly Prediction[]): PerfectReference | null {
+  return simulatePerfect(resolved.filter(isCalibratable).map((p) => p.confidence));
+}
+
+/** The simulation behind both: seeded (`simulatedRange`), so deterministic. */
+function simulatePerfect(confidences: readonly number[]): PerfectReference | null {
   // One points array, its outcomes rewritten per simulation.
   const points = confidences.map((confidence) => ({ confidence, yes: false }));
   const range = simulatedRange(
@@ -215,18 +237,14 @@ export function perfectReference(resolved: readonly Prediction[]): PerfectRefere
       return ratingOf(points);
     },
   );
-  const value = range
+  return range
     ? {
         typical: Math.round(range.median),
         low: Math.round(range.low),
         high: Math.round(range.high),
       }
     : null;
-  perfectCache = { key, value };
-  return value;
 }
-
-let perfectCache: { key: string; value: PerfectReference | null } | null = null;
 
 /** Each category's badge over these answers, worked out as the stats store does. */
 function badgesByCategory(resolved: readonly Prediction[]): Map<Prediction['category'], BadgeLevel> {

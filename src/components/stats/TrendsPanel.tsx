@@ -168,11 +168,9 @@ export function TrendsPanel({
  *    at 60–80%", the chart's words); anything else "no clear lean".
  */
 function rowRead(row: CategoryTrend | HorizonStat): string {
-  const read = recordRead(row.buckets, {
-    statedPercent: row.mean_confidence,
-    happenedPercent: row.hit_rate * 100,
-    direction: row.direction,
-  });
+  // The pooled answers come from the same buckets (recordRead): the row's
+  // own mean, share and lean.
+  const read = recordRead(row.buckets);
   if (read.kind === 'both') return 'leans both ways';
   if (read.kind === 'lean') return `${read.direction} at ${rangeLabel(read.range)}`;
   if (row.direction !== 'calibrated') return row.direction;
@@ -180,7 +178,7 @@ function rowRead(row: CategoryTrend | HorizonStat): string {
   // range it is that range's, as the chart says it: pooled closeness alone
   // read "well calibrated" over 90% calls that came true 57% of the time and
   // 50% calls that came true 86% (record audit of 1.2.0, round 4).
-  if (read.kind === 'calibrated' && read.close) {
+  if (read.kind === 'close') {
     return read.one ? `well calibrated at ${rangeLabel(read.shown)}` : 'well calibrated';
   }
   return 'no clear lean';

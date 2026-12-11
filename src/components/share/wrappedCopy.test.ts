@@ -138,7 +138,12 @@ describe('wrappedStory verdict', () => {
   // Blind playtest 2026-11-04 (runs 2, 3, 4): "well calibrated — 66%
   // confident, right 81%" read as a contradiction.
   it('says "no clear lean" when no band leans but the averages are 5 or more apart', () => {
-    const story = wrappedStory(summary([bucket(60, 20, 14, 70), bucket(80, 20, 18, 88)]));
+    // Two bands on the line and a thin one far off, so the 40 answers average
+    // the 68% said that `summary` prints (since 1.3.0 the read takes its
+    // pooled answers from the bands themselves, src/engine/read.ts).
+    const story = wrappedStory(
+      summary([bucket(60, 20, 14, 70), bucket(80, 11, 10, 88), bucket(20, 9, 8, 352 / 9)]),
+    );
     // D76: the voice pass's words, with luck still saying why.
     expect(story.verdict).toBe(
       'This year, no clear lean. You said about 68%, and 80% happened. On 40 answers, luck often moves it that far.',

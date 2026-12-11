@@ -616,6 +616,7 @@ describe('CalibrationView pattern lines', () => {
         nextBadges={{}}
         ratingRange={{ giveOrTake: 3, low: 84, high: 90 }}
         furthestOff={{
+          kind: 'pooled',
           category: 'finance',
           resolved: 21,
           happened: 9,
@@ -644,6 +645,7 @@ describe('CalibrationView pattern lines', () => {
         categoryStats={[]}
         nextBadges={{}}
         furthestOff={{
+          kind: 'pooled',
           category: 'finance',
           resolved: 21,
           happened: 9,
@@ -692,6 +694,7 @@ describe('CalibrationView pattern lines', () => {
         categoryStats={[]}
         nextBadges={{}}
         furthestOff={{
+          kind: 'pooled',
           category: 'finance',
           resolved: 21,
           happened: 9,
@@ -813,7 +816,7 @@ describe('CalibrationView step 173', () => {
         categoryStats={[cat('health', 22, { calibration_score: 80.4 })]}
         nextBadges={{}}
         categoryRanges={{ health: { giveOrTake: 6, low: 74, high: 86 } }}
-        furthestOff={{ category: 'health', resolved: 22, happened: 15, mean_stated: 88, actual_rate: 15 / 22, direction: 'overconfident' }}
+        furthestOff={{ kind: 'pooled', category: 'health', resolved: 22, happened: 15, mean_stated: 88, actual_rate: 15 / 22, direction: 'overconfident' }}
       />,
     );
     expect(getByTestId('stats-furthest-off')).not.toHaveTextContent(/That gap/);

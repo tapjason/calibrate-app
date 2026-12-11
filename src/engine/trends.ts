@@ -11,7 +11,7 @@
 
 import { computeCalibrationPoints, computeRatingRange, type CalibrationPoint } from './calibration';
 import { localDayNumber, localParts } from './localTime';
-import { classifyDirection } from './patterns';
+import { classifyDirection, furthestOffCategory, missRange } from './patterns';
 import {
   MIN_N_BAND,
   MIN_N_CATEGORY,
@@ -168,6 +168,13 @@ export interface TrendSummary {
   corrections: CorrectionRow[];
   /** When `corrections` is empty: the band closest to qualifying, or null. */
   correction_progress: CorrectionProgress | null;
+  /**
+   * The range the table's lead sentence names ("In finance, your 80–100% has
+   * come true 47% of the time."), or null: Furthest off's category and the
+   * range its gap is (`correctionLead`, 1.3.0). May sit outside the five
+   * rows, which still list categories under 20.
+   */
+  correction_lead: CorrectionRow | null;
 }
 
 const BUCKET_WIDTH = 20;
@@ -441,6 +448,33 @@ export function correctionTable(
   return { rows: rows.slice(0, limit), progress: rows.length > 0 ? null : progress };
 }
 
+/**
+ * The correction table's lead (1.3.0, audit rulings N-8, round 2): the range
+ * that leans in the category Insights' Furthest off names, or null. Taken
+ * from `furthestOffCategory` itself, so it has the same 20-answer category
+ * gate and the same order (`compareMisses`) and can't name another category:
+ * the top leaning row by gap alone could belong to a category of 12 answers
+ * while Furthest off named one of 40. For a category that leans both ways,
+ * the side with the larger gap (`missRange`). Null when Furthest off names
+ * none, or names a pooled lean, which has no range with 10 to lead with.
+ */
+export function correctionLead(resolved: readonly Prediction[]): CorrectionRow | null {
+  const miss = furthestOffCategory(resolved);
+  const range = miss ? missRange(miss) : null;
+  if (!miss || !range) return null;
+  return {
+    category: miss.category,
+    low: range.low,
+    high: range.high,
+    stated_mean: range.stated_confidence_mean,
+    actual_rate: range.actual_rate,
+    resolved: range.total_resolved,
+    happened: range.resolved_yes,
+    error: range.bucket_error,
+    direction: range.direction,
+  };
+}
+
 /** Everything the Plus analytics surface needs, in one pass-friendly call. */
 export function buildTrendSummary(resolved: readonly Prediction[]): TrendSummary {
   const corrections = correctionTable(resolved);
@@ -453,5 +487,6 @@ export function buildTrendSummary(resolved: readonly Prediction[]): TrendSummary
     horizons: horizonTrends(resolved),
     corrections: corrections.rows,
     correction_progress: corrections.progress,
+    correction_lead: correctionLead(resolved),
   };
 }

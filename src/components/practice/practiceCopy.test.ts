@@ -258,17 +258,24 @@ describe('practiceRecordCopy', () => {
     });
 
     it('says the pooled lean when no range has 10 and the engine names one', () => {
-      // A record built by hand: no range at 10, the pooled read too sure.
-      expect(
-        practiceRecordCopy(
-          record({ answered: 20, days: 5, direction: 'overconfident', mean_confidence: 85, accuracy: 0.5 }),
-        ).headline,
-      ).toBe('In trivia, you run overconfident');
-      expect(
-        practiceRecordCopy(
-          record({ answered: 20, days: 5, direction: 'underconfident', mean_confidence: 55, accuracy: 0.85 }),
-        ).headline,
-      ).toBe('In trivia, you run underconfident');
+      // No range at 10, the pooled read too sure: 9 at 90% (4 right), 9 at
+      // 70% (3), 2 at 50% (1). Scored by the engine, since 1.3.0 reads the
+      // pooled answers from the record's own ranges (src/engine/read.ts).
+      const sure = scorePractice([
+        ...Array.from({ length: 9 }, (_, i) => answer(90, i < 4)),
+        ...Array.from({ length: 9 }, (_, i) => answer(70, i < 3)),
+        ...Array.from({ length: 2 }, (_, i) => answer(50, i < 1)),
+      ]);
+      expect(sure.direction).toBe('overconfident');
+      expect(practiceRecordCopy(sure).headline).toBe('In trivia, you run overconfident');
+      // Too cautious: 9 at 55% and 9 at 30% all right, 2 at 70% both right.
+      const cautious = scorePractice([
+        ...Array.from({ length: 9 }, () => answer(55, true)),
+        ...Array.from({ length: 9 }, () => answer(30, true)),
+        ...Array.from({ length: 2 }, () => answer(70, true)),
+      ]);
+      expect(cautious.direction).toBe('underconfident');
+      expect(practiceRecordCopy(cautious).headline).toBe('In trivia, you run underconfident');
     });
   });
 

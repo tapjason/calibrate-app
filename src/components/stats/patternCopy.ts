@@ -1,12 +1,26 @@
 // The words for naming the pattern on Insights (roadmap D37). Pure, so tests
 // hold the words to the numbers; the numbers come from the engine.
 
-import { matchedPercent } from '@/components/stats/chartTakeaway';
+import { matchedPercent, naturalFrequency } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
 import type { CategoryMiss, WeekChange } from '@/store/statsStore';
 import { BADGE_META, BADGE_SCORE_BAR } from '@/constants/badges';
 import type { BadgeLevel, BucketStat } from '@/types';
 import { categoryTitle } from '@/store/categoryStore';
+
+/**
+ * The range a range-read miss is worded from until its own words land
+ * (1.3.0, A1: core-domain's placeholder, mobile-ui's to replace): the leaning
+ * range, or for both ways the side with the larger gap. Null for a pooled
+ * miss, which keeps the words it had.
+ */
+function placeholderRange(miss: CategoryMiss): BucketStat | null {
+  if (miss.kind === 'range') return miss.range;
+  if (miss.kind === 'both') {
+    return miss.cautious.bucket_error > miss.sure.bucket_error ? miss.cautious : miss.sure;
+  }
+  return null;
+}
 
 /**
  * "Furthest off: finance. You said about 85%, and 9 of 21 happened." The
@@ -18,6 +32,9 @@ export function furthestOffLine(
   /** The name to show, when a screen hides it (D62); else its title. */
   name: string = categoryTitle(miss.category),
 ): string {
+  const range = placeholderRange(miss);
+  if (range) return `Furthest off: ${name}. ${naturalFrequency(range)}`;
+  if (miss.kind !== 'pooled') return `Furthest off: ${name}.`;
   const said = Math.round(miss.mean_stated);
   return `Furthest off: ${name}. You said about ${said}%, and ${miss.happened} of ${miss.resolved} happened.`;
 }
@@ -30,7 +47,9 @@ export function furthestOffLine(
  * since D76, in the words it had.
  */
 export function furthestOffDetail(miss: CategoryMiss, badge?: FurthestOffBadge | null): string {
-  const line = `About ${matchedPercent(miss.actual_rate)}% would have matched.`;
+  const range = placeholderRange(miss);
+  const rate = range ? range.actual_rate : miss.kind === 'pooled' ? miss.actual_rate : 0;
+  const line = `About ${matchedPercent(rate)}% would have matched.`;
   return badge ? `${line} ${badgeClause(badge)}` : line;
 }
 

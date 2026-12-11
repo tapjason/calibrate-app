@@ -4,6 +4,7 @@ import { coachSample, furthestOffDetail, furthestOffLine, weekChangeLine } from 
 
 describe('furthestOffLine (roadmap D37)', () => {
   const finance = {
+    kind: 'pooled' as const,
     category: 'finance' as const,
     resolved: 21,
     happened: 9,
@@ -119,6 +120,7 @@ describe('coachSample (roadmap D37)', () => {
 // read as contradicting itself (blind playtest 2026-11-12f, finding 5).
 describe('furthestOffLine with the badge it sits beside', () => {
   const miss = {
+    kind: 'pooled' as const,
     category: 'health' as const,
     resolved: 22,
     happened: 15,

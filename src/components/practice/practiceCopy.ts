@@ -96,16 +96,13 @@ function practiceHeadline(read: RecordRead): string {
   if (read.kind === 'lean') {
     return `In trivia, you run ${read.direction} at ${rangeLabel(read.range)}`;
   }
-  if (read.kind === 'calibrated') {
-    // `close` covers the pooled answers too (recordRead).
-    if (read.close) {
-      return read.one
-        ? `In trivia, you’re close to calibrated at ${rangeLabel(read.shown)}`
-        : 'In trivia, you’re close to calibrated';
-    }
-    return 'In trivia, no clear lean yet';
+  // `close` covers the pooled answers too (recordRead, D89 row 3a).
+  if (read.kind === 'close') {
+    return read.one
+      ? `In trivia, you’re close to calibrated at ${rangeLabel(read.shown)}`
+      : 'In trivia, you’re close to calibrated';
   }
-  if (read.direction === 'overconfident' || read.direction === 'underconfident') {
+  if (read.kind === 'pooled_lean') {
     return `In trivia, you run ${read.direction}`;
   }
   return 'In trivia, no clear lean yet';
@@ -130,13 +127,9 @@ export function practiceRecordCopy(record: PracticeRecord): { headline: string; 
   const said = `${Math.round(record.mean_confidence)}%`;
   const right = pct(record.accuracy);
   return {
-    headline: practiceHeadline(
-      recordRead(record.buckets, {
-        statedPercent: record.mean_confidence,
-        happenedPercent: record.accuracy * 100,
-        direction: record.direction,
-      }),
-    ),
+    // The pooled answers are read from the same buckets (recordRead), which
+    // hold every answer: the same mean, share and lean as `record`'s.
+    headline: practiceHeadline(recordRead(record.buckets)),
     detail: `${answered}: ${said} sure on average, right ${right} of the time.`,
   };
 }

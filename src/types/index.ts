@@ -555,7 +555,20 @@ export interface CoachContext {
     calibration_score: number;
     mean_stated_confidence: number;
     actual_rate: number;
+    /**
+     * A lean only where a range with 10 answers leans that way and the
+     * category's pooled answers lean the same way, or no range has 10 and the
+     * pooled answers lean (D89, 1.3.0; `coachLean` in src/engine/read.ts).
+     */
     direction: Direction;
+    /**
+     * Beside `direction: 'calibrated'` only, from 20 scored answers in the
+     * category (1.3.0, A1): `close` (every range with 10 and the pooled answers
+     * fewer than 5 whole points off), `no_lean` (no clear lean), `mixed`
+     * (ranges lean different ways, or a range leans and the pooled answers
+     * don't agree). Absent: a build before 1.3.0, a lean, or under 20.
+     */
+    read?: 'close' | 'no_lean' | 'mixed';
   }>;
   /** Deterministic patterns from the L3 engine (e.g. day-of-week accuracy). */
   patterns: Array<{ kind: string; value: number }>;

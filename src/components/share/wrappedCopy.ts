@@ -242,11 +242,9 @@ function verdictLine(
     closeToSaid(stated, hitRate)
       ? `${w}, no clear lean. ${saidAbout}`
       : `${w}, no clear lean. ${saidAbout} On ${summary.resolved} answers, luck often moves it that far.`;
-  const read = recordRead(summary.buckets, {
-    statedPercent: summary.mean_confidence,
-    happenedPercent: summary.hit_rate * 100,
-    direction: summary.direction,
-  });
+  // The pooled answers come from the same buckets (recordRead): the window's
+  // own mean, share and lean, as `summary` carries them.
+  const read = recordRead(summary.buckets);
 
   // Both sides, as Insights names them (D37): the year card named only
   // "overconfident at 80–100%" over the same 148 answers Insights read as too
@@ -271,7 +269,11 @@ function verdictLine(
   // clear lean"), and the averages too (`recordRead`'s `close`); averages
   // close enough could otherwise call a record "well calibrated" that
   // Insights reads as "no clear lean" (record audit 2026-11-10).
-  return read.close ? `${w}, ${VERDICTS.calibrated} — ${averages}` : noLean();
+  // 1.3.0 (A1): kept as it was until the recap's own D89 words land, a
+  // pooled read included (`pooled_no_lean` with the averages close; rulings
+  // say "no clear lean" there, mobile-ui's change).
+  const close = read.kind === 'close' || (read.kind === 'pooled_no_lean' && read.pooled.close);
+  return close ? `${w}, ${VERDICTS.calibrated} — ${averages}` : noLean();
 }
 
 /**
