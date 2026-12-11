@@ -225,3 +225,60 @@ the repo's lockstep fixtures.
 
 N-4 (answered yes, to be confirmed before the deploy). The edited Furthest off lines (S-3) and the How
 scoring works clause (S-5) are small edits to approved copy and are shown to him with the build.
+
+---
+
+# Round 3 (record audit, 2026-12-10, the last round): wording gaps; final rulings
+
+Round 3 found no design problem left, only rulings that were necessary but not sufficient. All five are
+adopted below as written by the auditor; this is the text the builders follow. Three rounds is the limit: the
+built code is audited when the owner calls the 1.3.0 review, with every sentence below as a lockstep fixture.
+A standing weakness, for the owner to weigh after 1.3.0: the Coach's validators are deny-lists of wording, so
+each audit finds new paraphrases; an allow-list of sentence shapes would end that and is a redesign
+(`COACH_AGENT.md`).
+
+1. **Close and match wording (R12).** `CLOSE_WORDS` gains, in both files: close match, a match, matches,
+   matched, in line with, lines up, on the mark, on target, spot on, right where you say, land(s) where you
+   say, tracks what happens, about right, bang on, dead on, and their inflections, taken from the auditor's
+   nine round 2 sentences. They are refused for a category whose `read` is `mixed` or `no_lean` **whatever the
+   insight's type** (`strength`, `pattern` or any other); and a `strength` insight about a category is kept
+   only where its `read` is absent or `close`. The fixture runs each of the nine sentences typed as `strength`
+   and as `pattern` against a `mixed` and a `no_lean` entry and expects a drop each time.
+2. **Rule (1), change and time words (R12).** The list also holds: up from, down from, from … to, gone from,
+   went from; becoming, turning, growing (with the other verbs of becoming); up to two words between the verb
+   of becoming and the "-er" word ("getting much sharper"); "now" before a verb ("now scores"); started,
+   started out, began, when you started, as before; anymore (one word, beside "any more"). Deliberate
+   over-drops, pinned by tests: an encouragement that says "this week" is dropped; a month is matched only as
+   a capitalised month name that is not sentence-initial "May" used as a verb (so "You may be running too
+   sure…" stays).
+3. **Rule (2), day words (R12).** A part of the week (weekend, weekdays, midweek, start of the week and the
+   rest of that list) always drops the insight: the context holds only single days. A single weekday is kept
+   only if `weakest_day_score` is citable, the day is `weakest_day_of_week`, and the words that describe it
+   come from an allow-list (weakest, trickiest, shakiest, furthest off, lowest, hardest, off); any other
+   describing word for the day drops it.
+4. **The mix-adjusted drift gate, fully specified.** On the phone, a drift is put in the context only if, in
+   this order: each half has 20 (as `categoryDrift` splits them, by `resolved_at`); the drift as shown (whole
+   points, after `asShown`) is more than 5 and passes the closed-form gate; `perfectReference` returns a
+   typical score for both halves (a non-caching call; null withholds the drift); and
+   `drift − (typical(newer) − typical(older))` has the drift's sign and passes the same closed-form test. The
+   server and both validators keep the closed-form gate alone, so anything the phone sends also passes them.
+   Before the owner's deploy an older server may still cite nothing new: the phone only ever sends less.
+5. **The announced week (R11).**
+   - **Two records.** The phone keeps the *announced* week (`weekStart`, `weekEnd` of the digest moment that
+     has most recently passed) and, separately, the *next* scheduled one. A re-plan writes only the next; the
+     announced one is replaced when the next moment passes. The row, the card and Share read the announced
+     week. Both are kept whether or not the digest or notifications are on (the moment comes from the digest
+     day and time settings).
+   - **The fixed window applies while the row shows** (from the moment to the end of the next local day, and
+     only if that week has a scored answer), on every route: the row, a tap on the digest, Share's "This
+     week". At any other time, every route, a tap on an old delivered digest included, opens the rolling seven
+     days as today, so the card's "This week" is always true. A late tap is not an exception.
+   - **Re-planning** compares against iOS's pending requests, not a remembered copy (a phone restored from a
+     backup can have the copy and no requests).
+   - Accepted and pinned by tests: a correction after the digest fires (text old, row and card new); a change
+     of digest day while the row shows (that week's row and card stay; the following week overlaps once); the
+     first digest (start is the moment minus seven calendar days); a daylight-saving week (167 or 169 hours;
+     the weeks still tile).
+6. **Tests to pin beyond the fixtures:** half-open boundaries at both ends; badges as of `weekStart` and
+   `weekEnd` with a correction keeping the first answer's time; Trends' lead skipping a top row that belongs
+   to a category under 20.
