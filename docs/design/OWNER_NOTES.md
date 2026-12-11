@@ -93,6 +93,7 @@ deleting the RevenueCat customer resets it).
 ## Change log
 
 - **2026-12-10:** his decisions on the 1.3.0 plan (`research/plan-1.3.0-2026-12.md`): Coarse Location yes (RevenueCat's IP country), range by range decides a lean (D89), 1.3.0 aims at the New Year window, positioning stays self-knowledge in Productivity (D88). One name for the overall number is open: he asked for a recommendation ("rating"; cards say "Calibration rating").
+- **2026-12-10 (later):** he approved the four new lean sentences of `research/design-1.3.0-leans-coach-2026-12.md` (Furthest off both ways and "On average…", the recap's "no clear lean in any one range", Trends' "overconfident on average") and called the record and policy auditors on both 1.3.0 designs. Still open with him: the "So far" and digest words (he asked for them again), and the one name for the overall number.
 - **2026-12-09:** 1.2.0 (build 24) is live. New #66 (the campaign links paused, his words) and #67 (the app preview video, v3 and v4, made, waiting on his viewing and on 1.2.1); #63 says paused. 1.2.1 begun on `builder/1.2.1`.
 - **2026-12-07:** build 24's phone checks passed ("the fixes all pass"). New #65 (the paywall hides Annual's free month from his sandbox Apple ID): a fix was built, then withdrawn at his word; D62 stays. Build 24 is the one to submit.
 - **2026-12-06, compacted** at his request ("reduce context needed"): shipped notes to one line, the change log
