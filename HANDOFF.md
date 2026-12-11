@@ -2,7 +2,40 @@
 
 What a new session needs to pick up the work. Overwritten each PR; the history is in git.
 
-## Now (2026-12-09)
+## 1.3.0 in progress (2026-12-11)
+
+- Branch `builder/1.3.0`, from `builder/1.2.1` (1.2.1 build 26 is uploaded; the owner has not yet said it is
+  in review, so `submitted-1.2.1` is not tagged and nothing is merged). Nothing pushed.
+- The plan: `docs/design/research/plan-1.3.0-2026-12.md`. The designs and what three record-audit rounds and
+  one policy audit ruled: `docs/design/research/design-1.3.0-leans-coach-2026-12.md`,
+  `design-1.3.0-first-weeks-2026-12.md` and **`design-1.3.0-audit-rulings-2026-12.md` (wins over both)**.
+  Decisions: D88 (positioning), D89 (range by range decides a lean), D90 ("your rating"). Target: the New Year
+  window, 28 December to 10 January.
+- **Built and committed, each with `check.sh` passing** (Opus at xhigh throughout): C1 names (eacdb9e); A3
+  the paywall's Trends line and C3 the Rate Fairly Sure row (4575760); A1 and A2 engine (dcac86b, 96592f5),
+  Coach context, validators and server (d6a9724, **not deployed**), words (532faa5).
+- **Not built yet:** B1 ("So far" on Today) and B2 (the recap in the digest, the "Your week" row), C2
+  (counted links on text shares), A4 (the notice sheet; cuttable), C4 (What leaves this phone), A5 (Coarse
+  Location in the manifest; the owner first confirms the live label says Linked, Analytics only), B3 (starter
+  ideas after the first prediction; first to cut), version 1.3.0 in `app.json`, the policy's §3 clause and §5
+  digest sentence, the store description's Trends line, review notes, BUILT_LOG rows.
+- **Nothing in 1.3.0 has been seen on a screen**: no web playtest, no simulator, no phone. Owed before a
+  build: `/playtest` at 320 and 375 wide in both appearances (the Help row, the paywall and teaser lines, the
+  card's "Calibration rating 87/100", Furthest off's three shapes with a long category name, Trends rows, the
+  recap card).
+- **Owner, when A1 and A2 are merged:** `npx supabase functions deploy coach` (either order with the build;
+  it also gates 1.2.x builds). Confirm `WITHHOLD_UNREAD_CALIBRATED` (`contract.ts`, on) with him first. No
+  live Coach call has been made with the new prompt.
+- **Known and left in 1.3.0's work:** the Coach validators are deny-lists (each audit found new paraphrases;
+  an allow-list of sentence shapes is a redesign for after 1.3.0); "worst" is not among the allowed words for
+  the weakest day (add with the next `src/ai` change); the recap's "luck often moves it that far" can still
+  show when the averages are exactly 5 apart and beyond luck at large counts (needs a luck flag on
+  `PooledAnswers`); DESIGN_SYSTEM §7.16 still describes Trends' pooled fallback without "on average".
+- His wording approvals of 2026-12-10 and the two small edits made to approved sentences since (Furthest
+  off's "Of 16 finance calls at 80–100%, 9 happened." and "There, too sure…"; How scoring works' "on average"
+  clause) are in `docs/design/OWNER_NOTES.md`'s change log and the rulings file.
+
+## Before 1.3.0 (2026-12-09)
 
 - Branch `builder/1.2.1`, from `master`; the 1.2.1 changes below are committed, not pushed.
 - Live: 1.2.0 (build 24). Local only, nothing pushed: tag `submitted-1.2.0` at 905dbe4 (the commit build 24 was
