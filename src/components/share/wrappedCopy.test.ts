@@ -138,32 +138,27 @@ describe('wrappedStory verdict', () => {
   // Blind playtest 2026-11-04 (runs 2, 3, 4): "well calibrated — 66%
   // confident, right 81%" read as a contradiction.
   it('says "no clear lean" when no band leans but the averages are 5 or more apart', () => {
-    // Two bands on the line and a thin one far off, so the 40 answers average
-    // the 68% said that `summary` prints (since 1.3.0 the read takes its
-    // pooled answers from the bands themselves, src/engine/read.ts).
-    const story = wrappedStory(
-      summary([bucket(60, 20, 14, 70), bucket(80, 11, 10, 88), bucket(20, 9, 8, 352 / 9)]),
-    );
+    // 77% said, 12 of 21 (57%) at 60–80%, inside luck; 88% said, 18 of 20 at
+    // 80–100%: no band leans and the 41 together don't either.
+    const calls = (confidence: number, n: number, yes: number) =>
+      Array.from({ length: n }, (_, i) => ({ confidence, yes: i < yes }));
+    const { buckets } = computeCalibrationPoints([...calls(70, 21, 12), ...calls(88, 20, 18)]);
     // D76: the voice pass's words, with luck still saying why.
-    expect(story.verdict).toBe(
-      'This year, no clear lean. You said about 68%, and 80% happened. On 40 answers, luck often moves it that far.',
+    expect(wrappedStory(summary(buckets)).verdict).toBe(
+      'This year, no clear lean. You said about 79%, and 73% happened. On 41 answers, luck often moves it that far.',
     );
   });
 
-  it('names the whole window’s lean when no single band has enough to show it', () => {
-    const story = wrappedStory({
-      // Each band inside its luck range at 10–12 answers, as the engine's
-      // rule (D35) would read them; the 22 together are not.
-      ...summary([
-        { ...bucket(60, 12, 10, 66), direction: 'calibrated' },
-        { ...bucket(80, 10, 9, 85), direction: 'calibrated' },
-      ]),
-      mean_confidence: 66,
-      direction: 'underconfident',
-    });
-    expect(story.verdict).toBe(
-      'This year, you ran underconfident — 66% confident on average, and 86% happened.',
+  // D89 (1.3.0, A1): two bands on the line and a thin one far off, so the 40
+  // answers together lean beyond luck (68% said, 80% happened). A band with
+  // 10 decides, so no lean; and "luck often moves it that far" would be false
+  // of the averages, so the sentence says where the lean isn't shown.
+  it('says no band shows it when the averages lean but no band of 10 does', () => {
+    const story = wrappedStory(
+      summary([bucket(60, 20, 14, 70), bucket(80, 11, 10, 88), bucket(20, 9, 8, 352 / 9)]),
     );
+    expect(story.verdict).toBe('This year, no clear lean in any one range. You said about 68%, and 80% happened.');
+    expect(story.verdict).not.toMatch(/luck often moves/);
   });
 
   // Record audit 2026-11-10: the band with the biggest gap was inside luck,
@@ -261,10 +256,86 @@ describe('wrappedStory verdict, by recordRead', () => {
     );
   });
 
-  it('names the pooled lean when the only range with 10 is on the line', () => {
+  // D89 (1.3.0): a range with 10 decides; the pooled answers name a lean
+  // only when no range has 10.
+  it('names no lean when the only range with 10 is on the line, though the averages lean', () => {
     expect(wrappedStory(year([[70, 12, 8], [90, 8, 2]])).verdict).toBe(
-      'This year, you ran overconfident — 78% confident on average, and 50% happened.',
+      'This year, no clear lean in any one range. You said about 78%, and 50% happened.',
     );
+  });
+});
+
+// D89 (1.3.0, A1): the design's fixtures F1–F8 (design-1.3.0-leans-coach
+// §4), one record each, week and year: the recap's verdict, as the owner
+// approved its words on 2026-12-10.
+describe('wrappedStory verdict, the D89 fixtures', () => {
+  const record = (span: 'week' | 'year', groups: [number, number, number][]): WrappedSummary => {
+    const points = groups.flatMap(([confidence, n, yes]) =>
+      Array.from({ length: n }, (_, i) => ({ confidence, yes: i < yes })),
+    );
+    const { buckets } = computeCalibrationPoints(points);
+    const mean = points.reduce((s, pt) => s + pt.confidence, 0) / points.length;
+    const hit = points.filter((pt) => pt.yes).length / points.length;
+    return {
+      ...summary(buckets),
+      span,
+      mean_confidence: mean,
+      direction: classifyDirection(mean, hit, points.length),
+    };
+  };
+  const F: Record<string, [number, number, number][]> = {
+    F1: [[85, 15, 7], [65, 20, 18]],
+    F2: [[90, 12, 7], [65, 10, 8], [50, 8, 6]],
+    F2b: [[90, 16, 9], [70, 10, 7]],
+    F3: [[70, 14, 8], [90, 14, 11]],
+    F4: [[90, 9, 5], [70, 9, 4], [50, 4, 2]],
+    F5: [[90, 9, 8], [70, 9, 6], [50, 4, 2]],
+    F6: [[70, 20, 14], [90, 12, 11], [30, 9, 8]],
+    F7: [[70, 20, 14], [90, 12, 11]],
+    F8: [[70, 20, 13], [90, 20, 18]],
+  };
+  const EXPECTED: Record<string, string> = {
+    F1: 'you ran too sure at 80–100% and too cautious at 60–80%.',
+    // F2 (band edge): the 80–100% range leans though the averages are close.
+    F2: 'you ran overconfident at 80–100%.',
+    F2b: 'you ran overconfident at 80–100%.',
+    // F3 (band edge): every range tilts the same way and none clears its
+    // band; the 28 together lean, the cost D89 names.
+    F3: 'no clear lean in any one range. You said about 80%, and 68% happened.',
+    F4: 'you ran overconfident — 75% confident on average, and 50% happened.',
+    F5: 'no clear lean. You said about 75%, and 73% happened.',
+    F6: 'no clear lean in any one range. You said about 67%, and 80% happened.',
+    F7: 'you ran well calibrated — 78% confident on average, and 78% happened.',
+    F8: 'no clear lean. You said about 80%, and 78% happened.',
+  };
+
+  it.each(Object.keys(F))('%s, week and year', (name) => {
+    expect(wrappedStory(record('year', F[name])).verdict).toBe(`This year, ${EXPECTED[name]}`);
+    expect(wrappedStory(record('week', F[name])).verdict).toBe(`This week, ${EXPECTED[name]}`);
+  });
+
+  it('says "well calibrated" for F7 alone, never for F5 or F6', () => {
+    for (const name of Object.keys(F)) {
+      const verdict = wrappedStory(record('year', F[name])).verdict ?? '';
+      expect(/well calibrated/.test(verdict)).toBe(name === 'F7');
+    }
+  });
+
+  // Ruling N-5: the recap never names the range for "well calibrated", even
+  // when only one range has 10 (the chart then does).
+  it('never names a range for "well calibrated"', () => {
+    const one = record('year', [[70, 20, 14], [30, 4, 1]]);
+    expect(wrappedStory(one).verdict).toBe(
+      'This year, you ran well calibrated — 63% confident on average, and 63% happened.',
+    );
+  });
+
+  // The luck sentence only where the averages are inside luck (F3 and F6
+  // lean beyond it).
+  it('says "luck often moves it that far" only of averages luck allows', () => {
+    for (const name of ['F3', 'F6']) {
+      expect(wrappedStory(record('year', F[name])).verdict).not.toMatch(/luck often moves/);
+    }
   });
 });
 

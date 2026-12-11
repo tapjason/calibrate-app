@@ -1,4 +1,7 @@
-import type { BucketStat, Direction } from '@/types';
+import { furthestOffCategory } from '@/engine/patterns';
+import { useCategoryStore } from '@/store/categoryStore';
+import type { CategoryMiss } from '@/store/statsStore';
+import type { BucketStat, Category, Direction, Prediction } from '@/types';
 
 import { coachSample, furthestOffDetail, furthestOffLine, weekChangeLine } from './patternCopy';
 
@@ -13,13 +16,14 @@ describe('furthestOffLine (roadmap D37)', () => {
     direction: 'overconfident' as const,
   };
 
-  // D76: the page keeps what was said and what happened.
+  // D76: the page keeps what was said and what happened; since 1.3.0 (D89) a
+  // pooled lean says it is the average.
   it('names the category, what was said and what happened', () => {
     expect(furthestOffLine(finance)).toBe(
-      'Furthest off: Finance. You said about 85%, and 9 of 21 happened.',
+      'Furthest off: Finance. On average you said about 85%, and 9 of 21 happened.',
     );
     expect(furthestOffLine(finance, 'Your own category')).toBe(
-      'Furthest off: Your own category. You said about 85%, and 9 of 21 happened.',
+      'Furthest off: Your own category. On average you said about 85%, and 9 of 21 happened.',
     );
   });
 
@@ -27,6 +31,114 @@ describe('furthestOffLine (roadmap D37)', () => {
   it('keeps what would have matched for the detail', () => {
     expect(furthestOffLine(finance)).not.toMatch(/would have matched/);
     expect(furthestOffDetail(finance)).toBe('About 45% would have matched.');
+  });
+});
+
+// D89 (1.3.0, A1): one shape per read, from the engine's own misses (design
+// §3.2, the owner's words of 2026-12-10 as edited under audit ruling S-3).
+describe('furthestOffLine and its detail, by read (D89)', () => {
+  let seq = 0;
+  /** One category's scored answers from [confidence, n, happened] groups. */
+  const record = (category: Category, ...groups: Array<[number, number, number]>): Prediction[] =>
+    groups.flatMap(([confidence, n, yes]) =>
+      Array.from({ length: n }, (_, i) => {
+        seq += 1;
+        return {
+          id: `p${seq}`,
+          user_id: 'u1',
+          title: 'x',
+          category,
+          confidence,
+          created_at: '2026-09-01T12:00:00.000Z',
+          due_date: '2026-09-03T12:00:00.000Z',
+          status: i < yes ? 'resolved_yes' : 'resolved_no',
+          resolved_at: '2026-09-03T12:00:00.000Z',
+          reflection: null,
+          integrity_bonus: false,
+        } satisfies Prediction;
+      }),
+    );
+  const missOf = (...args: Parameters<typeof record>): CategoryMiss => furthestOffCategory(record(...args))!;
+  const silver = { level: 'forecaster' as const, score: 76, giveOrTake: 5 };
+
+  afterEach(() => useCategoryStore.setState({ defs: [] }));
+
+  it('one range leans (F2b): the range, tied to the category', () => {
+    const miss = missOf('finance', [90, 16, 9], [70, 10, 7]);
+    expect(miss.kind).toBe('range');
+    expect(furthestOffLine(miss)).toBe('Furthest off: Finance. Of 16 finance calls at 80–100%, 9 happened.');
+    expect(furthestOffDetail(miss)).toBe('About 55% would have matched.');
+    expect(furthestOffDetail(miss, silver)).toBe(
+      'About 55% would have matched. That gap is already in its score, 76, which still clears Silver’s 70 at its low end.',
+    );
+  });
+
+  it('both ways (F1): the chart’s sides, then its both-sides subtitle', () => {
+    const miss = missOf('finance', [85, 15, 7], [65, 20, 18]);
+    expect(miss.kind).toBe('both');
+    expect(furthestOffLine(miss)).toBe(
+      'Furthest off: Finance. There, too sure at 80–100% and too cautious at 60–80%.',
+    );
+    expect(furthestOffDetail(miss)).toBe(
+      'Of 15 things you called 80–100% likely, 7 happened; about 45% would have matched. ' +
+        'Of 20 at 60–80%, 18 happened; about 90% would have matched.',
+    );
+    // Two gaps, so the badge clause says "Those gaps are".
+    expect(furthestOffDetail(miss, silver)).toBe(
+      'Of 15 things you called 80–100% likely, 7 happened; about 45% would have matched. ' +
+        'Of 20 at 60–80%, 18 happened; about 90% would have matched. ' +
+        'Those gaps are already in its score, 76, which still clears Silver’s 70 at its low end.',
+    );
+    // Bronze's clause names no gap, so it reads the same either way.
+    expect(furthestOffDetail(miss, { level: 'tracker', score: 64, giveOrTake: 6 })).toMatch(
+      / Its score, 64, give or take 6, isn’t above 70 at its low end yet, so it has the Bronze badge, which counts answers only\.$/,
+    );
+  });
+
+  it('no range has 10 (F4): the pooled answers, said as the average', () => {
+    const miss = missOf('finance', [90, 9, 5], [70, 9, 4], [50, 4, 2]);
+    expect(miss.kind).toBe('pooled');
+    expect(furthestOffLine(miss)).toBe('Furthest off: Finance. On average you said about 75%, and 11 of 22 happened.');
+    expect(furthestOffDetail(miss)).toBe('About 50% would have matched.');
+    expect(furthestOffDetail(miss, silver)).toBe(
+      'About 50% would have matched. That gap is already in its score, 76, which still clears Silver’s 70 at its low end.',
+    );
+  });
+
+  it('counts "all" when every call in the range happened, as the chart does', () => {
+    // 30 at 65%, all 30 happened: too cautious at 60–80%.
+    const miss = missOf('health', [65, 30, 30]);
+    expect(furthestOffLine(miss)).toBe('Furthest off: Health. Of 30 health calls at 60–80%, all 30 happened.');
+  });
+
+  it('says one call in the singular', () => {
+    // The engine never names a range under 10; the words still count right.
+    const one = missOf('finance', [90, 16, 9], [70, 10, 7]);
+    if (one.kind !== 'range') throw new Error('expected a range');
+    const single: CategoryMiss = { ...one, range: { ...one.range, total_resolved: 1, resolved_yes: 0 } };
+    expect(furthestOffLine(single)).toBe('Furthest off: Finance. Of 1 finance call at 80–100%, 0 happened.');
+  });
+
+  // Ruling S-3: an added category reads by its name, as the track record's
+  // "Side business calls" does (`categoryLabel`).
+  it('names an added or renamed category inside the sentence by its label', () => {
+    useCategoryStore.setState({
+      defs: [
+        {
+          id: 'c-side' as Category,
+          user_id: 'u1',
+          name: 'Side business',
+          icon: null,
+          hidden: false,
+          position: 0,
+          created_at: '2026-11-01T00:00:00.000Z',
+        },
+      ],
+    });
+    const miss = missOf('c-side' as Category, [90, 16, 9], [70, 10, 7]);
+    expect(furthestOffLine(miss)).toBe(
+      'Furthest off: Side business. Of 16 Side business calls at 80–100%, 9 happened.',
+    );
   });
 });
 
@@ -129,7 +241,7 @@ describe('furthestOffLine with the badge it sits beside', () => {
     direction: 'overconfident' as const,
   };
   it('says the gap is already in the score, which still clears the tier', () => {
-    expect(furthestOffLine(miss)).toBe('Furthest off: Health. You said about 88%, and 15 of 22 happened.');
+    expect(furthestOffLine(miss)).toBe('Furthest off: Health. On average you said about 88%, and 15 of 22 happened.');
     expect(furthestOffDetail(miss, { level: 'forecaster', score: 80, giveOrTake: 6 })).toBe(
       'About 70% would have matched. That gap is already in its score, 80, which still clears Silver’s 70 at its low end.',
     );

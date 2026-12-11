@@ -82,7 +82,9 @@ const pct = (fraction: number) => `${Math.round(fraction * 100)}%`;
  *     nine with four right read "close to calibrated" over "71% sure, right
  *     55%" (code review 2026-11-23, round 2).
  *  3. With no range at 10 answers, the pooled lean, by the engine's lean rule
- *     (`record.direction`).
+ *     (`recordRead`'s `pooled_lean`, the same as `record.direction`). Its
+ *     words stay without "on average" (audit ruling N-7: trivia is practice,
+ *     and the detail line under it says "on average").
  *  4. Otherwise no clear lean.
  * The pooled answers alone read "close to calibrated" over a too-sure dot and
  * a too-cautious one (ten at 10% all right, ten at 90% all wrong), and over

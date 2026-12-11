@@ -10,7 +10,7 @@
 // which read applies does too (`chartRead`, `recordRead`: src/engine/read.ts,
 // D89, reached through src/store/read.ts); this file words it.
 
-import { chartRead, type ChartRead } from '@/store/read';
+import { chartRead, type ChartRead, type PooledAnswers } from '@/store/read';
 import { MIN_N_BAND, type BucketStat, type Direction } from '@/types';
 
 import { expectedPhrase } from './expectedPhrase';
@@ -85,6 +85,30 @@ export function matchedPercent(actualRate: number): number {
 // No-break spaces hold "about" to its number, as expectedPhrase does.
 const matched = (b: BucketStat) => `about\u00A0${matchedPercent(b.actual_rate)}% would have matched`;
 
+/**
+ * "Of 15 things you called 80\u2013100% likely, 7 happened; about 45% would have
+ * matched. Of 20 at 60\u201380%, 18 happened; about 90% would have matched." The
+ * both-sides subtitle (roadmap D57), one figure per side. Furthest off's
+ * detail for a category that leans both ways says it in these words (1.3.0,
+ * A1), so the two can't part.
+ */
+export function bothSidesSubtitle(sure: BucketStat, cautious: BucketStat): string {
+  return (
+    `${counted(sure)}; ${matched(sure)}. ` +
+    `Of ${cautious.total_resolved} at ${rangeLabel(cautious)}, ${cautious.resolved_yes} happened; ${matched(cautious)}.`
+  );
+}
+
+/**
+ * "You said about 67%, and 80% happened." The pooled answers in the recap's
+ * words (D76), for a read whose ranges are close while the answers taken
+ * together are 5 or more points apart (audit ruling N-6, round 2): the range
+ * that matched would hide what kept it from "well calibrated".
+ */
+function pooledSaid(pooled: PooledAnswers): string {
+  return `You said about\u00A0${Math.round(pooled.statedPercent)}%, and ${Math.round(pooled.happenedPercent)}% happened.`;
+}
+
 function busiest(buckets: readonly BucketStat[]): BucketStat {
   return buckets.reduce((best, b) =>
     b.total_resolved > best.total_resolved ||
@@ -112,10 +136,13 @@ export function chartReadTitle(read: ChartRead, voice: ReadVoice = 'you'): strin
     // "Overall" (D62): beside Furthest off naming a category that leans, a
     // bare "no clear lean" read as a contradiction (record audit of step
     // 173). The chart is every category together; a category can still lean.
-    const { close, shown, one } = read;
+    const { close, pooledApart, shown, one } = read;
     if (close) {
       return one ? `${subject} well calibrated at ${rangeLabel(shown)}` : `${subject} well calibrated overall`;
     }
+    // The ranges are close and the pooled answers aren't (ruling N-6): no
+    // range to name, since the one with 10 matched.
+    if (pooledApart) return one ? 'No clear lean yet' : 'No clear lean overall yet';
     return one ? `No clear lean at ${rangeLabel(shown)}` : 'No clear lean overall yet';
   }
   return `${subject} ${read.direction} at ${rangeLabel(read.range)}`;
@@ -137,19 +164,14 @@ export function chartVerdict(
   const title = chartReadTitle(read);
 
   if (read.kind === 'both') {
-    const { sure, cautious } = read;
     // What would have matched, one figure per side (roadmap D57).
-    return {
-      title,
-      lean: 'both',
-      subtitle:
-        `${counted(sure)}; ${matched(sure)}. ` +
-        `Of ${cautious.total_resolved} at ${rangeLabel(cautious)}, ${cautious.resolved_yes} happened; ${matched(cautious)}.`,
-    };
+    return { title, lean: 'both', subtitle: bothSidesSubtitle(read.sure, read.cautious) };
   }
 
   if (read.kind === 'calibrated') {
     const { shown } = read;
+    // The pooled figures, not the range that matched (ruling N-6).
+    if (read.pooledApart) return { title, subtitle: pooledSaid(read.pooled), lean: 'calibrated' };
     return {
       title,
       // "You called 21 things 60–80% likely. 12 happened, and you’d expect

@@ -1,56 +1,65 @@
 // The words for naming the pattern on Insights (roadmap D37). Pure, so tests
 // hold the words to the numbers; the numbers come from the engine.
 
-import { matchedPercent, naturalFrequency } from '@/components/stats/chartTakeaway';
+import { bothSidesSubtitle, matchedPercent, rangeLabel } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
 import type { CategoryMiss, WeekChange } from '@/store/statsStore';
 import { BADGE_META, BADGE_SCORE_BAR } from '@/constants/badges';
 import type { BadgeLevel, BucketStat } from '@/types';
-import { categoryTitle } from '@/store/categoryStore';
+import { categoryLabel, categoryTitle } from '@/store/categoryStore';
 
 /**
- * The range a range-read miss is worded from until its own words land
- * (1.3.0, A1: core-domain's placeholder, mobile-ui's to replace): the leaning
- * range, or for both ways the side with the larger gap. Null for a pooled
- * miss, which keeps the words it had.
- */
-function placeholderRange(miss: CategoryMiss): BucketStat | null {
-  if (miss.kind === 'range') return miss.range;
-  if (miss.kind === 'both') {
-    return miss.cautious.bucket_error > miss.sure.bucket_error ? miss.cautious : miss.sure;
-  }
-  return null;
-}
-
-/**
- * "Furthest off: finance. You said about 85%, and 9 of 21 happened." The
- * line Insights shows (roadmap D37); what would have matched and how it fits
- * the badge sit behind a tap on it since D76 (`furthestOffDetail`).
+ * The line Insights shows (roadmap D37), one shape per read that names a lean
+ * (D89, 1.3.0; the engine's `CategoryMiss`):
+ *  - one range leans: "Furthest off: Finance. Of 16 finance calls at
+ *    80–100%, 9 happened."
+ *  - both ways: "Furthest off: Finance. There, too sure at 80–100% and too
+ *    cautious at 60–80%."
+ *  - no range has 10: "Furthest off: Finance. On average you said about 75%,
+ *    and 11 of 22 happened."
+ * The range is tied to the category inside the sentence (audit ruling S-3):
+ * under a chart title that reads every category ("You’re well calibrated at
+ * 80–100%"), "You called 16 things 80–100% likely" read as the same range.
+ * What would have matched and how it fits the badge sit behind a tap on it
+ * since D76 (`furthestOffDetail`).
  */
 export function furthestOffLine(
   miss: CategoryMiss,
-  /** The name to show, when a screen hides it (D62); else its title. */
+  /** The name the line leads with; its title. */
   name: string = categoryTitle(miss.category),
+  /** The name inside the sentence, as a sentence has it ("finance"). */
+  word: string = categoryLabel(miss.category),
 ): string {
-  const range = placeholderRange(miss);
-  if (range) return `Furthest off: ${name}. ${naturalFrequency(range)}`;
-  if (miss.kind !== 'pooled') return `Furthest off: ${name}.`;
-  const said = Math.round(miss.mean_stated);
-  return `Furthest off: ${name}. You said about ${said}%, and ${miss.happened} of ${miss.resolved} happened.`;
+  const lead = `Furthest off: ${name}.`;
+  switch (miss.kind) {
+    case 'range': {
+      const { range } = miss;
+      const n = range.total_resolved;
+      // "all 12", as the chart's both-sides subtitle counts it.
+      const happened = range.resolved_yes === n && n > 1 ? `all ${n}` : `${range.resolved_yes}`;
+      return `${lead} Of ${n} ${word} ${n === 1 ? 'call' : 'calls'} at ${rangeLabel(range)}, ${happened} happened.`;
+    }
+    case 'both':
+      return `${lead} There, too sure at ${rangeLabel(miss.sure)} and too cautious at ${rangeLabel(miss.cautious)}.`;
+    case 'pooled':
+      return `${lead} On average you said about ${Math.round(miss.mean_stated)}%, and ${miss.happened} of ${miss.resolved} happened.`;
+  }
 }
 
 /**
- * "About 45% would have matched." and, beside a badge, how the two fit. The
- * number that would have matched is what happened, to the nearest 5, said
- * about the past: a power user wanted it plainly with a number to aim for
- * (blind playtest 2026-11-01, run 3). Behind a tap on the furthest-off line
- * since D76, in the words it had.
+ * Behind a tap on the furthest-off line (D76): "About 45% would have
+ * matched." for a range or the pooled answers, or for both ways the chart's
+ * both-sides subtitle for the category's two ranges; then, beside a badge,
+ * how the two fit. The number that would have matched is what happened, to
+ * the nearest 5, said about the past: a power user wanted it plainly with a
+ * number to aim for (blind playtest 2026-11-01, run 3).
  */
 export function furthestOffDetail(miss: CategoryMiss, badge?: FurthestOffBadge | null): string {
-  const range = placeholderRange(miss);
-  const rate = range ? range.actual_rate : miss.kind === 'pooled' ? miss.actual_rate : 0;
-  const line = `About ${matchedPercent(rate)}% would have matched.`;
-  return badge ? `${line} ${badgeClause(badge)}` : line;
+  const line =
+    miss.kind === 'both'
+      ? bothSidesSubtitle(miss.sure, miss.cautious)
+      : `About ${matchedPercent(miss.kind === 'range' ? miss.range.actual_rate : miss.actual_rate)}% would have matched.`;
+  return badge ? `${line} ${badgeClause(badge, miss.kind === 'both')}` : line;
 }
 
 /** The category's badge and score, as its badge row prints them. */
@@ -65,15 +74,15 @@ export interface FurthestOffBadge {
  * How the miss and the category's badge fit together (step 173): Insights
  * said "Forecaster in health" (Silver since D80) and "Furthest off: health" about the same 22
  * walks, and read as contradicting itself (blind playtest 2026-11-12f,
- * finding 5). The pooled gap is already inside the score, which checks each
- * range and is never kinder than pooling (record audit 2026-11-12); the badge
- * only asks the score's low end to clear its bar. Every category here has 20
- * scored answers, so it holds Bronze at least.
+ * finding 5). The gap is already inside the score, which checks each range
+ * and is never kinder than pooling (record audit 2026-11-12); the badge only
+ * asks the score's low end to clear its bar. Every category here has 20
+ * scored answers, so it holds Bronze at least. Both ways, "Those gaps are".
  */
-function badgeClause({ level, score, giveOrTake }: FurthestOffBadge): string {
+function badgeClause({ level, score, giveOrTake }: FurthestOffBadge, gaps = false): string {
   const bar = BADGE_SCORE_BAR[level];
   if (bar !== undefined) {
-    return `That gap is already in its score, ${score}, which still clears ${BADGE_META[level].label}’s ${bar} at its low end.`;
+    return `${gaps ? 'Those gaps are' : 'That gap is'} already in its score, ${score}, which still clears ${BADGE_META[level].label}’s ${bar} at its low end.`;
   }
   const next = BADGE_SCORE_BAR.forecaster;
   const spread = giveOrTake > 0 ? `, give or take ${giveOrTake},` : ',';

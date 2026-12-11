@@ -451,6 +451,14 @@ describe('cardLeanLine (the owner’s note #61)', () => {
       bucketsOf(calls(66, 21, 12), calls(88, 20, 18)),
       'No clear lean overall yet.',
     ],
+    // Ruling N-6 (1.3.0): ranges close, the pooled answers 5 or more apart
+    // (design fixture F6, and the same with one range at 10).
+    [
+      'ranges close, the answers together apart',
+      bucketsOf(calls(70, 20, 14), calls(90, 12, 11), calls(30, 9, 8)),
+      'No clear lean overall yet.',
+    ],
+    ['one range close, the answers together apart', bucketsOf(calls(70, 20, 14), calls(30, 9, 8)), 'No clear lean yet.'],
     ['nothing with 10 answers', bucketsOf(calls(66, 9, 5), calls(88, 8, 4)), null],
     ['no answers', [], null],
   ];

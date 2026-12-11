@@ -180,13 +180,9 @@ export function wrappedStory(
     };
   }
 
-  const hitRate = Math.round(summary.hit_rate * 100);
-  const stated = Math.round(summary.mean_confidence);
   const plural = resolved === 1 ? 'prediction' : 'predictions';
   const expected = expectedLine(summary);
-  const verdict = summary.score_is_provisional
-    ? null
-    : verdictLine(summary, stated, hitRate, span);
+  const verdict = summary.score_is_provisional ? null : verdictLine(summary, span);
 
   return {
     title: TITLES[span],
@@ -207,22 +203,24 @@ export function wrappedStory(
 }
 
 /**
- * The window's calibration read, by the same rule as the Stats chart title
- * (`recordRead`, over chartTakeaway's `chartRead`): the largest gap among the
- * buckets with enough in it that lean names the direction and the range
- * (headlineRange). Averages alone can cancel — underconfident in the middle
- * and overconfident at the top averages out to "well calibrated" while Stats
- * says "overconfident at 80–100%" — so the averages only speak when no
- * well-evidenced bucket leans, or when no bucket is big enough to say more.
- * Trends' rows and trivia's headline share the helper.
+ * The window's calibration read, by D89's one rule (`recordRead`, the Stats
+ * chart title's `chartRead` with the pooled answers beside it): a range with
+ * 10 answers that leans decides, both sides when both (headlineRange,
+ * bothSides). Averages alone can cancel — underconfident in the middle and
+ * overconfident at the top averages out to "well calibrated" while Stats says
+ * "overconfident at 80–100%" — so the averages name a lean only when no range
+ * has 10, and say "on average"; with a range at 10 and none leaning they never
+ * do (1.3.0, A1). "Well calibrated" only for the `close` read, without a range
+ * (audit ruling N-5). Trends' rows and trivia's headline share the helper.
  */
-function verdictLine(
-  summary: WrappedSummary,
-  stated: number,
-  hitRate: number,
-  span: keyof typeof WINDOW,
-): string {
+function verdictLine(summary: WrappedSummary, span: keyof typeof WINDOW): string {
   const w = WINDOW[span];
+  // The pooled answers come from the same buckets (recordRead): the window's
+  // own mean, share and lean, as `summary` carries them. Printed from the
+  // read, so the numbers and the words can't part.
+  const read = recordRead(summary.buckets);
+  const stated = Math.round(read.pooled.statedPercent);
+  const hitRate = Math.round(read.pooled.happenedPercent);
   // "happened", never "right": a 15% call that doesn't happen isn't wrong
   // (playtest 2026-11-04b, run 5).
   const averages = `${stated}% confident on average, and ${hitRate}% happened.`;
@@ -242,38 +240,36 @@ function verdictLine(
     closeToSaid(stated, hitRate)
       ? `${w}, no clear lean. ${saidAbout}`
       : `${w}, no clear lean. ${saidAbout} On ${summary.resolved} answers, luck often moves it that far.`;
-  // The pooled answers come from the same buckets (recordRead): the window's
-  // own mean, share and lean, as `summary` carries them.
-  const read = recordRead(summary.buckets);
 
-  // Both sides, as Insights names them (D37): the year card named only
-  // "overconfident at 80–100%" over the same 148 answers Insights read as too
-  // sure there and too cautious at 60–80% (playtest 2026-11-03, run 4).
-  if (read.kind === 'both') {
-    return `${w}, you ran too sure at ${rangeLabel(read.sure)} and too cautious at ${rangeLabel(read.cautious)}.`;
+  switch (read.kind) {
+    // Both sides, as Insights names them (D37): the year card named only
+    // "overconfident at 80–100%" over the same 148 answers Insights read as
+    // too sure there and too cautious at 60–80% (playtest 2026-11-03, run 4).
+    case 'both':
+      return `${w}, you ran too sure at ${rangeLabel(read.sure)} and too cautious at ${rangeLabel(read.cautious)}.`;
+    // A range that leans before any range inside luck (headlineRange, D35).
+    case 'lean':
+      return `${w}, ${VERDICTS[read.direction]} at ${rangeLabel(read.range)}.`;
+    // No range has 10: the whole window's lean, said as its average.
+    case 'pooled_lean':
+      return `${w}, ${VERDICTS[read.direction]} — ${averages}`;
+    // As Insights (D57): every range with 10 and the averages fewer than 5
+    // whole points off (`closeToSaid`; exactly 5 reads "no clear lean").
+    case 'close':
+      return `${w}, ${VERDICTS.calibrated} — ${averages}`;
+    // Ranges with 10, none leaning, while the answers taken together lean
+    // beyond luck (D89 row 3b, the cost it names): "luck often moves it that
+    // far" would be false of the averages, so the sentence says where the
+    // lean isn't shown.
+    case 'no_lean':
+      return read.pooled.direction !== 'calibrated'
+        ? `${w}, no clear lean in any one range. ${saidAbout}`
+        : noLean();
+    // No range has 10 and the averages don't lean: never "well calibrated",
+    // which no range has enough answers to vouch for (D89 row 4b).
+    case 'pooled_no_lean':
+      return noLean();
   }
-
-  // A band that leans before any band inside luck (headlineRange, D35).
-  if (read.kind === 'lean') {
-    return `${w}, ${VERDICTS[read.direction]} at ${rangeLabel(read.range)}.`;
-  }
-
-  // No band leans on its own, or none has enough answers. The whole window
-  // still can, when every band tilts the same way and only the total has
-  // enough answers to show it.
-  if (summary.direction !== 'calibrated') {
-    return `${w}, ${VERDICTS[summary.direction]} — ${averages}`;
-  }
-  // As Insights (D57): "well calibrated" only when every well-evidenced band
-  // is fewer than 5 whole points off (`closeToSaid`; exactly 5 reads "no
-  // clear lean"), and the averages too (`recordRead`'s `close`); averages
-  // close enough could otherwise call a record "well calibrated" that
-  // Insights reads as "no clear lean" (record audit 2026-11-10).
-  // 1.3.0 (A1): kept as it was until the recap's own D89 words land, a
-  // pooled read included (`pooled_no_lean` with the averages close; rulings
-  // say "no clear lean" there, mobile-ui's change).
-  const close = read.kind === 'close' || (read.kind === 'pooled_no_lean' && read.pooled.close);
-  return close ? `${w}, ${VERDICTS.calibrated} — ${averages}` : noLean();
 }
 
 /**

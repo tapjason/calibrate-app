@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { useCsvExport } from '@/components/settings/useCsvExport';
-import { rangeLabel, recordRead } from '@/components/stats/chartTakeaway';
+import { trendRowRead } from '@/components/stats/trendsCopy';
 import { monthsOnFileWords } from '@/components/stats/wholeMonthsSince';
 import { Button } from '@/components/ui/Button';
 import { holdRanges } from '@/components/ui/holdRanges';
@@ -149,41 +149,6 @@ export function TrendsPanel({
   );
 }
 
-/**
- * The read beside a scored row, in the yearly recap's order (`wrappedCopy`'s
- * verdict, over `recordRead`, the one lean rule, D35), so a row agrees with
- * the recap and never contradicts Furthest off or the Coach's context:
- *  - Both sides: "leans both ways". Pooled, opposite leans cancelled: 15
- *    calls at 85% (7 happened) with 20 at 65% (18 happened) read "69, well
- *    calibrated" (record audit of 1.2.0). The ranges are the correction
- *    table's rows below; both didn't fit beside a label at 320 pt.
- *  - One range leaning: its lean and range, "overconfident at 80–100%", as
- *    the recap and the chart word it, so a range's lean is never read as the
- *    whole row's (record audit of 1.2.0, round 3).
- *  - No range leaning, or none with 10: the pooled answers' lean when they
- *    have one ("overconfident", the recap's "you ran overconfident").
- *  - Else "well calibrated" only when a range has 10 answers and every such
- *    range and the pooled answers are fewer than 5 points off (D57,
- *    `closeToSaid`), naming the range when only one has 10 ("well calibrated
- *    at 60–80%", the chart's words); anything else "no clear lean".
- */
-function rowRead(row: CategoryTrend | HorizonStat): string {
-  // The pooled answers come from the same buckets (recordRead): the row's
-  // own mean, share and lean.
-  const read = recordRead(row.buckets);
-  if (read.kind === 'both') return 'leans both ways';
-  if (read.kind === 'lean') return `${read.direction} at ${rangeLabel(read.range)}`;
-  if (row.direction !== 'calibrated') return row.direction;
-  // Only ranges with 10 can vouch for "well calibrated", and with one such
-  // range it is that range's, as the chart says it: pooled closeness alone
-  // read "well calibrated" over 90% calls that came true 57% of the time and
-  // 50% calls that came true 86% (record audit of 1.2.0, round 4).
-  if (read.kind === 'close') {
-    return read.one ? `well calibrated at ${rangeLabel(read.shown)}` : 'well calibrated';
-  }
-  return 'no clear lean';
-}
-
 /** "12 scored answers". */
 function scoredAnswers(resolved: number): string {
   return `${resolved} scored ${resolved === 1 ? 'answer' : 'answers'}`;
@@ -219,7 +184,8 @@ function rowFigure(
   unlocked: boolean,
   giveOrTake: number | null | undefined,
 ): string {
-  return countFigure(row, unlocked) ?? `${scoreWords(row.score, giveOrTake)}, ${rowRead(row)}`;
+  // The read in its own file (trendsCopy), shared with the recaps' rule.
+  return countFigure(row, unlocked) ?? `${scoreWords(row.score, giveOrTake)}, ${trendRowRead(row.buckets)}`;
 }
 
 /**
@@ -335,12 +301,13 @@ function Corrections({ trends, unlocked }: { trends: TrendSummary; unlocked: boo
   const progress = trends.correction_progress;
   if (rows.length === 0 && !progress) return null;
 
-  // The largest gap that leans (the engine sorts leaning rows first, then by
-  // gap), never a row inside luck: one at the top dropped the lead while a row
-  // below it leaned (the one lean rule, D35; as headlineRange in chartTakeaway).
-  // A verdict, so none while the rating calibrates, as the chart's title waits
-  // (chartTakeaway); the rows' plain counts stay (record audit of 1.2.0).
-  const worst = unlocked ? rows.find((row) => row.direction !== 'calibrated') : undefined;
+  // The engine's lead (`correction_lead`, 1.3.0): the range Insights' Furthest
+  // off is about, in its category, so the two can't name different ones and
+  // a category under 20 never leads (audit ruling N-8, round 2), never a row
+  // inside luck (the one lean rule, D35). A verdict, so none while the rating
+  // calibrates, as the chart's title waits (chartTakeaway); the rows' plain
+  // counts stay (record audit of 1.2.0).
+  const worst = unlocked ? trends.correction_lead : null;
   return (
     <Section title="What your confidence means">
       {rows.length === 0 && progress ? (

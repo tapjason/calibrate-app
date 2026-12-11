@@ -530,7 +530,8 @@ export function CalibrationView({
                 testID="stats-furthest-off-toggle"
               >
                 <Text style={styles.pattern} testID="stats-furthest-off">
-                  {furthestOffLine(furthestOff, categoryTitle(furthestOff.category))}
+                  {/* Its range held whole at 320 pt (DESIGN_SYSTEM §7.9). */}
+                  {holdRanges(furthestOffLine(furthestOff, categoryTitle(furthestOff.category)))}
                 </Text>
                 <Icon
                   sf={showFurthest ? 'chevron.up' : 'chevron.down'}
@@ -541,7 +542,7 @@ export function CalibrationView({
               </Pressable>
               {showFurthest && (
                 <Text style={styles.patternDetail} testID="stats-furthest-off-detail">
-                  {furthestOffDetail(furthestOff, furthestBadge)}
+                  {holdRanges(furthestOffDetail(furthestOff, furthestBadge))}
                 </Text>
               )}
             </>

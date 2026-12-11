@@ -70,6 +70,18 @@ describe('scoringCopy (roadmap step 29)', () => {
     );
   });
 
+  // Audit ruling S-5 (1.3.0): a pooled lean exists where no range has 10
+  // (D89), said with the paragraph on when a range leans, not with the
+  // chart's dots.
+  it('says a lean with no range at 10 is read from all the answers, "on average"', () => {
+    const clause = `With fewer than ${MIN_N_BAND} answers in every range, a lean is read from all of them together and says "on average".`;
+    const section = scoringSections().find((s) => s.title === `Why it waits for ${MIN_N_OVERALL}`)!;
+    const paragraph = section.paragraphs.find((p) => p.includes(clause));
+    expect(paragraph).toMatch(/^So your rating stays "calibrating"/);
+    expect(paragraph).not.toMatch(/grey bar/);
+    expect(allText().split(clause)).toHaveLength(2);
+  });
+
   // D69 (e): another category close to the due day is counted on Insights,
   // beside a late move and new words, so the page names all three. Round 7:
   // "that close" pointed back at the delete's old window, which is gone, so

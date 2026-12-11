@@ -216,20 +216,21 @@ describe('TrendsPanel — Plus', () => {
     expect(row).not.toHaveTextContent('·');
   });
 
-  // Roadmap step 20: the personal correction table.
+  // Roadmap step 20: the personal correction table. Since 1.3.0 the lead is
+  // Furthest off's category, which needs 20 scored answers (ruling N-8).
   it('translates each well-used band into how often it came true', () => {
-    const finance = Array.from({ length: 17 }, (_, i) =>
-      p(90, i < 8, '2026-09-20T12:00:00.000Z', 'finance'),
+    const finance = Array.from({ length: 20 }, (_, i) =>
+      p(90, i < 9, '2026-09-20T12:00:00.000Z', 'finance'),
     );
     seed({ resolved: [...history(), ...finance] });
     render(<TrendsPanel />);
 
     expect(screen.getByTestId('trend-correction-finance-80')).toHaveTextContent(
-      holdRanges('Finance at 80–100%47%, 8 of 17'),
+      holdRanges('Finance at 80–100%45%, 9 of 20'),
     );
     // The worst band leads, as a sentence.
     expect(screen.getByTestId('trends-corrections-lead')).toHaveTextContent(
-      holdRanges('In finance, your 80–100% has come true 47% of the time.'),
+      holdRanges('In finance, your 80–100% has come true 45% of the time.'),
     );
     // Calibrated bands get rows too, but never the lead.
     expect(screen.getByTestId('trend-correction-work-80')).toBeTruthy();
@@ -248,6 +249,39 @@ describe('TrendsPanel — Plus', () => {
     expect(screen.getByTestId('trends-corrections-lead')).toHaveTextContent(
       holdRanges('In finance, your 80–100% has come true 75% of the time.'),
     );
+  });
+
+  // Audit ruling N-8 (round 3, item 6): the table's top row can belong to a
+  // category under 20; the lead is Furthest off's, which waits for 20, so the
+  // two never name different categories.
+  it('leads past a top row whose category has fewer than 20 answers', () => {
+    const at = '2026-09-20T12:00:00.000Z';
+    const finance = Array.from({ length: 12 }, (_, i) => p(90, i < 5, at, 'finance')); // 42%, 12 in all
+    const work = Array.from({ length: 20 }, (_, i) => p(90, i < 12, at, 'work')); // 60%, 20 in all
+    seed({ resolved: [...finance, ...work] });
+    const { corrections, correction_lead } = useStatsStore.getState().trends;
+    expect(corrections[0]).toMatchObject({ category: 'finance', direction: 'overconfident' });
+    expect(correction_lead).toMatchObject({ category: 'work' });
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trends-corrections-lead')).toHaveTextContent(
+      holdRanges('In work, your 80–100% has come true 60% of the time.'),
+    );
+    // The finance row still shows, its count in it.
+    expect(screen.getByTestId('trend-correction-finance-80')).toHaveTextContent(
+      holdRanges('Finance at 80–100%42%, 5 of 12'),
+    );
+  });
+
+  it('has no lead when the only leaning row’s category is under 20', () => {
+    const at = '2026-09-20T12:00:00.000Z';
+    const finance = Array.from({ length: 12 }, (_, i) => p(90, i < 5, at, 'finance'));
+    const work = Array.from({ length: 20 }, (_, i) => p(80, i < 16, at, 'work')); // on the line
+    seed({ resolved: [...finance, ...work] });
+    render(<TrendsPanel />);
+
+    expect(screen.queryByTestId('trends-corrections-lead')).toBeNull();
+    expect(screen.getByTestId('trend-correction-finance-80')).toBeTruthy();
   });
 
   // Record audit 2026-11-10: rows capitalised the stored id, so an added
@@ -417,20 +451,41 @@ describe('TrendsPanel — each row reads its ranges', () => {
     expect(screen.getByTestId('trend-category-social')).toHaveTextContent(scored('Social', 93, 'no clear lean'));
   });
 
-  // Record audit of 1.2.0, round 3: a range of 12 on the line beside one of 8
-  // far off (too few for its own lean word, D58): pooled, 78% said and 50%
-  // happened, a lean by the engine's rule. The row says it, as the yearly
-  // recap ("you ran overconfident") and Furthest off do; it said "no clear
-  // lean".
-  it('names the pooled lean when no range leans on its own', () => {
+  // D89 (1.3.0, A1): a range of 12 on the line beside one of 8 far off (too
+  // few for its own lean word, D58): pooled, 78% said and 50% happened, a
+  // lean by the engine's rule. A range with 10 decides, so no lean, as the
+  // chart, the recap ("no clear lean in any one range") and Furthest off
+  // (none) say; before 1.3.0 the row said "overconfident".
+  it('names no lean when a range has 10 and none leans, though the pooled answers do', () => {
     seed({ resolved: [...calls(12, 8, 70, 'personal'), ...calls(8, 2, 90, 'personal')] });
     const [personal] = useStatsStore.getState().trends.categories;
     expect(personal.direction).toBe('overconfident');
     render(<TrendsPanel />);
 
     expect(screen.getByTestId('trend-category-personal')).toHaveTextContent(
-      scored('Personal', 72, 'overconfident'),
+      scored('Personal', 72, 'no clear lean'),
     );
+  });
+
+  // Design fixture F3 (band edge): 14 at 70% (8) and 14 at 90% (11), each
+  // range exactly on its band's edge, the 28 together too sure.
+  it('F3: no clear lean, where only the pooled answers lean', () => {
+    seed({ resolved: [...calls(14, 8, 70, 'finance'), ...calls(14, 11, 90, 'finance')] });
+    expect(useStatsStore.getState().trends.categories[0].direction).toBe('overconfident');
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(/, no clear lean$/);
+  });
+
+  // Design fixture F4: no range has 10, the pooled answers lean: said as the
+  // average, as the recap and Furthest off say it.
+  it('F4: the pooled lean, on average', () => {
+    seed({
+      resolved: [...calls(9, 5, 90, 'finance'), ...calls(9, 4, 70, 'finance'), ...calls(4, 2, 50, 'finance')],
+    });
+    render(<TrendsPanel />);
+
+    expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(/, overconfident on average$/);
   });
 
   // R11 (D35): the give-or-take beside a category's score is the one Insights'
@@ -482,8 +537,9 @@ describe('TrendsPanel — each row reads its ranges', () => {
     expect(summary.categories.every((c) => c.buckets.every((b) => b.total_resolved < 10))).toBe(true);
     render(<TrendsPanel />);
 
+    // Said as the average (D89, 1.3.0), as the recap says it.
     expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(
-      scored('Finance', 54, 'overconfident'),
+      scored('Finance', 54, 'overconfident on average'),
     );
     expect(screen.getByTestId('trend-category-social')).toHaveTextContent(
       scored('Social', 96, 'no clear lean'),

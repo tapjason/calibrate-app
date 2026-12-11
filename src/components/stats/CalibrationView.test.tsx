@@ -630,7 +630,7 @@ describe('CalibrationView pattern lines', () => {
     // D76: the page keeps what was said and what happened, and the news, a
     // change beyond the give-or-take of 3 (record audit 2026-11-23).
     expect(getByTestId('stats-furthest-off')).toHaveTextContent(
-      'Furthest off: Finance. You said about 85%, and 9 of 21 happened.',
+      'Furthest off: Finance. On average you said about 85%, and 9 of 21 happened.',
     );
     expect(getByTestId('stats-week-change')).toHaveTextContent('Up 4 since last week.');
   });
@@ -668,7 +668,7 @@ describe('CalibrationView pattern lines', () => {
     // says it is open; the detail is read once, on its own (code review
     // 2026-11-23: it was in the label and its own Text, so read twice).
     expect(getByTestId('stats-furthest-off-toggle').props.accessibilityLabel).toBe(
-      'Furthest off: Finance. You said about 85%, and 9 of 21 happened.',
+      'Furthest off: Finance. On average you said about 85%, and 9 of 21 happened.',
     );
     expect(getByTestId('stats-furthest-off-detail')).toHaveTextContent('About 45% would have matched.');
     // Not inside the button, and not hidden: a screen reader reaches it.
@@ -681,6 +681,39 @@ describe('CalibrationView pattern lines', () => {
 
     fireEvent.press(getByTestId('stats-furthest-off-toggle'));
     expect(queryByTestId('stats-furthest-off-detail')).toBeNull();
+  });
+
+  // D89 (1.3.0): a range's line names its category inside the sentence
+  // (ruling S-3), its range held whole where it is drawn (DESIGN_SYSTEM §7.9),
+  // and read plainly by VoiceOver.
+  it('draws a range line with the range held whole, and reads it plainly', () => {
+    const range = {
+      low: 80,
+      high: 100,
+      total_resolved: 16,
+      resolved_yes: 9,
+      stated_confidence_mean: 90,
+      actual_rate: 9 / 16,
+      bucket_error: 0.3375,
+      direction: 'overconfident' as const,
+      chance_low: 0.75,
+      chance_high: 1,
+      expected_yes: 14.4,
+    };
+    const { getByTestId } = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 145, rating_is_provisional: false })}
+        calibration={{ rating: 87, buckets: [] }}
+        categoryStats={[]}
+        nextBadges={{}}
+        furthestOff={{ kind: 'range', category: 'finance', resolved: 26, range, direction: 'overconfident' }}
+      />,
+    );
+    const line = 'Furthest off: Finance. Of 16 finance calls at 80–100%, 9 happened.';
+    expect(getByTestId('stats-furthest-off').props.children).toBe(holdRanges(line));
+    expect(getByTestId('stats-furthest-off-toggle').props.accessibilityLabel).toBe(line);
+    fireEvent.press(getByTestId('stats-furthest-off-toggle'));
+    expect(getByTestId('stats-furthest-off-detail')).toHaveTextContent('About 55% would have matched.');
   });
 
   // Blind playtest 2026-11-12d, run 2: a rename left the old name here until

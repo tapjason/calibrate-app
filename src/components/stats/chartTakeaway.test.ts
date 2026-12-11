@@ -338,4 +338,39 @@ describe('chartRead’s wordings, ranges close but the pooled answers apart (N-6
     const f7 = computeCalibrationPoints([...calls(70, 20, 14), ...calls(90, 12, 11)]).buckets;
     expect(chartTakeaway(f7, false).title).toBe('You’re well calibrated overall');
   });
+
+  // The words (1.3.0, A1): no clear lean, and the pooled figures in the
+  // recap's approved words, not the range that matched.
+  it('F6: "No clear lean overall yet", with what was said and what happened', () => {
+    expect(chartVerdict(f6, false)).toEqual({
+      title: 'No clear lean overall yet',
+      subtitle: 'You said about 67%, and 80% happened.',
+      lean: 'calibrated',
+    });
+    expect(chartTakeaway(f6, false)).toEqual(chartVerdict(f6, false));
+    expect(chartReadTitle(chartRead(f6)!, 'me')).toBe('No clear lean overall yet');
+  });
+
+  it('with one range at 10: "No clear lean yet", naming no range', () => {
+    // 20 at 70% (14) on the line beside 9 at 30% (8): 58% said, 76% happened.
+    const one = computeCalibrationPoints([...calls(70, 20, 14), ...calls(30, 9, 8)]).buckets;
+    expect(chartVerdict(one, false)).toEqual({
+      title: 'No clear lean yet',
+      subtitle: 'You said about 58%, and 76% happened.',
+      lean: 'calibrated',
+    });
+    expect(chartReadTitle(chartRead(one)!, 'me')).toBe('No clear lean yet');
+  });
+
+  // Every other title is unchanged: a range 5 off still names its range.
+  it('keeps naming the range that kept it from close (F8)', () => {
+    const f8 = computeCalibrationPoints([...calls(70, 20, 13), ...calls(90, 20, 18)]).buckets;
+    expect(chartVerdict(f8, false)).toEqual({
+      title: 'No clear lean overall yet',
+      subtitle: 'You called 20 things 60–80% likely. 13 happened, and you’d expect about 14.',
+      lean: 'calibrated',
+    });
+    const one = computeCalibrationPoints(calls(70, 20, 13)).buckets;
+    expect(chartVerdict(one, false)?.title).toBe('No clear lean at 60–80%');
+  });
 });
