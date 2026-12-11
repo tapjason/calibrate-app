@@ -24,6 +24,8 @@
 import { create } from 'zustand';
 
 import { clearEvents } from '@/db/analytics';
+import { hasEarlierUseOnDevice } from '@/db/install';
+import { PRIVACY_NOTICE_VERSION } from '@/constants/app';
 import { DEFAULT_THEME } from '@/constants/cardThemes';
 import { deviceRegion, deviceRegionSetting } from '@/constants/locale';
 import { rollDigestWeeks } from '@/engine/digestWeek';
@@ -267,6 +269,26 @@ export interface StoredSettings {
    * passing replaces the announced week. Same keeping as the announced one.
    */
   nextDigestWeek: DigestWeek | null;
+  /**
+   * The privacy notice version this phone has acknowledged (1.3.0, plan A4;
+   * `PRIVACY_NOTICE_VERSION`), or null when none has been. The notice is due
+   * while it is null or lower than the build's (`selectPrivacyNoticeDue`).
+   * Written by `acknowledgePrivacyNotice`, and by `hydrate` on a fresh install
+   * (no record and no earlier use in the database, `hasEarlierUseOnDevice`),
+   * which records the current version without showing anything. An existing
+   * install updating to 1.3.0 has none stored, so the notice is due for it.
+   *
+   * Like the cooldowns above, a memory, not a preference, and the phone's,
+   * not an account's: the same for guests, accounts and under-13 phones;
+   * kept by sign-out and account deletion; Erase records the current version
+   * again (the person starts over on this build). Never synced, never counted.
+   *
+   * Written only once there is one: a record with none leaves it out, so it
+   * keeps the shape earlier builds wrote. Anything stored that isn't a whole
+   * number from 1 reads as none (the notice shows). Always present in the
+   * store's state.
+   */
+  privacyNoticeAcknowledged?: number | null;
 }
 
 /**
@@ -310,6 +332,16 @@ export interface SettingsPersistence {
 }
 
 /**
+ * Whether the app was used on this phone before this launch: asked by
+ * `hydrate` only when there is no settings record, to tell a fresh install
+ * from an earlier build that never wrote one (1.3.0, plan A4). The database's
+ * `hasEarlierUseOnDevice`; injectable, like the persistence, so tests decide
+ * (`__setEarlierUseProbeForTests`). May throw: `hydrate` then counts the
+ * install as not fresh, so the notice shows.
+ */
+export type EarlierUseProbe = () => Promise<boolean>;
+
+/**
  * What React Native's `Appearance.setColorScheme` takes (D84): 'light' or
  * 'dark' to override the phone, 'unspecified' to follow it again. Never null.
  */
@@ -327,6 +359,8 @@ interface SettingsState extends StoredSettings {
   analyticsChosen: boolean;
   /** The appearance (`StoredSettings.appearance`): 'system' here when nothing was chosen. */
   appearance: AppearanceChoice;
+  /** The acknowledged privacy notice (`StoredSettings.privacyNoticeAcknowledged`): null here when none. */
+  privacyNoticeAcknowledged: number | null;
   /** True once hydrate() has run (whether or not stored values existed). */
   hydrated: boolean;
   /**
@@ -459,6 +493,16 @@ interface SettingsState extends StoredSettings {
    * change's write does (`save`). Never throws.
    */
   forgetDigestWeeks: () => Promise<boolean>;
+  /**
+   * The privacy notice was seen (1.3.0, plan A4): store this build's version
+   * (`PRIVACY_NOTICE_VERSION`), so `selectPrivacyNoticeDue` turns false and
+   * stays false after a restart. A higher version already stored (from a
+   * later build) is kept. Also Erase's step, which starts the phone over on
+   * this build. Sends nothing and counts nothing. An automatic change (a
+   * memory, `ChangeKind`). Resolves as a change's write does (`save`): false
+   * only when the write didn't land. Never throws.
+   */
+  acknowledgePrivacyNotice: () => Promise<boolean>;
   /** What the permission read found (null: unknown). Held in memory only, never stored. */
   setNotificationPermission: (permission: NotificationPermission | null) => void;
 }
@@ -480,9 +524,14 @@ interface SettingsState extends StoredSettings {
 // (`analyticsChosen`, `selectUsageStatsOn`).
 /**
  * The settings as the store holds them: every value present, nothing chosen
- * `analyticsChosen: false`, no appearance chosen 'system'.
+ * `analyticsChosen: false`, no appearance chosen 'system', no notice
+ * acknowledged null.
  */
-type HeldSettings = StoredSettings & { analyticsChosen: boolean; appearance: AppearanceChoice };
+type HeldSettings = StoredSettings & {
+  analyticsChosen: boolean;
+  appearance: AppearanceChoice;
+  privacyNoticeAcknowledged: number | null;
+};
 
 const DEFAULTS: HeldSettings = {
   notificationsEnabled: true,
@@ -515,6 +564,8 @@ const DEFAULTS: HeldSettings = {
   usageNoticeShownAt: null,
   announcedDigestWeek: null,
   nextDigestWeek: null,
+  // None until hydrate finds a fresh install or the notice is acknowledged.
+  privacyNoticeAcknowledged: null,
 };
 
 const STORAGE_KEY = 'calibrate:settings';
@@ -546,6 +597,8 @@ function defaultPersistence(): SettingsPersistence {
 }
 
 let persistence: SettingsPersistence = defaultPersistence();
+
+let earlierUseProbe: EarlierUseProbe = hasEarlierUseOnDevice;
 
 /**
  * A change to the settings: what it sets, worked out from the settings it is
@@ -597,6 +650,10 @@ type SettingsChange = (current: StoredSettings) => Partial<StoredSettings>;
  *                and next weeks, 1.3.0 B2: rolled on what they are applied
  *                to, forgotten at Erase and account deletion. setDigestDay
  *                and setDigestTime carry them in their own explicit change);
+ *                acknowledgePrivacyNotice, and hydrate's record of it on a
+ *                fresh install (1.3.0, plan A4: a memory of a notice seen,
+ *                not a choice of a setting. Held, it is applied over the
+ *                record once it reads, which keeps a higher version);
  *                dismissReminderPrompt, dismissBackupNudge,
  *                dismissWelcomeBack ("Not now" on Today's cards);
  *                setCardThemeId, setCardFormat, setCardHiddenCategories (the
@@ -711,6 +768,18 @@ export function __setColorSchemeApplierForTests(next: ColorSchemeApplier | null)
   }
   colorSchemeApplier = next ?? platformColorSchemeApplier();
   appliedScheme = null;
+}
+
+/**
+ * Test-only: swap the probe `hydrate` asks, at a launch with no settings
+ * record, whether the app was used here before (null: the database's,
+ * `hasEarlierUseOnDevice`). Not reset by `__setPersistenceForTests`.
+ */
+export function __setEarlierUseProbeForTests(next: EarlierUseProbe | null): void {
+  if (process.env.NODE_ENV !== 'test') {
+    throw new Error('__setEarlierUseProbeForTests is only allowed when NODE_ENV=test');
+  }
+  earlierUseProbe = next ?? hasEarlierUseOnDevice;
 }
 
 /** Test-only: swap persistence and reset the store to defaults. */
@@ -875,6 +944,8 @@ function fromStored(stored: Partial<StoredSettings>): HeldSettings {
     // one, and a row waits for the first moment after it.
     announcedDigestWeek: validDigestWeek(stored.announcedDigestWeek),
     nextDigestWeek: validDigestWeek(stored.nextDigestWeek),
+    // Anything that isn't a version reads as none: the notice shows.
+    privacyNoticeAcknowledged: validNoticeVersion(stored.privacyNoticeAcknowledged),
   };
 }
 
@@ -954,6 +1025,32 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     return true;
   };
 
+  /**
+   * At a launch that found no settings record (1.3.0, plan A4): a fresh
+   * install, unless the database shows the app was used before
+   * (`earlierUseProbe`: a Warm-up finished or begun, a prediction, a
+   * tombstone or a trivia answer). Fresh, this build's privacy notice is
+   * recorded as acknowledged and the record written, so nothing is shown.
+   * Not fresh (an earlier build that never wrote a settings record), nothing
+   * changes and the notice is due. A probe that fails counts as not fresh:
+   * the notice shows, the safe way to be wrong. Never throws.
+   */
+  const recordNoticeIfFresh = async (): Promise<void> => {
+    let earlierUse = true;
+    try {
+      earlierUse = await earlierUseProbe();
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        '[settings] could not tell whether this install is fresh; the privacy notice will show:',
+        e instanceof Error ? e.message : 'unknown error',
+      );
+    }
+    if (earlierUse) return;
+    change((s) => ({ privacyNoticeAcknowledged: acknowledgedNow(s.privacyNoticeAcknowledged) }));
+    await save('automatic');
+  };
+
   return {
     ...DEFAULTS,
     hydrated: false,
@@ -977,6 +1074,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
         if (stored && (adopt(stored) || holdsRetiredValues(stored))) {
           await persist(snapshot(get()));
         }
+        // No record: a fresh install records this build's privacy notice as
+        // acknowledged, without showing it (1.3.0, plan A4), before `hydrated`
+        // is set, so the notice can't flash. Its own try: a failure here is
+        // not a record that can't be read.
+        if (stored === null) await recordNoticeIfFresh();
       } catch (e) {
         // Fall back to defaults — never block startup on a settings read. But
         // not for the privacy choices: the record that couldn't be read may
@@ -1044,7 +1146,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
 
     resetToDefaults: async () => {
       // A fresh record, written whole: nothing unreadable is left to protect.
-      set({ ...DEFAULTS });
+      // As a fresh install's after hydrate: this build's privacy notice
+      // recorded, not shown (1.3.0, plan A4).
+      set({ ...DEFAULTS, privacyNoticeAcknowledged: PRIVACY_NOTICE_VERSION });
       // Back to following the phone, if an override was on (D84).
       applyAppearance(get().appearance);
       endFailure();
@@ -1247,6 +1351,13 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
       return save('automatic');
     },
 
+    acknowledgePrivacyNotice: async () => {
+      // Worked out on whatever it is applied to: memory now, the record later
+      // if it couldn't be read, which keeps a higher version it holds.
+      change((s) => ({ privacyNoticeAcknowledged: acknowledgedNow(s.privacyNoticeAcknowledged) }));
+      return save('automatic');
+    },
+
     // No persist: the phone's state, read again at every launch.
     setNotificationPermission: (permission) => {
       if (get().notificationPermission !== permission) set({ notificationPermission: permission });
@@ -1273,6 +1384,26 @@ export function selectUsageStatsOn(
   state: Pick<StoredSettings, 'analyticsEnabled' | 'analyticsChosen'>,
 ): boolean {
   return usageStatsOn(usageSetting(state), phoneRegions());
+}
+
+/**
+ * Whether the privacy notice is due (1.3.0, plan A4; `PRIVACY_POLICY.md`
+ * §11): the settings have been read, and the version this phone acknowledged
+ * is none or lower than this build's (`PRIVACY_NOTICE_VERSION`). False before
+ * `hydrate` has run, so the notice can't flash at launch; false on a fresh
+ * install, which `hydrate` records as acknowledged; true on an existing install
+ * updating to a build with a newer notice, and while the record can't be read
+ * (`loadFailed`: what it held is unknown, so the notice shows). The same for
+ * everyone: guests, accounts and under-13 phones; it reads nothing else.
+ * `acknowledgePrivacyNotice` turns it off. A selector:
+ * `useSettingsStore(selectPrivacyNoticeDue)` in a component.
+ */
+export function selectPrivacyNoticeDue(
+  state: Pick<StoredSettings, 'privacyNoticeAcknowledged'> & { hydrated: boolean },
+): boolean {
+  if (!state.hydrated) return false;
+  const seen = validNoticeVersion(state.privacyNoticeAcknowledged);
+  return seen === null || seen < PRIVACY_NOTICE_VERSION;
 }
 
 /**
@@ -1312,6 +1443,16 @@ function validCategories(value: unknown): Category[] | null {
   return ids.sort((a, b) => rank(a) - rank(b));
 }
 
+/** A stored privacy notice version, if it is one: a whole number from 1. */
+function validNoticeVersion(value: unknown): number | null {
+  return Number.isInteger(value) && (value as number) >= 1 ? (value as number) : null;
+}
+
+/** The acknowledged version after this build's notice: never lowered (a later build's is kept). */
+function acknowledgedNow(current: number | null | undefined): number {
+  return Math.max(validNoticeVersion(current) ?? 0, PRIVACY_NOTICE_VERSION);
+}
+
 /** A stored moment, if it is one: a string that reads as a date and time. */
 function validStamp(value: unknown): string | null {
   return typeof value === 'string' && !Number.isNaN(Date.parse(value)) ? value : null;
@@ -1343,13 +1484,20 @@ function snapshot(state: StoredSettings): StoredSettings {
     ...(state.appearance === 'light' || state.appearance === 'dark'
       ? { appearance: state.appearance }
       : {}),
+    // Only once there is one (`StoredSettings.privacyNoticeAcknowledged`).
+    ...(typeof state.privacyNoticeAcknowledged === 'number'
+      ? { privacyNoticeAcknowledged: state.privacyNoticeAcknowledged }
+      : {}),
   };
 }
 
-/** Every stored value but whether Usage stats were chosen and the appearance. */
+/**
+ * Every stored value but whether Usage stats were chosen, the appearance and
+ * the acknowledged privacy notice, each written only when set.
+ */
 function settingsValues(
   state: StoredSettings,
-): Omit<StoredSettings, 'analyticsChosen' | 'appearance'> {
+): Omit<StoredSettings, 'analyticsChosen' | 'appearance' | 'privacyNoticeAcknowledged'> {
   return {
     notificationsEnabled: state.notificationsEnabled,
     remindersEnabled: state.remindersEnabled,

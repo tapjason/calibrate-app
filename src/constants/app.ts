@@ -120,6 +120,22 @@ export const TERMS_OF_USE_URL =
 export const PRIVACY_POLICY_URL = 'https://tapjason.github.io/calibrate-app/privacy/';
 
 /**
+ * The privacy notice this build carries (1.3.0, plan A4): a whole number, 1
+ * for 1.3.0's notice (the weekly digest's counts). `PRIVACY_POLICY.md` §11
+ * promises a notice in the app before a change that matters takes effect.
+ * Raise it only in a build that carries a change §11 covers: a new data type,
+ * recipient or purpose; longer retention; a default moved from more private to
+ * less; a weaker protection. Never for wording, clarifications or reductions.
+ *
+ * A phone whose acknowledged version (the settings store's
+ * `privacyNoticeAcknowledged`) is lower is shown the notice once
+ * (`selectPrivacyNoticeDue`); a fresh install records this version without
+ * showing it. The app never reads the policy page or its date: this number is
+ * the only signal.
+ */
+export const PRIVACY_NOTICE_VERSION = 1;
+
+/**
  * Public URL of `docs/SUPPORT.md`, the App Store listing's Support URL, on
  * the same Pages site. You links to it (TestFlight prep, 2026-11-15): a way
  * to reach the developer from inside the app (guideline 1.5), and where a

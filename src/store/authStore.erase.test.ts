@@ -74,7 +74,12 @@ import { __setLogDraftPersistenceForTests, useLogDraftStore } from './logDraftSt
 import { usePracticeStore } from './practiceStore';
 import { usePredictionStore } from './predictionStore';
 import { __setResolveRunPersistenceForTests, useResolveRunStore } from './resolveRunStore';
-import { __setPersistenceForTests, useSettingsStore, type StoredSettings } from './settingsStore';
+import {
+  __setPersistenceForTests,
+  selectPrivacyNoticeDue,
+  useSettingsStore,
+  type StoredSettings,
+} from './settingsStore';
 import { useStatsStore } from './statsStore';
 import { useWarmupStore } from './warmupStore';
 
@@ -277,6 +282,20 @@ describe('guest Erase takes everything on the phone', () => {
     expect(useSettingsStore.getState()).toMatchObject({ ...RESET, ...kept });
     expect(saves[saves.length - 1]).toMatchObject({ ...RESET, ...kept });
   });
+
+  // 1.3.0, plan A4: the phone starts over on this build, as a fresh install
+  // does, so no privacy notice sheet follows an Erase.
+  it('records this build’s privacy notice as acknowledged, so none is due after it', async () => {
+    const { PRIVACY_NOTICE_VERSION } = jest.requireActual('@/constants/app') as { PRIVACY_NOTICE_VERSION: number };
+    // RECORD holds none: the notice was due.
+    expect(selectPrivacyNoticeDue(useSettingsStore.getState())).toBe(true);
+    guest();
+
+    await expect(useAuthStore.getState().eraseDeviceData()).resolves.toEqual({ ok: true });
+    expect(useSettingsStore.getState().privacyNoticeAcknowledged).toBe(PRIVACY_NOTICE_VERSION);
+    expect(selectPrivacyNoticeDue(useSettingsStore.getState())).toBe(false);
+    expect(saves[saves.length - 1]).toMatchObject({ privacyNoticeAcknowledged: PRIVACY_NOTICE_VERSION });
+  });
 });
 
 // D73 (2026-11-20): with the support card's set-asides gone, sign-out writes
@@ -290,6 +309,35 @@ describe('the settings when the account’s rows leave', () => {
     const kept = { notificationsEnabled: false, appLockGraceMinutes: 15, reminderShowsWords: true };
     expect(useSettingsStore.getState()).toMatchObject({ ...RESET, ...kept });
     expect(saves[saves.length - 1]).toMatchObject({ ...RESET, ...kept });
+  });
+
+  // 1.3.0, plan A4: the acknowledgement is the phone's, like the settings.
+  it.each([null, 1])(
+    'a confirmed account deletion keeps the privacy notice acknowledgement as it was (%p)',
+    async (acknowledged) => {
+      useSettingsStore.setState({ privacyNoticeAcknowledged: acknowledged });
+      const dueBefore = selectPrivacyNoticeDue(useSettingsStore.getState());
+      useAuthStore.setState({ userId: 'user-1', email: 'a@b.co', status: 'authenticated', hasAppleIdentity: false });
+      server.deleteAccountOnServer.mockResolvedValue({ ok: true, appleRevoked: false });
+
+      await expect(useAuthStore.getState().deleteAccount()).resolves.toEqual({ ok: true, appleNotRevoked: false });
+      expect(useSettingsStore.getState().privacyNoticeAcknowledged).toBe(acknowledged);
+      expect(selectPrivacyNoticeDue(useSettingsStore.getState())).toBe(dueBefore);
+      const last = saves[saves.length - 1];
+      if (acknowledged === null) expect(last).not.toHaveProperty('privacyNoticeAcknowledged');
+      else expect(last).toMatchObject({ privacyNoticeAcknowledged: acknowledged });
+    },
+  );
+
+  it.each([null, 1])('sign-out keeps the privacy notice acknowledgement as it was (%p)', async (acknowledged) => {
+    useSettingsStore.setState({ privacyNoticeAcknowledged: acknowledged });
+    const dueBefore = selectPrivacyNoticeDue(useSettingsStore.getState());
+    await launch(sessionFor('user-1'));
+
+    await expect(useAuthStore.getState().signOut()).resolves.toEqual({ ok: true });
+    expect(useSettingsStore.getState().privacyNoticeAcknowledged).toBe(acknowledged);
+    expect(selectPrivacyNoticeDue(useSettingsStore.getState())).toBe(dueBefore);
+    expect(saves).toHaveLength(0);
   });
 
   it('a deletion the server refused writes no settings', async () => {
@@ -399,6 +447,9 @@ describe('a settings record that cannot be read', () => {
     await useSettingsStore.getState().retryLoad();
     expect(useSettingsStore.getState().loadFailed).toBe(false);
     expect(rec.stored()).toMatchObject({ ...RESET, notificationsEnabled: false });
+    // With this build's privacy notice recorded as acknowledged (1.3.0, A4).
+    expect(rec.stored()).toMatchObject({ privacyNoticeAcknowledged: 1 });
+    expect(selectPrivacyNoticeDue(useSettingsStore.getState())).toBe(false);
   });
 
   it('a confirmed account deletion does the same', async () => {

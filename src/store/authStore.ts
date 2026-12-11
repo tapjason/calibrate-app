@@ -1435,6 +1435,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         ['the streak moment', () => useSettingsStore.getState().setStreakMomentDay(null)],
         ['the digest weeks', () => useSettingsStore.getState().forgetDigestWeeks()],
         ['the usage line', () => useSettingsStore.getState().forgetUsageNoticeShown()],
+        // The phone starts over on this build, as a fresh install does: this
+        // build's privacy notice is recorded as seen, and no sheet shows
+        // (1.3.0, plan A4). Reports its own write. Sign-out and account
+        // deletion leave the acknowledgement as it is.
+        ['the privacy notice', () => useSettingsStore.getState().acknowledgePrivacyNotice()],
         ['the reload', () => reloadForUser(LOCAL_GUEST_USER_ID)],
         // And what's already on the lock screen was about it too. After the
         // reload, which cancels the reminders still to come, and not awaited:

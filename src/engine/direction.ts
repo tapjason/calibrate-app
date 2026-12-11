@@ -26,6 +26,31 @@ const MIN_GAP = 0.05;
 const EPSILON = 1e-9;
 
 /**
+ * Which side of luck's band the share that happened falls on: 'below' when
+ * it is under the central LEAN_MASS of what luck gives a perfectly calibrated
+ * person at that confidence and count, 'above' when over it, null inside it
+ * (edges included) or with no answers. The first half of the lean rule,
+ * without its 5-point floor; `classifyDirection` adds the floor, so a lean
+ * always has a side, while a side can come without a lean (at large counts,
+ * exactly 5 points off). One test for both, so they can't part.
+ *
+ * @param meanStatedConfidence mean stated confidence, 0–100
+ * @param actualRate           share that happened, 0–1
+ * @param n                    answers behind the rate
+ */
+export function luckSide(
+  meanStatedConfidence: number,
+  actualRate: number,
+  n: number,
+): 'below' | 'above' | null {
+  if (n <= 0) return null;
+  const { low, high } = chanceRange(n, meanStatedConfidence / 100, LEAN_MASS);
+  if (actualRate < low - EPSILON) return 'below';
+  if (actualRate > high + EPSILON) return 'above';
+  return null;
+}
+
+/**
  * Classify a stated-confidence-vs-reality gap over n answers.
  *
  *   overconfident   happened less often than luck allows at that confidence
@@ -43,8 +68,8 @@ export function classifyDirection(
 ): Direction {
   const gap = meanStatedConfidence / 100 - actualRate;
   if (n <= 0 || Math.abs(gap) <= MIN_GAP + EPSILON) return 'calibrated';
-  const { low, high } = chanceRange(n, meanStatedConfidence / 100, LEAN_MASS);
-  if (actualRate < low - EPSILON) return 'overconfident';
-  if (actualRate > high + EPSILON) return 'underconfident';
+  const side = luckSide(meanStatedConfidence, actualRate, n);
+  if (side === 'below') return 'overconfident';
+  if (side === 'above') return 'underconfident';
   return 'calibrated';
 }

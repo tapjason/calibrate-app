@@ -10,7 +10,7 @@
 
 import { MIN_N_BAND, MIN_N_CATEGORY, type BucketStat, type CoachContext, type Direction } from '@/types';
 
-import { classifyDirection } from './direction';
+import { classifyDirection, luckSide } from './direction';
 
 /**
  * Whether what happened is fewer than 5 whole points from what was said, both
@@ -168,6 +168,17 @@ export interface PooledAnswers {
   direction: Direction;
   /** What was said and what happened fewer than 5 whole points apart (`closeToSaid`). */
   close: boolean;
+  /**
+   * The share that happened is outside luck's band: the central LEAN_MASS of
+   * `chanceRange(answers, statedPercent / 100)`, edges inside (`luckSide`),
+   * whatever the 5-point floor says. So `direction !== 'calibrated'` implies
+   * it, and `beyondLuck && direction === 'calibrated'` is the one case the
+   * lean rule's floor alone keeps calibrated: at large counts, exactly 5
+   * points off (or less, unrounded), which luck rarely moves that far. False
+   * with no answers. Read by the recaps so "luck often moves it that far" is
+   * never said of a gap luck doesn't explain (1.3.0, a loose end from A1).
+   */
+  beyondLuck: boolean;
 }
 
 /**
@@ -190,7 +201,15 @@ export function pooledAnswers(buckets: readonly BucketStat[]): PooledAnswers {
     statedSum += Math.abs(sum - whole) < 1e-6 ? whole : sum;
   }
   if (answers === 0) {
-    return { answers: 0, happened: 0, statedPercent: 0, happenedPercent: 0, direction: 'calibrated', close: true };
+    return {
+      answers: 0,
+      happened: 0,
+      statedPercent: 0,
+      happenedPercent: 0,
+      direction: 'calibrated',
+      close: true,
+      beyondLuck: false,
+    };
   }
   const statedPercent = statedSum / answers;
   const rate = happened / answers;
@@ -202,6 +221,7 @@ export function pooledAnswers(buckets: readonly BucketStat[]): PooledAnswers {
     happenedPercent,
     direction: classifyDirection(statedPercent, rate, answers),
     close: closeToSaid(statedPercent, happenedPercent),
+    beyondLuck: luckSide(statedPercent, rate, answers) !== null,
   };
 }
 

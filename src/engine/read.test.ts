@@ -108,8 +108,100 @@ describe('recordRead: the D89 decision table (design §4 fixtures)', () => {
   it('reads nothing as a lean with no answers', () => {
     expect(recordRead([])).toEqual({
       kind: 'pooled_no_lean',
-      pooled: { answers: 0, happened: 0, statedPercent: 0, happenedPercent: 0, direction: 'calibrated', close: true },
+      pooled: {
+        answers: 0,
+        happened: 0,
+        statedPercent: 0,
+        happenedPercent: 0,
+        direction: 'calibrated',
+        close: true,
+        beyondLuck: false,
+      },
     });
+  });
+});
+
+// 1.3.0, a loose end from A1: the recap's "On N answers, luck often moves it
+// that far." must not be said of pooled answers exactly 5 whole points apart
+// and outside luck, which the lean rule's 5-point floor keeps calibrated.
+describe('pooledAnswers.beyondLuck: outside luck, whatever the 5-point floor says', () => {
+  it('400 answers at 70% with 65% happening: calibrated by the floor, beyond luck', () => {
+    const read = readOf(calls(70, 400, 260));
+    expect(read.pooled).toMatchObject({
+      answers: 400,
+      happened: 260,
+      statedPercent: 70,
+      happenedPercent: 65,
+      direction: 'calibrated',
+      close: false,
+      beyondLuck: true,
+    });
+    // The read itself is unchanged: exactly 5 apart is no clear lean.
+    expect(read).toMatchObject({ kind: 'no_lean', rangesClose: false });
+  });
+
+  it('a small record 5 apart is inside luck', () => {
+    const pooled = pooledAnswers(bucketsOf(calls(70, 20, 13)));
+    expect(pooled).toMatchObject({ statedPercent: 70, happenedPercent: 65, direction: 'calibrated', close: false });
+    expect(pooled.beyondLuck).toBe(false);
+  });
+
+  it('every pooled lean is beyond luck (F3, F4, F6, C3b)', () => {
+    for (const groups of [F3, F4, F6, [calls(90, 30, 18), calls(30, 10, 7)]]) {
+      const { pooled } = readOf(...groups);
+      expect(pooled.direction).not.toBe('calibrated');
+      expect(pooled.beyondLuck).toBe(true);
+    }
+  });
+
+  it('pooled answers close to what was said are inside luck (F1, F5, F7)', () => {
+    for (const groups of [F1, F5, F7]) expect(readOf(...groups).pooled.beyondLuck).toBe(false);
+  });
+
+  // 300 seeded records, some ranges in the hundreds so the floor-only case
+  // comes up. The kinds were recorded from `recordRead` before the flag was
+  // added (2026-12-11); the flag changes no read. B both, L lean, C close,
+  // N no_lean, P pooled_lean, Q pooled_no_lean.
+  const KINDS_BEFORE_THE_FLAG =
+    'CLCBNCLCLLNQLLNNBLLLLLNLNCLNLNNLNNLNLNLNLNNNNLBLLLNNLLLNLNLNNCQBLLNCNLCNLCLBLNLCCLBNBCLLLBNNLLCNNN' +
+    'LNLNNLCNLNNBNNLLNLCNNNQNLNCLNNLLNLLLNLNLLNNLBCLLLCBLLBNNNCNLLLLCNCNLLLLNBCNCLNNCLCNNNLNLLBCQNQNLBL' +
+    'NNNNNNLCNNCLLLBLLNLBLNNLLNBLNLLLLLCNLCLBBLLLNNCLLBLNCNNNBLLLLNNLNLBNNLNNQNLQBNNNLLNBLCNNLLQLNLLNNC' +
+    'LNNLBQ';
+  const LETTER: Record<RecordRead['kind'], string> = {
+    both: 'B',
+    lean: 'L',
+    close: 'C',
+    no_lean: 'N',
+    pooled_lean: 'P',
+    pooled_no_lean: 'Q',
+  };
+
+  it('keeps every read’s kind, and a pooled lean always comes with beyondLuck, over 300 records', () => {
+    let seed = 20261211;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let kinds = '';
+    let floorOnly = 0;
+    for (let trial = 0; trial < 300; trial++) {
+      const groups: CalibrationPoint[][] = [];
+      for (const low of [0, 20, 40, 60, 80]) {
+        if (rnd() < 0.35) continue;
+        const big = rnd() < 0.25;
+        const n = 1 + Math.floor(rnd() * (big ? 400 : 30));
+        const confidence = Math.min(100, low + Math.floor(rnd() * 20));
+        const rate = Math.min(1, Math.max(0, confidence / 100 + (rnd() - 0.5) * 0.3));
+        groups.push(calls(confidence, n, Math.round(n * rate)));
+      }
+      const read = recordRead(bucketsOf(...groups));
+      kinds += LETTER[read.kind];
+      const { pooled } = read;
+      if (pooled.direction !== 'calibrated') expect(pooled.beyondLuck).toBe(true);
+      if (read.kind === 'pooled_lean') expect(pooled.beyondLuck).toBe(true);
+      if (pooled.answers === 0) expect(pooled.beyondLuck).toBe(false);
+      if (pooled.beyondLuck && pooled.direction === 'calibrated') floorOnly += 1;
+    }
+    expect(kinds).toBe(KINDS_BEFORE_THE_FLAG);
+    // The new case is exercised, not only the implication.
+    expect(floorOnly).toBeGreaterThan(0);
   });
 });
 

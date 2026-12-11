@@ -1373,6 +1373,16 @@ export type GetWarmupProgress = () => Promise<WarmupProgress | null>;
 /** Keep the progress, replacing what was kept; no answers deletes it. */
 export type SaveWarmupProgress = (progress: WarmupProgress) => Promise<void>;
 
+// ---- DB: earlier use of the app on this phone (L2, 1.3.0 plan A4) ----
+
+/**
+ * Whether the database shows the app was used on this phone before: a
+ * Warm-up finished or begun, a prediction or a deletion's tombstone (anyone's)
+ * or a trivia answer. Rows only, never their contents. Throws when the
+ * database can't be read; the caller decides what that means.
+ */
+export type HasEarlierUseOnDevice = () => Promise<boolean>;
+
 // ---- DB: daily practice (L2) ----
 
 /** Every stored practice answer, oldest day first. */
