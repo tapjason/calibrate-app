@@ -1,4 +1,17 @@
-import { appStoreLink, shareCampaign } from './link';
+import { SHARE_SURFACES } from '@/analytics/events';
+
+import { appStoreLink, shareCampaign, type ShareForm } from './link';
+
+const SHARE_FORMS: readonly ShareForm[] = ['text', 'image'];
+
+/** The `ct` values in a link's query, decoded (none when there is no query). */
+function campaignTokens(link: string): string[] {
+  const query = link.split('?')[1] ?? '';
+  return query
+    .split('&')
+    .filter((pair) => pair.startsWith('ct='))
+    .map((pair) => decodeURIComponent(pair.slice('ct='.length)));
+}
 
 describe('share links (GROWTH §0, step 1)', () => {
   it('names one campaign per surface and form', () => {
@@ -6,11 +19,30 @@ describe('share links (GROWTH §0, step 1)', () => {
     expect(shareCampaign('warmup', 'image')).toBe('share-warmup-image');
   });
 
-  // App Store Connect's limit for a campaign token.
+  // App Store Connect's limit for a campaign token. Loops over the surfaces
+  // the analytics catalogue declares, so a new surface is checked by itself.
   it('keeps every campaign within 30 characters', () => {
-    for (const surface of ['card', 'weekly', 'yearly', 'warmup'] as const) {
-      for (const form of ['text', 'image'] as const) {
-        expect(shareCampaign(surface, form).length).toBeLessThanOrEqual(30);
+    for (const surface of SHARE_SURFACES) {
+      for (const form of SHARE_FORMS) {
+        const campaign = shareCampaign(surface, form);
+        expect(campaign.length).toBeLessThanOrEqual(30);
+        expect(campaign).toMatch(/^[a-z-]+$/);
+      }
+    }
+  });
+
+  it('carries every campaign as ct with a provider token, and no ct without one', () => {
+    for (const surface of SHARE_SURFACES) {
+      for (const form of SHARE_FORMS) {
+        const campaign = shareCampaign(surface, form);
+
+        const counted = appStoreLink(campaign, { id: '6740000000', providerToken: '118000' });
+        expect(counted).not.toBeNull();
+        expect(campaignTokens(counted as string)).toEqual([campaign]);
+
+        const bare = appStoreLink(campaign, { id: '6740000000', providerToken: null });
+        expect(bare).not.toBeNull();
+        expect(campaignTokens(bare as string)).toEqual([]);
       }
     }
   });
