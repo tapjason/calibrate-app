@@ -50,6 +50,14 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   "Plus is an optional subscription.", larger; checked by the main session 12-10 from its frames and ffprobe, and
   the one to upload). v1 and v2 are not for upload. The end line's wording is his to approve. Nobody has watched
   it play.
+- **A feature-level map against the market** (his request, 2026-12-10; research only, no D numbers):
+  `docs/design/research/feature-levels-2026-12.md`. 184 features in five clusters, each Necessary, Important,
+  Optional, Later or Disregard with an evidence grade. Eight Necessary: the live App Privacy label (two types
+  against eight collected) and the manifest matching it, Washington's health-data law for counsel, the policy
+  §11 in-app notice, something personal before the score exists, the lean-level disagreement, the paywall's
+  "Trends: month by month" against the 20-a-month gate, and the Coach cards' luck gate (D81 a). It also found the
+  live listing differs from the decided copy (subtitle "Know…", promotional text, description) and that the live
+  page lists Mac and Apple Vision. Seven decisions of his are listed at its top.
 - A header image for the App Store's iOS 27 "creative assets" (product page header and search results; submitted
   alone from the Asset Library, no app version needed) is made, at his request 2026-12-10, not uploaded:
   `screenshots/store/header/medals-midnight-row-v2.png` (recommended) and `medals-midnight-pair-v2.png`, each
