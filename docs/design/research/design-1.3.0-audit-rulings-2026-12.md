@@ -109,9 +109,10 @@ characters come out of the usage-count, lock or age-range paragraphs. Written wh
   and he publishes the page with or after the build.
 - **N-4, the server withholding close and no-lean wording from builds that send no `read`: yes** (the main
   session reads his "3. Yes" as this; it is checked with him before the deploy).
-- **The "So far" and digest words (S-1, S-2):** not answered in words. The earlier wording cannot ship (R8),
-  so the recommended replacement above is the working text unless he changes it; round 2 of the record audit
-  rules on it and on the "Latest: …" alternative.
+- **The "So far" and digest words (S-1, S-2): approved** ("The so far wording change is fine too"): nothing
+  new from 1 to 4 scored; "So far: 6 scored, 4 happened. You expected about 5. Early days." from 5 to 9; the
+  digest's "This week: 5 scored, 3 happened. You expected about 3."; the row's "5 scored, 3 happened. You
+  expected about 3." The "Latest: …" line for 1 to 4 stays an option only if round 2 clears it and he asks.
 
 ## What is still the owner's
 
