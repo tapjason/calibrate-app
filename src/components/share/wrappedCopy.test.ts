@@ -332,12 +332,12 @@ describe('wrappedCardSummary (roadmap step 45)', () => {
         allTime: null,
         receipt: 'You said 80–100% 3 times. 2 of 3 happened.',
         provisionalNote: 'A week is too short for a verdict.',
-        note: '1 call under 40% this week. The unlikely end keeps your score honest.',
+        note: '1 call under 40% this week. The unlikely end keeps your calibration rating honest.',
       }),
     ).toBe(
       'Your week in predictions. 4 predictions resolved. 3 happened. You expected about\u00A03. ' +
         'You said 80–100% 3 times. 2 of 3 happened. A week is too short for a verdict. ' +
-        '1 call under 40% this week. The unlikely end keeps your score honest.',
+        '1 call under 40% this week. The unlikely end keeps your calibration rating honest.',
     );
   });
 });
@@ -348,12 +348,12 @@ describe('wrappedStory note', () => {
     const story = wrappedStory(
       summary([bucket(0, 1, 0, 10), bucket(20, 2, 1, 30), bucket(60, 20, 14, 70)]),
     );
-    expect(story.note).toBe('3 calls under 40% this year. The unlikely end keeps your score honest.');
+    expect(story.note).toBe('3 calls under 40% this year. The unlikely end keeps your calibration rating honest.');
   });
 
   it('says one call in the singular', () => {
     const story = wrappedStory(summary([bucket(20, 1, 0, 25), bucket(80, 20, 18, 88)]));
-    expect(story.note).toBe('1 call under 40% this year. The unlikely end keeps your score honest.');
+    expect(story.note).toBe('1 call under 40% this year. The unlikely end keeps your calibration rating honest.');
   });
 
   it('asks for one when there were none, and never mentions a bonus', () => {
@@ -391,7 +391,7 @@ describe('the recap leads with its own badge news (D62)', () => {
     const s = summary([bucket(60, 20, 14, 70), bucket(80, 20, 18, 88)]);
     expect(
       wrappedStory(s, { resolved: 148, provisional: false, rating: 87.4, giveOrTake: 3 }).allTime,
-    ).toBe('All time: calibration 87/100, give or take 3, from 148 scored answers.');
+    ).toBe('All time: calibration rating 87/100, give or take 3, from 148 scored answers.');
     expect(wrappedStory(s, { resolved: 12, provisional: true, rating: 80 }).allTime).toBeNull();
   });
 });

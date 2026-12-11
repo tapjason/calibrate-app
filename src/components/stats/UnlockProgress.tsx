@@ -48,8 +48,8 @@ interface UnlockProgressProps {
  * "Your first answer: tomorrow evening" / "0 of 20 scored, 1 on its way" /
  * "20 more scored answers and your score unlocks."). Before the first answer,
  * above the bar: "Your first answer lands tomorrow evening. 20 scored answers
- * unlock your score." After it, below: "15 more scored answers unlock your
- * score.", with when the next one comes due. The bar draws what's scored and
+ * unlock your rating." After it, below: "15 more scored answers unlock your
+ * rating.", with when the next one comes due (D90: "rating", not "score"). The bar draws what's scored and
  * on its way; the count on its way is spoken, not printed.
  */
 export function UnlockProgress({
@@ -70,7 +70,7 @@ export function UnlockProgress({
 
   // "Scored" before the first answer too (record audit 2026-11-23): a
   // same-day answer isn't one, so "20 answers" over-promised.
-  const answers = `${toGo === 1 ? 'answer unlocks' : 'answers unlock'} your score`;
+  const answers = `${toGo === 1 ? 'answer unlocks' : 'answers unlock'} your rating`;
   const unlocks = lead ? `${toGo} scored ${answers}` : `${toGo} more scored ${answers}`;
   // The dashed segments, named aloud only (code review 2026-11-23): the bar
   // draws them, and since D76 no printed words do.

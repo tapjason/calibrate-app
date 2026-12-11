@@ -14,7 +14,7 @@ export { LOCAL_ONLY_SIGN_IN } from '@/store/ageStore';
 export const LOCAL_ONLY_GUEST_ROW = 'Kept on this phone';
 
 /** You, the account group, a guest: the footer's first line. */
-export const LOCAL_ONLY_GUEST_FOOTER = `Because of the age range this iPhone shares with ${APP_NAME}, everything you log stays on this phone. Accounts, backup, usage counts, Coach and Plus are off. Your predictions, score, badges and cards work as usual, and Export predictions keeps a copy.`;
+export const LOCAL_ONLY_GUEST_FOOTER = `Because of the age range this iPhone shares with ${APP_NAME}, everything you log stays on this phone. Accounts, backup, usage counts, Coach and Plus are off. Your predictions, rating, badges and cards work as usual, and Export predictions keeps a copy.`;
 
 /**
  * You, the account group, a guest: the footer's second line, where the age
@@ -32,7 +32,7 @@ export const LOCAL_ONLY_COACH = `Coach is off on this phone because of the age r
 
 /** The paywall route. */
 export const LOCAL_ONLY_PAYWALL_TITLE = "Plus isn’t offered on this phone";
-export const LOCAL_ONLY_PAYWALL_BODY = `Because of the age range this iPhone shares with ${APP_NAME}, purchases are off here. Your score, chart, badges and cards are free.`;
+export const LOCAL_ONLY_PAYWALL_BODY = `Because of the age range this iPhone shares with ${APP_NAME}, purchases are off here. Your rating, chart, badges and cards are free.`;
 
 /** The paywall route, under the body: where an existing subscription is managed (text only; the Plus mirror can be stale, so always shown). */
 export const LOCAL_ONLY_PAYWALL_MANAGE = `If you already subscribe to ${APP_NAME} Plus, you manage it in the Settings app: tap your name, then Subscriptions.`;

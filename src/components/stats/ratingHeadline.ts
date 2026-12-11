@@ -1,4 +1,4 @@
-// Presentation helper: decide what the big "calibration rating" slot shows.
+// Presentation helper: decide what the big "your rating" slot shows.
 //
 // CLAUDE.md is explicit — while the rating is provisional (too few resolutions
 // for the number to mean anything) the UI must NOT headline it. Instead it
@@ -95,13 +95,13 @@ export function perfectLine(
     `like yours would typically score about ${ref.typical}, since luck alone moves each range.`;
   switch (perfectVerdict(rating, ref, chartLeans)) {
     case 'above':
-      return `${lead} Your score is above that, which luck can do too.`;
+      return `${lead} Your rating is above that, which luck can do too.`;
     case 'within-leans':
-      return `${lead} Your score is within what luck gives, though the chart shows a range that leans.`;
+      return `${lead} Your rating is within what luck gives, though the chart shows a range that leans.`;
     case 'within':
-      return `${lead} At this count, your score can’t be told apart from perfect calibration.`;
+      return `${lead} At this count, your rating can’t be told apart from perfect calibration.`;
     case 'below-leans':
-      return `${lead} Your score is further off than luck alone explains.`;
+      return `${lead} Your rating is further off than luck alone explains.`;
     // Below: the figure stands alone beside "no clear lean", rather than
     // seeming to contradict it.
     case 'below':

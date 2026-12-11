@@ -114,7 +114,7 @@ const BADGE_ORDER = ['guesser', 'tracker', 'forecaster', 'sharp', 'oracle'] as c
 
 /**
  * The rating on the year's card (D62): the year card left it out (blind
- * playtest 2026-11-13d, finding 13). "All time: calibration 87/100, give or
+ * playtest 2026-11-13d, finding 13). "All time: calibration rating 87/100, give or
  * take 3, from 148 scored answers.", the share card's words, said as all-time
  * beside the year's own count (record audit). Null while provisional.
  */
@@ -122,7 +122,7 @@ function yearRatingLine(overall: OverallProgress | null | undefined): string | n
   if (!overall || overall.provisional || overall.rating == null) return null;
   const take = overall.giveOrTake ?? 0;
   return (
-    `All time: calibration ${Math.round(overall.rating)}/100` +
+    `All time: calibration rating ${Math.round(overall.rating)}/100` +
     (take > 0 ? `, give or take ${take}` : '') +
     `, from ${localCount(overall.resolved)} scored answers.`
   );
@@ -301,9 +301,9 @@ function provisionalLine(
     return `${toGo} more scored ${toGo === 1 ? 'answer' : 'answers'} and this year earns a calibration read.`;
   }
   if (overall?.provisional) {
-    return `${overall.resolved} of ${MIN_N_OVERALL} scored answers toward your first calibration score.`;
+    return `${overall.resolved} of ${MIN_N_OVERALL} scored answers toward your first calibration rating.`;
   }
-  return 'A week is too short for a verdict. Your all-time score has the full story.';
+  return 'A week is too short for a verdict. Your all-time calibration rating has the full story.';
 }
 
 
@@ -368,7 +368,7 @@ function rangeNote(summary: WrappedSummary): string {
     return `Nothing under 40% answered ${when}. Log something you think won’t happen.`;
   }
   const plural = n === 1 ? 'call' : 'calls';
-  return `${n} ${plural} under 40% ${when}. The unlikely end keeps your score honest.`;
+  return `${n} ${plural} under 40% ${when}. The unlikely end keeps your calibration rating honest.`;
 }
 
 /** What a screen reader hears for the Wrapped card: one element (step 45). */

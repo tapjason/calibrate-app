@@ -26,7 +26,7 @@ describe('coachReceipt', () => {
 
   it('describes overall figures', () => {
     expect(coachReceipt({ field: 'calibration_rating', scope: 'overall', value: 72 })?.label).toBe(
-      'your calibration rating',
+      'your rating',
     );
     expect(coachReceipt({ field: 'total_resolved', scope: 'overall', value: 40 })?.label).toBe(
       'scored in total',
@@ -98,7 +98,7 @@ describe('coachReceipt with a label of its own (code review, 2026-11-14)', () =>
     });
     expect(
       coachReceipt({ field: 'calibration_rating', scope: 'overall', value: 80 }, hidden)?.label,
-    ).toBe('your calibration rating');
+    ).toBe('your rating');
     expect(
       coachReceipt({ field: 'calibration_score', scope: 'finance', value: 80 }, hidden)?.label,
     ).toBe('your own category score');

@@ -44,7 +44,7 @@ describe('localOnlyCopy', () => {
   it('says the spec’s words, word for word', () => {
     expect(copy.LOCAL_ONLY_GUEST_ROW).toBe('Kept on this phone');
     expect(copy.LOCAL_ONLY_GUEST_FOOTER).toBe(
-      'Because of the age range this iPhone shares with Fairly Sure, everything you log stays on this phone. Accounts, backup, usage counts, Coach and Plus are off. Your predictions, score, badges and cards work as usual, and Export predictions keeps a copy.',
+      'Because of the age range this iPhone shares with Fairly Sure, everything you log stays on this phone. Accounts, backup, usage counts, Coach and Plus are off. Your predictions, rating, badges and cards work as usual, and Export predictions keeps a copy.',
     );
     // In words, as Delete account gives Sign in with Apple's path: no "→" in
     // the app's text (review 2026-11-19).
@@ -59,7 +59,7 @@ describe('localOnlyCopy', () => {
     );
     expect(copy.LOCAL_ONLY_PAYWALL_TITLE).toBe("Plus isn’t offered on this phone");
     expect(copy.LOCAL_ONLY_PAYWALL_BODY).toBe(
-      'Because of the age range this iPhone shares with Fairly Sure, purchases are off here. Your score, chart, badges and cards are free.',
+      'Because of the age range this iPhone shares with Fairly Sure, purchases are off here. Your rating, chart, badges and cards are free.',
     );
     expect(copy.LOCAL_ONLY_PAYWALL_MANAGE).toBe(
       'If you already subscribe to Fairly Sure Plus, you manage it in the Settings app: tap your name, then Subscriptions.',

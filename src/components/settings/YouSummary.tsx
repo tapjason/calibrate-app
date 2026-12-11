@@ -51,7 +51,7 @@ export function YouSummary({ onShare }: { onShare: () => void }) {
         <View
           style={styles.receipt}
           accessible
-          accessibilityLabel={`Calibration rating, ${headline.rating} out of 100.`}
+          accessibilityLabel={`Your rating, ${headline.rating} out of 100.`}
           testID="you-rating"
         >
           <Text
@@ -61,7 +61,7 @@ export function YouSummary({ onShare }: { onShare: () => void }) {
           >
             {headline.rating}
           </Text>
-          <Text style={styles.ratingLabel}>calibration rating</Text>
+          <Text style={styles.ratingLabel}>your rating</Text>
         </View>
       ) : (
         // Today's bar: solid scored, dashed on the way, hollow to go.

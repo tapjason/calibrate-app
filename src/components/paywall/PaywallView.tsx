@@ -227,7 +227,7 @@ export function PaywallView({
       {/* True on Day 0 too. It said "You already know how calibrated you
           are", which two blind testers with nothing resolved called false. */}
       <Text style={styles.body}>
-        Your score, curve and cards are free. Plus reads them for you and goes deeper.
+        Your rating, chart and cards are free. Plus reads them for you and goes deeper.
       </Text>
 
       <View style={styles.features}>

@@ -19,7 +19,7 @@ describe('PlusTeaser', () => {
   // CLAUDE.md: the paywall never touches the core loop or anything shareable.
   it('says what stays free', () => {
     render(<PlusTeaser onUpgrade={jest.fn()} />);
-    expect(screen.getByText(/score, curve, badges and cards stay free/)).toBeTruthy();
+    expect(screen.getByText(/rating, chart, badges and cards stay free/)).toBeTruthy();
   });
 
   it('makes the Trends line concrete once there is history', () => {

@@ -26,7 +26,7 @@ function position(b: BucketStat, right: number, lo: number, hi: number): string 
 }
 
 /**
- * What the calibration curve says, in words — the chart's accessibility label.
+ * What the calibration chart says, in words — the chart's accessibility label.
  * An SVG is silent to VoiceOver, and this chart is the app's core insight, so
  * a screen-reader user gets the same numbers the dots show, range by range.
  *
@@ -40,7 +40,7 @@ function position(b: BucketStat, right: number, lo: number, hi: number): string 
  */
 export function describeCalibrationCurve(buckets: readonly BucketStat[]): string {
   if (buckets.length === 0) {
-    return 'Calibration curve. No scored answers yet.';
+    return 'Calibration chart. No scored answers yet.';
   }
   const ranges = [...buckets]
     .sort((a, b) => a.low - b.low)
@@ -61,5 +61,5 @@ export function describeCalibrationCurve(buckets: readonly BucketStat[]): string
         `${chance} ${position(b, right, lo, hi)}`
       );
     });
-  return ['Calibration curve.', ...ranges].join(' ');
+  return ['Calibration chart.', ...ranges].join(' ');
 }

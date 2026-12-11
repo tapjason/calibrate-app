@@ -99,7 +99,7 @@ export function TrendsPanel({
             // rows as they are (D85). A month needs the engine's MIN_N_PERIOD,
             // the rating's own floor, after that (record audit of 1.2.0).
             <Text style={styles.muted} testID="trends-calibrating">
-              Scores by month show up here once your score unlocks and a month holds{' '}
+              Scores by month show up here once your rating unlocks and a month holds{' '}
               {MIN_N_OVERALL}.
             </Text>
           )}

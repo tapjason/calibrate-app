@@ -890,8 +890,8 @@ export function ResolvePrompt({
     resolved_at: new Date().toISOString(),
   });
   const skipNote = skipBy
-    ? `It won’t count toward your score. ${endSentence(`You can still answer it until the end of ${formatDay(skipBy)}`)}`
-    : 'It won’t count toward your score.';
+    ? `It won’t count toward your rating. ${endSentence(`You can still answer it until the end of ${formatDay(skipBy)}`)}`
+    : 'It won’t count toward your rating.';
 
   if (prediction.status !== 'pending' && prediction.status !== 'skipped') {
     return (

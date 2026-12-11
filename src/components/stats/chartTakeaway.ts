@@ -318,11 +318,11 @@ export function chartTakeaway(
   ratingProvisional: boolean,
 ): ChartTakeaway {
   if (buckets.length === 0) {
-    return { title: 'Your calibration curve', subtitle: null, lean: null };
+    return { title: 'Your calibration chart', subtitle: null, lean: null };
   }
   return (
     chartVerdict(buckets, ratingProvisional) ?? {
-      title: 'Your curve so far',
+      title: 'Your chart so far',
       subtitle: naturalFrequency(busiest(buckets)),
       lean: null,
     }

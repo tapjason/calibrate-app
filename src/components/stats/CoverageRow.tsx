@@ -108,7 +108,7 @@ export function CoverageRow({ buckets, onSelectRange }: CoverageRowProps) {
               scored answers: until D76 it said so, since a 30% call logged a
               minute earlier read as lost (blind playtest 2026-11-13, runs 3
               and 5). */}
-          No scored answers under 40% yet, so your score doesn’t cover things you thought were unlikely.
+          No scored answers under 40% yet, so your rating doesn’t cover things you thought were unlikely.
         </Text>
       )}
     </View>

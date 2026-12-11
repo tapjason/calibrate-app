@@ -249,7 +249,7 @@ export default function TodayScreen() {
   // The one-line read, only when a band has enough to say it (chartVerdict's
   // own min-N); otherwise the number stands alone. A verdict, not the
   // chart's fallback title: "No clear lean at 60–80%" (roadmap D57) counts,
-  // and "Your curve so far" doesn't.
+  // and "Your chart so far" doesn't.
   const read = headline && !headline.provisional ? chartVerdict(buckets, false) : null;
   const hero =
     headline && !headline.provisional ? (
@@ -272,7 +272,7 @@ export default function TodayScreen() {
         <Pressable
           onPress={() => router.push('/scoring?section=rating' as never)}
           accessibilityRole="button"
-          accessibilityLabel={`Calibration rating, ${headline.rating} out of 100.`}
+          accessibilityLabel={`Your rating, ${headline.rating} out of 100.`}
           accessibilityHint="Explains what it means"
           style={({ pressed }) => [styles.ratingTap, pressed && styles.pressed]}
           testID="home-rating-group"
@@ -281,7 +281,7 @@ export default function TodayScreen() {
           {/* Number and label as one stop for a screen reader (roadmap step 43). */}
           <View style={styles.receipt}>
             <CountUp value={headline.rating} style={styles.ratingNumber} testID="home-rating" />
-            <Text style={styles.ratingLabel}>calibration rating</Text>
+            <Text style={styles.ratingLabel}>your rating</Text>
           </View>
         </Pressable>
         {read && (

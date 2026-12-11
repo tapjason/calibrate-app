@@ -32,7 +32,7 @@ export function coachReceipt(
   const round = Math.round(value);
   switch (field) {
     case 'calibration_rating':
-      return { figure: String(round), label: 'your calibration rating' };
+      return { figure: String(round), label: 'your rating' };
     case 'total_resolved':
       return { figure: String(round), label: 'scored in total' };
     case 'resolved':

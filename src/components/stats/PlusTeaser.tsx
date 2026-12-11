@@ -25,7 +25,7 @@ interface PlusTeaserProps {
 /**
  * The one Plus teaser on Stats (DESIGN_SYSTEM §7.1/§7.6; baseline 05 had two
  * grey "See Plus" slabs that read as disabled buttons). It sits below the
- * user's own score, curve and badges — all free — and never over them.
+ * user's own rating, chart and badges — all free — and never over them.
  *
  * One card, one button, two benefits in a line each, the way the paywall
  * itself will read.
@@ -83,7 +83,7 @@ export function PlusTeaser({ onUpgrade, monthsOnFile = null, sample = null }: Pl
         <Text style={styles.benefitText}>{trendsLine}</Text>
       </View>
 
-      <Text style={styles.free}>Your score, curve, badges and cards stay free.</Text>
+      <Text style={styles.free}>Your rating, chart, badges and cards stay free.</Text>
 
       <Button
         label="See Plus"

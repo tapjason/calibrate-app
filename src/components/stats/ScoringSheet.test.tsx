@@ -65,7 +65,7 @@ describe('ScoringSheet', () => {
 describe('ScoringSheet with the rating lines', () => {
   const lines = [
     'Your rating is 86. Range by range, what you said averaged about 14 points away from how often those things happened, each range counting by how many answers it holds.',
-    'Even perfectly calibrated, 20 answers like yours would typically score about 86, since luck alone moves each range. At this count, your score can’t be told apart from perfect calibration.',
+    'Even perfectly calibrated, 20 answers like yours would typically score about 86, since luck alone moves each range. At this count, your rating can’t be told apart from perfect calibration.',
     'Give or take 3 points with this many predictions.',
     'Up 2 since last week, from 6 answers given since then, within its give⁠-⁠or⁠-⁠take.',
   ];

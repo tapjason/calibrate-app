@@ -193,11 +193,11 @@ describe('WrappedPanel', () => {
     seedOverall(12);
     render(<WrappedPanel span="week" />);
 
-    expect(screen.getByText(/12 of 20 scored answers toward your first calibration score/)).toBeTruthy();
+    expect(screen.getByText(/12 of 20 scored answers toward your first calibration rating/)).toBeTruthy();
     expect(screen.queryByText(/more answers and this/)).toBeNull();
   });
 
-  it('points at the all-time score once the rating has unlocked', () => {
+  it('points at the all-time rating once it has unlocked', () => {
     seed(run(4, 2));
     seedOverall(MIN_N_OVERALL + 10);
     render(<WrappedPanel span="week" />);

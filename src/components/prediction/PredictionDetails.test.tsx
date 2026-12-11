@@ -785,7 +785,7 @@ describe('PredictionDetails (roadmap D25)', () => {
       jest.setSystemTime(new Date(2026, 10, 26, 9, 0, 0));
       act(() => listeners.forEach((listener) => listener('active')));
       expect(screen.getByTestId('details-late-move')).toHaveTextContent(
-        'It’s due tomorrow, so moving it later is counted on Insights: the outcome may already be known. It doesn’t change your score.',
+        'It’s due tomorrow, so moving it later is counted on Insights: the outcome may already be known. It doesn’t change your rating.',
       );
     } finally {
       jest.useRealTimers();
@@ -803,7 +803,7 @@ describe('PredictionDetails (roadmap D25)', () => {
     expect(screen.queryByTestId('details-late-move')).toBeNull();
     fireEvent.press(screen.getByTestId('due-week'));
     expect(screen.getByTestId('details-late-move')).toHaveTextContent(
-      'It’s due tomorrow, so moving it later is counted on Insights: the outcome may already be known. It doesn’t change your score.',
+      'It’s due tomorrow, so moving it later is counted on Insights: the outcome may already be known. It doesn’t change your rating.',
     );
   });
 
@@ -811,7 +811,7 @@ describe('PredictionDetails (roadmap D25)', () => {
   // before Save under the chips, in the late move's words.
   describe('a category change close to its due day', () => {
     const DUE_TOMORROW =
-      'It’s due tomorrow, so changing its category is counted on Insights: the outcome may already be known. It doesn’t change your score.';
+      'It’s due tomorrow, so changing its category is counted on Insights: the outcome may already be known. It doesn’t change your rating.';
 
     it('is said under the chips when it is due tomorrow, aloud too, and counted on Save', async () => {
       const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
@@ -830,7 +830,7 @@ describe('PredictionDetails (roadmap D25)', () => {
         expect(categoryCountedNote(1)).toBe(DUE_TOMORROW);
         await waitFor(() =>
           expect(announce).toHaveBeenCalledWith(
-            'Changing its category is counted on Insights: the outcome may already be known. It doesn’t change your score.',
+            'Changing its category is counted on Insights: the outcome may already be known. It doesn’t change your rating.',
           ),
         );
         // Counted now, so never the note for a move counted at the answer
@@ -880,10 +880,10 @@ describe('PredictionDetails (roadmap D25)', () => {
 
     it('names the day as the late move does', () => {
       expect(categoryCountedNote(0)).toBe(
-        'It’s due today, so changing its category is counted on Insights: the outcome may already be known. It doesn’t change your score.',
+        'It’s due today, so changing its category is counted on Insights: the outcome may already be known. It doesn’t change your rating.',
       );
       expect(categoryCountedNote(-3)).toBe(
-        'It’s past its due day, so changing its category is counted on Insights: the outcome may already be known. It doesn’t change your score.',
+        'It’s past its due day, so changing its category is counted on Insights: the outcome may already be known. It doesn’t change your rating.',
       );
     });
   });
@@ -905,7 +905,7 @@ describe('PredictionDetails (roadmap D25)', () => {
 
     it('is the eve note’s kind of sentence, and says a scored answer', () => {
       expect(CATEGORY_COUNTED_IF_ANSWERED).toBe(
-        'If it gets a scored answer in this category, the move is counted on Insights. It doesn’t change your score.',
+        'If it gets a scored answer in this category, the move is counted on Insights. It doesn’t change your rating.',
       );
     });
 

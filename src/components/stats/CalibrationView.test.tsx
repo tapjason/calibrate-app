@@ -110,7 +110,7 @@ describe('CalibrationView headline', () => {
     // …instead the remaining count (20 − 8 = 12) is shown, in UnlockProgress's
     // one line (D76).
     expect(getByTestId('rating-provisional')).toBeTruthy();
-    expect(getByText(/12 more scored answers unlock your score/)).toBeTruthy();
+    expect(getByText(/12 more scored answers unlock your rating/)).toBeTruthy();
   });
 
   it('headlines the rounded rating once non-provisional', () => {
@@ -169,7 +169,7 @@ describe('CalibrationView — next due date while calibrating (roadmap step 35)'
         nextDue="The next one comes due Tue, Oct 6."
       />,
     );
-    expect(getByText(/unlock your score\. The next one comes due Tue, Oct 6\.$/)).toBeTruthy();
+    expect(getByText(/unlock your rating\. The next one comes due Tue, Oct 6\.$/)).toBeTruthy();
   });
 });
 
@@ -244,7 +244,7 @@ describe('CalibrationView chart section', () => {
     expect(getByTestId('coverage-0')).toBeTruthy();
     // D76's words.
     expect(getByTestId('coverage-note')).toHaveTextContent(
-      'No scored answers under 40% yet, so your score doesn’t cover things you thought were unlikely.',
+      'No scored answers under 40% yet, so your rating doesn’t cover things you thought were unlikely.',
     );
   });
 
@@ -316,7 +316,7 @@ describe('CalibrationView — the rating as one stop (roadmap step 43)', () => {
       />,
     );
     expect(getByTestId('stats-rating-group').props.accessibilityLabel).toBe(
-      'Calibration rating, 92 out of 100.',
+      'Your rating, 92 out of 100.',
     );
   });
 });
@@ -339,7 +339,7 @@ describe('CalibrationView rating range', () => {
     expect(queryByText(/Give or take 3 points/)).toBeNull();
     expect(getByTestId('stats-score-bar-range', { includeHiddenElements: true })).toBeTruthy();
     expect(getByTestId('stats-rating-group').props.accessibilityLabel).toBe(
-      'Calibration rating, 92 out of 100, give or take 3.',
+      'Your rating, 92 out of 100, give or take 3.',
     );
   });
 
@@ -354,7 +354,7 @@ describe('CalibrationView rating range', () => {
       />,
     );
     expect(getByTestId('stats-rating-group').props.accessibilityLabel).toBe(
-      'Calibration rating, 92 out of 100.',
+      'Your rating, 92 out of 100.',
     );
   });
 
@@ -1326,7 +1326,7 @@ describe('CalibrationView — the rating block', () => {
 // the rating calibrates, the summary stays and everything under it waits
 // behind one line and, from the first scored answer, a fold.
 describe('CalibrationView while the rating calibrates (owner’s note #2)', () => {
-  const LATER = 'Your chart and badges show up here once your score unlocks.';
+  const LATER = 'Your chart and badges show up here once your rating unlocks.';
   const health: CategoryStat = {
     user_id: 'u1',
     category: 'health',

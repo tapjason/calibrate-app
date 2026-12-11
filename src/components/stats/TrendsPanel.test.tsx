@@ -644,7 +644,7 @@ describe('TrendsPanel — Plus, while the rating calibrates', () => {
     expect(screen.queryByTestId('trends-delta')).toBeNull();
     expect(screen.queryByText(/points (better|worse) calibrated|about the same/)).toBeNull();
     expect(screen.getByTestId('trends-calibrating')).toHaveTextContent(
-      'Scores by month show up here once your score unlocks and a month holds 20.',
+      'Scores by month show up here once your rating unlocks and a month holds 20.',
     );
     expect(screen.getByTestId('trend-category-work')).toHaveTextContent(
       'Work12 scored answers, too few for a score',

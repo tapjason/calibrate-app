@@ -144,7 +144,7 @@ describe('milestoneCopy, the unlock', () => {
   // "Scored" (record audit 2026-11-23): a same-day answer isn't one.
   it("says it's rough for now, in the owner's words, counting scored answers", () => {
     expect(milestoneCopy({ kind: 'rating_unlocked', rating: 86 })).toEqual({
-      title: 'Your calibration score is unlocked',
+      title: 'Your rating is unlocked',
       body: '20 scored answers in. Here’s your rating. It’s rough for now and settles as you answer more.',
     });
   });

@@ -53,7 +53,7 @@ describe('naturalFrequency', () => {
 describe('chartTakeaway', () => {
   it('has no subtitle with nothing resolved', () => {
     expect(chartTakeaway([], true)).toEqual({
-      title: 'Your calibration curve',
+      title: 'Your calibration chart',
       subtitle: null,
       lean: null,
     });
@@ -62,7 +62,7 @@ describe('chartTakeaway', () => {
   // CLAUDE.md: never present a verdict built on noise.
   it('gives no verdict while the rating is provisional', () => {
     const t = chartTakeaway([bucket(80, 15, 5, 'overconfident', 0.5)], true);
-    expect(t.title).toBe('Your curve so far');
+    expect(t.title).toBe('Your chart so far');
     expect(t.subtitle).toBe('You called 15 things 80–100% likely. 5 happened.');
   });
 
@@ -71,7 +71,7 @@ describe('chartTakeaway', () => {
       [bucket(80, 9, 2, 'overconfident', 0.6), bucket(60, 9, 6, 'calibrated')],
       false,
     );
-    expect(t.title).toBe('Your curve so far');
+    expect(t.title).toBe('Your chart so far');
   });
 
   it('names the worst well-evidenced bucket', () => {

@@ -74,10 +74,10 @@ const shortDate = (iso: string) =>
 
 
 /** What VoiceOver hears as Edit's notes appear (step 173). */
-// "Doesn't change your score": a competitive tester had to save to find out
-// (blind playtest 2026-11-13, run 2).
+// "Doesn't change your rating": a competitive tester had to save to find out
+// (blind playtest 2026-11-13, run 2; "rating" since D90).
 const LATE_MOVE_SPOKEN =
-  'Moving it later is counted on Insights: the outcome may already be known. It doesn’t change your score.';
+  'Moving it later is counted on Insights: the outcome may already be known. It doesn’t change your rating.';
 /**
  * The rewording note (D45), printed and spoken in the same words: VoiceOver
  * heard it without the earliest due date (review round 3, 2026-11-25).
@@ -91,7 +91,7 @@ export const REWORD_SPOKEN =
  * rewritten.
  */
 export const REWORD_COUNTED =
-  'It’s due soon, so changing its words is counted on Insights, as moving it later would be. It doesn’t change your score.';
+  'It’s due soon, so changing its words is counted on Insights, as moving it later would be. It doesn’t change your rating.';
 /**
  * Another category from the eve of its due day is counted too (owner decision
  * 2026-11-19, D69 (e)): a likely miss moved out before it was answered took
@@ -99,7 +99,7 @@ export const REWORD_COUNTED =
  * late move's words.
  */
 const CATEGORY_COUNTED_SPOKEN =
-  'Changing its category is counted on Insights: the outcome may already be known. It doesn’t change your score.';
+  'Changing its category is counted on Insights: the outcome may already be known. It doesn’t change your rating.';
 
 /**
  * Edit's note under the category chips when the change will be counted,
@@ -108,7 +108,7 @@ const CATEGORY_COUNTED_SPOKEN =
 export function categoryCountedNote(daysLeft: number): string {
   const when =
     daysLeft >= 1 ? 'It’s due tomorrow' : daysLeft === 0 ? 'It’s due today' : 'It’s past its due day';
-  return `${when}, so changing its category is counted on Insights: the outcome may already be known. It doesn’t change your score.`;
+  return `${when}, so changing its category is counted on Insights: the outcome may already be known. It doesn’t change your rating.`;
 }
 
 /**
@@ -121,7 +121,7 @@ export function categoryCountedNote(daysLeft: number): string {
  * scored and isn't counted. Read aloud as written. Exported for tests.
  */
 export const CATEGORY_COUNTED_IF_ANSWERED =
-  'If it gets a scored answer in this category, the move is counted on Insights. It doesn’t change your score.';
+  'If it gets a scored answer in this category, the move is counted on Insights. It doesn’t change your rating.';
 
 /**
  * Edit's line under the number. The number can't change. On the day it was
@@ -512,7 +512,7 @@ export function PredictionDetails({
             <Text style={styles.note} testID="details-late-move" accessibilityLiveRegion="polite">
               {daysLeft >= 1 ? 'It’s due tomorrow' : daysLeft === 0 ? 'It’s due today' : 'It’s past its due day'},
               so moving it later is counted on Insights: the outcome may already be known. It
-              doesn’t change your score.
+              doesn’t change your rating.
             </Text>
           )}
           {error && <Text style={styles.error}>{error}</Text>}

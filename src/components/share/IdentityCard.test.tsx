@@ -219,7 +219,7 @@ describe('IdentityCard lean line (the owner’s note #61)', () => {
       .getAllByText(/./)
       .map((n) => String(n.props.children));
     expect(order.indexOf(holdRanges(BOTH_LINE))).toBe(
-      order.findIndex((t) => t.startsWith('Calibration 92/100')) + 1,
+      order.findIndex((t) => t.startsWith('Calibration rating 92/100')) + 1,
     );
     // Nothing of the strip is left: its marks, its ends or its key.
     expect(screen.queryAllByTestId(/^card-strip/, hidden)).toHaveLength(0);

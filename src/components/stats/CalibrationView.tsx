@@ -318,13 +318,13 @@ export function CalibrationView({
                 style={styles.ratingGroup}
                 accessible
                 accessibilityRole="text"
-                accessibilityLabel={`Calibration rating, ${headline.rating} out of 100${
+                accessibilityLabel={`Your rating, ${headline.rating} out of 100${
                   giveOrTake > 0 ? `, give or take ${giveOrTake}` : ''
                 }.`}
                 testID="stats-rating-group"
               >
                 <CountUp value={headline.rating} style={styles.rating} testID="rating-value" />
-                <Text style={styles.ratingLabel}>calibration rating</Text>
+                <Text style={styles.ratingLabel}>your rating</Text>
               </View>
               {/* No 70 / 85 / 90 marks, as on Today (record audit 2026-11-23):
                   unlabelled, they read as tiers for the overall rating. */}
@@ -408,7 +408,7 @@ export function CalibrationView({
       {calibrating && (
         <>
           <Text style={styles.later} testID="insights-later">
-            Your chart and badges show up here once your score unlocks.
+            Your chart and badges show up here once your rating unlocks.
           </Text>
           {canPeek && (
             <Pressable

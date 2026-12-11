@@ -20,7 +20,7 @@ const bucket = (over: Partial<BucketStat>): BucketStat => ({
 describe('describeCalibrationCurve', () => {
   it('says so when there is nothing to plot', () => {
     expect(describeCalibrationCurve([])).toBe(
-      'Calibration curve. No scored answers yet.',
+      'Calibration chart. No scored answers yet.',
     );
   });
 
@@ -40,7 +40,7 @@ describe('describeCalibrationCurve', () => {
     ]);
     // Roadmap D4: each range also says where chance alone would put it.
     expect(text).toBe(
-      'Calibration curve. ' +
+      'Calibration chart. ' +
         'When you said 40 to 60%, averaging 50%, 100% of them happened, over 1 prediction. ' +
         'Perfectly calibrated, 8 times in 10 that would land between 0 and 100%. ' +
         '100% is inside that range. ' +

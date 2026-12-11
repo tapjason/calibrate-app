@@ -241,7 +241,7 @@ describe('ResolvePrompt announcements', () => {
     render(<ResolvePrompt predictionId="p1" />);
     await waitFor(() => expect(screen.getByTestId('resolve-skip')).toBeTruthy());
     expect(screen.getByTestId('resolve-skip').props.accessibilityLabel).toMatch(
-      /^Can’t tell \/ doesn’t apply\. It won’t count toward your score\. You can still answer it until the end of \w{3}, \w{3} \d{1,2}\.$/,
+      /^Can’t tell \/ doesn’t apply\. It won’t count toward your rating\. You can still answer it until the end of \w{3}, \w{3} \d{1,2}\.$/,
     );
   });
 
@@ -604,7 +604,7 @@ describe('ResolvePrompt acknowledgement', () => {
     expect(screen.getByTestId('resolve-skip').props.accessibilityLabel).not.toMatch(/'/);
     // And that it isn't final (D60 (f)): the last day it could be answered.
     expect(screen.getByTestId('resolve-skip-note').props.children).toMatch(
-      /^It won’t count toward your score\. You can still answer it until /,
+      /^It won’t count toward your rating\. You can still answer it until /,
     );
     // The curly apostrophe, as the rest of Resolve (code review 2026-11-23,
     // round 2).
@@ -832,12 +832,12 @@ describe('ResolvePrompt milestones', () => {
     await waitFor(() =>
       expect(announce).toHaveBeenCalledWith(
         expect.stringMatching(
-          /^Recorded: it happened\. Your calibration score is unlocked: \d+ out of 100\./,
+          /^Recorded: it happened\. Your rating is unlocked: \d+ out of 100\./,
         ),
       ),
     );
     expect(screen.getByTestId('milestone-rating_unlocked').props.accessibilityLabel).toMatch(
-      /^Your calibration score is unlocked: \d+ out of 100\. 20 scored answers in\. Here’s your rating\./,
+      /^Your rating is unlocked: \d+ out of 100\. 20 scored answers in\. Here’s your rating\./,
     );
     // Answered while provisional, so it keeps what the number means (blind
     // playtest 2026-11-12e, run 5: a miss here had neither D50 line).

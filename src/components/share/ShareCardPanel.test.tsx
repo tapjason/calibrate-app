@@ -100,7 +100,7 @@ describe('ShareCardPanel', () => {
     render(<ShareCardPanel />);
 
     expect(
-      screen.getByText('Calibration 88/100 from 55 scored answers'),
+      screen.getByText('Calibration rating 88/100 from 55 scored answers'),
     ).toBeTruthy();
   });
 
@@ -111,7 +111,7 @@ describe('ShareCardPanel', () => {
     render(<ShareCardPanel />);
 
     expect(
-      screen.getByText('Calibration 88/100, give or take 4, from 55 scored answers'),
+      screen.getByText('Calibration rating 88/100, give or take 4, from 55 scored answers'),
     ).toBeTruthy();
   });
 
@@ -125,9 +125,9 @@ describe('ShareCardPanel', () => {
     render(<ShareCardPanel />);
 
     expect(
-      screen.getByText('12 more scored answers until my calibration unlocks'),
+      screen.getByText('12 more scored answers until my calibration rating unlocks'),
     ).toBeTruthy();
-    expect(screen.queryByText(/Calibration 88/)).toBeNull();
+    expect(screen.queryByText(/Calibration rating 88/)).toBeNull();
   });
 
   it('captures the card and opens the share sheet', async () => {
@@ -253,7 +253,7 @@ describe('ShareCardPanel — Day 0', () => {
 
     fireEvent.press(screen.getByTestId('share-switch-card'));
     expect(screen.getByTestId('identity-card')).toBeTruthy();
-    expect(screen.getByText('17 more scored answers until my calibration unlocks')).toBeTruthy();
+    expect(screen.getByText('17 more scored answers until my calibration rating unlocks')).toBeTruthy();
     fireEvent.press(screen.getByTestId('share-switch-card'));
     expect(screen.getByTestId('warmup-card')).toBeTruthy();
   });
@@ -389,7 +389,7 @@ describe('ShareCardPanel — shape and contents', () => {
 
     for (const c of rest) fireEvent.press(screen.getByTestId(`share-toggle-${c}`));
     expect(screen.queryAllByTestId(/^card-badge-/)).toHaveLength(0);
-    expect(screen.getByTestId('card-identity')).toHaveTextContent('Calibration 88/100');
+    expect(screen.getByTestId('card-identity')).toHaveTextContent('Calibration rating 88/100');
     expect(screen.getByTestId('card-hidden')).toHaveTextContent(
       `${categories.length} categories not shown (still counted)`,
     );

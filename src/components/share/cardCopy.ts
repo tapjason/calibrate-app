@@ -108,11 +108,12 @@ export function shareLines(card: ShareCard): { identity: string; contrast: strin
   const gated = card.categories.filter((c) => c.badge_level !== 'guesser');
   const [best] = gated;
   // With no badge yet but the rating unlocked, the rating leads: "Calibrating"
-  // above "Calibration 89/100" read as a contradiction (blind playtest
-  // 2026-11-09b, finding 10; roadmap D54).
+  // above "Calibration rating 89/100" read as a contradiction (blind playtest
+  // 2026-11-09b, finding 10; roadmap D54). "Calibration rating" on a card
+  // (D90): someone without the app needs the word "calibration".
   if (!best) {
     return {
-      identity: card.rating !== null ? `Calibration ${card.rating}/100` : UNGATED_IDENTITY,
+      identity: card.rating !== null ? `Calibration rating ${card.rating}/100` : UNGATED_IDENTITY,
       contrast: null,
     };
   }
@@ -153,7 +154,7 @@ export function shareHeadline(card: ShareCard): string {
 export function shareSubline(card: ShareCard): string {
   if (card.rating === null) {
     const remaining = Math.max(0, MIN_N_OVERALL - card.total_resolved);
-    return `${remaining} more scored ${remaining === 1 ? 'answer' : 'answers'} until my calibration unlocks`;
+    return `${remaining} more scored ${remaining === 1 ? 'answer' : 'answers'} until my calibration rating unlocks`;
   }
   // The give-or-take in Insights' words (D35): a card is the most public
   // number the app makes, so it carries the same honesty (decided 2026-11-03).
@@ -164,7 +165,7 @@ export function shareSubline(card: ShareCard): string {
       ? `Give or take ${card.give_or_take}, from ${localCount(card.total_resolved)} scored answers`
       : `From ${localCount(card.total_resolved)} scored answers`;
   }
-  return `Calibration ${card.rating}/100${range} from ${localCount(card.total_resolved)} scored answers`;
+  return `Calibration rating ${card.rating}/100${range} from ${localCount(card.total_resolved)} scored answers`;
 }
 
 /**
@@ -255,7 +256,7 @@ export const SQUARES_KEY =
  *
  *   My calibration · Fairly Sure
  *   Gold in health · Bronze in finance
- *   ⬜🟩🟩🟧🟧 score 81
+ *   ⬜🟩🟩🟧🟧 calibration rating 81
  *   https://apps.apple.com/app/apple-store/id…?pt=…&ct=share-card-text&mt=8
  *
  * The last line is the App Store link, once the app has one (`@/share/link`,
@@ -287,7 +288,7 @@ export function shareText(
         : g
           ? `Give or take ${g}`
           : null
-      : `${squares ? `${squares} score` : 'Score'} ${card.rating}${g ? `, give or take ${g}` : ''}`;
+      : `${squares ? `${squares} calibration rating` : 'Calibration rating'} ${card.rating}${g ? `, give or take ${g}` : ''}`;
     if (line) lines.push(line);
     if (squares) lines.push(SQUARES_KEY);
   } else {

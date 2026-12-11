@@ -121,9 +121,9 @@ describe('You: the profile summary', () => {
     useStatsStore.setState({ userStat: rated(84.4) });
     renderYou();
     expect(screen.getByTestId('you-rating-number')).toHaveTextContent('84');
-    expect(screen.getByText('calibration rating')).toBeTruthy();
+    expect(screen.getByText('your rating')).toBeTruthy();
     expect(screen.getByTestId('you-rating').props.accessibilityLabel).toBe(
-      'Calibration rating, 84 out of 100.',
+      'Your rating, 84 out of 100.',
     );
     expect(screen.queryByTestId('you-calibrating')).toBeNull();
   });
@@ -140,9 +140,9 @@ describe('You: the profile summary', () => {
     expect(bar.props.accessibilityLabel).toBe('Calibrating. 12 of 20 scored answers, 3 on the way.');
     expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 20, now: 12 });
     expect(screen.queryByTestId('you-rating')).toBeNull();
-    expect(screen.queryByText(/calibration rating/)).toBeNull();
+    expect(screen.queryByText(/your rating/)).toBeNull();
     // No unlock countdown: that is Today's line.
-    expect(screen.queryByText(/unlock your score/)).toBeNull();
+    expect(screen.queryByText(/unlock your rating/)).toBeNull();
   });
 
   it('reads 0 of 20 before there are any stats', () => {

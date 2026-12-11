@@ -22,7 +22,7 @@ const SAMPLES: { label: string; milestone: Milestone }[] = [
     label: `Tier-up: ${BADGE_META.sharp.label} → ${BADGE_META.oracle.label}`,
     milestone: { kind: 'tier_up', category: 'work', badge: 'oracle', from: 'sharp' },
   },
-  { label: 'Score unlock', milestone: { kind: 'rating_unlocked', rating: 78 } },
+  { label: 'Rating unlock', milestone: { kind: 'rating_unlocked', rating: 78 } },
 ];
 
 // Nothing done yet today: since D17 one prediction counts, so a day with one

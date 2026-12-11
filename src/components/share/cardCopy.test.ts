@@ -142,7 +142,7 @@ describe('shareSubline', () => {
   it('prints the rating once it has settled', () => {
     const card = buildShareCard(userStat(), [categoryStat()])!;
     expect(shareSubline(card)).toBe(
-      'Calibration 88/100 from 55 scored answers',
+      'Calibration rating 88/100 from 55 scored answers',
     );
   });
 
@@ -152,7 +152,7 @@ describe('shareSubline', () => {
       [categoryStat()],
     )!;
     expect(shareSubline(card)).toBe(
-      '12 more scored answers until my calibration unlocks',
+      '12 more scored answers until my calibration rating unlocks',
     );
   });
 });
@@ -188,7 +188,7 @@ describe('shareText', () => {
       bucket(80, 'underconfident'),
     ]);
     expect(text).toBe(
-      'My calibration · Fairly Sure\nGold in health · Bronze in finance\n⬜🟩🟩🟧🟦 score 81\n' +
+      'My calibration · Fairly Sure\nGold in health · Bronze in finance\n⬜🟩🟩🟧🟦 calibration rating 81\n' +
         SQUARES_KEY,
     );
   });
@@ -209,7 +209,7 @@ describe('shareText', () => {
   it('keeps its squares and key, and carries no lean sentence of its own', () => {
     const buckets = [bucket(60, 'calibrated'), bucket(80, 'overconfident')];
     const text = shareText(card(81), buckets);
-    expect(text.split('\n')[2]).toBe('⬜⬜⬜🟩🟧 score 81');
+    expect(text.split('\n')[2]).toBe('⬜⬜⬜🟩🟧 calibration rating 81');
     expect(text).toContain(SQUARES_KEY);
     expect(text).not.toMatch(/I’m|No clear lean at/);
   });
@@ -218,7 +218,7 @@ describe('shareText', () => {
   it('gives a range under 10 answers the white square', () => {
     const thin = { ...bucket(80, 'overconfident'), total_resolved: 9 };
     const text = shareText(card(81), [bucket(60, 'calibrated'), thin]);
-    expect(text.split('\n')[2]).toBe('⬜⬜⬜🟩⬜ score 81');
+    expect(text.split('\n')[2]).toBe('⬜⬜⬜🟩⬜ calibration rating 81');
   });
 
   // Roadmap D58 (owner, 2026-11-10): all white squares say nothing, so
@@ -226,14 +226,14 @@ describe('shareText', () => {
   it('drops the squares, keeping the score, while every range is under 10', () => {
     const thin = (low: number) => ({ ...bucket(low, 'overconfident'), total_resolved: 8 });
     const text = shareText({ ...card(81), give_or_take: 3 }, [thin(60), thin(80)]);
-    expect(text.split('\n')[2]).toBe('Score 81, give or take 3');
+    expect(text.split('\n')[2]).toBe('Calibration rating 81, give or take 3');
     expect(text).not.toMatch(/⬜/);
   });
 
   // CLAUDE.md: never publish a verdict built on noise.
   it('drops the squares and score while provisional', () => {
     const text = shareText(card(null), [bucket(80, 'overconfident')]);
-    expect(text).not.toMatch(/score \d|🟧/);
+    expect(text).not.toMatch(/score \d|rating \d|🟧/);
     expect(text).toContain('40 answers scored so far');
   });
 
@@ -306,7 +306,7 @@ describe('shareSubline plural', () => {
   it('says "1 more scored answer", not "answers"', () => {
     expect(
       shareSubline({ categories: [], rating: null, total_resolved: 19 }),
-    ).toBe('1 more scored answer until my calibration unlocks');
+    ).toBe('1 more scored answer until my calibration rating unlocks');
   });
 });
 
@@ -321,7 +321,7 @@ describe('identityCardSummary', () => {
     // The lines name gated tiers only (D27); the chips, read in full, show all.
     expect(identityCardSummary(card)).toBe(
       'Share card. Gold in health. ' +
-        'Calibration 88/100 from 55 scored answers. ' +
+        'Calibration rating 88/100 from 55 scored answers. ' +
         'By category: Gold in health, Getting started in finance.',
     );
   });
@@ -333,10 +333,10 @@ describe('the honest card', () => {
   it('prints the give-or-take beside the rating', () => {
     const card = buildShareCard(userStat(), [categoryStat()], { giveOrTake: 3.4 })!;
     expect(shareSubline(card)).toBe(
-      'Calibration 88/100, give or take 3, from 55 scored answers',
+      'Calibration rating 88/100, give or take 3, from 55 scored answers',
     );
     // No ranges to show (D58), so no squares before it.
-    expect(shareText(card, [])).toContain('Score 88, give or take 3');
+    expect(shareText(card, [])).toContain('Calibration rating 88, give or take 3');
   });
 
   it('prints no give-or-take while the rating is provisional, or when it is 0', () => {
@@ -347,7 +347,7 @@ describe('the honest card', () => {
     )!;
     expect(provisional.give_or_take).toBeUndefined();
     const exact = buildShareCard(userStat(), [categoryStat()], { giveOrTake: 0 })!;
-    expect(shareSubline(exact)).toBe('Calibration 88/100 from 55 scored answers');
+    expect(shareSubline(exact)).toBe('Calibration rating 88/100 from 55 scored answers');
   });
 
   it('says how many categories were left off', () => {
@@ -398,7 +398,7 @@ describe('shareLines and shareSubline, the headline that agrees with itself', ()
 
   it('leads with the rating, once, when it is unlocked and no category has a badge', () => {
     const c = card([['health', 'guesser']], 89);
-    expect(shareLines(c)).toEqual({ identity: 'Calibration 89/100', contrast: null });
+    expect(shareLines(c)).toEqual({ identity: 'Calibration rating 89/100', contrast: null });
     expect(shareSubline(c)).toBe('Give or take 3, from 148 scored answers');
     // The text share doesn't say the score a second time.
     expect(shareText(c, []).match(/89/g)).toHaveLength(1);
@@ -502,12 +502,12 @@ describe('cardLeanLine (the owner’s note #61)', () => {
   // words were.
   it('is said in the card’s one label, after the receipt', () => {
     expect(identityCardSummary(cardOf(87), bucketsOf(calls(88, 60, 45)))).toBe(
-      'Share card. Gold in health. Calibration 87/100 from 148 scored answers. ' +
+      'Share card. Gold in health. Calibration rating 87/100 from 148 scored answers. ' +
         'I’m overconfident at 80–100%. By category: Gold in health.',
     );
     const quiet = identityCardSummary(cardOf(87), bucketsOf(calls(66, 9, 5)));
     expect(quiet).toBe(
-      'Share card. Gold in health. Calibration 87/100 from 148 scored answers. By category: Gold in health.',
+      'Share card. Gold in health. Calibration rating 87/100 from 148 scored answers. By category: Gold in health.',
     );
     expect(identityCardSummary(cardOf(null), bucketsOf(calls(88, 60, 45)))).not.toMatch(/I’m|lean/);
   });
@@ -537,7 +537,7 @@ describe('buildShareCard with every category left off (code review, step 179)', 
   it('keeps the rating and how many are off', () => {
     const card = buildShareCard(user(false), [], { hiddenCount: 2 })!;
     expect(card.categories).toEqual([]);
-    expect(shareLines(card)).toEqual({ identity: 'Calibration 87/100', contrast: null });
+    expect(shareLines(card)).toEqual({ identity: 'Calibration rating 87/100', contrast: null });
     expect(hiddenLine(card)).toBe('2 categories not shown (still counted)');
     expect(shareLines(buildShareCard(user(true), [], { hiddenCount: 1 })!).identity).toBe('Calibrating');
   });
@@ -564,7 +564,7 @@ describe('identityCardSummary with no categories (code review, step 179)', () =>
     )!;
     const said = identityCardSummary(card);
     expect(said).not.toMatch(/By category/);
-    expect(said).toMatch(/Calibration 87\/100.*2 categories not shown \(still counted\)\.$/);
+    expect(said).toMatch(/Calibration rating 87\/100.*2 categories not shown \(still counted\)\.$/);
   });
 });
 

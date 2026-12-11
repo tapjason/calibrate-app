@@ -105,10 +105,10 @@ describe('perfectLine (D62)', () => {
   const ref = { typical: 86, low: 80, high: 91 };
   it('says what perfect calibration scores on the same answers, and where the rating sits', () => {
     expect(perfectLine(85, ref, 20)).toBe(
-      'Even perfectly calibrated, 20 answers like yours would typically score about 86, since luck alone moves each range. At this count, your score can’t be told apart from perfect calibration.',
+      'Even perfectly calibrated, 20 answers like yours would typically score about 86, since luck alone moves each range. At this count, your rating can’t be told apart from perfect calibration.',
     );
-    expect(perfectLine(72, ref, 20, true)).toMatch(/Your score is further off than luck alone explains\.$/);
-    expect(perfectLine(95, ref, 20)).toMatch(/Your score is above that, which luck can do too\.$/);
+    expect(perfectLine(72, ref, 20, true)).toMatch(/Your rating is further off than luck alone explains\.$/);
+    expect(perfectLine(95, ref, 20)).toMatch(/Your rating is above that, which luck can do too\.$/);
   });
 
   // Record audit of step 178: never "can't be told apart" over a chart that
@@ -208,7 +208,7 @@ describe('ratingDetailLines (D76)', () => {
       }),
     ).toEqual([
       'Your rating is 85. Range by range, what you said averaged about 15 points away from how often those things happened, each range counting by how many answers it holds.',
-      'Even perfectly calibrated, 20 answers like yours would typically score about 86, since luck alone moves each range. At this count, your score can’t be told apart from perfect calibration.',
+      'Even perfectly calibrated, 20 answers like yours would typically score about 86, since luck alone moves each range. At this count, your rating can’t be told apart from perfect calibration.',
       'Give or take 3 points with this many predictions.',
       'Up 2 since last week, from 6 answers given since then, within its give⁠-⁠or⁠-⁠take.',
     ]);
@@ -221,9 +221,9 @@ describe('ratingDetailLines (D76)', () => {
         perfect: ref,
         chartLeans,
       })[1];
-    expect(perfectOf(95, false)).toMatch(/Your score is above that, which luck can do too\.$/);
+    expect(perfectOf(95, false)).toMatch(/Your rating is above that, which luck can do too\.$/);
     expect(perfectOf(85, true)).toMatch(/though the chart shows a range that leans\.$/);
-    expect(perfectOf(72, true)).toMatch(/Your score is further off than luck alone explains\.$/);
+    expect(perfectOf(72, true)).toMatch(/Your rating is further off than luck alone explains\.$/);
     expect(perfectOf(72, false)).toMatch(/since luck alone moves each range\.$/);
   });
 

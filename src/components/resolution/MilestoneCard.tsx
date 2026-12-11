@@ -28,7 +28,7 @@ export function milestoneCopy(m: Milestone): { title: string; body: string } {
       // 2026-11-23); the give-or-take is in How scoring works.
       const unlocked = `${MIN_N_OVERALL} scored answers in. Here’s your rating. It’s rough for now and settles as you answer more.`;
       return {
-        title: 'Your calibration score is unlocked',
+        title: 'Your rating is unlocked',
         // With the badge this answer also earned: only one card shows, and
         // the unlock's won, so the badge was said nowhere (blind playtest
         // 2026-11-13e, run 3). A Bronze is named and nothing more (review
