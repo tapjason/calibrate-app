@@ -129,3 +129,99 @@ characters come out of the usage-count, lock or age-range paragraphs. Written wh
 Hermes against Deno arithmetic (reasoned); what the model writes with `read` or under the gate (no live
 call); rendering at 320 wide and the largest text, VoiceOver, notification delivery, the lock screen, dated
 triggers across time zones, two phones; the FTC reading (law-firm summaries only); every dashboard.
+
+---
+
+# Round 2 (record audit, 2026-12-10): still BROKEN at design level; rulings
+
+Round 2 judged the revision above. B-1's main fix holds (the Coach's lean cards are a subset of today's, shown
+over ten computed cases). Two blockers remained and several rulings needed tightening. Everything below is
+the main session's ruling unless marked the owner's; where it differs from a row above, it wins. The auditor's
+scripts and fixture sentences are in the session scratchpad (`audit2/`); the builders move the sentences into
+the repo's lockstep fixtures.
+
+## A1 (leans and the Coach's `read`)
+
+- **Both ways is always `mixed`.** The rule above is necessary, not sufficient: a category whose ranges lean
+  both ways (row 1) sends `direction: 'calibrated'`, `read: 'mixed'`, whatever the pooled answers say
+  (fixture C3b: 30 at 90% with 18 happening, 10 at 30% with 7: pooled 75/63 leans over; Trends, Furthest off
+  and the recap say both ways, so the Coach may not say "overconfident").
+- **Blocker closed: the close-match leak.** For a `mixed` or `no_lean` category both validators kept "That's a
+  close match." (the prompt's own strength example, `contract.ts:2157`) and eight other paraphrases. Ruled:
+  a `strength` insight about a category is kept only where that category's `read` is absent or `close`; the
+  match phrasings join `CLOSE_WORDS` in both files (`coachValidate.ts:579-594` and its server twin); a lockstep
+  fixture runs the prompt's strength example against a `mixed` and a `no_lean` entry and expects a drop.
+- **N-6 lives in `chartRead`.** The pooled-within-5 test for "well calibrated" goes inside `chartRead` itself,
+  deriving the pooled figures from the buckets, because the share card calls `chartRead` and `chartReadTitle`
+  directly (`cardCopy.ts:228-229`); Today's read, the recap's whole-record line and the card then follow. In
+  the pooled-apart case the subtitle gives the pooled figures in the recap's approved words ("You said about
+  67%, and 80% happened."), not the range that matched.
+- **N-8.** Trends' correction lead takes the 20-answer category gate, as Furthest off does, so the two name the
+  same category. `COACH_AGENT.md:265-266` ("the order of Insights' Furthest off") and its weekday example
+  (`:259-260`) are corrected with the build.
+- **S-5.** The How scoring works clause sits with what reads the pooled answers (recaps, Trends, Furthest
+  off), not in the chart paragraph. The Coach's pooled-only lean cards are not required to say "on average".
+
+## A2 (the Coach's gate and validators)
+
+- **Blocker closed: B-2's rules, reworded** (the first wording missed "keeps getting sharper", ten of eleven
+  new adversarial sentences and "Mondays are your best day", and dropped an honest comparison). Both files,
+  one shared closed list each, applied to an insight's message **and** suggestion:
+  1. **Change and time words.** An insight holding any of these is kept only if every category it is about
+     has a citable drift said the way that drift went; about no category, never. The list: today's
+     `CHANGE_WORD`; a comparative after a verb of becoming (getting, got, gotten, grown, become, became,
+     turned + better, worse or any "-er" word), "for the better/worse", "-er than before / earlier / it was /
+     you used to"; lately, recent(ly), these days, nowadays, used to, any more, no longer, at first, early on,
+     newer, older, latest, over time, steady and its forms, "is/are now", "now your", "still" before a lean or
+     a score; on the rise, upswing, downswing, turnaround, come a long way, pulled ahead, fallen behind, caught
+     up, overtaken, first/second half, this/last/past week/month/year. "Better" or "worse" alone are not on
+     the list (a comparison of two categories' scores stays).
+  2. **Day words.** An insight naming a weekday or a part of the week (weekday(s), weekend(s), midweek,
+     workdays, work week, start/end/beginning/middle of the week with spaces or hyphens, early/late in the
+     week) is kept only if `weakest_day_score` is citable, every day named is `weakest_day_of_week`, and it
+     never calls that day best, strongest or easiest.
+  3. A time of day, a month or a season drops the insight (the context has no such figure).
+  4. The server removes the weekday's three pattern entries together and each drift with its half count; the
+     prompt's weekday example is replaced.
+  Fixtures: round 1's six sentences, the thirteen adversarial ones and the six honest ones (a cleared drift
+  said in its direction, the citable weakest day, a two-category comparison, a lean card with its suggestion,
+  "You now have 140 scored answers", "…12 scored answers so far") in both test suites, expecting the same
+  verdicts.
+- **S-4, replaced: a mix-adjusted gate, on the phone only.** The fixed 5-point threshold failed at large
+  halves (false "improved" back to 13–16% at halves of 200). Ruled: 1.3.0 cites a drift only if
+  `drift − (typical(newer half) − typical(older half))`, where `typical` is `perfectReference`'s typical
+  score for that half's confidences, passes the same squared luck test, has the drift's sign, and the raw
+  drift is more than 5. Simulated by the auditor: narrowing and widening 0.0–1.2% at every size; an unchanged
+  mix 0.7–1.6%; real changes kept at the gate-alone rate. The halves use a non-caching call
+  (`perfectReference`'s single-entry cache, `calibration.ts:208,225-229`, must not be evicted). The server
+  keeps the closed-form gate for older builds.
+
+## B1 ("So far")
+
+- **The "Latest: you said 70%…" alternative is ruled out** (a stated percentage beside an outcome on Today
+  under D62 c's floor of 10; a single right-or-wrong outcome as the hero). Nothing new from 1 to 4.
+- **The expected count is a sum of confidences / 100**, as `buildWrapped` does (`wrapped.ts:281,294`), through
+  `tallyAnswers` or an `expected` sum added to the counts; never mean × n (it flips `expectedPhrase` in rare
+  cases, so the line and the week card would disagree). Edge wording as `expectedPhrase` gives it ("You
+  expected 8 or 9.", "You expected less than 1.", "You expected none."); "Early days." always closes the line.
+
+## B2 (the announced week)
+
+- **The plan stores its own week.** `planDigest` stores `weekStart` and `weekEnd` for the announced week
+  (the start is the previous digest moment by calendar arithmetic: the same local time seven days earlier, not
+  168 hours); the notification carries them in `data`. The row, the card and a tap on a delivered digest (at
+  any later time) all read those two values, so a change of digest day, time or time zone while the row shows
+  cannot move the window, and a late tap opens the week the text described.
+- **Every route** to the week card (the row, the notification, Share's "This week" tab) shows the fixed window
+  while the row's period lasts; after it, the rolling seven days as today.
+- **Badge news stays inside the window.** While the fixed window shows, badge changes compare badges as of
+  `weekStart` with badges as of `weekEnd` (answers before each instant), never the current badges.
+- **Half-open.** The announced week uses a half-open variant of `inWindow` (`[weekStart, weekEnd)`) with a
+  boundary test at each end.
+- Accepted and listed for HANDOFF: an answer given on another phone before the moment and pulled after it is
+  on the card but not in the delivered text.
+
+## Still the owner's after round 2
+
+N-4 (answered yes, to be confirmed before the deploy). The edited Furthest off lines (S-3) and the How
+scoring works clause (S-5) are small edits to approved copy and are shown to him with the build.
