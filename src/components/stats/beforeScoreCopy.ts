@@ -1,8 +1,16 @@
 // The words for what shows before a score unlocks (roadmap D53). Pure, so
 // tests hold the words to the numbers; the numbers come from the engine.
 
+import { expectedPhrase } from '@/components/stats/expectedPhrase';
 import { localDate } from '@/components/ui/dates';
-import { MIN_N_BAND, MIN_N_OVERALL, type CategoryCounts, type UnlockEstimate } from '@/types';
+import { TRACK_RECORD_MIN_N } from '@/constants/app';
+import {
+  MIN_N_BAND,
+  MIN_N_OVERALL,
+  type CategoryCounts,
+  type OverallCounts,
+  type UnlockEstimate,
+} from '@/types';
 
 /**
  * "You said about 85%, and 7 of 9 scored predictions happened. Too early to
@@ -46,6 +54,53 @@ export function firstLookLine(counts: CategoryCounts | null): string | null {
     `${counts.happened} of your ${counts.resolved} scored predictions happened. Too early to rate.`
   );
 }
+
+/** A number held to the word after it, so "6 scored" never splits at 320 pt (DESIGN_SYSTEM §7.9). */
+const held = (n: number, word: string) => `${n} ${word}`;
+
+/**
+ * "So far: 6 scored, 4 happened. You expected about 5. Early days." What has
+ * landed, in the provisional block's own line on Today, from 5 to 9 scored
+ * answers (1.3.0 B1; the owner's words, 2026-12-10, after the record audit's
+ * S-1). One template whatever happened (R8): numerals always ("0 happened"),
+ * and "happened" never without what was expected beside it, a sum of the
+ * stated numbers as the week card counts it (`expectedPhrase`: "4 or 5",
+ * "less than 1", "none"). "Early days." always closes it. No percentage, range
+ * or lean under 10 (D62 (c)). Nothing new from 1 to 4 (a comparison from a
+ * handful, D18); from 10 the first look has the slot. Null outside 5 to 9.
+ */
+export function soFarLine(counts: OverallCounts | null): string | null {
+  if (!counts || counts.resolved < TRACK_RECORD_MIN_N || counts.resolved >= MIN_N_BAND) return null;
+  return (
+    `So far: ${held(counts.resolved, 'scored')}, ${held(counts.happened, 'happened')}. ` +
+    `You expected ${expectedPhrase(counts.expected)}. Early days.`
+  );
+}
+
+/**
+ * The provisional block's own line on Today, above the bar (1.3.0 B1): "So
+ * far" from 5 to 9 scored answers, the first look (D62 (c), its words
+ * unchanged) from 10 to 19, else null (before 5, and once the rating unlocks).
+ */
+export function todayOwnLine(counts: OverallCounts | null): string | null {
+  return soFarLine(counts) ?? firstLookLine(counts);
+}
+
+/** The step Today names under the bar from 1 to 9 scored answers (1.3.0 B1). */
+export const FIRST_LOOK_STEP = `A first look comes at ${MIN_N_BAND}.`;
+
+/**
+ * Under Today's bar, after the count to go, from 1 to 9 scored answers: the
+ * one step where something appears on Today, in place of when the next one
+ * comes due, which the list under it says (1.3.0 B1). Null otherwise: at 0 the
+ * lead says when the first lands, and from 10 the next due date is back.
+ */
+export function firstLookStep(scored: number): string | null {
+  return scored >= 1 && scored < MIN_N_BAND ? FIRST_LOOK_STEP : null;
+}
+
+/** The own line's hint, as a button (1.3.0 B1): where the chevron goes. */
+export const SO_FAR_HINT = 'Shows your chart and categories so far';
 
 /**
  * "about 9 days", "about 3 weeks", "about 4 months", "more than a year":

@@ -18,9 +18,18 @@ import { useStreakMoment } from '@/components/prediction/useStreakMoment';
 import { WelcomeBackCard } from '@/components/prediction/WelcomeBackCard';
 import { RUN_THRESHOLD } from '@/components/resolution/ResolveRun';
 import { BackupNudge } from '@/components/settings/BackupNudge';
-import { firstLookLine, todayEstimateLine } from '@/components/stats/beforeScoreCopy';
+import { WEEK_CARD_PATH } from '@/components/share/shareSheet';
+import { useAnnouncedWeek } from '@/components/share/useAnnouncedWeek';
+import { WeekRecapRow } from '@/components/share/WeekRecapRow';
+import {
+  firstLookStep,
+  SO_FAR_HINT,
+  todayEstimateLine,
+  todayOwnLine,
+} from '@/components/stats/beforeScoreCopy';
 import { chartVerdict } from '@/components/stats/chartTakeaway';
 import { IdentityLine } from '@/components/stats/IdentityLine';
+import { INSIGHTS_SO_FAR_PATH } from '@/components/stats/insightsRoute';
 import { NextBadgeLine } from '@/components/stats/NextBadgeLine';
 import { ratingHeadline } from '@/components/stats/ratingHeadline';
 import { ScoreBar } from '@/components/stats/ScoreBar';
@@ -37,7 +46,7 @@ import { usePredictionStore } from '@/store/predictionStore';
 import { useRatingStore } from '@/store/ratingStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useWarmupStore } from '@/store/warmupStore';
-import { unlockEstimateFor, useStatsStore } from '@/store/statsStore';
+import { selectScoredCount, unlockEstimateFor, useStatsStore } from '@/store/statsStore';
 import { MIN_N_OVERALL, type Direction, type Prediction } from '@/types';
 
 /** Warm for over, cool for under, green on the line: the takeaway's own hue. */
@@ -73,6 +82,11 @@ export default function TodayScreen() {
   const streak = usePredictionStore.getState().streakNow();
   const userStat = useStatsStore((s) => s.userStat);
   const overall = useStatsStore((s) => s.overallCounts);
+  // Scored answers (same-day ones and "Can't tell" out): the one count the
+  // bar and the line above it read, on every load (1.3.0 B1, audit N-12).
+  const scored = useStatsStore(selectScoredCount);
+  // The week the digest announced, while "Your week" shows (1.3.0 B2).
+  const week = useAnnouncedWeek();
   // The first answer's part of the day follows the reminder's time (D38).
   const reminderAt = useSettingsStore((s) => s.dueReminderTime);
   const categoryStats = useStatsStore((s) => s.categoryStats);
@@ -218,6 +232,9 @@ export default function TodayScreen() {
   // leaves no gap.
   const daily = (
     <>
+      {/* The week the digest closed (1.3.0 B2), first, through the day after
+          it, whatever the notification switches say. */}
+      {week && <WeekRecapRow week={week} onOpen={() => router.push(WEEK_CARD_PATH as never)} />}
       {/* The daily streak (roadmap D2): one logged or answered a day keeps
           it, three is the day's goal (D17). Measured for the checkpoint's
           moment (step 194), and drawn above the rows after it, so the
@@ -251,6 +268,8 @@ export default function TodayScreen() {
   // chart's fallback title: "No clear lean at 60–80%" (roadmap D57) counts,
   // and "Your chart so far" doesn't.
   const read = headline && !headline.provisional ? chartVerdict(buckets, false) : null;
+  const ownLine = todayOwnLine(overall);
+  const canPeek = !!userStat && buckets.length > 0;
   const hero =
     headline && !headline.provisional ? (
       <View style={styles.rated}>
@@ -303,24 +322,30 @@ export default function TodayScreen() {
       // Never a countdown in the hero slot (DESIGN_SYSTEM §0 rule 2).
       <UnlockProgress
         testID="home-unlock-progress"
-        resolved={userStat?.total_resolved ?? 0}
+        resolved={scored}
         pending={pending.length}
         total={MIN_N_OVERALL}
         // Before the first answer, the lead names its day and the reminder's part
         // of it (roadmap D30, D38), and
         // the caption doesn't repeat the date.
-        lead={
-          (userStat?.total_resolved ?? 0) === 0
-            ? firstAnswerLead(pending, new Date(), reminderAt.hour)
-            : null
-        }
-        nextDue={
-          (userStat?.total_resolved ?? 0) === 0 ? null : nextDueLine(pending, new Date())
-        }
+        lead={scored === 0 ? firstAnswerLead(pending, new Date(), reminderAt.hour) : null}
+        // From 1 to 9 the one step that shows on Today, in place of the next
+        // due date, which the list under it says (1.3.0 B1).
+        nextDue={scored === 0 ? null : (firstLookStep(scored) ?? nextDueLine(pending, new Date()))}
         // When it could unlock at the recent pace (roadmap D53).
         estimate={estimate}
-        // Plain counts from 10 scored answers (D62).
-        firstLook={firstLookLine(overall)}
+        // What has landed, above the bar (1.3.0 B1): "So far" from 5, the
+        // first look (D62) from 10. A row into Insights' fold, which needs
+        // stats read and a dot to show, as the fold itself does (D85).
+        own={
+          ownLine
+            ? {
+                text: ownLine,
+                onPress: canPeek ? () => router.navigate(INSIGHTS_SO_FAR_PATH as never) : null,
+                hint: SO_FAR_HINT,
+              }
+            : null
+        }
       />
     );
 

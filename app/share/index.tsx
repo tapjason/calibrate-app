@@ -1,5 +1,6 @@
+import { useRoute } from '@react-navigation/native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -24,6 +25,11 @@ const TABS: ReadonlyArray<{ key: Tab; label: string }> = [
   { key: 'year', label: 'This year' },
 ];
 
+/** The tab a link names, else the card. */
+function tabFrom(param: string | undefined): Tab {
+  return TABS.some((t) => t.key === param) ? (param as Tab) : 'card';
+}
+
 /**
  * Share screen — the identity card and Calibration Wrapped, per the screen
  * list in CLAUDE.md. Reached from Insights, the Warm-up's result and You's
@@ -35,14 +41,21 @@ const TABS: ReadonlyArray<{ key: Tab; label: string }> = [
  */
 export default function ShareScreen() {
   const router = useRouter();
-  // A link can open on a tab (`/share?tab=week`). Nothing in the app passes one
-  // since 1.2.0: Insights' "See your week" (step 173) gave way to one Share
-  // button, which opens on the card with the week one tab along (the owner's
-  // notes #9 and #10).
+  // A link can open on a tab (`/share?tab=week`): Today's "Your week" row and
+  // a tap on the weekly digest (1.3.0 B2). Insights' one Share button opens on
+  // the card with the week one tab along (the owner's notes #9 and #10).
   const params = useLocalSearchParams<{ tab?: string }>();
-  const [tab, setTab] = useState<Tab>(
-    TABS.some((t) => t.key === params.tab) ? (params.tab as Tab) : 'card',
-  );
+  const [tab, setTab] = useState<Tab>(() => tabFrom(params.tab));
+  // Share is one sheet (SHARE_SHEET): a push while it's open, such as the
+  // digest's tap, brings new params to this screen instead of a second sheet.
+  // Each push opens on the tab it names, even the one already named.
+  const routeParams = useRoute().params;
+  const seenParams = useRef(routeParams);
+  useEffect(() => {
+    if (routeParams === seenParams.current) return;
+    seenParams.current = routeParams;
+    setTab(tabFrom(params.tab));
+  }, [routeParams, params.tab]);
   const { fontScale } = useWindowDimensions();
 
   // Opened vs. completed is the difference between "people look at this" and

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { BucketDots } from '@/components/stats/BucketDots';
@@ -128,6 +128,15 @@ interface CalibrationViewProps {
    * the fold stays as it was. True when left out.
    */
   focused?: boolean;
+  /**
+   * Open "See what’s here so far" now (1.3.0 B1): Today's own line was
+   * tapped, the same deliberate tap made one screen earlier (D85 holds: the
+   * fold still closes when another tab is chosen). Acted on once Insights is
+   * the tab chosen, then `onEarlyOpened` says it's done, so the caller drops
+   * the request and the next visit opens closed.
+   */
+  openEarly?: boolean;
+  onEarlyOpened?: () => void;
 }
 
 /**
@@ -167,6 +176,8 @@ export function CalibrationView({
   unlockEstimate = null,
   overallCounts = null,
   focused = true,
+  openEarly = false,
+  onEarlyOpened,
 }: CalibrationViewProps) {
   // Re-render on a rename (roadmap D39): "Furthest off" kept the old name
   // until something else redrew Insights (blind playtest 2026-11-12d, run 2).
@@ -192,6 +203,15 @@ export function CalibrationView({
   const calibrating = !headline || headline.provisional;
   // The fold only once there's a dot to show, and only once stats are read.
   const canPeek = !!userStat && calibration.buckets.length > 0;
+  // Opened from Today's own line (1.3.0 B1): once Insights is the tab chosen,
+  // and the request is dropped either way, so it can't open a later visit.
+  const earlyDone = useRef(onEarlyOpened);
+  earlyDone.current = onEarlyOpened;
+  useEffect(() => {
+    if (!openEarly || !focused) return;
+    if (canPeek) setShowEarly(true);
+    earlyDone.current?.();
+  }, [openEarly, focused, canPeek]);
   const showSections = !calibrating || (canPeek && showEarly);
   // The lines under the rating that only some people want (D62), in their
   // old order: the Brier line (secondary and quiet, D24; from BRIER_MIN_N,

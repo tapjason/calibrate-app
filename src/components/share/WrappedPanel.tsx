@@ -33,6 +33,7 @@ import { useCategoryStore } from '@/store/categoryStore';
 import { cardHiddenCategories } from './cardCopy';
 import { nextBadgeProgress } from './nextBadgeCopy';
 import { CARD_RADIUS, ScaledCanvas } from './ScaledCanvas';
+import { useAnnouncedWeek } from './useAnnouncedWeek';
 import { WrappedCard } from './WrappedCard';
 
 interface WrappedPanelProps {
@@ -126,17 +127,24 @@ export function WrappedPanel({ span }: WrappedPanelProps) {
   // Off by default: titles only reach a card someone chose to put them on.
   const [showTitles, setShowTitles] = useState(false);
 
+  // The week the digest announced, while Today's "Your week" row shows (1.3.0
+  // B2): then the week card is that fixed week, its counts, read and badge
+  // news, whichever way Share was reached, so it counts what the row counted.
+  // Otherwise null: the rolling seven days.
+  const announced = useAnnouncedWeek();
+  const week = span === 'week' ? announced : null;
   // `now` is frozen per render pass of this list so the window doesn't shift
   // underneath a capture that's already in flight.
   const summary = useMemo(
-    () => wrappedSummary(resolved, span, new Date()),
-    [resolved, span],
+    () => wrappedSummary(resolved, span, new Date(), week),
+    [resolved, span, week],
   );
-  // The span's own badge news leads (D62), among the categories on the card.
-  // Memoized on the answers alone: it bootstraps each category twice.
+  // The span's own badge news leads (D62), among the categories on the card;
+  // for the announced week, between its start and its end. Memoized on the
+  // answers and the window alone: it bootstraps each category twice.
   const badgeChanges = useMemo(
-    () => wrappedBadgeChanges(resolved, span, new Date()),
-    [resolved, span],
+    () => wrappedBadgeChanges(resolved, span, new Date(), week),
+    [resolved, span, week],
   );
   const badgeNews = badgeChanges.find((c) => !hidden.has(c.category)) ?? null;
   const ratingRange = useStatsStore((s) => s.ratingRange);

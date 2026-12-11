@@ -11,6 +11,10 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => ({}),
 }));
+// The route's params, one object for the screen's life: no second push here
+// (that is weekCardRoutes.test.tsx, under a real navigator).
+const mockParams = {};
+jest.mock('@react-navigation/native', () => ({ useRoute: () => ({ params: mockParams }) }));
 jest.mock('@/analytics/track', () => ({ track: jest.fn(async () => {}) }));
 // The panels have their own tests; only the tabs above them are under test.
 jest.mock('@/components/share/ShareCardPanel', () => ({ ShareCardPanel: () => null }));

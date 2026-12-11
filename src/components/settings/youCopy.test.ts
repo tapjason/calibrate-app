@@ -166,7 +166,10 @@ describe('the pages’ lines, word for word', () => {
     expect(PERMISSION_ASK_LINE).toBe('Reminders can’t reach you until you allow them.');
     expect(PERMISSION_DENIED_LINE).toBe('Notifications are off for Fairly Sure in iOS Settings.');
     expect(REMINDER_SHOWS).toBe('Each shows your number and the day you made it, never its words.');
-    expect(DIGEST_LINE).toBe('How many are open, never their words, once a week.');
+    // 1.3.0 B2 (the policy audit): the digest says how the week went.
+    expect(DIGEST_LINE).toBe(
+      'How your week went or how many are open, never their words. Stops after four weeks away.',
+    );
     expect(STREAK_LINE).toBe('Off hides them; your predictions and scores are the same either way.');
   });
 

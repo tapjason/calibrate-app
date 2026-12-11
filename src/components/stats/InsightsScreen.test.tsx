@@ -12,7 +12,15 @@ import type { UserStat } from '@/types';
 import InsightsScreen from '../../../app/(tabs)/insights';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+// The route's params: `early` is how Today's own line opens the fold (1.3.0
+// B1); the fold itself is insightsTabs.test.tsx's.
+let mockParams: { early?: string } = {};
+const mockSetParams = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+  useLocalSearchParams: () => mockParams,
+  useNavigation: () => ({ setParams: mockSetParams }),
+}));
 // The tab navigator's state: which tab the bar has chosen (index 0 is Insights).
 let mockTabIndex = 0;
 jest.mock('@react-navigation/native', () => ({
@@ -24,9 +32,23 @@ jest.mock('@react-navigation/native', () => ({
 jest.mock('@/components/stats/CalibrationView', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
-    // Says whether it was told Insights is the tab chosen (D85: its fold closes when it isn't).
-    CalibrationView: ({ focused }: { focused?: boolean }) => (
-      <Text testID="calibration-view">{focused ? 'record, in view' : 'record, away'}</Text>
+    // Says whether it was told Insights is the tab chosen (D85: its fold closes when it isn't),
+    // and whether to open the fold now (1.3.0 B1), and says it did when pressed.
+    CalibrationView: ({
+      focused,
+      openEarly,
+      onEarlyOpened,
+    }: {
+      focused?: boolean;
+      openEarly?: boolean;
+      onEarlyOpened?: () => void;
+    }) => (
+      <>
+        <Text testID="calibration-view">{focused ? 'record, in view' : 'record, away'}</Text>
+        <Text testID="calibration-early" onPress={onEarlyOpened}>
+          {openEarly ? 'open the fold' : 'as it was'}
+        </Text>
+      </>
     ),
   };
 });
@@ -68,6 +90,8 @@ function order(ids: string[]): number[] {
 
 afterEach(() => {
   mockPush.mockClear();
+  mockSetParams.mockClear();
+  mockParams = {};
   mockTabIndex = 0;
   useStatsStore.setState({ userStat: null });
   useEntitlementStore.setState({ isPlus: false });
@@ -87,6 +111,23 @@ describe('Insights: tells the record whether it is the tab chosen (D85)', () => 
     mockTabIndex = 0;
     view.rerender(<InsightsScreen />);
     expect(screen.getByTestId('calibration-view')).toHaveTextContent('record, in view');
+  });
+});
+
+// 1.3.0 B1: Today's own line opens Insights with the fold open, through a
+// route parameter the screen clears once the record has opened it.
+describe('Insights: opened from Today’s own line', () => {
+  it('asks the record to open the fold only with `early=1`, and clears the parameter after', () => {
+    const view = show(calibrating);
+    expect(screen.getByTestId('calibration-early')).toHaveTextContent('as it was');
+    mockParams = { early: '1' };
+    view.rerender(<InsightsScreen />);
+    expect(screen.getByTestId('calibration-early')).toHaveTextContent('open the fold');
+    fireEvent.press(screen.getByTestId('calibration-early'));
+    expect(mockSetParams).toHaveBeenCalledWith({ early: undefined });
+    mockParams = { early: 'yes' };
+    view.rerender(<InsightsScreen />);
+    expect(screen.getByTestId('calibration-early')).toHaveTextContent('as it was');
   });
 });
 

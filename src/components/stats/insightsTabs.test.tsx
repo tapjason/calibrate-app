@@ -19,6 +19,8 @@ import type { CalibrationResult, UserStat } from '@/types';
 
 import InsightsScreen from '../../../app/(tabs)/insights';
 
+import { INSIGHTS_SO_FAR_PATH } from './insightsRoute';
+
 jest.mock('react-native-reanimated', () => ({
   ...jest.requireActual('react-native-reanimated'),
   useReducedMotion: () => true,
@@ -141,5 +143,53 @@ describe('the calibrating fold on Insights (D85)', () => {
     expect(fold()).toHaveTextContent('See what’s here so far');
     expect(fold().props.accessibilityState).toEqual({ expanded: false });
     expect(screen.queryByTestId('chart-takeaway')).toBeNull();
+  });
+});
+
+// 1.3.0 B1: Today's own line ("So far: …", the first look) opens Insights
+// with the fold already open: the same deliberate tap, one screen earlier.
+// D85 holds: the request is used once, so a visit from the tab bar opens
+// closed, and a sheet over Insights still leaves the fold as it is.
+describe('the fold opened from Today’s own line (1.3.0 B1)', () => {
+  const fromToday = () => act(() => router.navigate(INSIGHTS_SO_FAR_PATH as never));
+
+  it('opens Insights with the fold open, and drops the request once used', () => {
+    const view = renderRouter(routes, { initialUrl: '/today' });
+    expect(screen.getByTestId('page-today')).toBeTruthy();
+    fromToday();
+    expect(fold()).toHaveTextContent('Hide what’s here so far');
+    expect(fold().props.accessibilityState).toEqual({ expanded: true });
+    expect(screen.getByTestId('chart-takeaway')).toBeTruthy();
+    expect(view.getPathname()).toBe('/insights');
+    expect(view.getSearchParams().early).toBeUndefined();
+  });
+
+  it('still closes after another tab, and a visit from the tab bar opens it closed', () => {
+    renderRouter(routes, { initialUrl: '/today' });
+    fromToday();
+    fireEvent.press(screen.getByLabelText('Today, tab, 2 of 2'));
+    fireEvent.press(screen.getByLabelText('Insights, tab, 1 of 2'));
+    expect(fold()).toHaveTextContent('See what’s here so far');
+    expect(screen.queryByTestId('chart-takeaway')).toBeNull();
+    // And from Today's line again, open again.
+    fireEvent.press(screen.getByLabelText('Today, tab, 2 of 2'));
+    fromToday();
+    expect(fold()).toHaveTextContent('Hide what’s here so far');
+  });
+
+  it('stays open behind a sheet and on coming back from it', () => {
+    renderRouter(routes, { initialUrl: '/today' });
+    fromToday();
+    act(() => router.push('/scoring' as never));
+    act(() => router.back());
+    expect(fold()).toHaveTextContent('Hide what’s here so far');
+  });
+
+  it('opens nothing, and keeps nothing, before stats are read', () => {
+    useStatsStore.setState({ userStat: null });
+    const view = renderRouter(routes, { initialUrl: '/today' });
+    fromToday();
+    expect(screen.queryByTestId('insights-early-toggle')).toBeNull();
+    expect(view.getSearchParams().early).toBeUndefined();
   });
 });

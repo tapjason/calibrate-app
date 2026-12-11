@@ -1,6 +1,101 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { UnlockProgress } from './UnlockProgress';
+
+const SO_FAR = 'So far: 6 scored, 4 happened. You expected about 5. Early days.';
+
+// 1.3.0 B1: on Today the slot above the bar holds what has landed. As a row
+// it can't sit inside the `accessible` progress bar, which would swallow it
+// on iOS (the web build wouldn't show that): the block becomes three stops.
+describe('UnlockProgress with Today’s own line', () => {
+  it('is three stops in drawn order: the header, the line as a button, the progress bar', () => {
+    const onPress = jest.fn();
+    render(
+      <UnlockProgress
+        resolved={6}
+        pending={2}
+        total={20}
+        nextDue="A first look comes at 10."
+        own={{ text: SO_FAR, onPress, hint: 'Shows your chart and categories so far' }}
+        testID="progress"
+      />,
+    );
+    const block = screen.getByTestId('progress');
+    expect(block.props.accessible).toBeFalsy();
+    expect(block.props.accessibilityRole).toBeUndefined();
+    expect(screen.getByTestId('progress-title').props.accessibilityRole).toBe('header');
+    const row = screen.getByTestId('progress-own');
+    expect(row).toHaveTextContent(SO_FAR);
+    expect(row.props.accessibilityRole).toBe('button');
+    expect(row.props.accessibilityLabel).toBe(SO_FAR);
+    expect(row.props.accessibilityHint).toBe('Shows your chart and categories so far');
+    const bar = screen.getByTestId('progress-progress');
+    expect(bar.props.accessible).toBe(true);
+    expect(bar.props.accessibilityRole).toBe('progressbar');
+    expect(bar.props.accessibilityLabel).toBe(
+      '14 more scored answers unlock your rating, 2 on the way. A first look comes at 10.',
+    );
+    expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 20, now: 6 });
+    // Neither the button nor the header is inside the progress bar.
+    expect(bar.findAll((n: { props: { testID?: string } }) => n.props.testID === 'progress-own')).toHaveLength(0);
+    expect(screen.getByTestId('progress-line')).toHaveTextContent(
+      '14 more scored answers unlock your rating. A first look comes at 10.',
+    );
+    // In reading order: header, line, bar.
+    const stops = ['progress-title', 'progress-own', 'progress-progress'];
+    const drawn = block
+      .findAll(
+        (n: { type: unknown; props: { testID?: string } }) =>
+          typeof n.type === 'string' && stops.includes(n.props.testID ?? ''),
+      )
+      .map((n: { props: { testID?: string } }) => n.props.testID);
+    expect(drawn).toEqual(stops);
+    fireEvent.press(row);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('wraps the line by word rather than cutting it off', () => {
+    render(
+      <UnlockProgress
+        resolved={6}
+        pending={0}
+        total={20}
+        own={{ text: SO_FAR, onPress: () => {} }}
+        testID="progress"
+      />,
+    );
+    expect(screen.getByTestId('progress-own-text').props.numberOfLines).toBeUndefined();
+    expect(screen.getByTestId('progress-own-text').props.adjustsFontSizeToFit).toBeUndefined();
+  });
+
+  it('with nothing to open, keeps the line inside the one stop, spoken after "Calibrating"', () => {
+    render(
+      <UnlockProgress
+        resolved={6}
+        pending={0}
+        total={20}
+        nextDue="A first look comes at 10."
+        own={{ text: SO_FAR, onPress: null }}
+        testID="progress"
+      />,
+    );
+    expect(screen.queryByTestId('progress-own')).toBeNull();
+    expect(screen.getByTestId('progress-own-text')).toHaveTextContent(SO_FAR);
+    const block = screen.getByTestId('progress');
+    expect(block.props.accessibilityRole).toBe('progressbar');
+    expect(block.props.accessibilityLabel).toBe(
+      `Calibrating. ${SO_FAR} 14 more scored answers unlock your rating. A first look comes at 10.`,
+    );
+  });
+
+  it('without one, on Insights and You, stays one stop as before', () => {
+    render(<UnlockProgress resolved={6} pending={0} total={20} testID="progress" />);
+    expect(screen.getByTestId('progress').props.accessible).toBe(true);
+    expect(screen.queryByTestId('progress-own')).toBeNull();
+    expect(screen.queryByTestId('progress-own-text')).toBeNull();
+    expect(screen.getByTestId('progress-title').props.accessibilityRole).toBeUndefined();
+  });
+});
 
 describe('UnlockProgress', () => {
   // Roadmap D30: before the first answer, the nearest thing comes first. D76

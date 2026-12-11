@@ -1,12 +1,13 @@
 import { useNavigationState, useRoute, useScrollToTop } from '@react-navigation/native';
-import { useRouter } from 'expo-router';
-import { useMemo, useRef } from 'react';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useCallback, useMemo, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { nextDueLine } from '@/components/prediction/dueGroups';
 import { unlockEstimateLine } from '@/components/stats/beforeScoreCopy';
 import { CalibrationView } from '@/components/stats/CalibrationView';
 import { CoachPanel } from '@/components/stats/CoachPanel';
+import { asksForEarly, EARLY_PARAM } from '@/components/stats/insightsRoute';
 import { coachSample } from '@/components/stats/patternCopy';
 import { PlusTeaser } from '@/components/stats/PlusTeaser';
 import { TrendsPanel } from '@/components/stats/TrendsPanel';
@@ -37,6 +38,13 @@ export default function InsightsScreen() {
   // behind one lost the person's place (code review of 1.2.0, round 2).
   const route = useRoute();
   const tabChosen = useNavigationState((s) => s.routes[s.index]?.key === route.key);
+  // Today's own line opens the fold (1.3.0 B1): read once, then cleared, as
+  // History clears `range`, so a visit from the tab bar still opens closed.
+  const navigation = useNavigation();
+  const openEarly = asksForEarly(useLocalSearchParams<{ early?: string }>()[EARLY_PARAM]);
+  const earlyOpened = useCallback(() => {
+    navigation.setParams({ [EARLY_PARAM]: undefined } as never);
+  }, [navigation]);
   // The calibrating caption names the next due date: keep it to the calendar
   // (the day is read below, for "since last week").
   const userStat = useStatsStore((s) => s.userStat);
@@ -123,6 +131,8 @@ export default function InsightsScreen() {
         unlockEstimate={estimate}
         overallCounts={overallCounts}
         focused={tabChosen}
+        openEarly={openEarly}
+        onEarlyOpened={earlyOpened}
       />
       {/* One way to the card and the week (owner's notes #9 and #10, his
           call 2026-11-25): "See your week" and "Share my card" opened the

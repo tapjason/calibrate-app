@@ -195,8 +195,14 @@ export function reminderWordsLine(appLock: boolean): string {
   return appLock ? REMINDER_WORDS_LOCKED : REMINDER_WORDS_LINE;
 }
 
-/** Under "Weekly digest", on or off (row 47); the day and time are the rows under it. */
-export const DIGEST_LINE = 'How many are open, never their words, once a week.';
+/**
+ * Under "Weekly digest", on or off (row 47); the day and time are the rows
+ * under it. Since 1.3.0 (B2, the policy audit's ruling): a week with a scored
+ * answer says how it went instead of how many are open, and the digests are
+ * dated, four ahead, so they stop four weeks after the app was last opened.
+ */
+export const DIGEST_LINE =
+  'How your week went or how many are open, never their words. Stops after four weeks away.';
 
 /**
  * Under "Streak and daily goal", at the foot of Notifications since the

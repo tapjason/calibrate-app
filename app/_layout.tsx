@@ -11,6 +11,7 @@ import { AppLockGate } from '@/components/launch/AppLockGate';
 import { LaunchPage } from '@/components/launch/LaunchPage';
 import { LaunchScreen } from '@/components/launch/LaunchScreen';
 import { holdSplash, useLaunchSplash } from '@/components/launch/useLaunchSplash';
+import { SHARE_SHEET } from '@/components/share/shareSheet';
 import { useAppearance } from '@/components/ui/useAppearance';
 import { usageCountsMayGoUp } from '@/components/warmup/usageNotice';
 import { loadFonts } from '@/constants/fonts';
@@ -342,15 +343,9 @@ export default function RootLayout() {
             sheetCornerRadius: 24,
           }}
         />
-        <Stack.Screen
-          name="share/index"
-          options={{
-            presentation: 'formSheet',
-            sheetAllowedDetents: [1.0],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 24,
-          }}
-        />
+        {/* Only ever one Share sheet (1.3.0 B2): the digest's tap can push it
+            while it is open. */}
+        <Stack.Screen name="share/index" {...SHARE_SHEET} />
         {/* Reading, not a task: a full-height sheet, dismissed by the grabber or Done. */}
         <Stack.Screen
           name="scoring"
