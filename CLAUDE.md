@@ -162,6 +162,12 @@ Wrapped, trivia, the Warm-up and the Coach context all use it. **No lean mark un
 says its read in words under the receipt (D86, note #61): the chart title in the first person via
 `chartReadTitle`, once unlocked and a range has 10.
 
+**Range by range decides (D89, 1.3.0).** One read (`recordRead`, `chartRead`, `src/engine/read.ts`) words the
+chart, Today, cards, recaps, Trends, Furthest off and the Coach's `read`: a range with 10 that leans names the
+lean, both sides when both; ranges with 10 and none leaning is "no clear lean" even when the average leans; the
+pooled answers name a lean only when no range has 10, worded "on average". "Well calibrated" needs every range
+with 10 and the pooled answers within 5. `leanSurfaces.test.tsx` runs the audit's fixtures through every surface.
+
 ### Same-day answers aren't scored (D41)
 A Yes or No on the local day logged (`isSameDayAnswer`, `src/engine/sameDay.ts`) shows "not scored" in
 History and keeps the streak but counts toward nothing calibrated (rating, category scores, badges,
@@ -292,7 +298,11 @@ See the authoritative section above.
 - **Rating** 0–100; while provisional, a bar and one line (D76): before the first answer, when it lands
   and that 20 scored answers unlock it (D30); after, the count to go and the next due date. The
   unlocking answer says so (rough for now). A **first look** from 10 to unlock, on Today and Insights,
-  counts only (D62). **When it could unlock** at the recent pace (D53: scored answers over 28 days, or
+  counts only (D62). **So far** (D91, 1.3.0): from 5 to 9 scored, the block's own line above the bar,
+  "So far: 6 scored, 4 happened. You expected about 5. Early days." (`expectedPhrase` over a sum, as the week
+  card; never a bare hit count, R8), and under the bar "A first look comes at 10." from 1 to 9 in place of the
+  next-due sentence; from 10 the first look takes that line; both open Insights with its early fold open.
+  The number is "your rating" on every screen, a category's is its score, cards say "Calibration rating" (D90). **When it could unlock** at the recent pace (D53: scored answers over 28 days, or
   since the first prediction with a week at least; none under 3): Insights always, Today only within
   three weeks (D63).
 - **Insights' rating** (D76; maths off the main page; grouped, D68): number, bar, "On average you're
@@ -316,7 +326,9 @@ See the authoritative section above.
   leaning range, what would have matched (to 5).
 - **Categories**: rows with badges; past `MIN_N_CATEGORY`, score ± give-or-take (D28, D35); before,
   count to go and plain counts (D53), never a lean. Furthest off (D37, free, lean rule): worst gated
-  category in counts; a tap shows what would have matched and its badge fit (D59). No badge yet: first
+  category in counts, read range by range (D89: "Of 16 finance calls at 80–100%, 9 happened."; both ways,
+  "There, too sure at … and too cautious at …."; no range with 10, "On average you said …"), a leaning range
+  outranking a pooled lean; a tap shows what would have matched and its badge fit (D59). No badge yet: first
   at 20, or "spread over N categories" once the total would have earned one (D59).
 - **Calibrating** (D85, notes #2–#4): progress, a line that chart and badges come at unlock, and from
   the first scored answer the fold "See what’s here so far" over the chart and category rows as they are; it closes on return from another tab, not
@@ -381,7 +393,15 @@ Local; all follow the Notifications switch.
   they open the question (current words, Resolve's note), recording nothing. Older scheduled reminders
   are rescheduled at launch.
 - **Weekly digest** Sunday 18:00 local or picked day/time (D38): open and upcoming. The reminder ask
-  mentions it only while its switch is on.
+  mentions it only while its switch is on. **It announces the week** (D92, 1.3.0): with a scored answer in
+  the week ending at its moment, "Your week" / "This week: 5 scored, 3 happened. You expected about 3." in
+  place of the open count (one: "1 prediction scored."; app lock on: "Your week is ready." and the open
+  count); never a rating, lean, badge, category or words; ≤ 80 chars; a tap opens the week's recap. Four dated
+  notifications re-planned from the phone's answers (`planDigest`, `src/notifications/digest.ts`), so it stops
+  four weeks after the last open; reminders keep priority under iOS's 64 pending. Today shows a **Your week**
+  row above the streak from that moment to the end of the next day, and every route to the week card then
+  shows that fixed, half-open week (`announcedWeekRecap`, `src/store/weekRecap.ts`); otherwise the rolling
+  seven days.
 - **Trial ending** 10:00 local two days before renewal: date and store price, no offer (D16); cancelled
   if the trial ends or is cancelled, or notifications are off.
 - **Switches**: turning on asks iOS if never asked; reads on only when the setting is on and iOS allows
@@ -393,7 +413,8 @@ Local; all follow the Notifications switch.
 ### 8. Rating prompt
 `expo-store-review` on Today after Resolve closes on a finished run or the unlocking answer; after 7
 days and 10 yes/no answers; never in the Warm-up or under 13 (D70); ≤ once per 90 days (D15); never tied
-to a Yes.
+to a Yes. You → Help has a plain **Rate Fairly Sure** row (1.3.0) that opens the App Store's review page,
+never the system prompt; absent under 13 and with no App Store id.
 
 ### 9. Trivia (daily practice)
 Three two-choice questions a day (D77), the **same three for everyone per local day**: a reason to open
@@ -486,6 +507,11 @@ Bounded, read-only; interprets computed numbers into 0–3 short grounded insigh
 authoritative**; never implement from this summary.
 - The app computes every statistic; the model interprets; each insight cites an `evidence` number a
   validator checks against the input, or is dropped.
+- **Follows the record's read (D89, D93; 1.3.0).** Each built-in category carries `direction` and, beside
+  `calibrated` from 20 answers, `read` (`close`, `no_lean`, `mixed`): a lean only when a range and the pooled
+  answers agree; close and match wording only for `close`. Drift and weekday patterns are sent and cited only
+  beyond luck (`src/engine/patternLuck.ts`; the phone also adjusts a drift for a changed confidence mix), and
+  change, time and day wording without one is dropped. The server applies the same gate to older builds.
 - No diagnosis, personality inference, medical/financial/legal advice, numeric diet or exercise targets.
   Medal names and "medal", "badge", "tier", "rank", "trophy" are dropped (D80).
 - **No typed words reach the model, nothing scans them, the app names no helpline** (D73, step 206):
