@@ -145,9 +145,19 @@ const RECORD: Partial<StoredSettings> = {
   cardHiddenCategories: ['work'],
   streakMomentDay: 'Thu Nov 19 2026',
   usageNoticeShownAt: '2026-11-01T09:00:00.000Z',
+  // The digest's two weeks (1.3.0 B2): device state, cleared by Erase and a
+  // confirmed deletion, kept by sign-out like the settings.
+  announcedDigestWeek: { weekStart: '2026-11-08T18:00:00.000Z', weekEnd: '2026-11-15T18:00:00.000Z' },
+  nextDigestWeek: { weekStart: '2026-11-15T18:00:00.000Z', weekEnd: '2026-11-22T18:00:00.000Z' },
 };
-/** The three after Erase or a confirmed deletion. */
-const RESET = { cardHiddenCategories: [], streakMomentDay: null, usageNoticeShownAt: null };
+/** The three after Erase or a confirmed deletion, and the digest's weeks. */
+const RESET = {
+  cardHiddenCategories: [],
+  streakMomentDay: null,
+  usageNoticeShownAt: null,
+  announcedDigestWeek: null,
+  nextDigestWeek: null,
+};
 
 let markerStorage: MemoryStorage;
 let saves: StoredSettings[];

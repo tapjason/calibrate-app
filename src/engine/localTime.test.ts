@@ -3,8 +3,54 @@ import {
   localDayNumber,
   localMidnight,
   localParts,
+  localWallTime,
   utcOffsetMinutes,
 } from './localTime';
+
+// The weekly digest's moment (1.3.0 B2): a wall-clock time on a local date,
+// read as `new Date(y, m, d, h, min)` reads it on the phone.
+describe('localWallTime', () => {
+  it('is the plain UTC time in UTC, and rolls day overflow over', () => {
+    expect(localWallTime(2026, 11, 6, 18, 0).toISOString()).toBe('2026-12-06T18:00:00.000Z');
+    expect(localWallTime(2026, 11, 6 - 7, 18, 0).toISOString()).toBe('2026-11-29T18:00:00.000Z');
+    expect(localWallTime(2026, 11, 32, 9, 15).toISOString()).toBe('2027-01-01T09:15:00.000Z');
+  });
+
+  it('reads the zone’s offset on that date, either side of a clock change', () => {
+    __setTimeZoneForTests('America/New_York');
+    expect(localWallTime(2026, 2, 1, 18, 0).toISOString()).toBe('2026-03-01T23:00:00.000Z'); // EST
+    expect(localWallTime(2026, 2, 8, 18, 0).toISOString()).toBe('2026-03-08T22:00:00.000Z'); // EDT
+    expect(localWallTime(2026, 10, 1, 18, 0).toISOString()).toBe('2026-11-01T23:00:00.000Z'); // EST again
+  });
+
+  // As the language reads a skipped time: forward by the change.
+  it('moves a time the clocks skip forward by the change', () => {
+    __setTimeZoneForTests('America/New_York');
+    // 2:30 on 8 March 2026 doesn't exist there: 3:30 EDT.
+    expect(localWallTime(2026, 2, 8, 2, 30).toISOString()).toBe('2026-03-08T07:30:00.000Z');
+  });
+
+  it('takes the first of a time the clocks repeat', () => {
+    __setTimeZoneForTests('America/New_York');
+    // 1:30 on 1 November 2026 happens twice: first in EDT (05:30 UTC).
+    expect(localWallTime(2026, 10, 1, 1, 30).toISOString()).toBe('2026-11-01T05:30:00.000Z');
+  });
+
+  it('agrees with localMidnight at 00:00', () => {
+    for (const zone of ['America/Los_Angeles', 'Asia/Tokyo', 'Europe/London', 'Australia/Lord_Howe']) {
+      __setTimeZoneForTests(zone);
+      for (const [y, m, d] of [
+        [2026, 0, 1],
+        [2026, 2, 8],
+        [2026, 3, 5],
+        [2026, 9, 4],
+        [2026, 10, 1],
+      ] as const) {
+        expect(localWallTime(y, m, d, 0, 0).toISOString()).toBe(localMidnight(y, m, d).toISOString());
+      }
+    }
+  });
+});
 
 afterEach(() => __setTimeZoneForTests(null));
 

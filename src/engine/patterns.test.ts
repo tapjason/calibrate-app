@@ -530,7 +530,8 @@ describe('overallCounts (D62)', () => {
       p({ category: 'health', confidence: 80, status: 'resolved_no' }),
       p({ category: 'health', confidence: 90, status: 'skipped' }),
     ]);
-    expect(counts).toEqual({ resolved: 2, happened: 1, mean_stated: 70 });
+    // Expected is a sum (60 + 80) / 100, as the week card counts it (1.3.0 B1).
+    expect(counts).toEqual({ resolved: 2, happened: 1, mean_stated: 70, expected: 1.4 });
     expect(overallCounts([])).toBeNull();
   });
 });

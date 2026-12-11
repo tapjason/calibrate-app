@@ -9,7 +9,13 @@ import {
   __setPersistenceForTests,
   useSettingsStore,
 } from './settingsStore';
-import { confidenceRangeLow, coverageNudgeNow, unlockEstimateFor, useStatsStore } from './statsStore';
+import {
+  confidenceRangeLow,
+  coverageNudgeNow,
+  selectScoredCount,
+  unlockEstimateFor,
+  useStatsStore,
+} from './statsStore';
 
 const USER = 'local-user-v1';
 
@@ -354,6 +360,54 @@ describe('statsStore before the score', () => {
     useStatsStore.setState({ categoryCounts: {} });
     await useStatsStore.getState().loadForUser(USER);
     expect(useStatsStore.getState().categoryCounts.health).toEqual({ resolved: 1, happened: 1, mean_stated: 80 });
+  });
+});
+
+// 1.3.0 B1 (audit finding N-12): Today's provisional bar and its "So far"
+// line read one value, on every load path.
+describe('statsStore: the scored count Today reads', () => {
+  const CONFIDENCES = [70, 35, 70, 80, 55, 90];
+
+  async function sixScoredAndOneSameDay(): Promise<void> {
+    for (const [i, confidence] of CONFIDENCES.entries()) {
+      await insertPrediction(p({ id: `s${i}`, confidence, created_at: '2026-01-01T09:00:00.000Z' }));
+      await resolvePrediction(`s${i}`, i < 4 ? 'resolved_yes' : 'resolved_no');
+    }
+    // Answered the day it was logged (D41): not scored, on either path.
+    await insertPrediction(p({ id: 'same', confidence: 95, created_at: new Date().toISOString() }));
+    await resolvePrediction('same', 'resolved_yes');
+  }
+
+  it('is set, with what was expected, on a load with no stored user stat', async () => {
+    await sixScoredAndOneSameDay();
+    expect(await getUserStat(USER)).toBeNull();
+
+    await useStatsStore.getState().loadForUser(USER);
+    const state = useStatsStore.getState();
+    expect(state.userStat).toBeNull();
+    // Expected is the sum, 400 / 100, as the week card counts it.
+    expect(state.overallCounts).toEqual({ resolved: 6, happened: 4, mean_stated: 400 / 6, expected: 4 });
+    expect(selectScoredCount(state)).toBe(6);
+  });
+
+  it('equals the user stat’s count once there is one', async () => {
+    await sixScoredAndOneSameDay();
+    await useStatsStore.getState().recomputeForUser(USER);
+    const state = useStatsStore.getState();
+    expect(state.userStat?.total_resolved).toBe(6);
+    expect(selectScoredCount(state)).toBe(6);
+    expect(state.overallCounts?.expected).toBe(4);
+
+    // And after a launch that rebuilds from the stored stat.
+    useStatsStore.setState({ userStat: null, overallCounts: null });
+    await useStatsStore.getState().loadForUser(USER);
+    expect(selectScoredCount(useStatsStore.getState())).toBe(useStatsStore.getState().userStat?.total_resolved);
+  });
+
+  it('is 0 with nothing scored', async () => {
+    await useStatsStore.getState().loadForUser(USER);
+    expect(useStatsStore.getState().overallCounts).toBeNull();
+    expect(selectScoredCount(useStatsStore.getState())).toBe(0);
   });
 });
 

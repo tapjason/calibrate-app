@@ -12,10 +12,11 @@ import {
   type BucketStat,
   type Category,
   type CategoryCounts,
+  type OverallCounts,
   type Prediction,
 } from '@/types';
 
-import { computeCalibrationPoints, perfectReferenceUncached } from './calibration';
+import { computeCalibrationPoints, expectedCount, perfectReferenceUncached } from './calibration';
 import { categoriesIn } from './categories';
 import { localParts } from './localTime';
 import { driftBeyondLuck, driftClearsLuck, PATTERN_MIN_N, weekdayClearsLuck } from './patternLuck';
@@ -422,9 +423,12 @@ export function categoryCounts(resolved: readonly Prediction[]): Partial<Record<
 /**
  * The same plain counts over every category (D62): what was said on average
  * and how many happened, for the first look at 10 scored answers while the
- * rating calibrates. Counts only, never a lean. Null with nothing scored.
+ * rating calibrates, and what the stated numbers expected (1.3.0 B1: "So far:
+ * 6 scored, 4 happened. You expected about 5."), by `expectedCount`, the
+ * week card's arithmetic, so the same answers word the same on both. Counts
+ * only, never a lean. Null with nothing scored. Pass scored answers only.
  */
-export function overallCounts(resolved: readonly Prediction[]): CategoryCounts | null {
+export function overallCounts(resolved: readonly Prediction[]): OverallCounts | null {
   let n = 0;
   let happened = 0;
   let stated = 0;
@@ -434,6 +438,8 @@ export function overallCounts(resolved: readonly Prediction[]): CategoryCounts |
     stated += p.confidence;
     if (p.status === 'resolved_yes') happened += 1;
   }
-  return n === 0 ? null : { resolved: n, happened, mean_stated: stated / n };
+  return n === 0
+    ? null
+    : { resolved: n, happened, mean_stated: stated / n, expected: expectedCount(resolved) };
 }
 

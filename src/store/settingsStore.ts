@@ -26,6 +26,7 @@ import { create } from 'zustand';
 import { clearEvents } from '@/db/analytics';
 import { DEFAULT_THEME } from '@/constants/cardThemes';
 import { deviceRegion, deviceRegionSetting } from '@/constants/locale';
+import { rollDigestWeeks } from '@/engine/digestWeek';
 import {
   usageStatsOffByRegion,
   usageStatsOn,
@@ -42,6 +43,9 @@ import {
   isStoredInstant,
   type AppearanceChoice,
   type Category,
+  type DigestSchedule,
+  type DigestWeek,
+  type DigestWeeks,
   type LockGraceMinutes,
 } from '@/types';
 
@@ -242,6 +246,27 @@ export interface StoredSettings {
    * before anything goes up; kept by sign-out, which keeps the Warm-up too.
    */
   usageNoticeShownAt: string | null;
+  /**
+   * The digest week most recently announced (1.3.0 B2, audit ruling round 3,
+   * item 5): `[weekStart, weekEnd)` of the digest moment that has most
+   * recently passed, or null until the first one after install, Erase or
+   * account deletion has. What the "Your week" row, the week card and Share
+   * read, so a change of digest day, time or time zone while the row shows
+   * can't move the window. Replaced only once `nextDigestWeek` has passed
+   * (`rollDigestWeeks`). Like the cooldowns above, a memory, not a
+   * preference: instants only, never words; kept whether or not the digest
+   * or notifications are on; never synced; kept by sign-out, cleared by Erase
+   * and account deletion (`forgetDigestWeeks`). Anything stored that isn't a
+   * week reads as null.
+   */
+  announcedDigestWeek: DigestWeek | null;
+  /**
+   * The digest week still to come (the same ruling): the one the next digest
+   * moment ends, written by every plan (`planDigestWeeks`) and by a change of
+   * the digest's day or time, or null before the first plan. Only its end
+   * passing replaces the announced week. Same keeping as the announced one.
+   */
+  nextDigestWeek: DigestWeek | null;
 }
 
 /**
@@ -414,6 +439,26 @@ interface SettingsState extends StoredSettings {
    * that didn't finish. Never throws.
    */
   forgetUsageNoticeShown: () => Promise<boolean>;
+  /**
+   * Bring the digest's two weeks up to `now` (1.3.0 B2, audit ruling round
+   * 3, item 5) and store them if that changed them: the announced week moves
+   * on once the stored next one has passed, and the next week is the digest
+   * day and time's next moment. One rule for every plan (`rollDigestWeeks`),
+   * idempotent: a second call at the same time writes nothing. To be called
+   * whatever the digest and notification switches say, at launch, on every
+   * return to the front and with every digest plan; the weeks follow the day
+   * and time either way. Resolves to the weeks as they now stand. An
+   * automatic change (a memory, `ChangeKind`). Before `hydrate` has run it
+   * stores and changes nothing (it would write the defaults over the record)
+   * and resolves to the weeks rolled in memory. Never throws.
+   */
+  planDigestWeeks: (now?: Date) => Promise<DigestWeeks>;
+  /**
+   * Forget both digest weeks (Erase, account deletion): the next plan starts
+   * again, and "Your week" waits for the first moment after it. Resolves as a
+   * change's write does (`save`). Never throws.
+   */
+  forgetDigestWeeks: () => Promise<boolean>;
   /** What the permission read found (null: unknown). Held in memory only, never stored. */
   setNotificationPermission: (permission: NotificationPermission | null) => void;
 }
@@ -468,6 +513,8 @@ const DEFAULTS: HeldSettings = {
   ratingAskedAt: null,
   streakMomentDay: null,
   usageNoticeShownAt: null,
+  announcedDigestWeek: null,
+  nextDigestWeek: null,
 };
 
 const STORAGE_KEY = 'calibrate:settings';
@@ -546,6 +593,10 @@ type SettingsChange = (current: StoredSettings) => Partial<StoredSettings>;
  *                is drawn, forgotten at Erase and account deletion. Held, it
  *                is applied over the record once it reads, and a stamp the
  *                record already has is kept);
+ *                planDigestWeeks, forgetDigestWeeks (the digest's announced
+ *                and next weeks, 1.3.0 B2: rolled on what they are applied
+ *                to, forgotten at Erase and account deletion. setDigestDay
+ *                and setDigestTime carry them in their own explicit change);
  *                dismissReminderPrompt, dismissBackupNudge,
  *                dismissWelcomeBack ("Not now" on Today's cards);
  *                setCardThemeId, setCardFormat, setCardHiddenCategories (the
@@ -820,6 +871,10 @@ function fromStored(stored: Partial<StoredSettings>): HeldSettings {
     // Anything that isn't a time reads as never shown: the line is shown
     // again, and nothing goes up from a guest until it is.
     usageNoticeShownAt: validStamp(stored.usageNoticeShownAt) ?? DEFAULTS.usageNoticeShownAt,
+    // Anything that isn't a week reads as none: the next plan writes the next
+    // one, and a row waits for the first moment after it.
+    announcedDigestWeek: validDigestWeek(stored.announcedDigestWeek),
+    nextDigestWeek: validDigestWeek(stored.nextDigestWeek),
   };
 }
 
@@ -1019,13 +1074,17 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
 
     setDigestDay: async (day) => {
       const digestDay = validDay(day) ?? DEFAULTS.digestDay;
-      change(() => ({ digestDay }));
+      const now = new Date();
+      // The digest's weeks in the same write (1.3.0 B2): a week announced
+      // under the old day stays; the next one ends at the new day's moment.
+      change((s) => ({ digestDay, ...replannedWeeks(s, { ...s, digestDay }, now) }));
       await save('explicit');
     },
 
     setDigestTime: async (time) => {
       const digestTime = validTime(time) ?? DEFAULTS.digestTime;
-      change(() => ({ digestTime }));
+      const now = new Date();
+      change((s) => ({ digestTime, ...replannedWeeks(s, { ...s, digestTime }, now) }));
       await save('explicit');
     },
 
@@ -1161,6 +1220,33 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
       return save('automatic');
     },
 
+    planDigestWeeks: async (now = new Date()) => {
+      const rolled = (s: StoredSettings) =>
+        rollDigestWeeks(digestWeeksOf(s), digestScheduleOf(s), now);
+      const current = get();
+      const next = rolled(current);
+      // Unchanged: nothing to store (every return to the front plans). And
+      // nothing before the record has been read: a write then would store the
+      // defaults over the person's settings; the plan after hydrate stores it.
+      if (
+        !current.hydrated ||
+        (sameWeek(next.announced, current.announcedDigestWeek) &&
+          sameWeek(next.next, current.nextDigestWeek))
+      ) {
+        return next;
+      }
+      // Worked out on whatever it is applied to: memory now, the record later
+      // if it couldn't be read.
+      change((s) => storedWeeks(rolled(s)));
+      await save('automatic');
+      return digestWeeksOf(get());
+    },
+
+    forgetDigestWeeks: async () => {
+      change(() => ({ announcedDigestWeek: null, nextDigestWeek: null }));
+      return save('automatic');
+    },
+
     // No persist: the phone's state, read again at every launch.
     setNotificationPermission: (permission) => {
       if (get().notificationPermission !== permission) set({ notificationPermission: permission });
@@ -1290,5 +1376,60 @@ function settingsValues(
     ratingAskedAt: state.ratingAskedAt,
     streakMomentDay: state.streakMomentDay,
     usageNoticeShownAt: state.usageNoticeShownAt,
+    announcedDigestWeek: state.announcedDigestWeek,
+    nextDigestWeek: state.nextDigestWeek,
   };
+}
+
+/** The digest's day and time as the engine reads them (D38). */
+export function digestScheduleOf(
+  state: Pick<StoredSettings, 'digestDay' | 'digestTime'>,
+): DigestSchedule {
+  return { weekday: state.digestDay, hour: state.digestTime.hour, minute: state.digestTime.minute };
+}
+
+/** The two stored digest weeks, as the engine reads them. */
+export function digestWeeksOf(
+  state: Pick<StoredSettings, 'announcedDigestWeek' | 'nextDigestWeek'>,
+): DigestWeeks {
+  return { announced: state.announcedDigestWeek, next: state.nextDigestWeek };
+}
+
+/** The two weeks as stored values. */
+function storedWeeks(weeks: DigestWeeks): Pick<StoredSettings, 'announcedDigestWeek' | 'nextDigestWeek'> {
+  return { announcedDigestWeek: weeks.announced, nextDigestWeek: weeks.next };
+}
+
+/**
+ * The two weeks after a change of the digest's day or time (1.3.0 B2): rolled
+ * with the schedule they were planned on first, so a moment that has passed
+ * under it is announced as it was (the row and card that show keep their
+ * week), then with the new one, which writes only the next week.
+ */
+function replannedWeeks(
+  before: StoredSettings,
+  after: Pick<StoredSettings, 'digestDay' | 'digestTime'>,
+  now: Date,
+): Pick<StoredSettings, 'announcedDigestWeek' | 'nextDigestWeek'> {
+  const rolled = rollDigestWeeks(digestWeeksOf(before), digestScheduleOf(before), now);
+  return storedWeeks(rollDigestWeeks(rolled, digestScheduleOf(after), now));
+}
+
+function sameWeek(a: DigestWeek | null, b: DigestWeek | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.weekStart === b.weekStart && a.weekEnd === b.weekEnd;
+}
+
+/**
+ * A stored digest week, if it is one: two instants (`isStoredInstant`), the
+ * start before the end, at most eight days apart (a calendar week is 167 to
+ * 169 hours). Anything else is null. A fresh object, never the stored one.
+ */
+function validDigestWeek(value: unknown): DigestWeek | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { weekStart, weekEnd } = value as Partial<DigestWeek>;
+  if (!isStoredInstant(weekStart) || !isStoredInstant(weekEnd)) return null;
+  const span = Date.parse(weekEnd) - Date.parse(weekStart);
+  if (!(span > 0) || span > 8 * 86_400_000) return null;
+  return { weekStart, weekEnd };
 }

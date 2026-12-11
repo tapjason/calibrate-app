@@ -581,7 +581,8 @@ async function sweepCachedCopies(): Promise<boolean> {
  *   deleted, and it likely was. The Warm-up, the age band and practice stay.
  *   'confirmedDeletion': a confirmed deletion's local half (ACCOUNT_SPEC
  *   §3.4), as before: the card's left-off categories, the streak moment
- *   day and when the line about usage counts was shown (D69 (b)), the
+ *   day, the digest's two weeks (1.3.0 B2) and when the line about usage
+ *   counts was shown (D69 (b)), the
  *   account's rows, the Warm-up and the age band (the wipe's
  *   default), then the age store's band (D70), the Warm-up and practice
  *   stores.
@@ -612,6 +613,9 @@ async function eraseAccountHere(userId: string, kind: EraseKind): Promise<boolea
       // guest's counts go up.
       await useSettingsStore.getState().setCardHiddenCategories([]);
       await useSettingsStore.getState().setStreakMomentDay(null);
+      // The digest's weeks (1.3.0 B2): instants only, but kept for a record
+      // that is gone; the next plan starts them again.
+      await useSettingsStore.getState().forgetDigestWeeks();
       await useSettingsStore.getState().forgetUsageNoticeShown();
     } catch (e) {
       // eslint-disable-next-line no-console
@@ -1424,9 +1428,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         // Warm-up, before anything goes up (D69 (b)). The first two swallow a
         // failed write; the last of the three writes the whole record, the
         // two changes above included, and resolves false when that write
-        // didn't land, so it stands for them too.
+        // didn't land, so it stands for them too. The digest's announced and
+        // next weeks go too (1.3.0 B2): device state like the streak moment,
+        // reporting its own write.
         ['the card choices', () => useSettingsStore.getState().setCardHiddenCategories([])],
         ['the streak moment', () => useSettingsStore.getState().setStreakMomentDay(null)],
+        ['the digest weeks', () => useSettingsStore.getState().forgetDigestWeeks()],
         ['the usage line', () => useSettingsStore.getState().forgetUsageNoticeShown()],
         ['the reload', () => reloadForUser(LOCAL_GUEST_USER_ID)],
         // And what's already on the lock screen was about it too. After the

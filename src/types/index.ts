@@ -125,6 +125,69 @@ export interface CategoryCounts {
   mean_stated: number;
 }
 
+/**
+ * The plain counts over every category (D62), with what the stated numbers
+ * expected (1.3.0 B1, audit ruling round 2): the sum of confidence / 100 over
+ * the same scored answers, as the week card and the end of a run count it
+ * (`expectedCount`), never the mean times the count, which can round the
+ * other way in `expectedPhrase`.
+ */
+export interface OverallCounts extends CategoryCounts {
+  expected: number;
+}
+
+/**
+ * When the weekly digest falls (roadmap D38): settings' `digestDay` (0 =
+ * Sunday … 6 = Saturday, as `Date#getDay`) and `digestTime`, a local time. The
+ * moment exists whether or not the digest or notifications are on.
+ */
+export interface DigestSchedule {
+  weekday: number;
+  hour: number;
+  minute: number;
+}
+
+/**
+ * A digest's week (1.3.0 B2; audit rulings round 2 and round 3, item 5): the
+ * seven local calendar days ending at a digest moment, half-open,
+ * `[weekStart, weekEnd)`, both ISO instants. `weekEnd` is the moment;
+ * `weekStart` is the same local wall-clock time seven calendar days earlier,
+ * so a week across a clock change is 167 or 169 hours and consecutive weeks
+ * tile. Instants only, never words.
+ */
+export interface DigestWeek {
+  weekStart: string;
+  weekEnd: string;
+}
+
+/**
+ * The two digest weeks the phone keeps (audit ruling round 3, item 5), in the
+ * settings record, device-local: the *announced* week (of the digest moment
+ * that has most recently passed, replaced only once the next one passes) and
+ * the *next* one (of the moment still to come, which a plan writes). Each is
+ * null until known: the announced one until the first moment after install,
+ * Erase or account deletion has passed.
+ */
+export interface DigestWeeks {
+  announced: DigestWeek | null;
+  next: DigestWeek | null;
+}
+
+/**
+ * A fixed week's counts (1.3.0 B2): scored Yes / No answers with
+ * `resolved_at` in `[weekStart, weekEnd)` (same-day answers and "Can't tell"
+ * out, a correction keeping the first answer's time), how many of them
+ * happened, and the sum of their confidence / 100.
+ */
+export interface WeekTally {
+  scored: number;
+  happened: number;
+  expected: number;
+}
+
+/** A digest week with its counts: what the "Your week" row, the week card and the digest read. */
+export interface WeekRecap extends DigestWeek, WeekTally {}
+
 /** A return after a gap: how long, since when, and the streak it ended. */
 export interface ReturnAfterGap {
   /** Local days from the last activity before today to today. */
@@ -1147,6 +1210,25 @@ export type NextBadge = (
  * and one with an uncovered day since its last counted day reads 0.
  */
 export type ComputeStreak = (predictions: Prediction[], opts?: { now?: Date }) => number;
+
+/**
+ * The digest's two weeks brought up to `now` (1.3.0 B2, audit ruling round 3,
+ * item 5): one function for a read and for a plan, idempotent. The announced
+ * week changes only once the stored next one has passed (then to the latest
+ * moment passed, so missed weeks catch up); the next one is always the
+ * schedule's next moment after `now`.
+ */
+export type RollDigestWeeks = (
+  weeks: DigestWeeks,
+  schedule: DigestSchedule,
+  now: Date,
+) => DigestWeeks;
+
+/**
+ * A fixed week's counts over the answers given (any status; only scored Yes
+ * / No count), by `resolved_at` in `[weekStart, weekEnd)`.
+ */
+export type TallyWeek = (answers: readonly Prediction[], week: DigestWeek) => WeekTally;
 
 /**
  * Whether the app should be locked when it comes back to the front, or at

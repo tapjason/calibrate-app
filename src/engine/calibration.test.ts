@@ -10,7 +10,9 @@ import {
   evaluateBadge,
   isRatingProvisional,
   isScoreProvisional,
+  badgeChangesBetween,
   badgeChangesSince,
+  expectedCount,
   nextBadge,
   perfectReference,
 } from './calibration';
@@ -421,5 +423,107 @@ describe('badgeChangesSince (D62)', () => {
     const before = bucketPreds(70, 20, 14).map((x) => ({ ...x, ...at('2026-11-01T12:00:00.000Z') }));
     expect(badgeChangesSince(before, '2026-11-06T00:00:00.000Z')).toEqual([]);
     expect(badgeChangesSince(before, 'not a date')).toEqual([]);
+  });
+});
+
+// 1.3.0 B1 (audit ruling round 2): every "You expected" is one sum.
+describe('expectedCount', () => {
+  it('sums the Yes / No confidences and divides once; skips and open ones add nothing', () => {
+    expect(
+      expectedCount([
+        p({ confidence: 70 }),
+        p({ confidence: 35, status: 'resolved_no' }),
+        p({ confidence: 70 }),
+        p({ confidence: 90, status: 'skipped' }),
+        p({ confidence: 90, status: 'pending', resolved_at: null }),
+      ]),
+    ).toBe(1.75);
+    expect(expectedCount([])).toBe(0);
+  });
+
+  // The mean times the count lands a hair under 4.25 here, which
+  // expectedPhrase rounds to "about 4" where the sum says "4 or 5".
+  it('is never the mean times the count', () => {
+    const confidences = [80, 10, 40, 10, 51, 6, 93, 8, 97, 27, 3];
+    const answers = confidences.map((confidence) => p({ confidence }));
+    const mean = confidences.reduce((s, c) => s + c, 0) / confidences.length;
+    expect(expectedCount(answers)).toBe(4.25);
+    expect((mean * confidences.length) / 100).not.toBe(4.25);
+  });
+});
+
+// 1.3.0 B2 (audit rulings round 2 and round 3, item 6): the announced week's
+// badge news compares badges as of its start with badges as of its end.
+describe('badgeChangesBetween', () => {
+  const START = '2026-11-29T18:00:00.000Z';
+  const END = '2026-12-06T18:00:00.000Z';
+  /** `n` answers in a category at 70%, 70% of them happening, given at `iso`. */
+  const answers = (category: Prediction['category'], n: number, iso: string, tag: string) =>
+    bucketPreds(70, n, Math.round(n * 0.7)).map((x, i) => ({
+      ...x,
+      id: `${tag}-${i}`,
+      category,
+      resolved_at: iso,
+    }));
+
+  it('names a badge earned inside the week and ignores one earned after it', () => {
+    const resolved = [
+      // Health: 19 before the week, the 20th inside it.
+      ...answers('health', 19, '2026-11-20T12:00:00.000Z', 'h'),
+      { ...p({ id: 'h-in', category: 'health', confidence: 70 }), resolved_at: '2026-12-02T12:00:00.000Z' },
+      // Work: 18 before, one inside, the 20th after the week ended.
+      ...answers('work', 18, '2026-11-20T12:00:00.000Z', 'w'),
+      { ...p({ id: 'w-in', confidence: 70 }), resolved_at: '2026-12-03T12:00:00.000Z' },
+      { ...p({ id: 'w-after', confidence: 70, status: 'resolved_no' }), resolved_at: '2026-12-07T12:00:00.000Z' },
+    ];
+    const changes = badgeChangesBetween(resolved, START, END);
+    expect(changes).toHaveLength(1);
+    expect(changes[0]).toMatchObject({ category: 'health', from: 'guesser' });
+    expect(changes[0]!.to).not.toBe('guesser');
+    // Against the badges now (the rolling recap's rule), work's would show.
+    expect(badgeChangesSince(resolved, START).map((c) => c.category).sort()).toEqual(['health', 'work']);
+  });
+
+  it('counts the 20th answer at exactly the start, and leaves one at exactly the end to the next week', () => {
+    const at20 = (iso: string) => [
+      ...answers('health', 19, '2026-11-20T12:00:00.000Z', 'h'),
+      { ...p({ id: 'h-20', category: 'health', confidence: 70 }), resolved_at: iso },
+    ];
+    expect(badgeChangesBetween(at20(START), START, END)).toHaveLength(1);
+    expect(badgeChangesBetween(at20(END), START, END)).toEqual([]);
+  });
+
+  // D34: a correction keeps the first answer's time.
+  it('places a corrected answer by when it was first given', () => {
+    // Given inside the week, switched to No after it ended: counted inside,
+    // as the No it is now.
+    const switchedLater = [
+      ...answers('health', 19, '2026-11-20T12:00:00.000Z', 'h'),
+      {
+        ...p({ id: 'h-switched', category: 'health', confidence: 70, status: 'resolved_no' }),
+        resolved_at: '2026-12-06T17:00:00.000Z',
+      },
+    ];
+    expect(badgeChangesBetween(switchedLater, START, END)[0]).toMatchObject({
+      category: 'health',
+      from: 'guesser',
+    });
+    // The 20th given just before the week and switched inside it: the badge
+    // came before the week, so the week has no news.
+    const switchedInside = [
+      ...answers('health', 19, '2026-11-20T12:00:00.000Z', 'h'),
+      {
+        ...p({ id: 'h-before', category: 'health', confidence: 70, status: 'resolved_no' }),
+        resolved_at: '2026-11-29T17:59:00.000Z',
+      },
+    ];
+    expect(badgeChangesBetween(switchedInside, START, END)).toEqual([]);
+  });
+
+  it('is empty for an unreadable or empty week', () => {
+    const some = answers('health', 20, '2026-12-01T12:00:00.000Z', 'h');
+    expect(badgeChangesBetween(some, 'not a date', END)).toEqual([]);
+    expect(badgeChangesBetween(some, END, START)).toEqual([]);
+    expect(badgeChangesBetween(some, START, START)).toEqual([]);
   });
 });

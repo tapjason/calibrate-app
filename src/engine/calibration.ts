@@ -49,6 +49,30 @@ function isCalibratable(p: Prediction): boolean {
 }
 
 /**
+ * How many of these answers the stated numbers expected to happen, as a
+ * count: the sum of the Yes / No answers' confidences, divided by 100 once
+ * (three at 70% expect 2.1). Pending and "Can't tell" add nothing. Pass
+ * scored answers only, as for anything calibrated.
+ *
+ * The one arithmetic for every "You expected about N" (1.3.0 B1, audit ruling
+ * round 2): the week card (`buildWrapped`), the end of a run
+ * (`tallyAnswers`), Today's "So far" (`overallCounts`) and the digest's week
+ * (`weekTally`) all call it, so the same answers give the same float, and
+ * `expectedPhrase` the same words, wherever they are counted. The confidences
+ * are whole numbers, so their sum is exact in any order, and one division
+ * keeps a total like 225 exactly 2.25 ("2 or 3"), where adding 0.75 three
+ * times or a mean times a count can land a hair either side of it. Never the
+ * mean times the count.
+ */
+export function expectedCount(answers: readonly Prediction[]): number {
+  let stated = 0;
+  for (const p of answers) {
+    if (isCalibratable(p)) stated += p.confidence;
+  }
+  return stated / 100;
+}
+
+/**
  * A single calibratable outcome: a stated confidence and whether it came true.
  * The lowest-level unit the bucketing works on — both real predictions and
  * Warmup quiz answers reduce to this, so they score through one code path.
@@ -292,7 +316,6 @@ export function badgeChangesSince(
 ): BadgeChange[] {
   const since = new Date(sinceIso).getTime();
   if (Number.isNaN(since)) return [];
-  const answeredAt = (p: Prediction) => (p.resolved_at ? new Date(p.resolved_at).getTime() : NaN);
   // Only a category with an answer since then can have moved (code review of
   // step 178: every category was bootstrapped twice on each Share open).
   const touched = new Set(
@@ -300,12 +323,70 @@ export function badgeChangesSince(
   );
   if (touched.size === 0) return [];
   const inTouched = resolved.filter((p) => touched.has(p.category));
-  const before = inTouched.filter((p) => {
-    const at = answeredAt(p);
-    return !Number.isNaN(at) && at < since;
-  });
-  const was = badgesByCategory(before);
+  const was = badgesByCategory(answeredBefore(inTouched, since));
   const now = current ?? badgesByCategory(inTouched);
+  return orderedChanges(touched, was, now);
+}
+
+/**
+ * The badges gained or lost inside a fixed week, `[startIso, endIso)` (1.3.0
+ * B2, audit ruling round 2: "badge news stays inside the window"): each
+ * category's badge over the answers given before `startIso` against its badge
+ * over those given before `endIso`, never the badge now, so the announced
+ * week's card can't lead with a badge earned after it ended, or leave out one
+ * earned inside it and lost since. Answers are placed by `resolved_at`, which
+ * a correction keeps (D34): an answer given inside the week and switched
+ * after it counts inside, with the answer it has now. Only a category with a
+ * scored answer inside the week can have moved. Same rule and order as
+ * `badgeChangesSince`. Pass scored answers only. Empty for an unreadable or
+ * empty week.
+ */
+export function badgeChangesBetween(
+  resolved: readonly Prediction[],
+  startIso: string,
+  endIso: string,
+): BadgeChange[] {
+  const start = Date.parse(startIso);
+  const end = Date.parse(endIso);
+  if (Number.isNaN(start) || Number.isNaN(end) || end <= start) return [];
+  const touched = new Set(
+    resolved
+      .filter((p) => {
+        if (!isCalibratable(p)) return false;
+        const at = answeredAt(p);
+        return at >= start && at < end;
+      })
+      .map((p) => p.category),
+  );
+  if (touched.size === 0) return [];
+  const inTouched = resolved.filter((p) => touched.has(p.category));
+  const was = badgesByCategory(answeredBefore(inTouched, start));
+  const then = badgesByCategory(answeredBefore(inTouched, end));
+  return orderedChanges(touched, was, then);
+}
+
+/** When an answer was first given (a correction keeps it), or NaN. */
+function answeredAt(p: Prediction): number {
+  return p.resolved_at ? new Date(p.resolved_at).getTime() : NaN;
+}
+
+/** The answers given before an instant (ms), unreadable times left out. */
+function answeredBefore(resolved: readonly Prediction[], before: number): Prediction[] {
+  return resolved.filter((p) => {
+    const at = answeredAt(p);
+    return !Number.isNaN(at) && at < before;
+  });
+}
+
+/**
+ * Each touched category's change from `was` to `now`: gains first, highest
+ * new tier first; then losses, highest tier lost first.
+ */
+function orderedChanges(
+  touched: ReadonlySet<Prediction['category']>,
+  was: ReadonlyMap<Prediction['category'], BadgeLevel>,
+  now: ReadonlyMap<Prediction['category'], BadgeLevel>,
+): BadgeChange[] {
   const changes: BadgeChange[] = [];
   for (const category of touched) {
     const to = now.get(category) ?? 'guesser';

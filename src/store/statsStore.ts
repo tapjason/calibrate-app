@@ -28,6 +28,7 @@ import {
   isScoreProvisional,
   nextBadge,
   perfectReference,
+  badgeChangesBetween,
   badgeChangesSince,
 } from '@/engine/calibration';
 
@@ -69,7 +70,9 @@ import {
   type Category,
   type CategoryCounts,
   type CategoryStat,
+  type DigestWeek,
   type Milestone,
+  type OverallCounts,
   type TierDrop,
   type NextBadgeTarget,
   type PerfectReference,
@@ -161,8 +164,15 @@ interface StatsState {
   furthestOff: CategoryMiss | null;
   /** Each category's plain counts over scored answers (roadmap D53). */
   categoryCounts: Partial<Record<Category, CategoryCounts>>;
-  /** The same over every category (D62), for the first look at 10. */
-  overallCounts: CategoryCounts | null;
+  /**
+   * The same over every category (D62), for the first look at 10, with what
+   * the stated numbers expected (a sum, as the week card counts it; 1.3.0
+   * B1's "So far" from 5). Set on every load and recompute, also on a load
+   * with no stored user stat, where `userStat` is null: Today's bar and its
+   * line read the count through `selectScoredCount`, never
+   * `userStat.total_resolved`, so they can't disagree.
+   */
+  overallCounts: OverallCounts | null;
   /** The category's bucket a stated confidence falls in, or null. */
   categoryBucketFor: (category: Category, confidence: number) => BucketStat | null;
   /**
@@ -557,38 +567,65 @@ export function coverageNudgeNow(lastAnsweredAt: string | null = null): Coverage
 }
 
 /**
+ * How many scored answers there are (Yes / No, same-day ones out), the one
+ * value Today's provisional bar and its "So far" line both read (1.3.0 B1,
+ * audit finding N-12): `overallCounts`, which every load sets, including the
+ * load with no stored user stat, where `userStat.total_resolved` isn't there
+ * to read. Equal to `userStat.total_resolved` whenever both are set. A
+ * selector: `useStatsStore(selectScoredCount)`.
+ */
+export function selectScoredCount(state: Pick<StatsState, 'overallCounts'>): number {
+  return state.overallCounts?.resolved ?? 0;
+}
+
+/**
  * Calibration Wrapped for one window. Derived on demand rather than held in
  * state (it is a pure function of the resolved list, and caching it would be
  * one more thing to invalidate on every resolution), but called through here
  * so the Share screen never imports the engine (BUILD_PLAN invariant).
+ *
+ * `week` (the week span only; 1.3.0 B2): the announced digest week, the
+ * fixed half-open window "Your week" counted, while the row shows
+ * (`announcedWeekRecap` in ./weekRecap, non-null exactly then; pass it as it
+ * is). Null or left out: the rolling seven days to `now`, as always.
  */
 export function wrappedSummary(
   resolved: readonly Prediction[],
   span: WrappedSpan,
   now: Date = new Date(),
+  week: DigestWeek | null = null,
 ): WrappedSummary {
-  return buildWrapped(scoredOnly(resolved), span, now);
+  return buildWrapped(scoredOnly(resolved), span, now, week);
 }
 
 /**
  * The badges gained or lost over a recap's span (D62), from the scored
  * answers, for the recap to lead with. Called through here so Share never
  * imports the engine.
+ *
+ * With `week` (the week span only; 1.3.0 B2, audit ruling round 2): the
+ * badges as of the week's start against the badges as of its end, never the
+ * badges now, so the announced week's card says nothing of a badge earned or
+ * lost after it ended. Without, as always: the badge now against the badge
+ * at the rolling week's or the year's start.
  */
 export function wrappedBadgeChanges(
   resolved: readonly Prediction[],
   span: WrappedSpan,
   now: Date = new Date(),
+  week: DigestWeek | null = null,
 ): BadgeChange[] {
+  // Never "Back to Getting started": that tier stays off anything shared (D27).
+  const shareable = (changes: BadgeChange[]) => changes.filter((c) => c.to !== 'guesser');
+  if (span === 'week' && week) {
+    return shareable(badgeChangesBetween(scoredOnly(resolved), week.weekStart, week.weekEnd));
+  }
   const { start } = span === 'week' ? weekWindow(now) : yearWindow(now);
-  // "Now" is the badge Insights shows. Never "Back to Getting started": that
-  // tier stays off anything shared (D27).
+  // "Now" is the badge Insights shows.
   const current = new Map(
     useStatsStore.getState().categoryStats.map((c) => [c.category, c.badge_level] as const),
   );
-  return badgeChangesSince(scoredOnly(resolved), start, current).filter(
-    (c) => c.to !== 'guesser',
-  );
+  return shareable(badgeChangesSince(scoredOnly(resolved), start, current));
 }
 
 /**

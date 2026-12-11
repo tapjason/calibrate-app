@@ -13,13 +13,16 @@ import {
   type AnswerTally,
   type BucketStat,
   type Category,
+  type DigestWeek,
   type Direction,
   type Prediction,
+  type TallyWeek,
 } from '@/types';
 
-import { computeCalibrationPoints } from './calibration';
+import { computeCalibrationPoints, expectedCount } from './calibration';
 import { localMidnight, localParts } from './localTime';
 import { classifyDirection } from './patterns';
+import { scoredOnly } from './sameDay';
 
 export type WrappedSpan = 'week' | 'year';
 
@@ -44,7 +47,11 @@ export interface WrappedReceipt {
 
 export interface WrappedSummary {
   span: WrappedSpan;
-  /** Window bounds, ISO. Inclusive of both ends: [start, end]. */
+  /**
+   * Window bounds, ISO. The rolling week and the year are inclusive of both
+   * ends, [start, end]; an announced digest week, passed to `buildWrapped`,
+   * is half-open, [start, end) (1.3.0 B2).
+   */
   start: string;
   end: string;
 
@@ -145,6 +152,48 @@ export function inWindow(
     return at >= startMs && at <= endMs;
   });
 }
+
+/**
+ * Yes / No answers whose `resolved_at` falls in `[start, end)`: the start
+ * included, the end not, so an answer at exactly a digest moment belongs to
+ * the week that moment begins, never to two (1.3.0 B2, audit ruling round 2).
+ * Compared as instants, like `inWindow`, which stays closed at both ends for
+ * the rolling week and the year. A correction keeps `resolved_at` (D34), so
+ * it never moves an answer to another week.
+ */
+export function inHalfOpenWindow(
+  resolved: readonly Prediction[],
+  start: string,
+  end: string,
+): Prediction[] {
+  const startMs = Date.parse(start);
+  const endMs = Date.parse(end);
+
+  return resolved.filter((p) => {
+    if (!isYesNo(p) || p.resolved_at === null) return false;
+    const at = Date.parse(p.resolved_at);
+    if (Number.isNaN(at)) return false;
+    return at >= startMs && at < endMs;
+  });
+}
+
+/**
+ * A fixed week's counts (1.3.0 B2): the scored Yes / No answers given in
+ * `[weekStart, weekEnd)`, how many happened, and what the stated numbers
+ * expected (`expectedCount`, a sum). Same-day answers are left out here, by
+ * the recap's own rule (`scoredOnly`), so any answered list can be passed;
+ * "Can't tell" and open ones count for nothing. The digest's sentence, the
+ * "Your week" row and the week card all count through this or through
+ * `buildWrapped` over the same window, which agree to the unit.
+ */
+export const weekTally: TallyWeek = (answers, week) => {
+  const preds = inHalfOpenWindow(scoredOnly(answers), week.weekStart, week.weekEnd);
+  return {
+    scored: preds.length,
+    happened: preds.filter((p) => p.status === 'resolved_yes').length,
+    expected: expectedCount(preds),
+  };
+};
 
 function rollUpCategories(preds: readonly Prediction[]): WrappedCategory[] {
   const byCategory = new Map<Category, Prediction[]>();
@@ -247,8 +296,10 @@ const emptyBody = () => ({
 
 /**
  * Counts for a handful of answers, the same way a recap counts its window:
- * what happened against what the stated numbers expected. Pending ones are
- * ignored; skips are counted apart and add nothing else (roadmap step 65).
+ * what happened against what the stated numbers expected (`expectedCount`,
+ * the recap's own arithmetic since 1.3.0, so a run's end and the week card
+ * word the same answers alike). Pending ones are ignored; skips are counted
+ * apart and add nothing else (roadmap step 65).
  */
 export function tallyAnswers(predictions: readonly Prediction[]): AnswerTally {
   const tally: AnswerTally = { resolved: 0, happened: 0, expected: 0, skipped: 0 };
@@ -256,9 +307,9 @@ export function tallyAnswers(predictions: readonly Prediction[]): AnswerTally {
     if (p.status === 'skipped') tally.skipped += 1;
     if (p.status !== 'resolved_yes' && p.status !== 'resolved_no') continue;
     tally.resolved += 1;
-    tally.expected += p.confidence / 100;
     if (p.status === 'resolved_yes') tally.happened += 1;
   }
+  tally.expected = expectedCount(predictions);
   return tally;
 }
 
@@ -266,14 +317,26 @@ export function tallyAnswers(predictions: readonly Prediction[]): AnswerTally {
  * Build the recap for one window. An empty window returns a zeroed summary
  * rather than throwing — "you resolved nothing this week" is a legitimate
  * story, and the screen renders it as one.
+ *
+ * `week`, for the week span only: the announced digest week (1.3.0 B2), the
+ * fixed half-open `[weekStart, weekEnd)` the "Your week" row and the digest
+ * counted, instead of the rolling seven days to `now`. Its counts are
+ * `weekTally`'s for the same answers. Left out (or for the year), the window
+ * is as it always was.
  */
 export function buildWrapped(
   resolved: readonly Prediction[],
   span: WrappedSpan,
   now: Date,
+  week?: DigestWeek | null,
 ): WrappedSummary {
-  const { start, end } = span === 'week' ? weekWindow(now) : yearWindow(now);
-  const preds = inWindow(resolved, start, end);
+  const fixed = span === 'week' && week ? week : null;
+  const { start, end } = fixed
+    ? { start: fixed.weekStart, end: fixed.weekEnd }
+    : span === 'week'
+      ? weekWindow(now)
+      : yearWindow(now);
+  const preds = fixed ? inHalfOpenWindow(resolved, start, end) : inWindow(resolved, start, end);
 
   if (preds.length === 0) return { span, start, end, ...emptyBody() };
 
@@ -291,7 +354,7 @@ export function buildWrapped(
     hit_rate: hitRate,
     mean_confidence: meanConfidence,
     happened,
-    expected: confidenceSum / 100,
+    expected: expectedCount(preds),
     score: rating,
     direction: classifyDirection(meanConfidence, hitRate, preds.length),
     score_is_provisional: preds.length < MIN_N_OVERALL,

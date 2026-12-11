@@ -168,6 +168,8 @@ describe('settingsStore: setters persist', () => {
       ratingAskedAt: null,
       streakMomentDay: null,
       usageNoticeShownAt: null,
+      announcedDigestWeek: null,
+      nextDigestWeek: null,
     });
   });
 
@@ -204,6 +206,8 @@ describe('settingsStore: setters persist', () => {
       ratingAskedAt: null,
       streakMomentDay: null,
       usageNoticeShownAt: null,
+      announcedDigestWeek: null,
+      nextDigestWeek: null,
     });
   });
 
@@ -1255,6 +1259,24 @@ describe('settingsStore: what is stored while the record cannot be read', () => 
       },
       { usageNoticeShownAt: null },
     ],
+    // The digest's weeks (1.3.0 B2): memories, like the cooldowns.
+    [
+      'planDigestWeeks',
+      async (s) => {
+        await s.planDigestWeeks(new Date('2026-12-09T12:00:00.000Z'));
+      },
+      {
+        announcedDigestWeek: null,
+        nextDigestWeek: { weekStart: '2026-12-06T18:00:00.000Z', weekEnd: '2026-12-13T18:00:00.000Z' },
+      },
+    ],
+    [
+      'forgetDigestWeeks',
+      async (s) => {
+        await expect(s.forgetDigestWeeks()).resolves.toBe(true);
+      },
+      { announcedDigestWeek: null, nextDigestWeek: null },
+    ],
   ])('%s is held in memory and not stored', async (_name, run, inMemory) => {
     const rec = flakyRecord({ notificationsEnabled: false });
     __setPersistenceForTests(rec.persistence);
@@ -1710,5 +1732,172 @@ describe('settingsStore: the retired support-card set-asides (D73)', () => {
     } finally {
       jest.restoreAllMocks();
     }
+  });
+});
+
+// 1.3.0 B2 (audit ruling round 3, item 5): the digest's announced and next
+// weeks, kept in the settings record, device-local, instants only.
+describe('settingsStore: the digest weeks', () => {
+  const WEEK_DEC_6 = { weekStart: '2026-11-29T18:00:00.000Z', weekEnd: '2026-12-06T18:00:00.000Z' };
+  const WEEK_DEC_13 = { weekStart: '2026-12-06T18:00:00.000Z', weekEnd: '2026-12-13T18:00:00.000Z' };
+  const store = () => useSettingsStore.getState();
+
+  /** Only `new Date()` is set: the store's own promises and timers run as usual. */
+  function clockAt(iso: string): void {
+    jest.useFakeTimers({
+      now: new Date(iso),
+      doNotFake: [
+        'hrtime',
+        'nextTick',
+        'performance',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+      ],
+    });
+  }
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('starts with none; a plan stores the next week, once, and announces it when it passes', async () => {
+    const { persistence, saved } = makeFakePersistence();
+    __setPersistenceForTests(persistence);
+    await store().hydrate();
+    expect(store()).toMatchObject({ announcedDigestWeek: null, nextDigestWeek: null });
+    expect(saved).toHaveLength(0);
+
+    const wednesday = new Date('2026-12-09T12:00:00.000Z');
+    await expect(store().planDigestWeeks(wednesday)).resolves.toEqual({ announced: null, next: WEEK_DEC_13 });
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ announcedDigestWeek: null, nextDigestWeek: WEEK_DEC_13 });
+
+    // Every return to the front plans: unchanged, nothing is written.
+    await store().planDigestWeeks(wednesday);
+    await store().planDigestWeeks(new Date('2026-12-13T17:59:59.999Z'));
+    expect(saved).toHaveLength(1);
+
+    // The moment passes: the week it ends is announced, the next one follows.
+    await store().planDigestWeeks(new Date('2026-12-13T18:00:00.000Z'));
+    expect(saved).toHaveLength(2);
+    expect(saved[1]).toMatchObject({
+      announcedDigestWeek: WEEK_DEC_13,
+      nextDigestWeek: { weekStart: '2026-12-13T18:00:00.000Z', weekEnd: '2026-12-20T18:00:00.000Z' },
+    });
+  });
+
+  it('stores nothing before the record has been read', async () => {
+    const { persistence, saved } = makeFakePersistence({ notificationsEnabled: false });
+    __setPersistenceForTests(persistence);
+    await expect(store().planDigestWeeks(new Date('2026-12-09T12:00:00.000Z'))).resolves.toEqual({
+      announced: null,
+      next: WEEK_DEC_13,
+    });
+    expect(saved).toHaveLength(0);
+    expect(store().nextDigestWeek).toBeNull();
+    // Read, then planned: the person's settings and the week, together.
+    await store().hydrate();
+    await store().planDigestWeeks(new Date('2026-12-09T12:00:00.000Z'));
+    expect(saved[0]).toMatchObject({ notificationsEnabled: false, nextDigestWeek: WEEK_DEC_13 });
+  });
+
+  it('plans whatever the digest and notification switches say', async () => {
+    const { persistence, saved } = makeFakePersistence({ notificationsEnabled: false, digestEnabled: false });
+    __setPersistenceForTests(persistence);
+    await store().hydrate();
+    await store().planDigestWeeks(new Date('2026-12-09T12:00:00.000Z'));
+    expect(saved[0]).toMatchObject({ notificationsEnabled: false, nextDigestWeek: WEEK_DEC_13 });
+  });
+
+  it('reads stored weeks back, and anything that isn’t a week as none', async () => {
+    __setPersistenceForTests(
+      makeFakePersistence({
+        announcedDigestWeek: WEEK_DEC_6,
+        nextDigestWeek: WEEK_DEC_13,
+      }).persistence,
+    );
+    await store().hydrate();
+    expect(store()).toMatchObject({ announcedDigestWeek: WEEK_DEC_6, nextDigestWeek: WEEK_DEC_13 });
+
+    for (const bad of [
+      'a week',
+      { weekStart: 'nope', weekEnd: WEEK_DEC_6.weekEnd },
+      { weekStart: WEEK_DEC_6.weekEnd, weekEnd: WEEK_DEC_6.weekStart }, // backwards
+      { weekStart: '2026-11-20T18:00:00.000Z', weekEnd: WEEK_DEC_6.weekEnd }, // 16 days
+      { weekStart: WEEK_DEC_6.weekStart },
+      ['2026-11-29T18:00:00.000Z', '2026-12-06T18:00:00.000Z'],
+    ]) {
+      __setPersistenceForTests(
+        makeFakePersistence({ announcedDigestWeek: bad, nextDigestWeek: bad } as unknown as Partial<StoredSettings>)
+          .persistence,
+      );
+      await store().hydrate();
+      expect(store()).toMatchObject({ announcedDigestWeek: null, nextDigestWeek: null });
+    }
+  });
+
+  // Round 3, item 5: a change of digest day while the row shows leaves that
+  // week's row and card; the following week overlaps it once.
+  it('a change of day keeps the announced week and writes the new next week in the same write', async () => {
+    clockAt('2026-12-07T10:00:00.000Z'); // Monday, the row showing
+    const { persistence, saved } = makeFakePersistence({
+      announcedDigestWeek: WEEK_DEC_6,
+      nextDigestWeek: WEEK_DEC_13,
+    });
+    __setPersistenceForTests(persistence);
+    await store().hydrate();
+
+    await store().setDigestDay(3); // Wednesday
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({
+      digestDay: 3,
+      announcedDigestWeek: WEEK_DEC_6,
+      nextDigestWeek: { weekStart: '2026-12-02T18:00:00.000Z', weekEnd: '2026-12-09T18:00:00.000Z' },
+    });
+  });
+
+  it('a change of time rolls with the old time first, so the week that just passed is announced as it was', async () => {
+    // Sunday 7 PM: the 6 PM moment passed and nothing has planned since.
+    clockAt('2026-12-06T19:00:00.000Z');
+    const { persistence, saved } = makeFakePersistence({ nextDigestWeek: WEEK_DEC_6 });
+    __setPersistenceForTests(persistence);
+    await store().hydrate();
+
+    // 6:30 PM has passed too, but no digest was planned for it.
+    await store().setDigestTime({ hour: 18, minute: 30 });
+    expect(saved.at(-1)).toMatchObject({
+      digestTime: { hour: 18, minute: 30 },
+      announcedDigestWeek: WEEK_DEC_6,
+      nextDigestWeek: { weekStart: '2026-12-06T18:30:00.000Z', weekEnd: '2026-12-13T18:30:00.000Z' },
+    });
+  });
+
+  it('forgetDigestWeeks clears both and stores that', async () => {
+    const { persistence, saved } = makeFakePersistence({
+      announcedDigestWeek: WEEK_DEC_6,
+      nextDigestWeek: WEEK_DEC_13,
+    });
+    __setPersistenceForTests(persistence);
+    await store().hydrate();
+    await expect(store().forgetDigestWeeks()).resolves.toBe(true);
+    expect(store()).toMatchObject({ announcedDigestWeek: null, nextDigestWeek: null });
+    expect(saved.at(-1)).toMatchObject({ announcedDigestWeek: null, nextDigestWeek: null });
+  });
+
+  it('resetToDefaults forgets them too', async () => {
+    const { persistence } = makeFakePersistence({ announcedDigestWeek: WEEK_DEC_6, nextDigestWeek: WEEK_DEC_13 });
+    __setPersistenceForTests(persistence);
+    await store().hydrate();
+    await store().resetToDefaults();
+    expect(store()).toMatchObject({ announcedDigestWeek: null, nextDigestWeek: null });
   });
 });

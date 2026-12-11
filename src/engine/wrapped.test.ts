@@ -1,11 +1,14 @@
 import { MIN_N_OVERALL, type Category, type Prediction } from '@/types';
 
 import { __setTimeZoneForTests } from './localTime';
+import { scoredOnly } from './sameDay';
 import {
   buildWrapped,
+  inHalfOpenWindow,
   inWindow,
   SUREST_MIN_CONFIDENCE,
   tallyAnswers,
+  weekTally,
   weekWindow,
   yearWindow,
 } from './wrapped';
@@ -361,5 +364,104 @@ describe('tallyAnswers', () => {
 
   it('is all zeros for nothing', () => {
     expect(tallyAnswers([])).toEqual({ resolved: 0, happened: 0, expected: 0, skipped: 0 });
+  });
+
+  // 1.3.0 B1: one arithmetic for every "You expected". Adding 0.7, 0.35 and
+  // 0.7 one by one gave 1.7499999999999998 ("1 or 2") where the week card's
+  // sum gave 1.75 ("about 2") for the same three answers.
+  it('expects what the week card expects for the same answers, to the last bit', () => {
+    const three = [at('resolved_yes', 70), at('resolved_no', 35), at('resolved_yes', 70)];
+    expect(tallyAnswers(three).expected).toBe(1.75);
+    const week = buildWrapped(
+      three.map((p) => ({ ...p, resolved_at: '2026-08-27T00:00:00.000Z' })),
+      'week',
+      NOW,
+    );
+    expect(week.expected).toBe(1.75);
+  });
+});
+
+// 1.3.0 B2: the announced digest week, half-open, and its counts.
+describe('the announced week', () => {
+  const WEEK = { weekStart: '2026-08-23T18:00:00.000Z', weekEnd: '2026-08-30T18:00:00.000Z' };
+
+  it('inHalfOpenWindow keeps the start and leaves the end to the next week', () => {
+    const got = inHalfOpenWindow(
+      [
+        prediction({ resolved_at: '2026-08-23T18:00:00.000Z' }), // == start: in
+        prediction({ resolved_at: '2026-08-30T18:00:00.000Z' }), // == end: out
+        prediction({ resolved_at: '2026-08-30T17:59:59.999Z' }), // just before the end: in
+        prediction({ resolved_at: '2026-08-23T17:59:59.999Z' }), // just before the start: out
+        prediction({ resolved_at: '2026-08-30T18:00:00+00:00' }), // the end, as the server writes it: out
+        prediction({ status: 'skipped', resolved_at: '2026-08-25T00:00:00.000Z' }),
+      ],
+      WEEK.weekStart,
+      WEEK.weekEnd,
+    );
+    expect(got.map((p) => p.resolved_at)).toEqual([
+      '2026-08-23T18:00:00.000Z',
+      '2026-08-30T17:59:59.999Z',
+    ]);
+  });
+
+  it('weekTally counts scored answers only, by when they were first given', () => {
+    const tally = weekTally(
+      [
+        prediction({ confidence: 60, resolved_at: '2026-08-24T10:00:00.000Z' }),
+        prediction({ confidence: 85, status: 'resolved_no', resolved_at: '2026-08-26T10:00:00.000Z' }),
+        // Answered the day it was logged (D41): not scored.
+        prediction({
+          created_at: '2026-08-27T08:00:00.000Z',
+          resolved_at: '2026-08-27T21:00:00.000Z',
+        }),
+        prediction({ status: 'skipped', resolved_at: '2026-08-26T10:00:00.000Z' }),
+        prediction({ status: 'pending', resolved_at: null }),
+        prediction({ resolved_at: WEEK.weekEnd }), // the next week's
+      ],
+      WEEK,
+    );
+    expect(tally).toEqual({ scored: 2, happened: 1, expected: 1.45 });
+    expect(weekTally([], WEEK)).toEqual({ scored: 0, happened: 0, expected: 0 });
+  });
+
+  // Round 3, item 6: the fixed-window recap's counts are the tally's.
+  it('buildWrapped over the week counts exactly what weekTally counts', () => {
+    let state = 7;
+    const rand = () => {
+      state = (state * 1103515245 + 12345) % 2147483648;
+      return state / 2147483648;
+    };
+    const span = Date.parse(WEEK.weekEnd) - Date.parse(WEEK.weekStart);
+    for (let run = 0; run < 100; run += 1) {
+      const answers = Array.from({ length: 1 + Math.floor(rand() * 25) }, () => {
+        const roll = rand();
+        // Around the week and on its edges.
+        const atMs =
+          roll < 0.1
+            ? Date.parse(WEEK.weekStart)
+            : roll < 0.2
+              ? Date.parse(WEEK.weekEnd)
+              : Date.parse(WEEK.weekStart) + (rand() * 1.4 - 0.2) * span;
+        const status = rand() < 0.1 ? 'skipped' : rand() < 0.55 ? 'resolved_yes' : 'resolved_no';
+        return prediction({
+          confidence: Math.round(rand() * 100),
+          status,
+          resolved_at: new Date(atMs).toISOString(),
+          created_at: rand() < 0.15 ? new Date(atMs - 1000).toISOString() : '2026-08-01T00:00:00.000Z',
+        });
+      });
+      const tally = weekTally(answers, WEEK);
+      // As the store passes them: scored only.
+      const recap = buildWrapped(scoredOnly(answers), 'week', NOW, WEEK);
+      expect({ start: recap.start, end: recap.end }).toEqual({ start: WEEK.weekStart, end: WEEK.weekEnd });
+      expect({ scored: recap.resolved, happened: recap.happened, expected: recap.expected }).toEqual(tally);
+    }
+  });
+
+  it('leaves the rolling week as it was when no week is given', () => {
+    const answers = [prediction({ resolved_at: NOW.toISOString() })];
+    expect(buildWrapped(answers, 'week', NOW, null)).toEqual(buildWrapped(answers, 'week', NOW));
+    // And a year recap ignores a week.
+    expect(buildWrapped(answers, 'year', NOW, WEEK)).toEqual(buildWrapped(answers, 'year', NOW));
   });
 });

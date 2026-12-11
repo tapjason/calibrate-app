@@ -129,3 +129,37 @@ export function localMidnight(year: number, month: number, day: number): Date {
   const first = target - zoneOffsetMs(new Date(target), zoneOverride);
   return new Date(target - zoneOffsetMs(new Date(first), zoneOverride));
 }
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The instant a local wall clock reads `hour:minute` on the given calendar
+ * date (`month` 0–11; overflow rolls over like Date's, so day 0 is the last
+ * day of the month before). As `new Date(year, month, day, hour, minute)`
+ * reads it under the language's rules: a time a clock change skips moves
+ * forward by the change (2:30 on the morning clocks go forward is 3:30), and
+ * a time it repeats is its first occurrence. The weekly digest's moment
+ * (1.3.0 B2).
+ */
+export function localWallTime(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+): Date {
+  if (!zoneOverride) return new Date(year, month, day, hour, minute);
+  const zone = zoneOverride;
+  const target = Date.UTC(year, month, day, hour, minute);
+  // The zone's offset a day either side covers any one change near the
+  // target. Each instant that reads as the target there is a candidate.
+  const before = zoneOffsetMs(new Date(target - DAY_MS), zone);
+  const after = zoneOffsetMs(new Date(target + DAY_MS), zone);
+  const fits = [before, after]
+    .map((offset) => target - offset)
+    .filter((t) => zoneOffsetMs(new Date(t), zone) === target - t)
+    .sort((a, b) => a - b);
+  // Repeated: the first. Skipped: read with the offset from before the
+  // change, which lands the same distance past it.
+  return new Date(fits.length > 0 ? fits[0]! : target - before);
+}
