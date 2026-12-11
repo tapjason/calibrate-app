@@ -462,6 +462,14 @@ when nothing is due (`docs/design/research/retention-2026-10.md` §2.5).
   session (disclosed). You explains it once as "the age range this iPhone shares with Fairly Sure",
   never an age. An answer of no band (declined, unavailable, old iOS) changes nothing. Detail:
   `docs/design/research/under-13-2026-11.md`.
+- **What leaves this phone** (1.3.0), You → Privacy: what stays and what is sent, chosen from this phone's own
+  state (guest or signed in, usage counts, Plus, the Coach, under 13), every sentence tied to
+  `docs/APP_PRIVACY.md` (`leavesPhoneCopy.ts`); never "anonymous", "nothing leaves", an age or the AI
+  provider's name. The Privacy row shows on every phone.
+- **A privacy change is said in the app** (policy §11; 1.3.0): a one-time "What changed" sheet on Today, after
+  the lock and never over the Warm-up, when `PRIVACY_NOTICE_VERSION` is above the phone's acknowledged one
+  (`selectPrivacyNoticeDue`); a fresh install and an Erase record the current version without a sheet; no
+  consent wall, nothing counted; everyone sees it, under 13 too.
 - **Server limits** (Supabase 010–012): public-key write scope, per-account write limits, 25 MB text
   budget, no answer back to open, 400 MB ceiling (checked every 5 min) past which row- or text-adding
   writes wait. The owner applies them per `supabase/README.md`.
@@ -592,7 +600,7 @@ trivia rows paired, the sign-in nudge after (D68).
 | Share / Wrapped (sheet) | Identity card, weekly/yearly recap | Free |
 | History (tab) | Open first, then all past, filterable (D26) | Free |
 | Paywall | Plans, trial, restore | — |
-| You (tab) | Page map (`docs/design/YOU_REDESIGN.md`): summary card (rating, streak, badges, account, Share), Plus row; Categories, Notifications (+ streak switch, D59), Appearance (System/Light/Dark, D84), Privacy (lock, D64), Help (scoring, support, policy, terms), Advanced (usage stats, CSV); Plus page for subscribers (Coach toggle, manage, restore); account last (sign in/out, delete account, erase device) | Free |
+| You (tab) | Page map (`docs/design/YOU_REDESIGN.md`): summary card (rating, streak, badges, account, Share), Plus row; Categories, Notifications (+ streak switch, D59), Appearance (System/Light/Dark, D84), Privacy (lock, D64; What leaves this phone, 1.3.0), Help (scoring, support, policy, terms), Advanced (usage stats, CSV); Plus page for subscribers (Coach toggle, manage, restore); account last (sign in/out, delete account, erase device) | Free |
 | Categories (from You) | Rename, add, hide (D39), icon (D40), delete an empty added one | Free |
 
 ## Key Design Principles

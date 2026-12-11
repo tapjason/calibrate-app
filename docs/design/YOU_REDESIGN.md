@@ -27,7 +27,7 @@ reports. No row under the under-13 rule.
 | Categories | none | The list (below) |
 | Notifications | Off · Not allowed yet · Off in iOS Settings · On | The one switch (#54); Due-day reminders, Reminder time, "Show the prediction in reminders" (D87); Weekly digest with its day and time; "Streak and daily goal" at the foot |
 | Appearance | System · Light · Dark | The three choices only (D84), over "Share cards keep their own colours." |
-| Privacy | "Lock off", or the phone's method ("Face ID on", "Passcode on") | The lock, named for what the phone has, and Lock after; no row on a phone that can't lock |
+| Privacy | "Lock off", or the phone's method ("Face ID on", "Passcode on") | The lock, named for what the phone has, and Lock after; then What leaves this phone (1.3.0). The row shows on every phone since 1.3.0, with no value where the phone can't lock |
 | Help | none | How scoring works, Help and support, Rate Fairly Sure (1.3.0; opens the App Store's review page; absent under 13), Privacy policy, Terms of use |
 | Advanced | none | Usage stats (its line by sign-in state; gone under 13); Export predictions (CSV); in a development build, the test-data button at the foot |
 
