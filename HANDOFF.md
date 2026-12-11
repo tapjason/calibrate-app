@@ -2,38 +2,58 @@
 
 What a new session needs to pick up the work. Overwritten each PR; the history is in git.
 
-## 1.3.0 in progress (2026-12-11)
+## 1.3.0 is built, not reviewed (2026-12-11)
 
 - Branch `builder/1.3.0`, from `builder/1.2.1` (1.2.1 build 26 is uploaded; the owner has not yet said it is
-  in review, so `submitted-1.2.1` is not tagged and nothing is merged). Nothing pushed.
+  in review, so `submitted-1.2.1` is not tagged and nothing is merged). Nothing pushed. `app.json` says 1.3.0.
 - The plan: `docs/design/research/plan-1.3.0-2026-12.md`. The designs and what three record-audit rounds and
-  one policy audit ruled: `docs/design/research/design-1.3.0-leans-coach-2026-12.md`,
-  `design-1.3.0-first-weeks-2026-12.md` and **`design-1.3.0-audit-rulings-2026-12.md` (wins over both)**.
-  Decisions: D88 (positioning), D89 (range by range decides a lean), D90 ("your rating"). Target: the New Year
-  window, 28 December to 10 January.
-- **Built and committed, each with `check.sh` passing** (Opus at xhigh throughout): C1 names (eacdb9e); A3
-  the paywall's Trends line and C3 the Rate Fairly Sure row (4575760); A1 and A2 engine (dcac86b, 96592f5),
-  Coach context, validators and server (d6a9724, **not deployed**), words (532faa5).
-- **Not built yet:** B1 ("So far" on Today) and B2 (the recap in the digest, the "Your week" row), C2
-  (counted links on text shares), A4 (the notice sheet; cuttable), C4 (What leaves this phone), A5 (Coarse
-  Location in the manifest; the owner first confirms the live label says Linked, Analytics only), B3 (starter
-  ideas after the first prediction; first to cut), version 1.3.0 in `app.json`, the policy's §3 clause and §5
-  digest sentence, the store description's Trends line, review notes, BUILT_LOG rows.
-- **Nothing in 1.3.0 has been seen on a screen**: no web playtest, no simulator, no phone. Owed before a
-  build: `/playtest` at 320 and 375 wide in both appearances (the Help row, the paywall and teaser lines, the
-  card's "Calibration rating 87/100", Furthest off's three shapes with a long category name, Trends rows, the
-  recap card).
-- **Owner, when A1 and A2 are merged:** `npx supabase functions deploy coach` (either order with the build;
-  it also gates 1.2.x builds). Confirm `WITHHOLD_UNREAD_CALIBRATED` (`contract.ts`, on) with him first. No
-  live Coach call has been made with the new prompt.
-- **Known and left in 1.3.0's work:** the Coach validators are deny-lists (each audit found new paraphrases;
-  an allow-list of sentence shapes is a redesign for after 1.3.0); "worst" is not among the allowed words for
-  the weakest day (add with the next `src/ai` change); the recap's "luck often moves it that far" can still
-  show when the averages are exactly 5 apart and beyond luck at large counts (needs a luck flag on
-  `PooledAnswers`); DESIGN_SYSTEM §7.16 still describes Trends' pooled fallback without "on average".
-- His wording approvals of 2026-12-10 and the two small edits made to approved sentences since (Furthest
-  off's "Of 16 finance calls at 80–100%, 9 happened." and "There, too sure…"; How scoring works' "on average"
-  clause) are in `docs/design/OWNER_NOTES.md`'s change log and the rulings file.
+  one policy audit ruled before any code: `design-1.3.0-leans-coach-2026-12.md`,
+  `design-1.3.0-first-weeks-2026-12.md` and **`design-1.3.0-audit-rulings-2026-12.md` (wins over both; its
+  appendix holds the privacy page's sentences)**. Decisions D88 to D93. Target: the New Year window, 28 December
+  to 10 January.
+- **Built and committed, `check.sh` passing at 606407f (294 suites, 7,308 tests), all by Opus at xhigh:**
+  C1 names (eacdb9e); A3 the paywall's Trends line and C3 Rate Fairly Sure (4575760); A1 and A2 engine
+  (dcac86b, 96592f5), Coach (d6a9724, **not deployed**), words (532faa5); B1 and B2 engine and store (845c5ae),
+  notifications (5f7b91a), screens (d95cc73); C2 counted links on text shares and the first playtest's fixes
+  (211df3a); A5 the manifest's ninth type and version 1.3.0 (04372f8); A4 and C4 store (a85dcfb) and screens
+  (7dd39df); the second playtest's fixes (606407f). BUILT_LOG rows 224 to 227.
+- **Not built:** B3 (starter ideas after the first prediction), the plan's first cut; proposed for 1.4.0.
+- **Seen on a screen:** two web playtests (320, 375 and 402 wide, light and dark): the first found five small
+  things, the second three; all fixed, the fixes themselves seen only by tests. Screenshots in the git-ignored
+  `.playwright-mcp/playtest-130/` and `playtest-130b/`. **Never seen:** anything on a simulator or the phone;
+  the signed-in "What leaves this phone" page (no sign-in on web).
+- **Owed before a build:** the owner's review call (code, record and policy on the built code: the designs
+  were audited, the code was not), then `/release-gate`. On the phone (`/device-check`): the old repeating
+  digest replaced by four dated ones, delivery, the lock screen with previews on and off, the digest's tap from
+  a cold start and with the lock on, the "Your week" row at the digest moment, the notice after Face ID and its
+  swipe-dismiss, VoiceOver on the So far line, the row and the notice, the largest text (the bar's last pip
+  and the tab label clipped at browser zoom 2), the share sheet with "Share as text", Rate Fairly Sure's
+  link, a time-zone change. The dev seed profile `so-far` shows the So far line.
+- **Owner:** (1) `npx supabase functions deploy coach` once this is merged (either order with the build; it
+  also gates 1.2.x); confirm `WITHHOLD_UNREAD_CALIBRATED` (`contract.ts`, on) with him first; no live Coach
+  call has been made with the new prompt. (2) Publish the policy page with or after the build (push
+  `master`; set **Effective:** that day). (3) The store description's Trends line and 1.3.0's review notes
+  (to write when strings are final; the block is near its 4,000 limit) go in with the submission. (4) Track 0
+  of the plan is still his: the App Privacy label against `APP_PRIVACY.md` §1, the live subtitle and
+  promotional text, Mac and Vision availability, counsel, ratings, a VoiceOver pass. (5) Confirm the paywall's
+  $29.99 / $59.99 seen on web are the Test Store's, not App Store Connect's.
+- **Known and left:** the Coach validators are deny-lists (an allow-list of sentence shapes is a redesign for
+  after 1.3.0); signing out leaves an already delivered recap digest in Notification Center; two phones can
+  send different week counts; a correction after the digest fires leaves its text stale; the pooled-only chart
+  title stays "Your chart so far" where other surfaces say "on average"; the recap's text share is in the
+  second person ("Your week in predictions") because the card is; the notice has one button and no ×
+  (DESIGN_SYSTEM §7.7 expects one); the notice and the rating prompt could arrive together after a reminder
+  deep link; Resolve, Log and the paywall sheets carry no modal accessibility semantics (the notice now
+  does); `categoryRoutes.test.tsx` and `CategoryPage.test.tsx` have each timed out once under load, and
+  Windows killed a jest worker once for memory (re-runs pass).
+- **A mistake to know about:** commit b09aa42 swept in the owner's two store-listing drafts
+  (`docs/design/research/store-listing-draft-1.0.1.md`, `store-listing-paste-1.1.0.txt`); 17d06d1 took them
+  back out and his working copies are untouched, but their text is in that one local commit. He was asked
+  whether to rewrite the two commits; no answer yet. Commits name their files explicitly since.
+- His wording approvals of 2026-12-10, and the sentences changed or added since for his eye (Furthest off's
+  two lines, How scoring works' eight sentences and its "on average" clause, the digest switch's line, the
+  notice's words, the privacy page), are in `docs/design/OWNER_NOTES.md`'s change log, the rulings file and
+  BUILT_LOG.
 
 ## Before 1.3.0 (2026-12-09)
 
