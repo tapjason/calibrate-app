@@ -169,7 +169,8 @@ Answered by the owner on 2026-12-10:
    already shows it; A5 adds it to the manifest. It discloses what RevenueCat already stores and adds no
    analytics. The UTC offsets stay unsent (`UTC_OFFSET_SYNC` off), a separate call.
 2. Range by range decides a lean: **yes** (D89).
-3. "Rating" as the one word: **open**; he asked for a recommendation. Recommended: "rating" for the overall
+3. "Rating" as the one word: **yes** (D90, 2026-12-10; he finds it a little formal, so it is always "your
+   rating" in plain sentences). As recommended: "rating" for the overall
    number on every screen, "score" only for a category's score, and on cards "Calibration rating 87/100"
    (a stranger needs the word "calibration"; the noun stays the app's).
 4. 1.3.0 aims at the New Year window: **yes**; the cut order above holds.
