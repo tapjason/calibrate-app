@@ -147,7 +147,7 @@ Analytics events go to `public.analytics_events`, scoped to the user id, kept 13
 | Feature | What is sent | Trigger |
 |---|---|---|
 | ✨ **Refine**: not shipped (`REFINE_ENABLED = false`, the function not deployed). Declare nothing. | If it ever returns: the title just typed, nothing else. | An explicit tap. |
-| **Coach** (Plus) | **Aggregated numbers only**: `CoachContext` holds the rating, per-category counts, scores and rates, and pattern values. Its only strings are a built-in category id and one of five pattern keys: an added category (`c-…`, named in the person's words) is left out (`src/ai/coachContext.ts`), and the server rejects anything else (`parseContext`, `supabase/functions/coach/contract.ts`). Answers in an added category still count in `overall` and the weekday pattern. No account id or email (`index.ts`). | An explicit "Get feedback" tap. **Off by default** (`coachEnabled: false`, `src/store/settingsStore.ts`). |
+| **Coach** (Plus) | **Aggregated numbers only**: `CoachContext` holds the rating, per-category counts, scores and rates, and pattern values. Its only strings are a built-in category id, each category's `direction` (one of three values) and, from 1.3.0, its optional `read` (`close`, `no_lean` or `mixed`, beside `calibrated` only, from 20 answers; policy §3's clause), and one of five pattern keys: an added category (`c-…`, named in the person's words) is left out (`src/ai/coachContext.ts`), and the server rejects anything else (`parseContext`, `supabase/functions/coach/contract.ts`). Answers in an added category still count in `overall` and the weekday pattern. No account id or email (`index.ts`). | An explicit "Get feedback" tap. **Off by default** (`coachEnabled: false`, `src/store/settingsStore.ts`). |
 
 Both go through Supabase Edge Functions that verify the caller's JWT; the API key is server-side
 only (`supabase/functions/refine/`, `supabase/functions/coach/`). **The Coach cannot send a
@@ -231,6 +231,13 @@ otherwise "Your prediction from Nov 6 · You said 70%" (`reminderBodyWithoutWord
 decides: `remindersShowWords` in `src/notifications/scheduler.ts`. The words go only into a local
 notification the phone schedules for itself: nothing is sent to us or anyone, so nothing is
 collected. Nothing to declare.
+
+**The weekly digest's recap sentence (1.3.0).** In a week with a scored answer the digest reads
+"This week: 5 scored, 3 happened. You expected about 3." in place of the open count; with the app
+lock on, "Your week is ready." and the open count (`src/notifications/copy.ts`, `digest.ts`). Counts
+only: never a rating, lean, badge, category or a prediction's words. It is made on the phone from
+the phone's own answers, as dated local notifications set four weeks ahead; nothing is sent to us or
+anyone. Nothing to declare. Policy §5 says so from version 1.3.0.
 
 ---
 

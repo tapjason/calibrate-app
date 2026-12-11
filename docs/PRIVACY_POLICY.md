@@ -221,7 +221,9 @@ The Coach is optional and is turned off until you switch it on. When you tap
 overall calibration score and how many scored answers you have; for each
 built-in category you've answered in, the number of scored answers, the
 category's score, the average confidence, the share that came true, and whether
-it leans overconfident, underconfident or neither; and a few patterns computed
+it leans overconfident, underconfident or neither (and, from version 1.3.0, when
+neither: whether what you said and what happened are close, show no clear lean,
+or lean different ways at different confidence levels); and a few patterns computed
 from those numbers (such as which weekday you're least accurate on, and how a
 category's score has moved), each with how many answers it rests on. A category
 you added isn't named or listed in the summary, but its answers count in the
@@ -243,7 +245,7 @@ reasonably necessary to protect its services or any third party from harm.
 |---|---|---|
 | **Supabase** (database, sign-in and our server functions; servers in the United States) | Everything in §2.1–2.5, the guest usage counts in §2, and the IP address each request arrives with | Stores your account and backed-up predictions, and runs our server |
 | **OpenAI** | The statistics summary in §3, only when you request Coach feedback, without your account id or email | Generates Coach feedback |
-| **RevenueCat** | An account identifier (a random one for this install if you haven't signed in), the identifier Apple gives this iPhone for apps from one developer (§2), your App Store purchase records and App Store country, and the technical details of each request (such as IP address, app version and language), from which it keeps the country but not the address | Manages subscriptions |
+| **RevenueCat** | An account identifier (a random one for this install if you haven't signed in), the identifier Apple gives this iPhone for apps from one developer (§2), your App Store purchase records and App Store country, and the technical details of each request (such as IP address, app version and language), from which it keeps the country but not the address | Manages subscriptions, and uses the country in its subscription reports |
 | **Apple** | Payments, and sign-in if you use Sign in with Apple. When you delete an account that uses Sign in with Apple, our server asks Apple to revoke the app's access | App Store billing and authentication |
 | **Google** | Nothing from the app. If you use Continue with Google, Google knows you signed in to Fairly Sure | Authentication |
 
@@ -268,7 +270,10 @@ You → Notifications (it is off by default), and never while the app lock is on
 In versions 1.1.1 to 1.1.3 a reminder never showed the words. Before 1.1.1, a reminder
 showed the words only if "Show the words in reminders" was turned on (it was off by
 default); that earlier choice isn't carried over, so the new switch starts off for everyone.
-The weekly digest shows only how many predictions are open. A trial reminder
+The weekly digest shows how many predictions are open. From version 1.3.0, in a week
+with a scored answer it shows instead how many were scored, how many of those happened
+and how many you expected; with the app lock on, only that your week is ready and how
+many are open. It stops if the app hasn't been opened for four weeks. A trial reminder
 shows only when your free trial ends and the price it renews at.
 
 ## 6. How long we keep it

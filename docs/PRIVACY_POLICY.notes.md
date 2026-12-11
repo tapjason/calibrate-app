@@ -111,3 +111,12 @@ nothing records whether either "matters". 2026-12-07 (policy audit; his to overr
 | 7 | Deleted text overwritten in the phone's database | `secure_delete` (`src/db/client.ts`) |
 | 10 | The session in the Keychain, this device only, an earlier install's copy cleared | `src/supabase/sessionStorage.ts` (`AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`, the install marker) |
 | 10 | The lock: the iPhone checks; the app learns pass or fail | `src/lock/appLock.ts` |
+
+**1.3.0 (owner, 2026-12-10).** Three edits ship with 1.3.0, each version-qualified so the page may go live
+with or after the build: §3's clause on what "neither" means (a clarification: no new type, recipient or
+purpose); §5's digest sentence (the digest shows the week's counts in place of the open count); §4's line on
+RevenueCat's use of the country (a clarification). The owner ruled that none of them is a change "that
+matters" under §11 ("The policy does not matter, I only have around 5 installs … the notice should not
+matter too much"); the policy auditor had recommended treating the digest change as one. The in-app notice
+is being built in 1.3.0 anyway as the mechanism for later changes, and its first notice carries the digest
+change. Set **Effective:** on the day `master` is pushed (step 1).
