@@ -58,6 +58,13 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   "Trends: month by month" against the 20-a-month gate, and the Coach cards' luck gate (D81 a). It also found the
   live listing differs from the decided copy (subtitle "Know…", promotional text, description) and that the live
   page lists Mac and Apple Vision. Seven decisions of his are listed at its top.
+- **A plan for 1.3.0, "the first three weeks"** (his request, 2026-12-10; proposals, nothing decided):
+  `docs/design/research/plan-1.3.0-2026-12.md`. All 22 Necessary and Important items in priority order; Track 0
+  is his with no build (the privacy label, the listing, Mac and Vision availability, counsel, ratings, a
+  VoiceOver pass); 1.3.0 holds A (one lean rule, the Coach's luck gate, the paywall's Trends line, the policy's
+  in-app notice), B (a "So far" row before the score, the weekly recap announced in the digest, starter ideas)
+  and C (one name per idea, counted share links, a rating link, what leaves the phone). It says the app is not
+  ready for a campaign push and why. Five decisions of his open it.
 - A header image for the App Store's iOS 27 "creative assets" (product page header and search results; submitted
   alone from the Asset Library, no app version needed) is made, at his request 2026-12-10, not uploaded:
   `screenshots/store/header/medals-midnight-row-v2.png` (recommended) and `medals-midnight-pair-v2.png`, each
