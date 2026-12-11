@@ -150,8 +150,9 @@ Not recorded as checked: whether an answer or note about the Coach's removed sup
 > Optional, for going deeper:
 > • Coach: short AI feedback grounded in your own numbers. It sees your
 > statistics, never your predictions' text.
-> • Trends: month-by-month calibration, per-category drill-down, what your 80%
-> really means in each area, and how you do by how far ahead you call it.
+> • Trends: your predictions month by month and category by category, each scored
+> once it has 20 answers; what your 80% really means in each area once a range has
+> 10; and how you do by how far ahead you call it.
 > • Extra card themes.
 > (Exporting your own predictions as CSV is free.)
 >
