@@ -51,7 +51,7 @@ broken). "Main session" rulings are Fable's small calls; "owner" marks what is h
 | **N-14, N-15 (R11).** "The card can show more than the notification, never fewer" is false (a correction or deletion after it fires). `inWindow` includes both ends. The anchored week could run eight days plus the next day, so badge news could say "this week" of something eight days old, and the 20-answer verdict could be reached where seven days would not. | **Ruled (main session):** the announced week is a fixed, half-open seven days ending at the digest moment: `[moment − 7 days, moment)`. While the "Your week" row shows, the card it opens shows exactly that window (not extended to now); otherwise the card is the rolling seven days as today. The claim is removed. The plan is flushed when the app goes to the background (no debounce loss). A correction or deletion after the notification fired can make the card differ from the delivered text; accepted and listed. |
 | **N-16.** Two phones plan from their own data and can send different counts. | Accepted and listed (HANDOFF "Known and left"). |
 | **Policy FAIL: the digest sentence makes policy §5 and the switch's line false** (`PRIVACY_POLICY.md:271`; `youCopy.ts:199`); the reminder ask's "Plus a quiet weekly summary. Nothing else." stays true. | **In the same change:** §5 becomes "The weekly digest shows how many predictions are open. From version 1.3.0, in a week with a scored answer it shows instead how many were scored, how many of those happened and how many you expected; with the app lock on, only that your week is ready and how many are open." `DIGEST_LINE` becomes "How your week went or how many are open, never their words. Stops after four weeks away." (owner's words to approve). `APP_PRIVACY.md` §4 gains the digest (made on the phone, nothing to declare). The policy page is published with or after the build (owner). |
-| **Policy: does the §5 change "matter" under §11?** | **Owner. Recommended: yes** (on by default; outcome counts on the lock screen; a published "only" changes). So **A4 (the in-app notice) is built in 1.3.0 and leaves the cut list**, shown at first launch of 1.3.0 before the first counted digest. If the date is at risk: B2 ships as the row and the window only (policy §5 stays true) and the sentence waits for the build that carries A4. |
+| **Policy: does the §5 change "matter" under §11?** | **Answered by the owner: no, see "The owner's answers" below; A4 is built as a mechanism and may be cut.** The recommendation had been: yes (on by default; outcome counts on the lock screen; a published "only" changes). So **A4 (the in-app notice) is built in 1.3.0 and leaves the cut list**, shown at first launch of 1.3.0 before the first counted digest. If the date is at risk: B2 ships as the row and the window only (policy §5 stays true) and the sentence waits for the build that carries A4. |
 | Policy: when the lock turns on, delivered digests that carry counts. | Dismissed, as D87 does for words (`scheduler.ts:1121-1149`, filtered on `data.recap`). Added to B2's scope. |
 | Policy: new usage events. | None in 1.3.0 (policy §2.3 is "the full list"). The digest tap, the rating row and the notice are not counted. C2's links are counted by Apple, not by an event. |
 | Digests stop four weeks after the last open. | Kept (main session; the owner was told). |
@@ -95,6 +95,23 @@ each area once a range has 10; and how you do by how far ahead you call it."
 
 The policy audit drafted the paragraph (about 880 characters); the block is at 3,876 of 4,000, so about 330
 characters come out of the usage-count, lock or age-range paragraphs. Written when the strings are final.
+
+## The owner's answers (2026-12-10, after round 1)
+
+- **The paywall's Trends wording (A3): approved** ("The wording changes for the paywall are fine"): the three
+  lines under A3 above. The store description changes with the 1.3.0 submission.
+- **Policy §11 and the notice (A4):** "The policy does not matter, I only have around 5 installs … the notice
+  should not matter too much, if you want to test it for future changes then feel free"; "We can go ahead with
+  adding it to the notice for now." So: the digest change is **not** ruled a change that matters; A4 is built
+  anyway as the mechanism for later changes and its first notice carries the digest change; A4 **returns to the
+  cut list** and no longer holds B2's sentence. The policy's §5 sentence and the switch's line are still
+  corrected in the same change (an inaccurate policy is Apple's rule 5.1.1(i), whatever the install count),
+  and he publishes the page with or after the build.
+- **N-4, the server withholding close and no-lean wording from builds that send no `read`: yes** (the main
+  session reads his "3. Yes" as this; it is checked with him before the deploy).
+- **The "So far" and digest words (S-1, S-2):** not answered in words. The earlier wording cannot ship (R8),
+  so the recommended replacement above is the working text unless he changes it; round 2 of the record audit
+  rules on it and on the "Latest: …" alternative.
 
 ## What is still the owner's
 
