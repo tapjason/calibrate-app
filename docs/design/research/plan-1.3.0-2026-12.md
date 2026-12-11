@@ -163,11 +163,17 @@ A review (code, record, policy) is the owner's to call once the steps are in; th
 
 ## What the owner decides before this starts
 
-1. Coarse Location: yes or no.
-2. Which level decides a lean (recommended: range by range).
-3. "Rating" as the one word, and whether the card's "Calibration 87/100" changes with it.
-4. Whether 1.3.0 aims at the New Year window, which fixes the cut order above.
-5. Positioning stays Productivity and self-knowledge (every pass recommends it).
+Answered by the owner on 2026-12-10:
+
+1. Coarse Location: **yes** (RevenueCat's IP country: Linked, Analytics; `docs/APP_PRIVACY.md` §1). The label
+   already shows it; A5 adds it to the manifest. It discloses what RevenueCat already stores and adds no
+   analytics. The UTC offsets stay unsent (`UTC_OFFSET_SYNC` off), a separate call.
+2. Range by range decides a lean: **yes** (D89).
+3. "Rating" as the one word: **open**; he asked for a recommendation. Recommended: "rating" for the overall
+   number on every screen, "score" only for a category's score, and on cards "Calibration rating 87/100"
+   (a stranger needs the word "calibration"; the noun stays the app's).
+4. 1.3.0 aims at the New Year window: **yes**; the cut order above holds.
+5. Positioning stays Productivity and self-knowledge: **yes** (D88).
 
 ## Not verified
 
