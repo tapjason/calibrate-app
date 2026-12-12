@@ -965,6 +965,10 @@ describe('SYSTEM_PROMPT — 1.3.0', () => {
       'only a figure for a category with no single lean (the record audit’s S1)',
       /For a category whose read is "mixed" or "no_lean", say only its score, its count or \(for "no_lean"\)\n"no clear lean" or what was said beside what happened, in plain words, with no word that judges it\./,
     ],
+    [
+      'no ranking of categories (the record audit’s R12)',
+      /- Do not rank categories or speak about categories you were not given a figure for; name one\ncategory and its figures\./,
+    ],
   ])('says %s', (_name, pattern) => {
     expect(SYSTEM_PROMPT).toMatch(pattern);
   });

@@ -255,7 +255,9 @@ checks **fail closed**: a card the validator is unsure about is dropped (§5.8).
   about a lean, a `close` read or no category are judged as before.
 - **Praise is close wording** (S1 follow-up): `CLOSE_WORDS` also holds hit the mark, on the money,
   trustworthy, can trust (not "… more"), reliable, dependable, hold up, as sure as they should
-  be, nearly/almost/close to perfect, solid, sound, and "most accurate"; so a category that leans
+  be, nearly/almost/close to perfect, solid, sound, and "most accurate"; since round 2 of the
+  record audit, the five its probe found kept: on point, a strength of yours, instincts are good,
+  nailed, well judged; so a category that leans
   is never praised (a negated one, "isn't reliable", is a miss; "more/less/least accurate" and
   "least reliable" are set aside). "A touch optimistic", "you're a little optimistic", optimism
   and pessimism are lean words.
@@ -271,7 +273,10 @@ checks **fail closed**: a card the validator is unsure about is dropped (§5.8).
   deteriorate, backslide, slump, plateau, formerly, previously, in the past, "more accurate than
   they were" ("more"/"less" and a word, or an "-er" word, than before, earlier, ever, or it, they
   or you was, were, did or used to) and "once" before a describing word ("once shaky"; never
-  "once you"). A card holding one is kept only where every category it is
+  "once you"); since round 2, the seventeen idioms its probe found kept: turned a corner,
+  tightened up, finally clicking, found its footing, come into focus, grown into, matured, "than
+  before", heating up, hit its stride, kicked on, gone downhill, lost its edge, warmed up, back
+  on track, really come on, any longer. A card holding one is kept only where every category it is
   about has a citable drift and the word's sentence says the way it went; about no category,
   never. "Better" or "worse" alone, "fell short" (a lean) and advice ("try increasing") are not
   on it. Deliberate over-drops: "this week" and "making progress" in an encouragement.
@@ -284,6 +289,28 @@ checks **fail closed**: a card the validator is unsure about is dropped (§5.8).
 - **Where these three are broken**: in the message, the card drops; in the suggestion alone, the
   suggestion is left off and the card judged again on its message, so such words never show
   unbacked. They run after the drift and said-beside-happened checks, which still drop first.
+- **Rankings over categories** (1.3.0, the record audit's R12, round 2; `rankingIsBacked`, a
+  shared block). Until then a card was "about" only the categories it named, so "Health is your
+  strongest category" was never checked against the others. `RANKING_WORDS` reads a superlative
+  (best, worst, strongest, weakest, highest, lowest, top, bottom, sharpest, shakiest, "most" or
+  "least" and a word, number one, leading, trailing, in the lead), "only" or "the one" category,
+  "categories", every/each/all/any/no and a category, any/no/every other, other categories or
+  calls, the others, the rest, everything or anything else, nowhere else, everywhere, elsewhere,
+  across the board, "than all/any/every", every … but, apart from, except/besides/outside a
+  category; idioms are set aside first (`RANKING_IDIOMS`: personal best, do your best, at least,
+  on top of, most likely…), and in a sentence about a day with no category, the day's own words
+  (weakest, worst, trickiest…), which the Days rule holds. A card holding one is kept only if it
+  is about exactly one category (label and words), the claim is a single best/strongest/highest
+  (highest score) or worst/weakest/lowest (lowest score) in a shape that ranks the score
+  ("category", "area", "one", "score", "-scoring", or the end of its clause;
+  `RANK_SHAPE_AFTER`), two or more categories have 20 scored answers, its score as shown
+  (`Math.round`) is strictly the highest or lowest of theirs, and its entry allows the words: a
+  highest claim needs no lean and a `read` absent or `close` (on the server, N-4's unread entry
+  is `mixed`, so never); a lowest claim needs a lean. Anything else that ranks or quantifies
+  drops: the context proves nothing about a category under 20 answers, and each lean is its own
+  fact. In the suggestion alone, the suggestion is left off. A comparison of two named
+  categories with both scores ("Health scores 88, better than finance at 70.") is judged as
+  before. The prompt asks for no ranking and no talk of categories without a figure.
 - **No badge, tier or rank words** (the context has no badge). Whole words, any case: Oracle,
   Forecaster, Tracker, Guesser; Bronze, Silver, Gold, Platinum and "golden" anywhere ("the gold
   standard" reads as the tier); "medal", "medalist", "badge", "tier" in any form, "trophy",
@@ -468,7 +495,8 @@ written; the word for each number beside it, never a count as how many happened,
 size with its way ("slipped 6 points"); figures copied exactly as given, a rate as a whole
 percent (0.48 is 48%), the evidence exactly as in the data; plain words (most of §5.1's list,
 plus "hit rate", "calibrate worst", "least calibrated", "resolved" as a noun); one category per sentence,
-"your overall rating" in a sentence naming one, the `category` as the card's heading; §5.3's
+"your overall rating" in a sentence naming one, no ranking of categories and nothing about one
+without a figure (R12), the `category` as the card's heading; §5.3's
 choosing and writing, with `PROMPT_EXAMPLE_MESSAGE`, `PROMPT_EXAMPLE_STRENGTH`,
 `PROMPT_EXAMPLE_WEEKDAY`, `PROMPT_EXAMPLE_SUGGESTION` (too sure) and
 `PROMPT_EXAMPLE_SUGGESTION_UNDER` (too cautious), on figures not the demo account's so a demo
@@ -495,7 +523,9 @@ validators, requiring the same answer; most drops have a kept twin differing onl
 under test. `src/ai/coachReadGate.test.ts` (1.3.0) does the same with the record audit's
 sentences: the ten read cases, round 1's six, round 2's thirteen, round 3's change and day
 sentences, the nine match phrasings as `strength` and `pattern` on a `mixed` and a `no_lean`
-entry, the honest cards and the two deliberate over-drops. Server-only: `contract.test.ts`
+entry, the honest cards and the two deliberate over-drops; since R12 (round 2), the rankings
+over categories, with four earlier kept rows moved to dropped ("hold up best" and "most
+accurate" on a one-category context, "least reliable", "least accurate"). Server-only: `contract.test.ts`
 (`read` in `parseContext`, `withoutUngatedPatterns`, N-4 on and off), `plusGate.test.ts` (in
 `supabase/functions/coach/`). Both sides besides the lockstep: `coachRounding.test.ts`,
 `coachThresholds.test.ts` (the gate's copies, and the shared word lists and code blocks compared
@@ -513,7 +543,8 @@ text for text). Client-only: `coachValidate.test.ts`, `coach.test.ts`, `coachCon
 | Leans | Over/under, comparison, contrast, "well calibrated" against each `direction` and 5 points | Kept only where the app says so |
 | Read (1.3.0) | The audit's ten read cases; the match phrasings on `mixed` and `no_lean`; a strength on each; N-4 on an old-shape context | Per §5.1's read; N-4 server only |
 | No single lean (1.3.0, S1) | The audit's twelve `mixed`/`no_lean` sentences (adv.js c1–c12); each shape on each read; said beside happened and "no clear lean" on `mixed`; a word added to a shape; suggestions; the same sentences on a lean and a `close` entry; N-4's shapes | Dropped; shapes kept per read; suggestion left off; lean and `close` as before |
-| Change, days, times (1.3.0) | Rounds 1–3's adversarial sentences; S2's seven (on a roll, picked up, more accurate than they were, made real progress, once shaky, settled down, cooled off) and their inflections; a cleared drift said its way; the citable weakest day; "this week", "making progress"; "You may be…" | Dropped; honest twins kept (round 2's six again); over-drops pinned |
+| Change, days, times (1.3.0) | Rounds 1–3's adversarial sentences; S2's seven (on a roll, picked up, more accurate than they were, made real progress, once shaky, settled down, cooled off) and their inflections; round 2's seventeen idioms (turned a corner…) and five praise words (on point…); a cleared drift said its way; the citable weakest day; "this week", "making progress"; "You may be…" | Dropped; honest twins kept (round 2's six again); over-drops pinned |
+| Rankings (1.3.0, R12) | The report's four ("Health is your strongest category" below work, "higher than any other", "every category but", "the only category"); one sentence per detector word; a ranking word ranking something else, two claims, the wrong entry; "Work is your strongest category" on `no_lean` and `close`; "Finance is your weakest category" lowest, beaten, tied as shown, alone past its gate; the weekday's own words; a ranking suggestion; idioms; N-4's unread entry | Dropped unless a single highest or lowest score claim the context proves; twins kept; the weekday card and two-category comparisons as before; suggestion left off; server-only N-4 split pinned |
 | Luck gate (1.3.0) | Ungated drifts and weekdays cited; each side of the squared line; the server's filter | Dropped or removed; past the gate kept |
 | Kinds, drifts, rounding | Counts as happened, units, drift direction, negations, levels, number-free trends; off-by-one wholes, decimals not held, 0.575 | Per §5.1 |
 | Heading | Category card about the weekday, record or another category | Relabelled once, or dropped |

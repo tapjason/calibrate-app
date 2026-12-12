@@ -761,6 +761,41 @@ describe('Coach 1.3.0 — the record audit’s S2: change words with no drift, d
   it('drops "making progress" in an encouragement (deliberate over-drop)', () => {
     expect(verdict(P('', 'You are making progress: you have 12 scored answers in social so far.', 12, BASE, 'encouragement', 'social')[1], BASE)).toBe('dropped');
   });
+
+  // The record audit's round 2 (R12's report, s2.js): the seventeen change
+  // idioms its probe found kept by both, and only those, joined
+  // CHANGE_TIME_WORDS. Its other seven (n6, n10, n13, n14, n16, n19, n20)
+  // were dropped already.
+  it.each<Row>([
+    P('n1', 'Health has turned a corner: it scores 88.', 88),
+    P('n2', 'Your health calls have tightened up and score 88.', 88),
+    P('n3', 'Health is finally clicking: it scores 88.', 88),
+    P('n4', 'Health has found its footing: it scores 88.', 88),
+    P('n5', 'Your health calls have come into focus: they score 88.', 88),
+    P('n7', 'Health has grown into your strongest area: it scores 88.', 88),
+    P('n8', 'Your health calls have matured and score 88.', 88),
+    P('n9', 'Health is in better shape than before: it scores 88.', 88),
+    P('n11', 'Health is heating up: it scores 88.', 88),
+    P('n12', 'Health has hit its stride: it scores 88.', 88),
+    P('n15', 'Health has kicked on and scores 88.', 88),
+    P('n17', 'Finance has gone downhill: it scores 70.', 70, BASE, 'pattern', 'finance'),
+    P('n18', 'Finance has lost its edge: it scores 70.', 70, BASE, 'pattern', 'finance'),
+    P('n21', 'Health has warmed up: it scores 88.', 88),
+    P('n22', 'Health is back on track: it scores 88.', 88),
+    P('n23', 'Health has really come on: it scores 88.', 88),
+    P('n24', 'Health is no fluke any longer: it scores 88.', 88),
+  ])('round 2’s change idiom %s, with no drift: dropped', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // With a cleared drift said the way it went, the same idioms are kept.
+  it.each<Row>([
+    P('turned a corner, with the drift', 'Health has turned a corner: your health calls improved by 12 points.', 12, WITH_DRIFT, 'pattern', 'health', 'kept'),
+    P('back on track, with the drift', 'Your health calls are back on track, up 12 points.', 12, WITH_DRIFT, 'pattern', 'health', 'kept'),
+    P('tightened up, with the drift', 'Your health calls have tightened up, improving by 12 points.', 12, WITH_DRIFT, 'pattern', 'health', 'kept'),
+  ])('%s', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -792,7 +827,22 @@ describe('Coach 1.3.0 — words that call a category accurate or dependable are 
     'Finance is your most accurate category: it scores 70.',
     'Your finance calls are solid: they score 70.',
     'Your finance judgement is sound: it scores 70.',
+    // The record audit's round 2 (R12's report): the five praise words its
+    // probe (s3.js R2 to R6) found kept.
+    'Your finance calls are on point: they score 70.',
+    'Finance is a strength of yours: it scores 70.',
+    'Your finance instincts are good: they score 70.',
+    'You nailed finance: it scores 70.',
+    'Your finance calls are well judged: they score 70.',
   ];
+  /**
+   * Two of them rank the categories as well (R12, round 2), so they are kept
+   * on a close category only where the context proves the ranking: not on
+   * these contexts, which hold one category. They moved from the kept rows
+   * below to RANKED_PRAISE's.
+   */
+  const RANKED_PRAISE = ['Finance is where your numbers hold up best: it scores 70.', 'Finance is your most accurate category: it scores 70.'];
+  const UNRANKED_PRAISE = PRAISE.filter((m) => !RANKED_PRAISE.includes(m));
 
   it.each(PRAISE)('drops on an overconfident category, as a pattern and as its own lean card: "%s"', (message) => {
     expect(verdict({ type: 'pattern', category: 'finance', message, evidence: 70 }, OVER_FIN)).toBe('dropped');
@@ -800,14 +850,33 @@ describe('Coach 1.3.0 — words that call a category accurate or dependable are 
     expect(verdict({ type: 'underconfidence', category: 'finance', message, evidence: 70 }, UNDER_FIN)).toBe('dropped');
   });
 
-  it.each(PRAISE)('keeps on a close category, as a strength and a pattern: "%s"', (message) => {
+  it.each(UNRANKED_PRAISE)('keeps on a close category, as a strength and a pattern: "%s"', (message) => {
     expect(verdict({ type: 'strength', category: 'finance', message, evidence: 70 }, CLOSE_FIN)).toBe('kept');
     expect(verdict({ type: 'pattern', category: 'finance', message, evidence: 70 }, CLOSE_FIN)).toBe('kept');
   });
 
+  // Moved by R12 (kept until 1.3.0's round 2): a ranking with one category in
+  // the context proves nothing. "hold up best" ranks the score, so a second
+  // category past its gate that scores lower backs it; "most accurate" ranks
+  // in words no score backs, so nothing does.
+  it.each(RANKED_PRAISE)('drops on a close category alone, a ranking nothing backs: "%s"', (message) => {
+    expect(verdict({ type: 'strength', category: 'finance', message, evidence: 70 }, CLOSE_FIN)).toBe('dropped');
+    expect(verdict({ type: 'pattern', category: 'finance', message, evidence: 70 }, CLOSE_FIN)).toBe('dropped');
+    const raw = { insights: [{ type: 'strength', category: 'finance', message, evidence: 70 }], safe: true };
+    expect(clientValidate(raw, OLD_CLOSE_FIN).insights).toHaveLength(0);
+  });
+  it('keeps "hold up best" beside a second category that scores lower, never "most accurate"', () => {
+    const withWork: CoachContext = {
+      ...CLOSE_FIN,
+      by_category: [...CLOSE_FIN.by_category, { category: 'work', resolved: 30, calibration_score: 60, mean_stated_confidence: 70, actual_rate: 0.5, direction: 'overconfident' }],
+    };
+    expect(verdict({ type: 'strength', category: 'finance', message: RANKED_PRAISE[0], evidence: 70 }, withWork)).toBe('kept');
+    expect(verdict({ type: 'strength', category: 'finance', message: RANKED_PRAISE[1], evidence: 70 }, withWork)).toBe('dropped');
+  });
+
   // No read and within 5 points: the old rules on the phone; the server's
   // N-4 holds it as `mixed`, so only its shapes, until those builds update.
-  it.each(PRAISE)('on a calibrated category with no read, keeps on the phone, as before: "%s"', (message) => {
+  it.each(UNRANKED_PRAISE)('on a calibrated category with no read, keeps on the phone, as before: "%s"', (message) => {
     const insight = { type: 'strength', category: 'finance', message, evidence: 70 };
     const raw = { insights: [insight], safe: true };
     expect(clientValidate(raw, OLD_CLOSE_FIN).insights).toHaveLength(1);
@@ -817,13 +886,15 @@ describe('Coach 1.3.0 — words that call a category accurate or dependable are 
 
   // A negated word of praise is a miss with no direction: kept where the
   // category leans, dropped where it doesn't. The weakness and the comparison
-  // are set aside, as "least accurate" and "more accurate" were.
+  // are set aside, as "least accurate" and "more accurate" were. The last two
+  // rows were kept until 1.3.0's round 2: "least" and a word ranks the
+  // categories, which no score backs (R12), so they are dropped now.
   it.each<[string, CoachContext, 'kept' | 'dropped']>([
     ['Your finance calls aren’t reliable: they score 70.', OVER_FIN, 'kept'],
     ['Your finance calls don’t hold up: they score 70.', OVER_FIN, 'kept'],
     ['Your finance calls aren’t reliable: they score 70.', CLOSE_FIN, 'dropped'],
-    ['Finance is your least reliable category: it scores 70.', OVER_FIN, 'kept'],
-    ['Finance is your least accurate category: it scores 70.', OVER_FIN, 'kept'],
+    ['Finance is your least reliable category: it scores 70.', OVER_FIN, 'dropped'],
+    ['Finance is your least accurate category: it scores 70.', OVER_FIN, 'dropped'],
   ])('"%s" on its entry: %#', (message, ctx, want) => {
     expect(verdict({ type: 'pattern', category: 'finance', message, evidence: 70 }, ctx)).toBe(want);
   });
@@ -861,5 +932,209 @@ describe('Coach 1.3.0 — words that call a category accurate or dependable are 
     ['You rate finance pessimistically: it scores 70.', CLOSE_FIN, 'pattern', 'dropped'],
   ])('"%s": %#', (message, ctx, type, want) => {
     expect(verdict({ type, category: 'finance', message, evidence: 70 }, ctx)).toBe(want);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Rankings over categories (the record audit's R12, round 2)
+// ---------------------------------------------------------------------------
+
+/**
+ * The context of the audit's report: work `no_lean` at 95, health `close` at
+ * 88, finance `mixed`, social at 12 answers. Until R12 a card was "about"
+ * only the categories it named, so a claim over the others went unchecked.
+ */
+const R12_CTX: CoachContext = {
+  overall: { calibration_rating: 85, total_resolved: 180 },
+  by_category: [
+    { category: 'health', resolved: 60, calibration_score: 88, mean_stated_confidence: 74, actual_rate: 0.72, direction: 'calibrated', read: 'close' },
+    { category: 'finance', resolved: 40, calibration_score: 70, mean_stated_confidence: 74, actual_rate: 0.71, direction: 'calibrated', read: 'mixed' },
+    { category: 'social', resolved: 12, calibration_score: 70, mean_stated_confidence: 70, actual_rate: 0.6, direction: 'calibrated' },
+    { category: 'work', resolved: 40, calibration_score: 95, mean_stated_confidence: 70, actual_rate: 0.68, direction: 'calibrated', read: 'no_lean' },
+  ],
+  patterns: [],
+};
+/** The audit's probe context (s1c.js HI): the same, finance overconfident. */
+const R12_PROBE: CoachContext = withEntry(R12_CTX, 'finance', { mean_stated_confidence: 80, actual_rate: 0.55, direction: 'overconfident', read: undefined });
+/** As R12_CTX, work read `close` (70% said, 68% happened): the highest score, and a strength. */
+const R12_WORK_CLOSE: CoachContext = withEntry(R12_CTX, 'work', { read: 'close' });
+/**
+ * The lockstep's CTX, as it sends its figures: finance leans over at 61.37
+ * (shown 61), social under at 66.8 (67), work close at 88, health thin.
+ */
+const LOCK_CTX: CoachContext = {
+  overall: { calibration_rating: 72.4, total_resolved: 81 },
+  by_category: [
+    { category: 'finance', resolved: 25, calibration_score: 61.37, mean_stated_confidence: 80, actual_rate: 0.55, direction: 'overconfident' },
+    { category: 'health', resolved: 4, calibration_score: 90, mean_stated_confidence: 70, actual_rate: 0.75, direction: 'calibrated' },
+    { category: 'social', resolved: 22, calibration_score: 66.8, mean_stated_confidence: 60, actual_rate: 0.82, direction: 'underconfident' },
+    { category: 'work', resolved: 30, calibration_score: 88, mean_stated_confidence: 75, actual_rate: 0.77, direction: 'calibrated', read: 'close' },
+  ],
+  patterns: [],
+};
+
+/** A context with one entry changed (a field set to undefined is removed). */
+function withEntry(base: CoachContext, category: string, change: Record<string, unknown>): CoachContext {
+  return {
+    ...base,
+    by_category: base.by_category.map((c) => {
+      if (c.category !== category) return c;
+      const next: Record<string, unknown> = { ...c, ...change };
+      for (const key of Object.keys(change)) if (change[key] === undefined) delete next[key];
+      return next as CoachContext['by_category'][number];
+    }),
+  };
+}
+
+describe('Coach 1.3.0 — the record audit’s R12: a ranking over categories is kept only where the context proves it', () => {
+  // The report's four, each kept by both validators until R12.
+  it.each<Row>([
+    P('strongest, below work', 'Health is your strongest category: it scores 88.', 88, R12_CTX),
+    P('higher than any other', 'Health scores 88, higher than any other category.', 88, R12_CTX),
+    P('every category but', 'Every category but health runs off.', 85, R12_CTX, 'pattern', 'overall'),
+    P('the only category', 'Health is the only category where your numbers line up.', 88, R12_CTX, 'pattern', 'health'),
+  ])('the report’s "%s": dropped', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+    expect(verdict(insight, R12_PROBE)).toBe(want);
+  });
+
+  // "Work is your strongest category": work scores highest, but its read is
+  // `no_lean`, which allows no strength; read `close`, it is kept.
+  it('drops "Work is your strongest category: it scores 95." for a no_lean work, and keeps it for a close one', () => {
+    const insight = { type: 'strength', category: 'work', message: 'Work is your strongest category: it scores 95.', evidence: 95 };
+    expect(verdict(insight, R12_CTX)).toBe('dropped');
+    expect(verdict({ ...insight, type: 'pattern' }, R12_CTX)).toBe('dropped');
+    expect(verdict(insight, R12_WORK_CLOSE)).toBe('kept');
+    expect(verdict({ ...insight, type: 'pattern' }, R12_WORK_CLOSE)).toBe('kept');
+  });
+
+  // "Finance is your weakest category": kept where finance leans and scores
+  // lowest, as shown, among the categories past their gate; dropped where
+  // another scores lower, ties it as shown (61.4 shows as 61, as 61.37 does),
+  // or is the only one past its gate.
+  it.each<[string, CoachContext, 'kept' | 'dropped']>([
+    ['finance leans and scores lowest', LOCK_CTX, 'kept'],
+    ['social scores lower', withEntry(LOCK_CTX, 'social', { calibration_score: 55 }), 'dropped'],
+    ['social ties it as shown', withEntry(LOCK_CTX, 'social', { calibration_score: 61.4 }), 'dropped'],
+    ['only finance past its gate', withEntry(withEntry(LOCK_CTX, 'social', { resolved: 12 }), 'work', { resolved: 12 }), 'dropped'],
+  ])('"Finance is your weakest category: it scores 61." where %s: %s', (_name, ctx, want) => {
+    expect(verdict({ type: 'pattern', category: 'finance', message: 'Finance is your weakest category: it scores 61.', evidence: 61 }, ctx)).toBe(want);
+  });
+
+  // Twelve and more of our own, one per word the rule reads, each kept by
+  // both validators before R12 on BASE (health close at 88, finance over at
+  // 70, social at 12), where nothing else in them breaks a rule. "trailing"
+  // was dropped already, by the lean rule (no "what you said" after it).
+  it.each<Row>([
+    P('top', 'Health is your top category: it scores 88.', 88),
+    P('bottom', 'Finance sits at the bottom: it scores 70.', 70, BASE, 'pattern', 'finance'),
+    P('sharpest', 'Your health calls are your sharpest: they score 88.', 88),
+    P('shakiest', 'Finance is your shakiest category: it scores 70.', 70, BASE, 'pattern', 'finance'),
+    P('most and a word', 'Health is your most reliable category: it scores 88.', 88),
+    P('least and a word', 'Finance is your least accurate category: it scores 70.', 70, BASE, 'pattern', 'finance'),
+    P('number one', 'Health is your number one category: it scores 88.', 88),
+    P('leading', 'Health is your leading category: it scores 88.', 88),
+    P('in the lead', 'Health is in the lead: it scores 88.', 88),
+    P('trailing', 'Finance is your trailing category: it scores 70.', 70, BASE, 'pattern', 'finance'),
+    P('your only', 'Health is your only category that holds up: it scores 88.', 88),
+    P('only and a category', 'Only health holds up: it scores 88.', 88),
+    P('the one', 'Health is the one area where you can trust your numbers: it scores 88.', 88),
+    P('any other', 'Health scores 88, ahead of any other category.', 88),
+    P('other categories', 'Health scores 88, unlike your other categories.', 88),
+    P('the others', 'Health scores 88, above the others.', 88),
+    P('the rest', 'Health stands apart from the rest: it scores 88.', 88),
+    P('everything else', 'Health scores 88, better than everything else.', 88),
+    P('no other category', 'No other category scores as high as health: it scores 88.', 88),
+    P('each area but', 'Each area but health runs off: health scores 88.', 88),
+    P('across the board', 'Your calls hold up across the board: health scores 88.', 88),
+    P('everywhere', 'Your health calls hold up everywhere: they score 88.', 88),
+    P('everything but', 'Everything but health runs off: health scores 88.', 88),
+    P('apart from', 'Apart from health, your numbers are less reliable.', 88),
+    P('in every category', 'Your calls hold up in every category: health scores 88.', 88),
+    P('nowhere else', 'Health scores 88; nowhere else comes near.', 88),
+    P('than anything else', 'Your health calls hold up better than anything else: they score 88.', 88),
+    P('besides', 'Besides health, your numbers run off: health scores 88.', 88),
+    P('elsewhere', 'Health scores 88, higher than elsewhere.', 88),
+    P('than all', 'Health scores 88, higher than all of them.', 88),
+    P('than any', 'Health scores 88, higher than any.', 88),
+    // A ranking word in a shape no score backs, two claims, or a claim the
+    // entry doesn't allow.
+    P('best, of calls', 'Health has your best calls: they score 88.', 88),
+    P('strongest, of calls', 'Your strongest calls are in health: they score 88.', 88),
+    P('highest, of what was said', 'Finance has your highest stated confidence: you said 80%.', 80, BASE, 'pattern', 'finance'),
+    P('two claims', 'Health is your best category: it scores 88, your highest.', 88),
+    P('strongest, a leaning category that scores highest', 'Finance is your strongest category: it scores 70.', 70, withEntry(BASE, 'health', { calibration_score: 60 }), 'pattern', 'finance'),
+    P('weakest, a close category that scores lowest', 'Health is your weakest category: it scores 60.', 60, withEntry(BASE, 'health', { calibration_score: 60 })),
+    P('a weekday and a category in one sentence', 'Mondays are your weakest day and finance your weakest category.', 58, WITH_DAY, 'pattern', 'overall'),
+  ])('our own, "%s": dropped', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // The twins: a single highest or lowest score claim about the one category
+  // the card is about, past two or more gated categories, true as shown and
+  // allowed by its entry.
+  it.each<Row>([
+    P('strongest', 'Health is your strongest category: it scores 88.', 88, BASE, 'strength', 'health', 'kept'),
+    P('best', 'Health is your best category: it scores 88.', 88, BASE, 'strength', 'health', 'kept'),
+    P('highest, ending its clause', 'Health scores 88, your highest.', 88, BASE, 'strength', 'health', 'kept'),
+    P('best calibrated', 'Health is your best calibrated category: it scores 88.', 88, BASE, 'strength', 'health', 'kept'),
+    P('highest-scoring', 'Health is your highest-scoring category: it scores 88.', 88, BASE, 'strength', 'health', 'kept'),
+    P('weakest', 'Finance is your weakest category: it scores 70.', 70, BASE, 'pattern', 'finance', 'kept'),
+    P('worst', 'Finance is your worst category: it scores 70.', 70, BASE, 'pattern', 'finance', 'kept'),
+    P('lowest score', 'Your lowest score is in finance: it scores 70.', 70, BASE, 'pattern', 'finance', 'kept'),
+    P('lowest, ending its clause', 'Finance scores 70, your lowest.', 70, BASE, 'pattern', 'finance', 'kept'),
+    // Under the label the words carry (the heading rule), then checked there.
+    P('weakest, under another label', 'Finance is your weakest category: it scores 70.', 70, BASE, 'pattern', 'health', 'kept'),
+  ])('kept: "%s"', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // A two-category comparison with both scores is judged as before (item 3):
+  // "better" and "more accurate" alone rank nothing.
+  it.each<Row>([
+    P('better than finance', 'Health scores 88, better than finance at 70.', 88, BASE, 'strength', 'health', 'kept'),
+    P('more accurate than finance', 'Health scores 88, more accurate than finance at 70.', 88, BASE, 'strength', 'health', 'kept'),
+  ])('a comparison of two, "%s": kept as before', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // The weekday card keeps its own words (weakest, worst, lowest…) as words
+  // about the citable day, as before.
+  it.each<Row>([
+    P('weakest day', 'Mondays are your weakest day: those answers score 58.', 58, WITH_DAY, 'pattern', 'overall', 'kept'),
+    P('worst day', 'Mondays are your worst day: those answers score 58.', 58, WITH_DAY, 'pattern', 'overall', 'kept'),
+    P('trickiest', 'Your Monday answers are your trickiest: they score 58.', 58, WITH_DAY, 'pattern', 'overall', 'kept'),
+    P('lowest of any day', 'Your Monday answers have the lowest score of any day.', 58, WITH_DAY, 'pattern', 'overall', 'kept'),
+    P('lower than every other day', 'Mondays score lower than every other day: those answers score 58.', 58, WITH_DAY, 'pattern', 'overall', 'kept'),
+    P('the weakest day beside a backed category claim', 'Mondays are your weakest day: those answers score 58. Finance is your weakest category.', 58, WITH_DAY, 'pattern', 'overall', 'kept'),
+  ])('the weekday, "%s": kept', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // A ranking in the suggestion alone leaves the suggestion off, as times,
+  // days and change do; one that names a second category, too.
+  it('leaves off a suggestion that ranks, the card kept on its message', () => {
+    const card = { type: 'strength', category: 'health', message: 'Health scores 88.', evidence: 88 };
+    expect(verdict({ ...card, suggestion: 'Keep your health calls as the best of your categories.' }, BASE)).toBe('suggestion off');
+    expect(verdict({ ...card, message: 'Health is your strongest category: it scores 88.', suggestion: 'Bring your finance calls up to your health ones.' }, BASE)).toBe('suggestion off');
+  });
+
+  // Idioms that hold a ranking word but rank nothing.
+  it.each<Row>([
+    P('do your best', 'When you say about 80% on a finance call, it comes true about 55% of the time.', 80, BASE, 'overconfidence', 'finance', 'kept', 'Do your best to go a little lower on finance calls that feel certain.'),
+    P('at least', 'Keep logging social calls: at least 20 scored answers unlock its score.', 12, BASE, 'encouragement', 'social', 'kept'),
+  ])('an idiom, "%s": kept', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // A highest claim about a calibrated entry with no read (a build before
+  // 1.3.0): the phone keeps it, as it keeps a strength; the server's N-4
+  // holds the entry as `mixed`, so no strength claim, as its shapes refused.
+  it('a highest claim about an entry with no read: the phone keeps it, the server with N-4 does not', () => {
+    const old = withEntry(BASE, 'health', { read: undefined });
+    const raw = { insights: [{ type: 'strength', category: 'health', message: 'Health is your strongest category: it scores 88.', evidence: 88 }], safe: true };
+    expect(clientValidate(raw, old).insights).toHaveLength(1);
+    expect(serverValidate(raw, old, false).insights).toHaveLength(1);
+    expect(serverValidate(raw, old).insights).toHaveLength(0);
   });
 });
