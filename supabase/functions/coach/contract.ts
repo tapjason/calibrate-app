@@ -2480,40 +2480,71 @@ export const RANKING_WORDS = new RegExp(
 
 /**
  * Idioms that hold one of those words but rank nothing, set aside before
- * RANKING_WORDS is read: "personal best", "do your best" as effort ("do your
- * best to…", or ending its clause; not "you do your best forecasting in
- * health"), "your best guess", "shot" or "judgement" as what to go with,
- * use, give, make, take, trust or follow ("go with your best guess"; not
- * "your best guesses are in health"), "your best bet is", "at least 20 scored
- * answers", "at best", "best to", "worst case", "on top of", "top of mind",
- * "the bottom line", "leading to", "make the most of", "most likely", "for
- * the most part", "most of the time".
+ * RANKING_WORDS is read, each only in a form no category can follow (round 3's
+ * confirmation): "a personal best" (one result, not "your personal best"),
+ * "do your best to…" (effort; not "you do your best forecasting in health"),
+ * "your best guess", "shot" or "judgement" as what to go with, use, give,
+ * make, take, trust or follow (not "your best guesses are in health"), "your
+ * best bet is to…" (not "your best bet is health"), "at least 20 scored
+ * answers", "at best", "at worst", "at most", "it's best to…", "as best you
+ * can", "in the worst case", "stay" or "keep on top of", "top up", "top of
+ * mind", "the bottom line", "leading to", "make the most of it", "this",
+ * "that" or "them" (not "make the most of health"), "will" or "is most
+ * likely" not before "to" (not "the most likely to come true"), "most of the
+ * time". "For the most part" is no longer one ("for the most part, health is
+ * where you match").
  */
 export const RANKING_IDIOMS =
-  /\bpersonal\s+bests?\b|\b(?:do|does|did|doing|try|tries|tried|trying)\s+your\s+best(?=\s+to\b|\s*(?:[.,;:!?\n]|$))|\b(?:go(?:es|ing)?\s+with|use|using|give(?:\s+it)?|giving(?:\s+it)?|make|making|take|taking|trust|trusting|follow|following)\s+your\s+best\s+(?:guess|shot|judg(?:e)?ment)\b|\byour\s+best\s+bet\s+is\b|\bat\s+(?:best|worst|least|most)\b|\bbest\s+to\b|\bas\s+best\b|\bworst[\s-]+case\b|\bon\s+top\s+of\b|\btop\s+up\b|\btop\s+of\s+mind\b|\bbottom\s+line\b|\bleading\s+(?:to|up|into)\b|\bmake\s+the\s+most\s+of\b|\bmost\s+likely\b|\bfor\s+the\s+most\s+part\b|\bmost\s+of\s+the\s+time\b/;
+  /\ba\s+personal\s+best\b|\b(?:do|does|did|doing|try|tries|tried|trying)\s+your\s+best\s+to\b|\b(?:go(?:es|ing)?\s+with|use|using|give(?:\s+it)?|giving(?:\s+it)?|make|making|take|taking|trust|trusting|follow|following)\s+your\s+best\s+(?:guess|shot|judg(?:e)?ment)\b|\byour\s+best\s+bet\s+is\s+to\b|\bat\s+(?:best|worst|least|most)\b|\b(?:it's|it\s+is|it'd\s+be|it\s+would\s+be)\s+best\s+to\b|\bas\s+best\s+you\s+can\b|\bin\s+(?:the|a)\s+worst[\s-]+case\b|\b(?:stay|stays|stayed|staying|keep|keeps|kept|keeping)\s+on\s+top\s+of\b|\btop\s+up\b|\btop\s+of\s+mind\b|\bbottom\s+line\b|\bleading\s+(?:to|up|into)\b|\bmake\s+the\s+most\s+of\s+(?:it|this|that|them)\b|\b(?:will|would|could|might|is|are|was|were|it's|you're|they're|you'll|they'll|it'll)\s+most\s+likely\b(?!\s+to\b)|\bmost\s+of\s+the\s+time\b/;
 
 /**
- * A category set beside the overall rating by a comparative word (round 3):
- * above, below, ahead of, behind, beats, outscores, or an "-er" word, "worse"
- * or "more"/"less" and a word before "than", then "your overall rating",
- * "your rating", "the rating" or "overall" ("Finance scores 70, above your
- * overall rating of 82.", which is false). Its direction is never checked, so
- * it is never kept. Said beside happened in one category ("came true less
- * often than you said") is not one.
+ * A category set beside the overall rating (round 3): in a card about a
+ * category, a sentence holding one of OVERALL_REFERENCE and one of
+ * OVERALL_COMPARATIVE, in either order ("Finance scores 70, above your overall
+ * rating of 82.", "Your overall rating is 82, higher than your health score
+ * of 88.", both false). Its direction is never checked, so it is never kept.
+ * "Health scores 88, and your overall rating is 82." compares nothing.
  */
-export const OVERALL_COMPARISON =
-  /\b(?:above|below|ahead\s+of|behind|beat(?:s|ing|en)?|outscor(?:e|es|ed|ing)|(?:[a-z]+er|worse|(?:more|less)\s+[a-z]+)\s+than)\s+(?:(?:your|the|an?)\s+)?(?:\d+(?:\.\d+)?\s+)?(?:overall|rating)\b/;
+export const OVERALL_REFERENCE = /\b(?:overall|your\s+rating|rating\s+of)\b/;
+/** The comparative words: higher, lower, above, below, over, under, ahead of, behind, beats, tops, trails, short of, past, outscores, exceeds, and an "-er" word, "worse", "more" or "less" (and a word) before "than". */
+export const OVERALL_COMPARATIVE =
+  /\b(?:higher|lower|above|below|over|under|ahead\s+of|behind|beat(?:s|ing|en)?|tops?|topped|topping|trail(?:s|ed|ing)?|short\s+of|past|outscor(?:e|es|ed|ing)|exceed(?:s|ed|ing)?|(?:[a-z]+er|worse|more|less|(?:more|less)\s+[a-z]+)\s+than)\b/;
+
+/**
+ * Words for a category off the built-in lists (round 3's confirmation: "Health
+ * scores 88, better than your job calls." with work at 95), read only here:
+ * CATEGORY_WORDS, which also decides a card's heading, stays as it was. One
+ * mapping to a category other than the card's own is a second category; one
+ * mapping to its own changes nothing ("your gym calls" on a health card).
+ */
+export const OTHER_CATEGORY_WORDS: Readonly<Record<BuiltInCategory, RegExp>> = {
+  work: /\b(?:jobs?|careers?|offices?)\b/,
+  health: /\b(?:gyms?|fitness|well[\s-]?being|body|bodies)\b/,
+  finance: /\b(?:budgets?|budgeting|spending|savings|investments?)\b/,
+  social: /\b(?:friends?|family|families|relationships?|dating)\b/,
+  personal: /\b(?:hobby|hobbies|home(?!\s+in\b)|private)\b/,
+};
+/**
+ * "than your <word> calls" (or predictions, guesses, numbers), whatever the
+ * word: a comparison with other calls, kept only when the word is one of the
+ * card's own category's. What was said ("than your stated numbers") is not one.
+ */
+export const THAN_YOUR_CALLS =
+  /\bthan\s+(?:at\s+)?your\s+(?!(?:stated|average|expected|predicted|own)\s)([a-z'-]+)\s+(?:calls|predictions|guesses|numbers)\b/;
 
 /**
  * The text a ranking is read on: the scan form with RANKING_IDIOMS set
  * aside, and, in a sentence about a day (one naming a weekday or "day" and no
  * category), the words a day may be described with (DAY_ALLOWED_DESCRIBERS),
- * which daysAreBacked holds to the citable weakest day as before. Space for
- * character, so the indices stay the scan form's.
+ * which daysAreBacked holds to the citable weakest day as before; never one
+ * before a word for categories ("your weakest category", "lowest-scoring
+ * category", round 3's confirmation), which ranks them. Space for character,
+ * so the indices stay the scan form's.
  */
 function rankingText(scan: string, cased: string, mentions: readonly Mention[]): string {
   const blank = (m: string) => ' '.repeat(m.length);
   let text = scan.replace(new RegExp(RANKING_IDIOMS.source, 'g'), blank);
+  const describer = new RegExp(String.raw`${DAY_ALLOWED_DESCRIBERS.source}(?![\s-]+(?:scoring[\s-]+)?${RANK_GROUP}\b)`, 'g');
   let from = 0;
   for (const [start, end] of [...breaksIn(scan, SENTENCE_BREAKS), [scan.length, scan.length] as Span]) {
     const sentence: Span = [from, start];
@@ -2521,7 +2552,7 @@ function rankingText(scan: string, cased: string, mentions: readonly Mention[]):
     if (categoriesWithin(mentions, sentence).size > 0) continue;
     const words = scan.slice(sentence[0], sentence[1]);
     if (daysNamed(words, cased.slice(sentence[0], sentence[1])).size === 0 && !/\bdays?\b/.test(words)) continue;
-    const told = text.slice(sentence[0], sentence[1]).replace(new RegExp(DAY_ALLOWED_DESCRIBERS.source, 'g'), blank);
+    const told = text.slice(sentence[0], sentence[1]).replace(describer, blank);
     text = text.slice(0, sentence[0]) + told + text.slice(sentence[1]);
   }
   return text;
@@ -2530,8 +2561,10 @@ function rankingText(scan: string, cased: string, mentions: readonly Mention[]):
 /**
  * Whether a card reaches past the one category it may be about (R12, rounds
  * 2 and 3): it is about two or more (`about`: its final label and every
- * category its words name, the suggestion's included), it sets its category
- * beside the overall rating (OVERALL_COMPARISON), or its words rank the
+ * category its words name, the suggestion's included, with OTHER_CATEGORY_WORDS
+ * here too), it compares other calls ("than your job calls", THAN_YOUR_CALLS),
+ * a sentence sets its category beside the overall rating in either order
+ * (OVERALL_REFERENCE and OVERALL_COMPARATIVE), or its words rank the
  * categories or speak of several (RANKING_WORDS, read on rankingText). None of
  * it is ever backed, whatever the context holds: a comparison's direction is
  * unchecked, and no ranking can be proved (see the block's head).
@@ -2542,8 +2575,22 @@ function reachesPastOneCategory(
   about: ReadonlySet<string>,
   mentions: readonly Mention[],
 ): boolean {
-  if (about.size > 1) return true;
-  if (about.size === 1 && OVERALL_COMPARISON.test(scan)) return true;
+  const categories = new Set<string>(about);
+  for (const category of CATEGORIES) if (OTHER_CATEGORY_WORDS[category].test(scan)) categories.add(category);
+  if (categories.size > 1) return true;
+  const own = about.size === 1 ? (CATEGORIES.find((c) => about.has(c)) ?? null) : null;
+  const isOwn = (word: string) =>
+    own !== null && (new RegExp(CATEGORY_WORDS[own].source).test(word) || OTHER_CATEGORY_WORDS[own].test(word));
+  const than = new RegExp(THAN_YOUR_CALLS.source, 'g');
+  for (let m = than.exec(scan); m !== null; m = than.exec(scan)) if (!isOwn(m[1])) return true;
+  if (categories.size > 0) {
+    let from = 0;
+    for (const [start, end] of [...breaksIn(scan, SENTENCE_BREAKS), [scan.length, scan.length] as Span]) {
+      const words = scan.slice(from, start);
+      from = end;
+      if (OVERALL_REFERENCE.test(words) && OVERALL_COMPARATIVE.test(words)) return true;
+    }
+  }
   return RANKING_WORDS.test(rankingText(scan, cased, mentions));
 }
 

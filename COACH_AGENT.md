@@ -305,11 +305,15 @@ checks **fail closed**: a card the validator is unsure about is dropped (§5.8).
   by other rules. So, on the card's final label, it is dropped when (1) it is about **two or more
   built-in categories** (its label and every category its message and suggestion name, by the
   same word lists as everywhere: "Health scores 88, better than finance at 70.", "Your finance
-  calls beat your health calls"); (2) it sets its category **beside the overall rating** by a
-  comparative word (`OVERALL_COMPARISON`: above, below, ahead of, behind, beats, outscores, or an
-  "-er" word, "worse" or "more/less" and a word before "than", then "your (overall) rating",
-  "the rating" or "overall": "Finance scores 70, above your overall rating of 82.", which is
-  false; "Health scores 88, and your overall rating is 85." stays); or (3) its words **rank or
+  calls beat your health calls"), with `OTHER_CATEGORY_WORDS` read here only (job, career, office;
+  gym, fitness, wellbeing, body; budget, spending, savings, investment; friends, family,
+  relationship, dating; hobby, home, private) unless the word is the card's own category's, and
+  any "than your <word> calls/predictions/guesses/numbers" whose word isn't (`THAN_YOUR_CALLS`;
+  "than your stated numbers" is what was said); (2) a sentence of a card about a category sets it
+  **beside the overall rating**, in either order (`OVERALL_REFERENCE`: overall, your rating,
+  rating of; `OVERALL_COMPARATIVE`: higher, lower, above, below, over, under, more/less/-er than,
+  ahead of, behind, beats, tops, trails, short of, past: "Your overall rating is 82, higher than
+  your health score of 88."; "Health scores 88, and your overall rating is 85." stays); or (3) its words **rank or
   quantify over categories** (`RANKING_WORDS`): a superlative (best, worst, strongest, weakest,
   highest, lowest, top, bottom, sharpest, shakiest, "most" or "least" and a word, "most of" but
   "most of the time", number one, leading, trailing, in the lead), so an ordinal or a negation
@@ -321,12 +325,15 @@ checks **fail closed**: a card the validator is unsure about is dropped (§5.8).
   except/besides/outside a category; since round 3, comes first, first/second place, leads (not
   "leads to"), standout, stands out, second to none, unmatched, head and shoulders, a star
   category or "your star", premier, pick of the bunch, shines most, runner-up, close behind, out
-  ahead. Idioms are set aside first (`RANKING_IDIOMS`: personal best, "do your best" only as
-  effort, "do your best to…" (not "you do your best forecasting in health"), "your best guess,
-  shot or judgement" only after go with, use, give, make, take, trust or follow (not "your best
-  guesses are in health"), "your best bet is", at least, on top of, most likely…), and in a
-  sentence about a day with no category, the day's own words (weakest, worst, trickiest…), which
-  the Days rule holds, so "Mondays are your weakest day", "worst day" and "lower than any other
+  ahead. Idioms are set aside first, each only in a form no category can follow
+  (`RANKING_IDIOMS`: "a personal best", "do your best to", "your best guess, shot or judgement"
+  after go with, use, give, make, take, trust or follow, "your best bet is to", at least, at
+  best, "it's best to", "as best you can", "in the worst case", "stay/keep on top of", "make the
+  most of it/this/that/them", "will/is most likely" not before "to", most of the time; not
+  "your best bet is health", "your personal best", "for the most part", "make the most of
+  health"), and in a sentence about a day with no category, the day's own words (weakest, worst,
+  trickiest…) unless a word for categories follows ("your weakest category", "lowest-scoring
+  category"), which the Days rule holds, so "Mondays are your weakest day", "worst day" and "lower than any other
   day" stay; a category or "any category" in that sentence drops it. In the message, the card
   drops; in the suggestion alone, the suggestion is left off. The prompt asks for one category
   per insight, no comparison with another or the overall rating, and no ranking.

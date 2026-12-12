@@ -189,17 +189,28 @@ describe('the 1.3.0 word lists are the same on both sides', () => {
     'OVER_WORDS',
     'UNDER_WORDS',
     // The record audit's R12 (rounds 2 and 3): what ranks the categories, the
-    // idioms set aside, and a category set beside the overall rating. Round
-    // 2's RANK_HIGH, RANK_LOW and RANK_SHAPE_AFTER went with its verification.
+    // idioms set aside, a category set beside the overall rating (either
+    // order) and a comparison with other calls. Round 2's RANK_HIGH, RANK_LOW
+    // and RANK_SHAPE_AFTER went with its verification.
     'RANKING_WORDS',
     'RANKING_IDIOMS',
-    'OVERALL_COMPARISON',
+    'OVERALL_REFERENCE',
+    'OVERALL_COMPARATIVE',
+    'THAN_YOUR_CALLS',
   ] as const)('%s', (name) => {
     const c = client[name];
     const s = server[name];
     expect(c).toBeInstanceOf(RegExp);
     expect(s.source).toBe(c.source);
     expect(s.flags).toBe(c.flags);
+  });
+
+  // Round 3's confirmation: the words for a category off the built-in lists,
+  // read only by the one-category rule, each category's list on both sides.
+  it('OTHER_CATEGORY_WORDS', () => {
+    const list = (l: Readonly<Record<string, RegExp>>) => CATEGORIES.map((c) => [c, l[c].source, l[c].flags]);
+    expect(list(server.OTHER_CATEGORY_WORDS)).toEqual(list(client.OTHER_CATEGORY_WORDS));
+    expect(Object.keys(client.OTHER_CATEGORY_WORDS).sort()).toEqual([...CATEGORIES].sort());
   });
 
   // The turned leans (negated and comparative words of praise, the S1

@@ -1487,3 +1487,90 @@ describe('Coach 1.3.0 — the record audit’s round 3: a ranking is false where
     expect(verdict({ type: 'strength', category: 'health', message: 'Health is your strongest category: it scores 99.', evidence: 99 }, ctx)).toBe('dropped');
   });
 });
+
+// ---------------------------------------------------------------------------
+// Round 3's confirmation (the record audit's p1.js, p1b.js, p2.js): four leaks
+// ---------------------------------------------------------------------------
+
+describe('Coach 1.3.0 — round 3’s confirmation: the four leaks, dropped on both sides', () => {
+  const OVER = 'When you say about 80% on a finance call, it comes true about 55% of the time.';
+
+  // 1. An idiom set aside only in a form no category can follow.
+  it.each<Row>([
+    P('i1, your best bet is health', 'Your best bet is health: it scores 88.', 88, HI),
+    P('b1, your best bet is health, work higher', 'Your best bet is health: it scores 88.', 88, R12_CTX),
+    P('b2, your best bet is health, social higher', 'Your best bet is health: it scores 88.', 88, HI_SECOND),
+    P('i2, your personal best', 'Health is your personal best: it scores 88.', 88, HI),
+    P('i3, for the most part', 'For the most part, health is where you match: it scores 88.', 88, HI),
+    P('i4, make the most of health', 'Make the most of health: it scores 88.', 88, HI),
+    P('the most likely to', 'Your health calls are the most likely to hold up: they score 88.', 88, HI),
+  ])('idiom %s: dropped', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+  it.each<Row>([
+    P('b3, your best bet is to', OVER, 80, HI, 'overconfidence', 'finance', 'kept', 'Your best bet is to go a little lower when a finance call feels certain.'),
+    P('it is best to', OVER, 80, HI, 'overconfidence', 'finance', 'kept', 'It is best to go a little lower on finance calls that feel certain.'),
+    P('will most likely', OVER, 80, HI, 'overconfidence', 'finance', 'kept', 'Your next finance call will most likely feel certain, so go a little lower than your gut says.'),
+  ])('idiom twin %s: kept', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // 2. A category beside the overall rating, in either order.
+  it.each<Row>([
+    P('v2, rating first, lower than', 'Your overall rating is 82, lower than your health score of 88.', 88, HI),
+    P('v3, more than', 'Finance scores 70, more than your overall rating of 82.', 70, HI, 'pattern', 'finance'),
+    P('v4, over', 'Finance scores 70, over your overall rating of 82.', 70, HI, 'pattern', 'finance'),
+    P('r1, rating first, higher than', 'Your overall rating is 82, higher than your health score of 88.', 88, HI),
+    P('r2, rating first, below', 'Your overall rating is 82, below your finance score of 70.', 70, HI, 'pattern', 'finance'),
+    P('r3, your rating beats', 'Your rating beats your finance score: finance scores 70.', 70, HI, 'pattern', 'finance'),
+    P('r4, less than', 'Finance scores 70, less than your overall rating of 82.', 70, HI, 'pattern', 'finance'),
+    P('r5, more than', 'Health scores 88, more than your overall rating of 82.', 88, HI),
+  ])('overall %s: dropped', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+  it.each<Row>([
+    P('v5, side by side with no comparative', 'Health scores 88, and your overall rating is 82.', 88, HI, 'strength', 'health', 'kept'),
+    P('two sentences, no comparative', 'Health scores 88. Your overall rating is 82.', 88, HI, 'strength', 'health', 'kept'),
+    P('the weekday beside the rating, no category', 'Mondays score 44, below your overall rating of 82.', 44, HI_DAY, 'pattern', 'overall', 'kept'),
+  ])('overall twin %s: kept', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // 3. A category's word off the built-in lists is a second category, unless
+  // it is the card's own; "than your <word> calls" likewise.
+  it.each<Row>([
+    P('f1, job', 'Health scores 88, better than your job calls.', 88, R12_CTX),
+    P('f2, career', 'Your health calls score 88, ahead of your career ones.', 88, R12_CTX),
+    P('f3, at your job', 'Health scores 88, better than at your job.', 88, R12_CTX),
+    ...['job', 'career', 'office', 'budget', 'spending', 'savings', 'investment', 'friends', 'family', 'relationship', 'dating', 'hobby', 'home', 'private'].map((word) =>
+      P(`w, ${word}`, `Health scores 88, better than your ${word} calls.`, 88, HI),
+    ),
+    P('than your <word> calls, any word', 'Health scores 88, better than your quick calls.', 88, HI),
+  ])('a second category in other words, %s: dropped', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+  it.each<Row>([
+    P('a word for the card’s own category', 'Your gym calls score 88.', 88, HI, 'strength', 'health', 'kept'),
+    P('"than your stated numbers" is what was said', 'Your finance calls came true less often than your stated numbers.', 80, HI, 'overconfidence', 'finance', 'kept'),
+    P('"home in on" names no home', OVER, 80, HI, 'overconfidence', 'finance', 'kept', 'Home in on the finance calls that feel certain and go a little lower.'),
+  ])('a twin, %s: kept', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // 4. A day's describer before a word for categories ranks them.
+  it.each<Row>([
+    P('d1, your weakest category', 'Mondays are your weakest day, the day of your weakest category: those answers score 44.', 44, HI_DAY, 'pattern', 'overall'),
+    P('d2, lowest-scoring category', 'Mondays are when you log your lowest-scoring category: those answers score 44.', 44, HI_DAY, 'pattern', 'overall'),
+    P('your shakiest areas', 'Mondays hold your shakiest areas: those answers score 44.', 44, HI_DAY, 'pattern', 'overall'),
+  ])('the weekday, %s: dropped', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+  it.each<Row>([
+    P('weakest day', 'Mondays are your weakest day: those answers score 44.', 44, HI_DAY, 'pattern', 'overall', 'kept'),
+    P('worst day', 'Mondays are your worst day: those answers score 44.', 44, HI_DAY, 'pattern', 'overall', 'kept'),
+    P('lower than any other day', 'Your Monday answers score 44, lower than any other day.', 44, HI_DAY, 'pattern', 'overall', 'kept'),
+    P('lowest-scoring day', 'Monday is your lowest-scoring day: those answers score 44.', 44, HI_DAY, 'pattern', 'overall', 'kept'),
+  ])('the weekday, %s: kept', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+});
