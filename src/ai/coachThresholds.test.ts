@@ -185,12 +185,22 @@ describe('the 1.3.0 word lists are the same on both sides', () => {
     // 1.3.0, the record audit's S1: the shapes a category with no single lean may be described in.
     'NEUTRAL_SHAPES',
     'NEUTRAL_SHAPES_NO_LEAN',
+    // The S1 follow-up: the lean words ("a touch optimistic"), beside CLOSE_WORDS above.
+    'OVER_WORDS',
+    'UNDER_WORDS',
   ] as const)('%s', (name) => {
     const c = client[name];
     const s = server[name];
     expect(c).toBeInstanceOf(RegExp);
     expect(s.source).toBe(c.source);
     expect(s.flags).toBe(c.flags);
+  });
+
+  // The turned leans (negated and comparative words of praise, the S1
+  // follow-up among them): each pattern and its marker, in order.
+  it('TURNED_LEANS', () => {
+    const list = (l: ReadonlyArray<[RegExp, string]>) => l.map(([re, marker]) => [re.source, re.flags, marker]);
+    expect(list(server.TURNED_LEANS)).toEqual(list(client.TURNED_LEANS));
   });
 
   // The code that reads them (daysNamed, namesATime, daysAreBacked,

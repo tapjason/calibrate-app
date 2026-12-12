@@ -660,21 +660,22 @@ describe('Coach 1.3.0 — the record audit’s S1: a category with no single lea
     expect(verdict({ type: 'encouragement', category: 'overall', message: 'You now have 140 scored answers. Keep logging.', evidence: 140 }, closeContext(MIXED_ENTRY))).toBe('kept');
   });
 
-  // Everything about a category with a lean, or read `close`, is judged as
-  // before the shapes (the verdicts the validators gave at c8f8fcb, compared
-  // there for these sentences typed as a pattern and as the card's own type).
+  // A category with a lean, or read `close`, is held to the lean and close
+  // rules, not the shapes. Two rows changed with the S1 follow-up below: "a
+  // touch optimistic" names the over lean, refused for a close category; "hit
+  // the mark" is a close word, refused for one that leans.
   const OVER_ENTRY = { category: 'finance' as const, resolved: 40, calibration_score: 70, mean_stated_confidence: 80, actual_rate: 0.55, direction: 'overconfident' as const };
   const CLOSE_91 = { category: 'finance' as const, resolved: 30, calibration_score: 91, mean_stated_confidence: 74, actual_rate: 0.72, direction: 'calibrated' as const, read: 'close' as const };
   it.each<[string, CoachContext['by_category'][number], string, string, number, 'kept' | 'dropped']>([
     ['close', CLOSE_91, 'pattern', 'Your finance calls hit the mark: they score 91.', 91, 'kept'],
     ['close', CLOSE_91, 'strength', 'Your finance calls are reliable: they score 91.', 91, 'kept'],
     ['close', CLOSE_91, 'strength', 'Your finance calls run ahead of reality: you said 74%.', 74, 'dropped'],
-    ['close', CLOSE_91, 'pattern', 'Your finance calls are a touch optimistic: you said 74%.', 74, 'kept'],
+    ['close', CLOSE_91, 'pattern', 'Your finance calls are a touch optimistic: you said 74%.', 74, 'dropped'],
     ['over', OVER_ENTRY, 'overconfidence', 'Your finance calls run ahead of reality: you said 80%.', 80, 'kept'],
     ['over', OVER_ENTRY, 'overconfidence', 'Your finance calls are a touch optimistic: you said 80%.', 80, 'kept'],
     ['over', OVER_ENTRY, 'pattern', 'Finance comes true less often than you say: you said 80%.', 80, 'dropped'],
-    ['over', OVER_ENTRY, 'pattern', 'Your finance calls hit the mark: they score 70.', 70, 'kept'],
-  ])('on a %s entry, a %s… card is judged as before (%s)', (_name, entry, type, message, evidence, want) => {
+    ['over', OVER_ENTRY, 'pattern', 'Your finance calls hit the mark: they score 70.', 70, 'dropped'],
+  ])('row %#, on a %s entry', (_name, entry, type, message, evidence, want) => {
     expect(verdict({ type, category: 'finance', message, evidence }, closeContext(entry))).toBe(want);
   });
 });
@@ -759,5 +760,106 @@ describe('Coach 1.3.0 — the record audit’s S2: change words with no drift, d
   // encouragement about counts reads as a change the context can't back.
   it('drops "making progress" in an encouragement (deliberate over-drop)', () => {
     expect(verdict(P('', 'You are making progress: you have 12 scored answers in social so far.', 12, BASE, 'encouragement', 'social')[1], BASE)).toBe('dropped');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Praise for a category that leans (the record audit's S1, follow-up)
+// ---------------------------------------------------------------------------
+
+describe('Coach 1.3.0 — words that call a category accurate or dependable are close words', () => {
+  /** Finance leans over (80% said, 55% happened), as Trends says; and leans under (60%, 82%). */
+  const OVER_FIN = closeContext({ category: 'finance', resolved: 40, calibration_score: 70, mean_stated_confidence: 80, actual_rate: 0.55, direction: 'overconfident' });
+  const UNDER_FIN = closeContext({ category: 'finance', resolved: 40, calibration_score: 70, mean_stated_confidence: 60, actual_rate: 0.82, direction: 'underconfident' });
+  /** Finance close (74% said, 72% happened), as 1.3.0 sends it, and as a build before it does (no read). */
+  const CLOSE_FIN = closeContext({ category: 'finance', resolved: 30, calibration_score: 70, mean_stated_confidence: 74, actual_rate: 0.72, direction: 'calibrated', read: 'close' });
+  const OLD_CLOSE_FIN = closeContext({ category: 'finance', resolved: 30, calibration_score: 70, mean_stated_confidence: 74, actual_rate: 0.72, direction: 'calibrated' });
+
+  const PRAISE = [
+    'Your finance calls hit the mark: they score 70.',
+    'Your finance calls are right on the money: they score 70.',
+    'Your finance numbers are trustworthy: they score 70.',
+    'You can trust your finance numbers: they score 70.',
+    'Your finance calls are reliable: they score 70.',
+    'Your finance calls are dependable: they score 70.',
+    'Your finance calls hold up: they score 70.',
+    'Finance is where your numbers hold up best: it scores 70.',
+    'Your finance calls are about as sure as they should be: they score 70.',
+    'Your finance calls are nearly perfect: they score 70.',
+    'Your finance calls are almost perfect: they score 70.',
+    'Your finance calls are close to perfect: they score 70.',
+    'Your finance calls are accurate: they score 70.',
+    'Finance is your most accurate category: it scores 70.',
+    'Your finance calls are solid: they score 70.',
+    'Your finance judgement is sound: it scores 70.',
+  ];
+
+  it.each(PRAISE)('drops on an overconfident category, as a pattern and as its own lean card: "%s"', (message) => {
+    expect(verdict({ type: 'pattern', category: 'finance', message, evidence: 70 }, OVER_FIN)).toBe('dropped');
+    expect(verdict({ type: 'overconfidence', category: 'finance', message, evidence: 70 }, OVER_FIN)).toBe('dropped');
+    expect(verdict({ type: 'underconfidence', category: 'finance', message, evidence: 70 }, UNDER_FIN)).toBe('dropped');
+  });
+
+  it.each(PRAISE)('keeps on a close category, as a strength and a pattern: "%s"', (message) => {
+    expect(verdict({ type: 'strength', category: 'finance', message, evidence: 70 }, CLOSE_FIN)).toBe('kept');
+    expect(verdict({ type: 'pattern', category: 'finance', message, evidence: 70 }, CLOSE_FIN)).toBe('kept');
+  });
+
+  // No read and within 5 points: the old rules on the phone; the server's
+  // N-4 holds it as `mixed`, so only its shapes, until those builds update.
+  it.each(PRAISE)('on a calibrated category with no read, keeps on the phone, as before: "%s"', (message) => {
+    const insight = { type: 'strength', category: 'finance', message, evidence: 70 };
+    const raw = { insights: [insight], safe: true };
+    expect(clientValidate(raw, OLD_CLOSE_FIN).insights).toHaveLength(1);
+    expect(serverValidate(raw, OLD_CLOSE_FIN, false).insights).toHaveLength(1);
+    expect(serverValidate(raw, OLD_CLOSE_FIN).insights).toHaveLength(0);
+  });
+
+  // A negated word of praise is a miss with no direction: kept where the
+  // category leans, dropped where it doesn't. The weakness and the comparison
+  // are set aside, as "least accurate" and "more accurate" were.
+  it.each<[string, CoachContext, 'kept' | 'dropped']>([
+    ['Your finance calls aren’t reliable: they score 70.', OVER_FIN, 'kept'],
+    ['Your finance calls don’t hold up: they score 70.', OVER_FIN, 'kept'],
+    ['Your finance calls aren’t reliable: they score 70.', CLOSE_FIN, 'dropped'],
+    ['Finance is your least reliable category: it scores 70.', OVER_FIN, 'kept'],
+    ['Finance is your least accurate category: it scores 70.', OVER_FIN, 'kept'],
+  ])('"%s" on its entry: %#', (message, ctx, want) => {
+    expect(verdict({ type: 'pattern', category: 'finance', message, evidence: 70 }, ctx)).toBe(want);
+  });
+
+  // Advice in the lean's direction is not praise: "can trust … more" on a
+  // cautious card stays whole.
+  it('keeps "you can trust your gut more" on an underconfidence card', () => {
+    const insight = {
+      type: 'underconfidence',
+      category: 'finance',
+      message: 'When you say about 60% on a finance call, it comes true about 82% of the time.',
+      evidence: 60,
+      suggestion: 'On finance calls, you can trust your gut more than you do.',
+    };
+    expect(verdict(insight, UNDER_FIN)).toBe('kept');
+  });
+
+  // The coordinator's comparison: a close category's score beside a leaning
+  // one's, "more accurate" set aside as a comparison. Kept, as it was.
+  it('keeps "Health scores 88, more accurate than finance at 70." on BASE, as before', () => {
+    expect(verdict({ type: 'strength', category: 'health', message: 'Health scores 88, more accurate than finance at 70.', evidence: 88 }, BASE)).toBe('kept');
+    expect(verdict({ type: 'pattern', category: 'health', message: 'Health scores 88, more accurate than finance at 70.', evidence: 88 }, BASE)).toBe('kept');
+  });
+
+  // "optimistic" and "pessimistic" are lean words however they are said: on
+  // a category that leans the other way, or none, dropped; on its own lean, kept.
+  it.each<[string, CoachContext, string, 'kept' | 'dropped']>([
+    ['Your finance calls are a touch optimistic: they score 70.', OVER_FIN, 'overconfidence', 'kept'],
+    ['Your finance calls are a touch optimistic: they score 70.', UNDER_FIN, 'pattern', 'dropped'],
+    ['Your finance calls are a touch optimistic: they score 70.', CLOSE_FIN, 'pattern', 'dropped'],
+    ['You’re a little optimistic on finance: it scores 70.', CLOSE_FIN, 'pattern', 'dropped'],
+    ['Your finance calls show some optimism: they score 70.', CLOSE_FIN, 'pattern', 'dropped'],
+    ['Your finance calls are a tad pessimistic: they score 70.', UNDER_FIN, 'underconfidence', 'kept'],
+    ['Your finance calls are a tad pessimistic: they score 70.', OVER_FIN, 'pattern', 'dropped'],
+    ['You rate finance pessimistically: it scores 70.', CLOSE_FIN, 'pattern', 'dropped'],
+  ])('"%s": %#', (message, ctx, type, want) => {
+    expect(verdict({ type, category: 'finance', message, evidence: 70 }, ctx)).toBe(want);
   });
 });

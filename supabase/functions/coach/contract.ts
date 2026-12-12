@@ -822,7 +822,7 @@ const NEGATION = String.raw`\b(?:not|no longer|hardly|barely|isn't|aren't|wasn't
  *   - "worst calibrated", "less calibrated", "a calibrated forecaster": a
  *     comparison or a reference, no verdict (removed).
  */
-const TURNED_LEANS: ReadonlyArray<[RegExp, string]> = [
+export const TURNED_LEANS: ReadonlyArray<[RegExp, string]> = [
   [
     /\b(?:didn't|don't|doesn't|did not|do not|does not|never)\s+(?:(?:quite|always|really|actually)\s+)?(?:happen|come true|occur|pan out|turn out|land)\s+(?:(?:quite|nearly)\s+)?as often as\b|\b(?:wasn't|weren't|isn't|aren't|was not|were not|is not|are not)\s+(?:right|correct)\s+(?:(?:quite|nearly)\s+)?as often as\b|\bnot\s+(?:(?:quite|nearly)\s+)?as often as\b|\b(?:didn't|don't|doesn't|did not|do not|does not|never|not|failed to|fails to|fail to)\s+(?:(?:quite|always|really)\s+)?live up to\b/g,
     ' ~over~ ',
@@ -835,6 +835,11 @@ const TURNED_LEANS: ReadonlyArray<[RegExp, string]> = [
     ' ~close~ ',
   ],
   [new RegExp(`${NEGATION}${CLOSE_CORE}`, 'g'), ' ~miss~ '],
+  // The record audit's S1 follow-up: a negated word of praise ("isn't
+  // reliable", "don't hold up") is a miss with no direction, like "isn't
+  // accurate".
+  [new RegExp(`${NEGATION}(?:reliab(?:le|ly)|dependab(?:le|ly)|trustworthy|solid|sound)\\b`, 'g'), ' ~miss~ '],
+  [/\b(?:doesn't|didn't|don't|does not|did not|do not)\s+hold\s+up\b/g, ' ~miss~ '],
   [/\b(?:doesn't|didn't|don't|does not|did not|do not)\s+match\b/g, ' ~miss~ '],
   // 1.3.0: "line up" is match wording (CLOSE_WORDS); "don't line up" stays the
   // contrast it was (COMPARE_WORDS reads the marker as "mismatch").
@@ -844,7 +849,9 @@ const TURNED_LEANS: ReadonlyArray<[RegExp, string]> = [
   // Aims and comparisons, which claim nothing about now: "to become well
   // calibrated", "to be more accurate", "bring your numbers in line with".
   [/\b(?:to|toward|towards)\s+(?:be(?:ing)?\s+|become\s+|get(?:ting)?\s+|stay(?:ing)?\s+)?(?:better\s+|more\s+|well[\s-]|perfectly\s+)?calibrated\b/g, ' '],
-  [/\b(?:more|less|most|least)\s+accurate(?:ly)?\b/g, ' '],
+  // "most accurate" praises (the S1 follow-up): only the comparison, the aim
+  // and the weakness are set aside, for the words of praise alike.
+  [/\b(?:more|less|least)\s+(?:accurate(?:ly)?|reliab(?:le|ly)|dependab(?:le|ly)|trustworthy)\b/g, ' '],
   [/\b(?:bring|get|keep|put|move|pull)\s+(?:\w+\s+){0,3}?in line with\b/g, ' '],
   [/\b(?:poorly|badly|loosely|weakly)\s+calibrated\b|\bmiscalibrat\w*|\b(?:poor|weak|bad|loose|shaky)\s+calibration\b/g, ' ~miss~ '],
 ];
@@ -887,15 +894,18 @@ const HAPPENED_VERB = String.raw`(?:happened|happen|happens|came true|come true|
  * A bare "optimistic", "cautious", "conservative" or "pessimistic" names a
  * lean when it describes the calls or numbers ("your calls run cautious",
  * "on the cautious side"), not as advice: "be more cautious" is what an
- * overconfident card should say.
+ * overconfident card should say. Since the record audit's S1 follow-up,
+ * after "you're", "they're", "it's" or "you've been" too, and with "a
+ * touch", "a tad", "mildly" and their kind between ("a touch
+ * optimistic").
  */
-const DESCRIBED = String.raw`\b(?:calls?|numbers?|predictions?|estimates?|forecasts?|confidence|guesses|you|they|it)\s+(?:are|were|was|is|run|runs|ran|running|look|looks|looked|seem|seems|seemed|sit|sits|tend to be|tends to be|lean|leans|leaned|skew|skews|skewed|come across as|read as|stay|stays)\s+(?:a bit |slightly |very |quite |rather |fairly |somewhat |consistently |systematically |a little )?`;
+const DESCRIBED = String.raw`\b(?:(?:calls?|numbers?|predictions?|estimates?|forecasts?|confidence|guesses|you|they|it)\s+(?:are|were|was|is|run|runs|ran|running|look|looks|looked|seem|seems|seemed|sit|sits|tend to be|tends to be|lean|leans|leaned|skew|skews|skewed|come across as|read as|stay|stays)|(?:you|they)'re|it's|(?:you|they)'ve\s+been)\s+(?:a bit |a little bit |a little |a touch |a tad |a shade |a trifle |slightly |mildly |very |quite |pretty |rather |fairly |somewhat |often |usually |generally |consistently |systematically )?`;
 /** Before a noun only after "your" ("your cautious finance calls"): "try more conservative numbers" is advice. */
 const DESCRIBED_BEFORE = String.raw`\byour\s+(?:\w+\s+)?`;
 const DESCRIBED_NOUN = String.raw`\s+(?:\w+\s+)?(?:calls?|numbers?|estimates?|predictions?|forecasts?|guesses)\b`;
 
 /** Words that name overconfidence. */
-const OVER_WORDS = new RegExp(
+export const OVER_WORDS = new RegExp(
   [
     '~over~',
     String.raw`\b${OVER_CORE}`,
@@ -907,7 +917,9 @@ const OVER_WORDS = new RegExp(
     String.raw`\bover[\s-]?(?:stat(?:e|ed|es|ing|ement|ements)|rat(?:e|ed|es|ing)|shoot(?:s|ing)?|shot)\b`,
     String.raw`\b(?:fell|falls|fall|falling|came|comes|coming) short\b`,
     String.raw`\b(?:below|under|beneath|behind|short of|shy of)\s+${SAID}`,
-    String.raw`${DESCRIBED}optimistic\b`,
+    String.raw`${DESCRIBED}(?:optimistic|hopeful|rosy)\b`,
+    // The record audit's S1 follow-up: the noun and the adverb, and "over-optimistic".
+    String.raw`\b(?:optimism|optimistically)\b|\bover[\s-]?optimis\w*`,
     String.raw`${DESCRIBED_BEFORE}optimistic${DESCRIBED_NOUN}`,
     String.raw`\bon the (?:optimistic|high) side\b`,
     // Round 6: what was said as a noun, and "came true less often" with no "than".
@@ -924,7 +936,7 @@ const OVER_WORDS = new RegExp(
   ].join('|'),
 );
 /** Words that name underconfidence. */
-const UNDER_WORDS = new RegExp(
+export const UNDER_WORDS = new RegExp(
   [
     String.raw`\b${UNDER_CORE}`,
     String.raw`\bless (?:sure|confident|certain) than\b`,
@@ -936,7 +948,9 @@ const UNDER_WORDS = new RegExp(
     String.raw`\bnot (?:confident|sure|certain|bold) enough\b`,
     String.raw`\b(?:beat|beats|exceeded|exceeds|outpac\w*|outran)\s+(?:what\s+you\s+(?:said|stated|expected|thought|predicted)|your\s+(?:stated|expected|predicted)|${SAID_NOUN})\b`,
     String.raw`\b(?:above|over|beyond|ahead of)\s+${SAID}`,
-    String.raw`${DESCRIBED}(?:cautious|conservative|pessimistic)\b`,
+    String.raw`${DESCRIBED}(?:cautious|conservative|pessimistic|timid|hesitant|guarded)\b`,
+    // The record audit's S1 follow-up: the noun and the adverb.
+    String.raw`\b(?:pessimism|pessimistically)\b`,
     String.raw`${DESCRIBED_BEFORE}(?:cautious|conservative|pessimistic)${DESCRIBED_NOUN}`,
     String.raw`\bon the (?:cautious|conservative|careful|safe|low) side\b`,
     // Round 6: what was said as a noun, and "came true more often" with no "than".
@@ -998,7 +1012,15 @@ const COMPARE_WORDS = new RegExp(
  * matched, lines up, on the mark, right where you say, lands where you say,
  * tracks what happens, bang on, dead on, honest numbers, "is what you get",
  * dialled in. Refused for a category whose `read` is `mixed` or `no_lean`,
- * whatever the insight's type. Shared text with contract.ts.
+ * whatever the insight's type. Since the record audit's S1 follow-up, the
+ * words that call a category accurate or dependable, so a category that
+ * leans is never praised beside a Trends row that says it leans: hit the
+ * mark, on the money, trustworthy, can trust (not "can trust … more",
+ * advice for a cautious card), reliable, dependable, hold up, as sure as
+ * they should be, nearly or almost or close to perfect, "are perfect",
+ * solid, sound (describing calls or judgement); "accurate" was here
+ * already, and "most accurate" now is (TURNED_LEANS sets aside only "more",
+ * "less" and "least"). Shared text with contract.ts.
  */
 export const CLOSE_WORDS = new RegExp(
   [
@@ -1025,6 +1047,13 @@ export const CLOSE_WORDS = new RegExp(
     String.raw`\bhonest\s+numbers?\b`,
     String.raw`\b(?:is|are)\s+what\s+you\s+get\b`,
     String.raw`\bdiall?ed[\s-]in\b`,
+    // 1.3.0, the record audit's S1 follow-up.
+    String.raw`\b(?:hit|hits|hitting)\s+the\s+mark\b|\b(?:right\s+)?on\s+the\s+money\b|\btrustworth(?:y|iness)\b`,
+    String.raw`\b(?:can|could)\s+(?:really\s+|safely\s+|fully\s+|always\s+)?trust\b(?![^.;:!?\n]{0,40}\bmore\b)`,
+    String.raw`\breliab(?:le|ly|ility)\b|\bdependab(?:le|ly|ility)\b|\b(?:hold|holds|held|holding)\s+up\b`,
+    String.raw`\bas\s+(?:sure|confident|certain)\s+as\s+(?:they|it|you)\s+(?:should|ought\s+to)\s+be\b`,
+    String.raw`\b(?:nearly|almost|close\s+to|near|practically|virtually|pretty\s+much)\s+perfect(?:ly|ion)?\b|\b(?:are|is|were|was|looks?|seems?|been)\s+perfect\b`,
+    String.raw`\bsolid(?:ly)?\b|\b(?:is|are|was|were|looks?|looked|seems?|seemed|stays?|remains?)\s+(?:(?:very|quite|pretty|fairly|really)\s+)?sound\b|\bsound\s+(?:calls?|numbers?|judg(?:e)?ments?|estimates?|forecasts?|predictions?|instincts?|confidence)\b`,
   ].join('|'),
 );
 /** "No clear lean": the app's words for a `calibrated` direction, close or not. */
