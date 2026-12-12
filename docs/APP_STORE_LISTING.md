@@ -62,6 +62,14 @@ anywhere)
 
 > • If a purchase doesn’t go through, the message now says what to do if Apple charged you.
 
+**What's New in 1.3.0** [4000] (a draft for the owner, 2026-12-12, from the policy audit, checked against `builder/1.3.0`: 339 characters,
+351 bytes, counted by script; no health or wellness claim (D88); not entered anywhere)
+
+> • After a week with a scored answer, the weekly digest says how it went, and a “Your week” row on Today opens the recap.
+> • Before your rating unlocks, Today shows your counts so far and what comes next.
+> • See what stays on your phone and what is sent: You, then Privacy, then What leaves this phone.
+> • Rate Fairly Sure from You, then Help.
+
 **Keywords** [100 bytes, comma-separated, no spaces, no words already in the name]
 
 > forecast,prediction,confidence,journal,decision,goal,self,insight,bias,overconfidence,tracker
@@ -184,18 +192,18 @@ Non-Renewing Subscription by mistake. Group **Fairly Sure Plus**: annual level 1
 
 ## 4. App Review notes
 
-Paste-ready for 1.2.1 (the second paragraph replaced at the release gate, 2026-12-10): 3,876 of Apple’s 4,000
-characters, 3,926 bytes as UTF-8, counted by script, the block between the fences, line breaks included. The demo login goes in
+Paste-ready for 1.3.0 (the second paragraph and four trims from the policy audit of 2026-12-12; every quoted string checked against `builder/1.3.0`): 3,924 of Apple’s 4,000
+characters, 3,988 bytes as UTF-8, counted by script, the block between the fences, line breaks included. The demo login goes in
 **Sign-In Information**, never here.
 
 ```text
-Fairly Sure works fully without an account. To try the core loop on a fresh install: log a prediction with + on Today, then tap it and choose Answer it now. A new prediction is due tomorrow at the earliest, and an answer given the day it was logged is kept but not scored, by design. The demo account shows a scored record.
+Fairly Sure works fully without an account. To try the core loop on a fresh install: log a prediction with + on Today, then tap it and choose Answer it now. A new prediction is due tomorrow at the earliest, and an answer given the day it was logged is kept but not scored, by design.
 
-New in 1.2.1: when a purchase fails and the app can’t be sure Apple took no payment, the paywall says “That didn’t go through. If Apple charged you, tap Restore purchases.” (Restore purchases is just below). Only a failure known to be before payment still says “Nothing was charged.” A failed restore says “Restore didn’t go through. Try again in a moment.” Nothing else changed since 1.2.0.
+New in 1.3.0: after a week with a scored answer, the weekly digest (Sunday 6 PM by default; You → Notifications) says “This week: 5 scored, 3 happened. You expected about 3.” (app lock on: “Your week is ready. 3 predictions are open.”). Its tap, and a “Your week” row on Today until the next day ends, open Share → This week. From 5 to 9 scored answers Today says “So far: 6 scored, 4 happened. You expected about 5. Early days.” New: You → Privacy → What leaves this phone; You → Help → Rate Fairly Sure. After an update, Today shows a one-time “What changed” sheet.
 
 Fairly Sure Plus: before signing in, open You → Fairly Sure Plus and buy any plan with your sandbox account (Annual offers new subscribers a free month; Restore purchases is on the same screen). The demo account already has Plus, so signed in to it that row opens the Plus page instead (Coach switch, Restore purchases).
 
-Coach: sign in with the demo account (You → Sign in; the email and password are under Sign-In Information). It holds 153 answered predictions and has Plus. Turn on You → Fairly Sure Plus → Coach (AI), then Insights → Get feedback. The Coach needs an account. Creating an account by email is off for now, so the email form signs in to existing accounts only; Sign in with Apple and Continue with Google also work.
+Coach: sign in with the demo account (You → Sign in; the email and password are under Sign-In Information). It holds 153 answered predictions. Turn on You → Fairly Sure Plus → Coach (AI), then Insights → Get feedback. Creating an account by email is off for now, so the email form signs in to existing accounts only; Sign in with Apple and Continue with Google also work.
 
 Account deletion: You → Delete account (at the bottom, once signed in). Please test it with an account you create with Sign in with Apple, so the demo account stays available.
 
@@ -207,7 +215,7 @@ At each launch, after the first screen appears, the app asks Apple's Declared Ag
 
 Usage counts: before any is sent from a phone without an account, the Warm-up's first screen says "Fairly Sure sends a few usage counts, with no account or device id, to see how the app is used. You can turn this off here or in You, under Advanced." with a switch (also You → Advanced → Usage stats). On a phone set to Canada the switch starts off and the line says so. The sign-in screen says what goes with an account, with the same switch.
 
-Optional app lock: You → Privacy → Lock with Face ID (off by default). "Lock after", under it, is 5 minutes by default; set it to Immediately to see the lock at once. It uses LAPolicy.deviceOwnerAuthentication, so the passcode is always offered as the alternative. The app never receives biometric data or the passcode, only whether the check passed and which unlock methods the phone has set up.
+Optional app lock: You → Privacy → Lock with Face ID (off by default). "Lock after", under it, is 5 minutes by default; set it to Immediately to see the lock at once. The passcode is always offered as the alternative. The app never receives biometric data or the passcode, only whether the check passed and which unlock methods the phone has set up.
 
 There is no gambling, no stakes and no currency. Predictions are private notes about the user's own life.
 ```
