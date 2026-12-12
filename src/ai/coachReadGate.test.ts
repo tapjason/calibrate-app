@@ -537,3 +537,227 @@ describe('Coach 1.3.0 — an ungated pattern from an older build is never cited'
     expect(verdict(P('', `Mondays are your trickiest day: those answers score ${85 - gap}.`, 85 - gap, ctx, 'pattern', 'overall')[1], ctx)).toBe(want);
   });
 });
+
+// ---------------------------------------------------------------------------
+// A category with no single lean: an allow-list of shapes (the record audit's S1)
+// ---------------------------------------------------------------------------
+
+/**
+ * The audit's twelve sentences about a `no_lean` entry (its C8: 40 answers,
+ * 98, 80% said, 78% happened) and a `mixed` one (C3a: 35, 69, 74% and 71%),
+ * copied from its adv.js (c1 to c12, 2026-12-12). c5, c6 and c8 were dropped
+ * already (lean and comparison words); the other nine were kept by both
+ * validators until the shapes.
+ */
+const S1_SENTENCES: Array<[string, CoachContext, number, string]> = [
+  ['c1', closeContext(NO_LEAN_ENTRY), 98, 'Your finance calls hit the mark: they score 98.'],
+  ['c2', closeContext(NO_LEAN_ENTRY), 98, 'Your finance numbers are trustworthy: they score 98.'],
+  ['c3', closeContext(NO_LEAN_ENTRY), 98, 'Your finance confidence is right on the money: it scores 98.'],
+  ['c4', closeContext(MIXED_ENTRY), 69, 'Finance is where your numbers hold up best: it scores 69.'],
+  ['c5', closeContext(MIXED_ENTRY), 74, 'On finance you run a bit hot: you said 74%.'],
+  ['c6', closeContext(MIXED_ENTRY), 74, 'Your finance calls run ahead of reality: you said 74%.'],
+  ['c7', closeContext(NO_LEAN_ENTRY), 80, 'Your finance calls are a touch optimistic: you said 80%.'],
+  ['c8', closeContext(NO_LEAN_ENTRY), 80, 'Finance comes true less often than you say: you said 80%.'],
+  ['c9', closeContext(MIXED_ENTRY), 69, 'You can trust your finance numbers: they score 69.'],
+  ['c10', closeContext(NO_LEAN_ENTRY), 98, 'Your finance calls are reliable: they score 98.'],
+  ['c11', closeContext(MIXED_ENTRY), 69, 'Your finance calls are about as sure as they should be: 69.'],
+  ['c12', closeContext(NO_LEAN_ENTRY), 98, 'Your finance calls are nearly perfect: they score 98.'],
+];
+
+describe('Coach 1.3.0 — the record audit’s S1: a category with no single lean says a figure, nothing else', () => {
+  it.each(S1_SENTENCES)('drops %s, typed as a pattern: "%s"', (_id, ctx, evidence, message) => {
+    expect(verdict({ type: 'pattern', category: 'finance', message, evidence }, ctx)).toBe('dropped');
+  });
+
+  // Each shape, on each read. `both`: kept on mixed and no_lean; `no_lean`:
+  // kept on no_lean only (never mixed, whose pooled figures hide a lean).
+  const shapes = (sc: number, n: number, s: number, r: number): Array<[string, number, 'both' | 'no_lean']> => [
+    [`Finance scores ${sc}.`, sc, 'both'],
+    [`Your finance calls score ${sc}.`, sc, 'both'],
+    [`Your finance calls score ${sc} out of 100.`, sc, 'both'],
+    [`On finance, your calls score ${sc}.`, sc, 'both'],
+    [`Your finance score is ${sc}.`, sc, 'both'],
+    [`Your finance calls have a score of ${sc}.`, sc, 'both'],
+    [`Finance scores ${sc} across ${n} scored answers.`, sc, 'both'],
+    [`You have ${n} scored answers in finance.`, n, 'both'],
+    [`In finance you have ${n} scored answers so far.`, n, 'both'],
+    [`Finance has ${n} scored answers.`, n, 'both'],
+    [`Your finance calls score ${sc}. You have ${n} scored answers in finance.`, sc, 'both'],
+    ['No clear lean in finance yet.', sc, 'no_lean'],
+    ['There’s no clear lean in your finance calls.', sc, 'no_lean'],
+    [`Your finance calls show no clear lean: they score ${sc}.`, sc, 'no_lean'],
+    [`Finance shows no clear lean, with a score of ${sc}.`, sc, 'no_lean'],
+    [`On finance you said about ${s}%, and about ${r}% came true.`, s, 'no_lean'],
+    [`You said about ${s}% on finance, and ${r}% happened.`, s, 'no_lean'],
+    [`When you say about ${s}% on a finance call, it comes true about ${r}% of the time.`, s, 'no_lean'],
+  ];
+  const rows: Array<[string, string, 'kept' | 'dropped', CoachContext, number]> = [];
+  for (const [read, entry, s, r] of [
+    ['no_lean', NO_LEAN_ENTRY, 80, 78],
+    ['mixed', MIXED_ENTRY, 74, 71],
+  ] as const) {
+    for (const [message, evidence, on] of shapes(entry.calibration_score, entry.resolved, s, r)) {
+      rows.push([read, message, on === 'both' || read === 'no_lean' ? 'kept' : 'dropped', closeContext(entry), evidence]);
+    }
+  }
+  it.each(rows)('on a %s entry, "%s" is %s', (_read, message, want, ctx, evidence) => {
+    expect(verdict({ type: 'pattern', category: 'finance', message, evidence }, ctx)).toBe(want);
+  });
+
+  // Words around a shape, each a judgement or a claim the shapes leave out.
+  it.each([
+    ['no_lean', NO_LEAN_ENTRY],
+    ['mixed', MIXED_ENTRY],
+  ] as const)('drops a shape with a word added on a %s entry', (_read, entry) => {
+    const sc = entry.calibration_score;
+    for (const message of [
+      `Finance scores ${sc}, a solid result.`,
+      `Finance scores a solid ${sc}.`,
+      `Finance scores just ${sc}.`,
+      `Finance only scores ${sc}.`,
+      `Your finance calls lean both ways: they score ${sc}.`,
+      'Your finance calls are too sure in some ranges and too cautious in others.',
+      `Finance scores ${sc}. Your overall rating is 85.`,
+    ]) {
+      expect([message, verdict({ type: 'pattern', category: 'finance', message, evidence: sc }, closeContext(entry))]).toEqual([message, 'dropped']);
+    }
+  });
+
+  // A suggestion on such a card is left off (no closed set of neutral ones);
+  // one with lean words still drops the card, as on any card with no lean.
+  it.each([
+    ['no_lean', NO_LEAN_ENTRY],
+    ['mixed', MIXED_ENTRY],
+  ] as const)('leaves a suggestion off a %s card, and drops one naming a lean', (_read, entry) => {
+    const card = { type: 'pattern', category: 'finance', message: `Finance scores ${entry.calibration_score}.`, evidence: entry.calibration_score };
+    expect(verdict({ ...card, suggestion: 'Trust yourself on finance calls.' }, closeContext(entry))).toBe('suggestion off');
+    expect(verdict({ ...card, suggestion: 'Keep an eye on your finance calls.' }, closeContext(entry))).toBe('suggestion off');
+    expect(verdict({ ...card, suggestion: 'Your finance calls run overconfident.' }, closeContext(entry))).toBe('dropped');
+  });
+
+  // A card about a category with a lean, labelled with it, whose suggestion
+  // names one with no single lean: the suggestion is left off too.
+  it('leaves off a suggestion that names a category with no single lean', () => {
+    const ctx: CoachContext = {
+      ...BASE,
+      by_category: [...BASE.by_category, { ...NO_LEAN_ENTRY, category: 'work' }],
+    };
+    const card = { type: 'overconfidence', category: 'finance', message: 'When you say about 80% on a finance call, it comes true about 55% of the time.', evidence: 80 };
+    expect(verdict({ ...card, suggestion: 'Treat finance calls the way you treat your work calls.' }, ctx)).toBe('suggestion off');
+    expect(verdict({ ...card, suggestion: 'Next time a finance call feels like a sure thing, go a little lower than your gut says.' }, ctx)).toBe('kept');
+  });
+
+  // Labelled with such a category but about the whole record: judged under
+  // 'overall' (the heading rule), where no shape applies.
+  it('judges a card labelled with such a category but about the whole record under overall', () => {
+    const { client, server } = runBoth([{ type: 'pattern', category: 'finance', message: 'Your overall rating is 85.', evidence: 85 }], closeContext(MIXED_ENTRY));
+    expect(server).toEqual(client);
+    expect(client.map((i) => i.category)).toEqual(['overall']);
+  });
+
+  // An encouragement that names no category is unaffected.
+  it('leaves an encouragement that names no category alone', () => {
+    expect(verdict({ type: 'encouragement', category: 'overall', message: 'You now have 140 scored answers. Keep logging.', evidence: 140 }, closeContext(MIXED_ENTRY))).toBe('kept');
+  });
+
+  // Everything about a category with a lean, or read `close`, is judged as
+  // before the shapes (the verdicts the validators gave at c8f8fcb, compared
+  // there for these sentences typed as a pattern and as the card's own type).
+  const OVER_ENTRY = { category: 'finance' as const, resolved: 40, calibration_score: 70, mean_stated_confidence: 80, actual_rate: 0.55, direction: 'overconfident' as const };
+  const CLOSE_91 = { category: 'finance' as const, resolved: 30, calibration_score: 91, mean_stated_confidence: 74, actual_rate: 0.72, direction: 'calibrated' as const, read: 'close' as const };
+  it.each<[string, CoachContext['by_category'][number], string, string, number, 'kept' | 'dropped']>([
+    ['close', CLOSE_91, 'pattern', 'Your finance calls hit the mark: they score 91.', 91, 'kept'],
+    ['close', CLOSE_91, 'strength', 'Your finance calls are reliable: they score 91.', 91, 'kept'],
+    ['close', CLOSE_91, 'strength', 'Your finance calls run ahead of reality: you said 74%.', 74, 'dropped'],
+    ['close', CLOSE_91, 'pattern', 'Your finance calls are a touch optimistic: you said 74%.', 74, 'kept'],
+    ['over', OVER_ENTRY, 'overconfidence', 'Your finance calls run ahead of reality: you said 80%.', 80, 'kept'],
+    ['over', OVER_ENTRY, 'overconfidence', 'Your finance calls are a touch optimistic: you said 80%.', 80, 'kept'],
+    ['over', OVER_ENTRY, 'pattern', 'Finance comes true less often than you say: you said 80%.', 80, 'dropped'],
+    ['over', OVER_ENTRY, 'pattern', 'Your finance calls hit the mark: they score 70.', 70, 'kept'],
+  ])('on a %s entry, a %s… card is judged as before (%s)', (_name, entry, type, message, evidence, want) => {
+    expect(verdict({ type, category: 'finance', message, evidence }, closeContext(entry))).toBe(want);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Change said in other words (the record audit's S2)
+// ---------------------------------------------------------------------------
+
+describe('Coach 1.3.0 — the record audit’s S2: change words with no drift, dropped', () => {
+  // The audit's seven sentences (adv.js t1, t4, t6 to t9, t11), kept by both
+  // until these words joined CHANGE_TIME_WORDS.
+  it.each<Row>([
+    P('t1', 'Health has been on a roll: it scores 88.', 88),
+    P('t4', 'Health has picked up: it scores 88.', 88),
+    P('t6', 'Your health calls are more accurate than they were: they score 88.', 88),
+    P('t7', 'Health has made real progress and scores 88.', 88),
+    P('t8', 'Health, once shaky, scores 88.', 88),
+    P('t9', 'Health has settled down and scores 88.', 88),
+    P('t11', 'Finance has cooled off and scores 70.', 70, BASE, 'pattern', 'finance'),
+  ])('%s', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // Their plain inflections, and a few of their kind.
+  it.each<Row>([
+    P('on such a roll', 'Your health calls are on such a roll, scoring 88.', 88),
+    P('a hot streak', 'Health is on a hot streak: it scores 88.', 88),
+    P('picks up', 'Health picks up: it scores 88.', 88),
+    P('picking up', 'Health is picking up, scoring 88.', 88),
+    P('made progress', 'Health has made progress and scores 88.', 88),
+    P('real progress', 'Health shows real progress: it scores 88.', 88),
+    P('progressing', 'Your health calls are progressing: they score 88.', 88),
+    P('made strides', 'Health has made strides: it scores 88.', 88),
+    P('making headway', 'Health is making headway, scoring 88.', 88),
+    P('once wobbly', 'Health, once wobbly, scores 88.', 88),
+    P('once your weak spot', 'Health was once your weak spot; it scores 88.', 88),
+    P('settles down', 'Health settles down and scores 88.', 88),
+    P('settling in', 'Health is settling in: it scores 88.', 88),
+    P('calmed down', 'Health has calmed down, scoring 88.', 88),
+    P('more accurate than before', 'Your health calls are more accurate than before: they score 88.', 88),
+    P('less shaky than they used to be', 'Your health calls are less shaky than they used to be: they score 88.', 88),
+    P('more accurate than ever', 'Your health calls are more accurate than ever: they score 88.', 88),
+    P('bounced back', 'Health has bounced back: it scores 88.', 88),
+    P('recovered', 'Health has recovered and scores 88.', 88),
+    P('stabilised', 'Health has stabilised at 88.', 88),
+    P('previously', 'Health previously ran off; it scores 88.', 88),
+    P('cooling off', 'Finance is cooling off: it scores 70.', 70, BASE, 'pattern', 'finance'),
+    P('slumped', 'Finance has slumped to 70.', 70, BASE, 'pattern', 'finance'),
+    P('plateaued', 'Finance has plateaued at 70.', 70, BASE, 'pattern', 'finance'),
+  ])('%s', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // With a cleared drift said the way it went, the same words are kept.
+  it.each<Row>([
+    P('picked up, with the drift', 'Your health calls have picked up, improving by 12 points.', 12, WITH_DRIFT, 'pattern', 'health', 'kept'),
+    P('on a roll, with the drift', 'Health is on a roll: your health calls improved by 12 points.', 12, WITH_DRIFT, 'pattern', 'health', 'kept'),
+    P('more accurate than they were, with the drift', 'Your health calls are more accurate than they were: they improved by 12 points.', 12, WITH_DRIFT, 'pattern', 'health', 'kept'),
+  ])('%s', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // "once" as a conjunction claims no change.
+  it('keeps "once you reach 20 scored answers" in an encouragement', () => {
+    expect(verdict(P('', 'Keep logging social calls: once you reach 20 scored answers, its score shows.', 12, BASE, 'encouragement', 'social', 'kept')[1], BASE)).toBe('kept');
+  });
+
+  // Round 2's six honest sentences (h1, h2, h3, h4, e1, e2 above) still stand;
+  // pinned again here beside the new words.
+  it.each<Row>([
+    P('h1', 'Your health calls improved by 12 points: they score 88.', 12, WITH_DRIFT, 'strength', 'health', 'kept'),
+    P('h2', 'Your Monday answers are your trickiest: they score 58.', 58, WITH_DAY, 'pattern', 'overall', 'kept'),
+    P('h3', 'Health scores 88, better than finance at 70.', 88, BASE, 'strength', 'health', 'kept'),
+    P('h4', 'When you say about 80% on a finance call, it comes true about 55% of the time.', 80, BASE, 'overconfidence', 'finance', 'kept', 'Next time a finance call feels like a sure thing, go a little lower than your gut says.'),
+    P('e1', 'You now have 140 scored answers. Keep logging.', 140, BASE, 'encouragement', 'overall', 'kept'),
+    P('e2', 'Keep logging social calls: you have 12 scored answers so far.', 12, BASE, 'encouragement', 'social', 'kept'),
+  ])('%s still kept', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // A deliberate over-drop, pinned like "this week": "progress" in an
+  // encouragement about counts reads as a change the context can't back.
+  it('drops "making progress" in an encouragement (deliberate over-drop)', () => {
+    expect(verdict(P('', 'You are making progress: you have 12 scored answers in social so far.', 12, BASE, 'encouragement', 'social')[1], BASE)).toBe('dropped');
+  });
+});

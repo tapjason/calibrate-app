@@ -106,6 +106,12 @@
 //     day, a month or a season always drops it; a single weekday only where
 //     it is the citable weakest day, said as its weakest. The word lists are
 //     shared with contract.ts, text for text (coachThresholds.test.ts).
+//   - 1.3.0, the record audit's S1 and S2: an insight about a category whose
+//     read is `mixed` or `no_lean` is held to an allow-list of sentence
+//     shapes (NEUTRAL_SHAPES: its score, its count; NEUTRAL_SHAPES_NO_LEAN,
+//     for `no_lean` only: "no clear lean", said beside happened), its
+//     suggestion left off; the change and time words take "on a roll",
+//     "picked up", "made real progress", "once shaky" and their kind.
 
 import { driftClearsLuck, weekdayClearsLuck } from '@/engine/patternLuck';
 import {
@@ -1519,15 +1525,23 @@ const STILL_AFTER = String.raw`(?:${OVER_CORE}|${UNDER_CORE}|(?:(?:a\s+bit|a\s+l
  * up, overtaken, first or second half, this/last/past week, month or year;
  * up from, down from, gone from, went from, "from … to"; started, started
  * out, began, when you started, as before. "Better" or "worse" alone are not
- * on it: a comparison of two categories' scores stays. Deliberate
- * over-drops, pinned: "this week" in an encouragement.
+ * on it: a comparison of two categories' scores stays. Since the record
+ * audit's S2 (1.3.0): on a roll, a hot or cold streak, picked up, progress in
+ * any form, made strides or headway, settled down, cooled or calmed off or
+ * down, bounced back, rebound, recover, level off, even out, stabilise,
+ * regress, deteriorate, backslide, slump, plateau, formerly, previously, in
+ * the past; "more accurate than they were" ("more" or "less" and a word, as
+ * an "-er" word, than before, earlier, ever, or it, they or you was, were,
+ * did or used to); "once" before a word that describes ("once shaky", "once
+ * your weak spot"), never "once you" or "once your … reach". Deliberate
+ * over-drops, pinned: "this week" and "making progress" in an encouragement.
  */
 export const CHANGE_TIME_WORDS = new RegExp(
   [
     CHANGE_WORD.source,
     String.raw`\b${BECOMING}\s+(?:[a-z']+\s+){0,2}${COMPARATIVE}\b`,
     String.raw`\bfor\s+the\s+(?:better|worse)\b`,
-    String.raw`\b(?:[a-z]+er|worse)\s+than\s+(?:before|earlier|it\s+(?:was|used\s+to\s+be)|they\s+were|you\s+used\s+to)\b`,
+    String.raw`\b(?:[a-z]+er|worse|(?:more|less)\s+[a-z]+)\s+than\s+(?:before|earlier|ever|(?:it|they|you)\s+(?:was|were|did|used\s+to(?:\s+be)?))\b`,
     String.raw`\b(?:lately|recent|recently|these\s+days|nowadays|used\s+to|any\s?more|no\s+longer|at\s+first|early\s+on|newer|older|latest|over\s+time|(?:un)?stead(?:y|ier|iest|ily|ied|ies|ying|iness))\b`,
     String.raw`\b(?:is|are)\s+now\b|'(?:s|re)\s+now\b|\bnow\s+your\b|\bnow\s+at\b|\d\s?%?\s+now\b`,
     String.raw`\bnow\s+${NOW_VERB}\b`,
@@ -1535,6 +1549,11 @@ export const CHANGE_TIME_WORDS = new RegExp(
     String.raw`\b(?:on\s+the\s+(?:rise|up|mend)|up[\s-]?swing|down[\s-]?swing|turn[\s-]?around|(?:come|came|comes|coming)\s+a\s+long\s+way|(?:pull|pulls|pulled|pulling)\s+ahead|(?:fall|falls|fell|fallen|falling)\s+behind|(?:catch|catches|caught|catching)\s+up|overt(?:ake|akes|aken|ook|aking)|(?:first|second)\s+half|(?:this|last|past|previous)\s+(?:week|month|year))\b`,
     String.raw`\b(?:up|down)\s+from\b|\b(?:gone|went|going|goes)\s+from\b|\bfrom\s+(?:[a-z0-9%'.-]+\s+){1,3}to\s+[a-z0-9]`,
     String.raw`\b(?:started(?:\s+out)?|starting\s+out|began|begun|as\s+before)\b|\bwhen\s+you\s+(?:started|began|first)\b`,
+    // The record audit's S2 (1.3.0).
+    String.raw`\bon\s+(?:a|such\s+a)\s+roll\b|\b(?:hot|cold|winning|losing)\s+streak\b|\b(?:pick|picks|picked|picking)\s+up\b|\bprogress\w*|\b(?:make|makes|made|making)\s+(?:(?:real|some|good|great|solid|steady|big|huge|clear)\s+)?(?:strides|headway)\b`,
+    String.raw`\b(?:settle|settles|settled|settling)\s+(?:down|in)\b|\b(?:cool|cools|cooled|cooling|calm|calms|calmed|calming)\s+(?:off|down)\b`,
+    String.raw`\b(?:bounc(?:e|es|ed|ing)\s+back|rebound\w*|recover\w*|level(?:s|led|ed|ling|ing)?\s+off|even(?:s|ed|ing)?\s+out|stabili[sz]\w*|regress\w*|deteriorat\w*|backslid\w*|slump\w*|plateau\w*|formerly|previously|in\s+the\s+past)\b`,
+    String.raw`\bonce\s+(?:(?:a\s+bit|a\s+little|quite|very|so|pretty|rather|fairly|somewhat|really|much|far)\s+)?(?:shaky|wobbly|unsteady|uneven|erratic|patchy|spotty|rough|rocky|messy|sloppy|scattered|poor|weak|bad|worse|off|behind|ahead|strong|solid|good|better|great|sharp|steady|close|far|loose|tight|too|over[\s-]?confident|under[\s-]?confident|overly|a\s+(?:weak|strong|sore|soft|blind)\s+spot|(?:your|the)\s+(?:weak|strong|best|worst|shak|trick)\w*)\b`,
   ].join('|'),
 );
 
@@ -1890,6 +1909,103 @@ function isWholeSentence(suggestion: string): boolean {
   return SENTENCE_VERB.test(scan) || new RegExp(DISCLAIMERS.source).test(scan);
 }
 
+// --- A category with no single lean (1.3.0, the record audit's S1): what may
+// be said about one is an allow-list of sentence shapes, not a deny-list of
+// words. The same text in both validators, src/ai/coachValidate.ts and
+// supabase/functions/coach/contract.ts (coachThresholds.test.ts compares
+// the block and the two lists).
+
+/** The nouns a category's calls go by in a shape: "your finance calls". */
+const NEUTRAL_NOUN = String.raw`(?:calls|predictions|answers|forecasts|numbers|guesses)`;
+/** Who a shape is about: the category ("@"), its calls, or a pronoun for them. */
+const NEUTRAL_SUBJECT = String.raw`(?:@|your @ ${NEUTRAL_NOUN}|they|it)`;
+/** A count as the app shows one: "32 scored answers". */
+const NEUTRAL_COUNT = String.raw`# (?:scored |answered |resolved )?(?:answers|predictions|calls)`;
+/** "you have", "you've", "you've got". */
+const NEUTRAL_HAVE = String.raw`you(?: have|'ve)(?: got)?`;
+
+/**
+ * What may be said about a category whose `read` is `mixed` or `no_lean`
+ * (and, on the server with WITHHOLD_UNREAD_CALIBRATED on, a `calibrated` one
+ * past MIN_N_CATEGORY with no `read`, held as `mixed`): its score, its count,
+ * or both, said plainly, and no word that judges it. Read sentence by
+ * sentence on neutralSentences' form: "@" the category, "#" a number, "#%" a
+ * percentage. The audit found the close, match and lean deny-lists kept
+ * paraphrases ("hit the mark", "trustworthy", "a touch optimistic", "nearly
+ * perfect"); an allow-list has none to miss.
+ */
+export const NEUTRAL_SHAPES = new RegExp(
+  [
+    // "Finance scores 69.", "Your finance calls score 69 out of 100.", "They score 69."
+    String.raw`^${NEUTRAL_SUBJECT} scores? #(?: out of #)?$`,
+    // "On finance, your calls score 69."
+    String.raw`^(?:in|on|for) @ (?:your ${NEUTRAL_NOUN}|you) scores? #(?: out of #)?$`,
+    // "Your finance score is 69.", "Finance's score is 69."
+    String.raw`^(?:your @ score|@'s score|your score (?:in|on|for) @) is #(?: out of #)?$`,
+    // "Your finance calls have a score of 69."
+    String.raw`^${NEUTRAL_SUBJECT} (?:has|have) a score of #(?: out of #)?$`,
+    // "Finance scores 69 across 32 scored answers."
+    String.raw`^${NEUTRAL_SUBJECT} scores? # (?:across|from|over|on|in) (?:your )?${NEUTRAL_COUNT}$`,
+    // "You have 32 scored answers in finance.", "In finance you have 32 scored answers so far."
+    String.raw`^${NEUTRAL_HAVE} ${NEUTRAL_COUNT} (?:in|on|for) @(?: so far)?$`,
+    String.raw`^(?:in|on|for) @ ${NEUTRAL_HAVE} ${NEUTRAL_COUNT}(?: so far)?$`,
+    // "You have 32 scored finance answers.", "Finance has 32 scored answers."
+    String.raw`^${NEUTRAL_HAVE} # (?:scored |answered |resolved )?@ (?:answers|predictions|calls)(?: so far)?$`,
+    String.raw`^@ has ${NEUTRAL_COUNT}(?: so far)?$`,
+  ].join('|'),
+);
+
+/**
+ * And for `no_lean` only, never `mixed` (whose pooled figures hide a lean) nor
+ * an entry held as `mixed`: "no clear lean" said plainly, and what was said
+ * beside what happened, which the other rules still hold to the chart's 5
+ * points (CLOSE_TO_SAID_POINTS).
+ */
+export const NEUTRAL_SHAPES_NO_LEAN = new RegExp(
+  [
+    // "No clear lean in finance yet.", "There's no clear lean in your finance calls."
+    String.raw`^(?:there's |there is )?no clear lean (?:in|on|for) (?:@|your @ ${NEUTRAL_NOUN})(?: yet| so far)?(?: with a score of #)?$`,
+    // "Your finance calls show no clear lean.", "Finance shows no clear lean, with a score of 61."
+    String.raw`^${NEUTRAL_SUBJECT} (?:shows?|has|have) no clear lean(?: yet| so far)?(?: with a score of #)?$`,
+    // "On finance you said about 71%, and about 66% came true."
+    String.raw`^(?:on|in|for) (?:@|your @ ${NEUTRAL_NOUN}) you said (?:about )?#% and (?:about )?#% (?:came true|happened)$`,
+    String.raw`^you said (?:about )?#% (?:on|in|for) (?:@|your @ ${NEUTRAL_NOUN}) and (?:about )?#% (?:came true|happened)$`,
+    // The prompt's lean shape: "When you say about 71% on a finance call, it comes true about 66% of the time."
+    String.raw`^when you say (?:about )?#% on an? @ (?:call|prediction) it comes true (?:about )?#% of the time$`,
+  ].join('|'),
+);
+
+/**
+ * A message as the shapes read it: the scan form, every number "#" (with its
+ * unit, "#%"), the words of `categories` "@", split into sentences at . ! ? ;
+ * : and line breaks, every other mark a space, spaces collapsed.
+ */
+function neutralSentences(message: string, categories: ReadonlySet<string>): string[] {
+  let text = scanForm(message)
+    .replace(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g, '#')
+    .replace(/#\s?(?:%|percent\b|per cent\b|pct\b)/g, '#%');
+  for (const category of CATEGORIES) {
+    if (categories.has(category)) text = text.replace(new RegExp(CATEGORY_WORDS[category].source, 'g'), '@');
+  }
+  return text
+    .split(/[.!?;:\n]+/)
+    .map((s) => s.replace(/[^a-z#%@']+/g, ' ').replace(/\s+/g, ' ').trim())
+    .filter((s) => s.length > 0);
+}
+
+/**
+ * Whether a message says only what may be said about the categories it is
+ * about that have no single lean (`reads`: each one's `mixed` or `no_lean`):
+ * every sentence one of NEUTRAL_SHAPES, or of NEUTRAL_SHAPES_NO_LEAN where
+ * every one of them reads `no_lean`. Another category named in a sentence
+ * stays a word, so that sentence fits no shape.
+ */
+function saysOnlyAFigure(message: string, reads: ReadonlyMap<string, 'mixed' | 'no_lean'>): boolean {
+  const noLean = [...reads.values()].every((r) => r === 'no_lean');
+  const sentences = neutralSentences(message, new Set(reads.keys()));
+  return sentences.length > 0 && sentences.every((s) => NEUTRAL_SHAPES.test(s) || (noLean && NEUTRAL_SHAPES_NO_LEAN.test(s)));
+}
+
 // ---------------------------------------------------------------------------
 // One insight
 // ---------------------------------------------------------------------------
@@ -1977,6 +2093,19 @@ function judgeInsight(
   // says so, which is neither a lean nor `calibrated`, so lean, comparison,
   // close, no-lean and miss words about it all drop (design §3.3, leanOf).
   const leanOf = (s: CategoryEntry): string => (s.read === 'mixed' ? 'mixed' : s.direction);
+  // A category with no single lean (1.3.0, the record audit's S1): one whose
+  // read is `mixed` or `no_lean`.
+  const noSingleLean = (categories: Iterable<string>): Map<string, 'mixed' | 'no_lean'> => {
+    const out = new Map<string, 'mixed' | 'no_lean'>();
+    for (const c of categories) {
+      const s = stats.get(c);
+      if (s === undefined) continue;
+      if (leanOf(s) === 'mixed') out.set(c, 'mixed');
+      else if (s.direction === 'calibrated' && s.read === 'no_lean') out.set(c, 'no_lean');
+    }
+    return out;
+  };
+
   if (want !== null) {
     const s = label === null ? undefined : stats.get(label);
     if (label === null || !pastGate(label) || s === undefined || leanOf(s) !== want) return null;
@@ -2188,14 +2317,30 @@ function judgeInsight(
     }
   }
 
+  // A category with no single lean (1.3.0, the record audit's S1), the card
+  // about one by the label it ends up with or a category its message names:
+  // kept only if its message says a figure plainly and nothing else
+  // (saysOnlyAFigure). The rules above still hold it (its numbers, said
+  // beside happened within 5 points). Its suggestion, or one that names such
+  // a category, is left off below: there is no closed set of neutral ones.
+  const messageAbout = new Set<string>(mentions.filter((m) => m.index < message.length).map((m) => m.category));
+  if (label !== null) messageAbout.add(label);
+  const shapes = noSingleLean(messageAbout);
+  if (shapes.size > 0 && !saysOnlyAFigure(message, shapes)) return null;
+
   // A suggestion that holds a number or points the wrong way for the card's
-  // lean (2026-12-02), isn't a whole sentence, or is generic (1.1.3) is left
-  // off and the card kept: judged again without it, so the card shown passes
-  // on its message alone (its heading too). Only after every rule above: a
+  // lean (2026-12-02), isn't a whole sentence, is generic (1.1.3), or is about
+  // a category with no single lean (1.3.0, S1: on its card, or naming one) is
+  // left off and the card kept: judged again without it, so the card shown
+  // passes on its message alone (its heading too). Only after every rule above: a
   // suggestion whose words break one has dropped the card already.
   if (
     suggestion !== undefined &&
-    (numbered || pointsTheWrongWay(suggestion, want) || !isWholeSentence(suggestion) || isGenericSuggestion(suggestion, type))
+    (numbered ||
+      pointsTheWrongWay(suggestion, want) ||
+      !isWholeSentence(suggestion) ||
+      isGenericSuggestion(suggestion, type) ||
+      noSingleLean(about).size > 0)
   ) {
     return judgeInsight({ ...raw, suggestion: undefined }, context, stats, figures, relabelled);
   }

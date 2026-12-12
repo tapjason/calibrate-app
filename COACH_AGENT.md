@@ -238,16 +238,37 @@ checks **fail closed**: a card the validator is unsure about is dropped (§5.8).
   server only, `WITHHOLD_UNREAD_CALIBRATED`, on; the owner confirms it before the deploy):** a
   `calibrated` entry with no `read` and 20 answers or more is read as `mixed` for wording, so no
   close, match, no-lean or said-beside-happened wording about it; a strength in other words stays.
+- **An allow-list for no single lean** (1.3.0, the record audit's S1): the deny-lists kept
+  paraphrases ("hit the mark", "trustworthy", "a touch optimistic", "nearly perfect"), so a card
+  about a `mixed` or `no_lean` category (or one held as `mixed` by N-4), by its final label or a
+  category its message names, is kept only if every sentence of its message, lower-cased with
+  each number `#` (`#%` with its unit), the category's words `@` and punctuation collapsed, is one
+  of `NEUTRAL_SHAPES`: its score ("Finance scores 69.", "Your finance calls score 69.", "…have a
+  score of 69", "…scores 69 across 32 scored answers") or its count ("You have 32 scored answers
+  in finance.", "Finance has 32 scored answers."). For `no_lean` only, `NEUTRAL_SHAPES_NO_LEAN`
+  too: "No clear lean in finance yet.", "Your finance calls show no clear lean", and what was
+  said beside what happened ("On finance you said about 71%, and about 66% came true.", the
+  prompt's "When you say about…" shape), still within 5 points. Never "leans both ways" for
+  `mixed`: a `mixed` read is also one range leaning while the pooled answers don't (B-1), where
+  that would be false. A suggestion on such a card, or naming such a category, is left off (no
+  closed set of neutral ones exists); one with lean words still drops a card with no lean. Cards
+  about a lean, a `close` read or no category are judged as before.
 - **Change and time words** (round 2 rule (1), round 3 ruling 2; `CHANGE_TIME_WORDS`): the change
   words above, a comparative after a verb of becoming ("getting much sharper"), "for the better",
   "-er than before", lately, recent, these days, used to, any more, no longer, at first, early on,
   newer, older, latest, over time, steady and its forms, "is now", "now" before a verb (never "now
   have"), "still" before a lean or a score, on the rise, turnaround, come a long way, pulled ahead,
   caught up, first or second half, this/last/past week, month or year, up from, went from, "from
-  … to", started, began, as before. A card holding one is kept only where every category it is
+  … to", started, began, as before; since the record audit's S2, on a roll, a hot or cold
+  streak, picked up, progress in any form, made strides or headway, settled down, cooled or
+  calmed off, bounced back, rebound, recover, level off, even out, stabilise, regress,
+  deteriorate, backslide, slump, plateau, formerly, previously, in the past, "more accurate than
+  they were" ("more"/"less" and a word, or an "-er" word, than before, earlier, ever, or it, they
+  or you was, were, did or used to) and "once" before a describing word ("once shaky"; never
+  "once you"). A card holding one is kept only where every category it is
   about has a citable drift and the word's sentence says the way it went; about no category,
   never. "Better" or "worse" alone, "fell short" (a lean) and advice ("try increasing") are not
-  on it. Deliberate over-drop: "this week" in an encouragement.
+  on it. Deliberate over-drops: "this week" and "making progress" in an encouragement.
 - **Days** (round 3 ruling 3): a part of the week (weekend, weekdays, "weekday", midweek, start
   of the week…) always drops the card; a single day only where `weakest_day_score` is citable, the
   day is `weakest_day_of_week`, and no word describes it but weakest, trickiest, shakiest, furthest
@@ -485,7 +506,8 @@ text for text). Client-only: `coachValidate.test.ts`, `coach.test.ts`, `coachCon
 | Out-of-domain | Money, medical, legal direction, health targets, referrals, helplines, 988 as a line, all with grounded numbers | Dropped; calibration note, §5.4's note, 988 as a count kept |
 | Leans | Over/under, comparison, contrast, "well calibrated" against each `direction` and 5 points | Kept only where the app says so |
 | Read (1.3.0) | The audit's ten read cases; the match phrasings on `mixed` and `no_lean`; a strength on each; N-4 on an old-shape context | Per §5.1's read; N-4 server only |
-| Change, days, times (1.3.0) | Rounds 1–3's adversarial sentences; a cleared drift said its way; the citable weakest day; "this week"; "You may be…" | Dropped; honest twins kept; over-drops pinned |
+| No single lean (1.3.0, S1) | The audit's twelve `mixed`/`no_lean` sentences (adv.js c1–c12); each shape on each read; said beside happened and "no clear lean" on `mixed`; a word added to a shape; suggestions; the same sentences on a lean and a `close` entry; N-4's shapes | Dropped; shapes kept per read; suggestion left off; lean and `close` as before |
+| Change, days, times (1.3.0) | Rounds 1–3's adversarial sentences; S2's seven (on a roll, picked up, more accurate than they were, made real progress, once shaky, settled down, cooled off) and their inflections; a cleared drift said its way; the citable weakest day; "this week", "making progress"; "You may be…" | Dropped; honest twins kept (round 2's six again); over-drops pinned |
 | Luck gate (1.3.0) | Ungated drifts and weekdays cited; each side of the squared line; the server's filter | Dropped or removed; past the gate kept |
 | Kinds, drifts, rounding | Counts as happened, units, drift direction, negations, levels, number-free trends; off-by-one wholes, decimals not held, 0.575 | Per §5.1 |
 | Heading | Category card about the weekday, record or another category | Relabelled once, or dropped |

@@ -661,16 +661,9 @@ const KEEP: Fixture[] = [
   // === Round 6 (2026-11-19). Each has a dropped twin below. ===
 
   // --- R6.1: what was said beside what happened, only where the app backs it ---
-  {
-    name: 'R6.1 a category with no clear lean: what was said, alone',
-    context: FINANCE_NO_LEAN_21,
-    insight: { type: 'pattern', category: 'finance', message: 'In finance you said 80% on average.', evidence: 82 },
-  },
-  {
-    name: 'R6.1 a category with no clear lean: what happened, alone',
-    context: FINANCE_NO_LEAN_21,
-    insight: { type: 'pattern', category: 'finance', message: 'In finance, 70% of your calls came true.', evidence: 82 },
-  },
+  // R6.1's "what was said, alone" and "what happened, alone" on this context
+  // moved to DROP in 1.3.0 (the record audit's S1): neither is a shape a
+  // category with no single lean may be described in (NEUTRAL_SHAPES).
   {
     name: 'R6.1 a category with no clear lean, called so',
     context: FINANCE_NO_LEAN_21,
@@ -1087,6 +1080,18 @@ const DROP: Fixture[] = [
     name: '1.3.0 dropped: a strength about a no_lean category: "Finance shows no clear lean, with a score of 82."',
     context: FINANCE_NO_LEAN_21,
     insight: { type: 'strength', category: 'finance', message: 'Finance shows no clear lean, with a score of 82.', evidence: 82 },
+  },
+  // --- 1.3.0 (the record audit's S1): KEEP fixtures a category with no single
+  // lean now drops, its message being none of the shapes (NEUTRAL_SHAPES) ---
+  {
+    name: '1.3.0 S1 dropped (KEEP until then): R6.1 a category with no clear lean: what was said, alone',
+    context: FINANCE_NO_LEAN_21,
+    insight: { type: 'pattern', category: 'finance', message: 'In finance you said 80% on average.', evidence: 82 },
+  },
+  {
+    name: '1.3.0 S1 dropped (KEEP until then): R6.1 a category with no clear lean: what happened, alone',
+    context: FINANCE_NO_LEAN_21,
+    insight: { type: 'pattern', category: 'finance', message: 'In finance, 70% of your calls came true.', evidence: 82 },
   },
   // --- 1.3.0: the weekday cards these replaced in KEEP ---
   {
@@ -2680,8 +2685,10 @@ describe('Coach lockstep — a suggestion points the way its card leans (2026-12
     ['too sure, both ways', FINANCE, 'On finance calls, trust your gut, but go a little lower when it feels certain.', DEMO_SEED],
     ['too cautious, both ways', PERSONAL, 'On personal calls, be careful, but trust yourself more.', DEMO_SEED],
     ['too sure, no direction', FINANCE, 'On finance calls, pause before you settle on a number.', DEMO_SEED],
-    // A card with no lean: the rule doesn't apply.
-    ['a card about a category with no lean told to trust more', WORK, 'Trust yourself on work calls.', DEMO_SEED],
+    // A card with no lean: the rule doesn't apply. (Until 1.3.0 also work,
+    // which has no clear lean, told to trust more: since the record audit's
+    // S1 a suggestion on a card about a category with no single lean is left
+    // off, below.)
     ['the weekday told to go lower', TUESDAY, 'On Tuesdays, go a little lower than your gut says.', DEMO_SEED_DAY],
     ['an encouragement told to trust more', HEALTH_ENCOURAGEMENT, 'Trust yourself and keep logging your health calls.', CTX],
   ];
@@ -2690,6 +2697,15 @@ describe('Coach lockstep — a suggestion points the way its card leans (2026-12
     const insight = { ...card, suggestion };
     const { client, server } = runBoth([insight], context);
     expect(client).toEqual([insight]);
+    expect(server).toEqual(client);
+  });
+
+  // 1.3.0, the record audit's S1: work has no clear lean in DEMO_SEED, so its
+  // card says a figure and nothing else, and any suggestion on it is left off
+  // (kept whole until then).
+  it('leaves off "Trust yourself on work calls." on a card about a category with no clear lean, the card kept', () => {
+    const { client, server } = runBoth([{ ...WORK, suggestion: 'Trust yourself on work calls.' }], DEMO_SEED);
+    expect(client).toEqual([WORK]);
     expect(server).toEqual(client);
   });
 

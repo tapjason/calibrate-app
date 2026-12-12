@@ -3,8 +3,8 @@
 // has zero knowledge that notifications exist; that one-way dependency keeps
 // the offline core loop functional even when this module is absent or broken.
 // (authStore calls two functions here: dismissDeliveredNotifications after a
-// wipe, dismissDeliveredReminderWords on sign-out; nothing at this module's
-// top level reads a store.)
+// wipe, dismissDeliveredReminderWords on leaving an account, sign-out
+// included; nothing at this module's top level reads a store.)
 //
 // A due-day reminder reads "Your prediction from Nov 6 · You said 70%", or
 // "Ship the beta · You said 70%" when the person has turned the words on in
@@ -1050,7 +1050,7 @@ export async function initNotifications(): Promise<void> {
     const lockOn = !prev.appLock && state.appLock;
     const wordsGone = remindersShowWords(prev) && !remindersShowWords(state);
     if (lockOn) void dismissDeliveredForLock();
-    else if (wordsGone) void dismissDeliveredReminderWords();
+    else if (wordsGone) void dismissDelivered(mayShowWords);
     // Permission granted while the app runs: the person allowed notifications
     // in iOS Settings, which the Notifications switch sends them to once iOS
     // has said no (the owner's note #54), and came back, where
@@ -1129,25 +1129,37 @@ function mayShowWords(data: Record<string, unknown> | null | undefined): boolean
 }
 
 /**
- * Take off the lock screen and Notification Center the delivered reminders
- * that may show a prediction's words (this build's while the words were on,
- * D87, and an older build's), and leave the rest (security review,
- * 2026-11-18). For sign-out, the words turned off and the app lock turned on:
- * a reminder already delivered kept the words those changes were meant to
- * hide. Never throws.
+ * What leaving an account and the app lock switched on take off the lock
+ * screen and Notification Center: a delivered reminder that may show a
+ * prediction's words (`mayShowWords`), and a delivered digest that announces
+ * the week (`recap`, 1.3.0 B2), which may show the week's outcome counts. A
+ * plain digest (the open count) and the trial notice stay.
  */
-export async function dismissDeliveredReminderWords(): Promise<void> {
-  await dismissDelivered(mayShowWords);
+function wordsOrWeekRecap(data: Record<string, unknown> | null | undefined): boolean {
+  return mayShowWords(data) || isWeekRecapDigest(data);
 }
 
 /**
- * For the app lock switched on: what `dismissDeliveredReminderWords` takes
- * off, and a delivered digest that announces the week (`recap`, 1.3.0 B2),
- * which may show the week's outcome counts. A plain digest (the open count)
- * and the trial notice stay. Never throws.
+ * For leaving an account (authStore: sign-out, an expired session, another
+ * account): the delivered reminders that may show a prediction's words (this
+ * build's while the words were on, D87, and an older build's; security
+ * review, 2026-11-18), and since 1.3.0 a delivered digest that announces the
+ * week (the policy audit, 2026-12-12): the account's data leaves the phone,
+ * and so do its words and its week's outcome counts on the lock screen. The
+ * pending digests are planned again from the next account's data by
+ * digest.ts's watcher. The name is older than the digest; the words switch
+ * turned off takes the words alone. Never throws.
+ */
+export async function dismissDeliveredReminderWords(): Promise<void> {
+  await dismissDelivered(wordsOrWeekRecap);
+}
+
+/**
+ * For the app lock switched on: the same as leaving an account
+ * (`wordsOrWeekRecap`). Never throws.
  */
 export async function dismissDeliveredForLock(): Promise<void> {
-  await dismissDelivered((data) => mayShowWords(data) || isWeekRecapDigest(data));
+  await dismissDelivered(wordsOrWeekRecap);
 }
 
 /** Dismiss every delivered notification `shouldGo` picks. Never throws. */

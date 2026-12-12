@@ -922,6 +922,32 @@ describe('validateOutput — ruling N-4, a calibrated category from a build befo
     const card = { type: 'overconfidence', category: 'finance', message: 'When you say about 80% on a finance call, it comes true about 55% of the time.', evidence: 80 };
     expect(validateOutput({ insights: [card], safe: true }, OLD).insights).toEqual([card]);
   });
+
+  // 1.3.0, the record audit's S1: held as `mixed`, such a category says a
+  // figure plainly and nothing else (NEUTRAL_SHAPES), its suggestion left off.
+  // With N-4 off, it is judged as the app's validator judges it.
+  it.each([
+    'Your work calls score 88.',
+    'Work scores 88 across 30 scored answers.',
+    'You have 30 scored answers in work.',
+  ])('with it on, keeps the neutral shape "%s"', (message) => {
+    const card = { type: 'pattern', category: 'work', message, evidence: message.includes('answers in') ? 30 : 88 };
+    expect(validateOutput({ insights: [card], safe: true }, OLD).insights).toEqual([card]);
+    const withSuggestion = { ...card, suggestion: 'Trust yourself on work calls.' };
+    expect(validateOutput({ insights: [withSuggestion], safe: true }, OLD).insights).toEqual([card]);
+    expect(validateOutput({ insights: [withSuggestion], safe: true }, OLD, false).insights).toEqual([withSuggestion]);
+  });
+
+  it.each([
+    'Your work calls hit the mark: they score 88.',
+    'Your work numbers are trustworthy: they score 88.',
+    'Your work calls are reliable: they score 88.',
+    'Your work calls are nearly perfect: they score 88.',
+  ])('with it on, drops "%s"; with it off, keeps it', (message) => {
+    const card = { type: 'pattern', category: 'work', message, evidence: 88 };
+    expect(validateOutput({ insights: [card], safe: true }, OLD).insights).toEqual([]);
+    expect(validateOutput({ insights: [card], safe: true }, OLD, false).insights).toEqual([card]);
+  });
 });
 
 describe('SYSTEM_PROMPT — 1.3.0', () => {
@@ -935,6 +961,10 @@ describe('SYSTEM_PROMPT — 1.3.0', () => {
     ['change and time words only with a drift', /or speak of a\ntime \("lately", "recent", "these days", "used to", "now", "still", "started", "this week"\), only\nfor a category whose drift is in the data, said the way it went; never for the person overall\./],
     ['a strength only where read is close or not given', /a "strength" only where its read is "close" or not given/],
     ['well calibrated only where read is close or not given', /only when the direction is "calibrated", its read is "close" or not given, and/],
+    [
+      'only a figure for a category with no single lean (the record audit’s S1)',
+      /For a category whose read is "mixed" or "no_lean", say only its score, its count or \(for "no_lean"\)\n"no clear lean" or what was said beside what happened, in plain words, with no word that judges it\./,
+    ],
   ])('says %s', (_name, pattern) => {
     expect(SYSTEM_PROMPT).toMatch(pattern);
   });

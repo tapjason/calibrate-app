@@ -28,8 +28,9 @@
 //
 // When: at launch (initDigest); on every return to the front; on any change
 // of the answered list (an answer, a correction, a deletion, a pull) or of the
-// open count; on the digest's day or time, either switch, the permission and
-// the app lock (the next digest's body follows the lock). Changes are gathered
+// open list (a log, an edited due date); on the digest's day or time, the
+// due-day reminder time, either switch, the permission and the app lock (the
+// next digest's body follows the lock). Changes are gathered
 // for about a second (DIGEST_DEBOUNCE_MS), so "Answer all 5" plans once, and
 // a plan waiting when the app leaves the front runs at once, so a change made
 // just before is never lost. Plans never overlap: a change during one runs
@@ -446,12 +447,18 @@ async function registerCategory(api: DigestNotificationsApi): Promise<void> {
   }
 }
 
-/** What a plan reads from the settings: a change to any of them asks for one. */
+/**
+ * What a plan reads from the settings: a change to any of them asks for one.
+ * The due-day reminder time too (code review of 1.3.0): it moves which
+ * reminders are still to come, so how many digests fit under iOS's cap
+ * (`digestSlots`).
+ */
 function settingsChanged(state: SettingsState, prev: SettingsState): boolean {
   return (
     state.notificationsEnabled !== prev.notificationsEnabled ||
     state.digestEnabled !== prev.digestEnabled ||
     state.remindersEnabled !== prev.remindersEnabled ||
+    state.dueReminderTime !== prev.dueReminderTime ||
     state.digestDay !== prev.digestDay ||
     state.digestTime !== prev.digestTime ||
     state.appLock !== prev.appLock ||
@@ -461,18 +468,21 @@ function settingsChanged(state: SettingsState, prev: SettingsState): boolean {
 
 function watch(): void {
   // The answered list (an answer, a correction, a deletion, a pull) and the
-  // open count.
+  // open list, by identity, as the reminder scheduler watches it: a log, an
+  // answer, and (code review of 1.3.0) an edited due date, which keeps the
+  // count but moves a reminder in or out of what is still to come
+  // (`digestSlots`). Bursts still make one plan (DIGEST_DEBOUNCE_MS).
   unsubs.push(
     usePredictionStore.subscribe((state, prev) => {
-      if (state.resolved !== prev.resolved || state.pending.length !== prev.pending.length) {
+      if (state.resolved !== prev.resolved || state.pending !== prev.pending) {
         requestDigestPlan();
       }
     }),
   );
-  // The switches, the day and time (D38), the app lock and the permission
-  // (granted in iOS Settings while the app ran, read on the return by
-  // permissionState.ts; or withdrawn). The two digest weeks a plan stores are
-  // not among them, so a plan never asks for another.
+  // The switches, the day and time (D38), the due-day reminder time, the app
+  // lock and the permission (granted in iOS Settings while the app ran, read
+  // on the return by permissionState.ts; or withdrawn). The two digest weeks
+  // a plan stores are not among them, so a plan never asks for another.
   unsubs.push(
     useSettingsStore.subscribe((state, prev) => {
       if (settingsChanged(state, prev)) requestDigestPlan();

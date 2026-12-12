@@ -854,6 +854,53 @@ describe("digest: iOS's 64", () => {
     await flushDigestPlan();
     expect(notifications.held.size).toBe(4);
   });
+
+  // Code review of 1.3.0: the watcher missed two changes that move how many
+  // reminders are still to come, and so how many digests fit.
+  it('a new due-day reminder time plans again, once for a burst', async () => {
+    // 61 due today, reminded at 7 PM, still to come at noon: room for two digests.
+    usePredictionStore.setState({
+      pending: Array.from({ length: 61 }, (_, i) => open({ id: `t${i}`, due_date: '2026-12-09T12:00:00.000Z' })),
+    });
+    const notifications = makeFakeNotifications(true);
+    await start(notifications);
+    expect([...notifications.held.keys()].sort()).toEqual([NEXT, SECOND].sort());
+    const reads = notifications.reads;
+
+    // Moved to 9 AM, then 10 AM: today's reminders are past, so all four fit.
+    useSettingsStore.setState({ dueReminderTime: { hour: 9, minute: 0 } });
+    useSettingsStore.setState({ dueReminderTime: { hour: 10, minute: 0 } });
+    await settle();
+    expect(notifications.reads).toBe(reads);
+    await flushDigestPlan();
+    expect(notifications.reads).toBe(reads + 1);
+    expect(notifications.held.size).toBe(4);
+
+    // Back to 7 PM: two again.
+    useSettingsStore.setState({ dueReminderTime: { hour: 19, minute: 0 } });
+    await flushDigestPlan();
+    expect([...notifications.held.keys()].sort()).toEqual([NEXT, SECOND].sort());
+  });
+
+  it('an edited due date plans again though the open count stays, once for a burst', async () => {
+    // 60 reminders to come and one past: room for three.
+    const soon = Array.from({ length: 60 }, (_, i) => open({ id: `s${i}`, due_date: '2026-12-11T12:00:00.000Z' }));
+    const past = open({ id: 'moved', due_date: '2026-12-01T12:00:00.000Z' });
+    usePredictionStore.setState({ pending: [...soon, past] });
+    const notifications = makeFakeNotifications(true);
+    await start(notifications);
+    expect([...notifications.held.keys()].sort()).toEqual([NEXT, SECOND, THIRD].sort());
+    const reads = notifications.reads;
+
+    // The past one's date edited to Friday, then Saturday: 61 to come, room for two.
+    usePredictionStore.setState({ pending: [...soon, { ...past, due_date: '2026-12-11T12:00:00.000Z' }] });
+    usePredictionStore.setState({ pending: [...soon, { ...past, due_date: '2026-12-12T12:00:00.000Z' }] });
+    await settle();
+    expect(notifications.reads).toBe(reads);
+    await flushDigestPlan();
+    expect(notifications.reads).toBe(reads + 1);
+    expect([...notifications.held.keys()].sort()).toEqual([NEXT, SECOND].sort());
+  });
 });
 
 describe('digest: web', () => {

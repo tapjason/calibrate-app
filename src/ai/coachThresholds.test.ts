@@ -182,6 +182,9 @@ describe('the 1.3.0 word lists are the same on both sides', () => {
     'SEASON_WORDS',
     'MONTH_NAMES',
     'MAY_AS_VERB_AFTER',
+    // 1.3.0, the record audit's S1: the shapes a category with no single lean may be described in.
+    'NEUTRAL_SHAPES',
+    'NEUTRAL_SHAPES_NO_LEAN',
   ] as const)('%s', (name) => {
     const c = client[name];
     const s = server[name];
@@ -197,6 +200,8 @@ describe('the 1.3.0 word lists are the same on both sides', () => {
     ['the change, times and days block', '// --- Change, times and days (1.3.0, A2)', '  return true;\n}\n'],
     ['the citability tests', "/**\n * Whether the weekday's score may be cited (1.3.0, A2)", '    driftClearsLuck(drift, half, stat.mean_stated_confidence, stat.actual_rate)\n  );\n}\n'],
     ['the close words', '/**\n * Words that say what was said matched what happened', "  ].join('|'),\n);\n"],
+    // 1.3.0, the record audit's S1: the shapes, how a message is read for them, and the test.
+    ['the neutral shapes', "// --- A category with no single lean (1.3.0, the record audit's S1)", '(noLean && NEUTRAL_SHAPES_NO_LEAN.test(s)));\n}\n'],
   ])('%s is the same text in both files', (_name, start, end) => {
     const read = (path: string) => readFileSync(join(__dirname, path), 'utf8').replace(/\r\n/g, '\n');
     const block = (text: string) => {

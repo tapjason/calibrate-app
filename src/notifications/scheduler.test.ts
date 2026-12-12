@@ -1995,17 +1995,50 @@ describe('scheduler: dismissDeliveredReminderWords', () => {
       }
     });
 
-    it('stays when only the words go (the switch off, or sign-out)', async () => {
+    it('stays when only the words go (the switch off)', async () => {
       const dismiss = jest.fn(async (_id: string) => {});
       installWithDigests(dismiss);
-      await dismissDeliveredReminderWords();
-      expect(dismiss.mock.calls.map(([id]) => id)).not.toContain('recap');
-
       useSettingsStore.setState({ reminderShowsWords: true });
       await initNotifications();
       useSettingsStore.setState({ reminderShowsWords: false });
       await flush();
-      expect(dismiss.mock.calls.map(([id]) => id)).not.toContain('recap');
+      const gone = dismiss.mock.calls.map(([id]) => id);
+      expect(gone).toContain('words-on');
+      expect(gone).not.toContain('recap');
+      expect(gone).not.toContain('recap-one');
+      useSettingsStore.setState({ reminderShowsWords: false });
+    });
+
+    // The policy audit, 2026-12-12: the account's data leaves the phone at
+    // sign-out, and so do its week's outcome counts on the lock screen.
+    // authStore calls dismissDeliveredReminderWords on leaving an account.
+    it('goes on leaving an account, with the words; a plain digest and the trial notice stay', async () => {
+      const dismiss = jest.fn(async (_id: string) => {});
+      installWithDigests(dismiss);
+      await dismissDeliveredReminderWords();
+      expect(dismiss.mock.calls.map(([id]) => id)).toEqual([
+        'words-on',
+        'pre-d60',
+        'words-one',
+        'no-data',
+        'unknown',
+        'recap',
+        'recap-one',
+      ]);
+    });
+
+    it('leaving an account never throws, a failing dismissal or none to read', async () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const dismiss = jest.fn(async (id: string) => {
+        if (id === 'recap') throw new Error('gone already');
+      });
+      installWithDigests(dismiss);
+      await expect(dismissDeliveredReminderWords()).resolves.toBeUndefined();
+      // One that won't go doesn't keep the rest.
+      expect(dismiss.mock.calls.map(([id]) => id)).toContain('recap-one');
+      __setDepsForTests({ notifications: null, navigator: makeFakeNavigator() });
+      await expect(dismissDeliveredReminderWords()).resolves.toBeUndefined();
+      warn.mockRestore();
     });
 
     it('dismissDeliveredForLock takes it and the words, and never throws', async () => {
