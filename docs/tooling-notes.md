@@ -95,6 +95,14 @@ fix. Add one when a quirk costs time; the stories are in git.
   `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_...\ffmpeg-9.1-full_build\bin`; Playwright's bundled ffmpeg
   is VP8 only. Rebuild: `bash screenshots/store/preview/v2/tools/make.sh` (`PREVIEW_VERSION=v2|v3|v4`); edit list
   in `v2/tools/edl.py`; source takes in `screenshots/store/preview/sim/`. The files are git-ignored.
+- **The 1.3.0 App Review take (2026-12-12):** the same build `1eed9b2f` runs later JS while no native package,
+  plugin or entitlement has changed. `record start <path> --scope device` records system UI too, but the file
+  lands in the repo root as `recording-<id>` with no extension (move it); the touch overlay timed out at
+  export on a 166 s take (`--hide-touches` skips it). Notification Center opens with `swipe 201 3 201 650`;
+  `gesture pan` refuses a start on the edge; a `press` on a notification there only slides it to show "Open",
+  and nothing opened it. A passive notification gives no banner but is in Notification Center at its minute.
+  The iOS time picker takes typed digits after a tap on its selected row. A `scroll up` at the top of a form
+  sheet drags it closed. Takes and tools: `screenshots/store/preview/review130/`.
 - **Apple's rules** (read 2026-12-09): previews use only screen captures of the app (Guideline 2.3.4); an app with
   a subscription or a login must disclose it, in the footage or the end frame; no prices or terms (2.3.7); 15 to 30
   s; the default poster frame is 5 s; a live version's previews change only with a new version.

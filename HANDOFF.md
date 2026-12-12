@@ -37,7 +37,14 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 - **Not built:** B3 (starter ideas after the first prediction), the plan's first cut; proposed for 1.4.0.
 - **Seen on a screen:** two web playtests (320, 375 and 402 wide, light and dark): the first found five small
   things, the second three; all fixed, the fixes themselves seen only by tests. Screenshots in the git-ignored
-  `.playwright-mcp/playtest-130/` and `playtest-130b/`. **Never seen:** anything on a simulator or the phone;
+  `.playwright-mcp/playtest-130/` and `playtest-130b/`. **Seen on the cloud simulator (2026-12-12, the recording take; the 9 December `dev-simulator` build with
+  this commit's JS, the `so-far` profile, 17 min 9 s of the 30 he allowed):** the "What changed" sheet rising
+  over Today; the So far line and the line under the bar; its tap opening Insights with the fold open; the
+  Your week row arriving by itself at the digest's minute; **the digest delivered at that minute with the right
+  words** ("Your week" / "This week: 3 scored, 1 happened. You expected 1 or 2."), seen in Notification
+  Center; the row opening Share on This week with the card. **Not seen there:** a tap on the digest (the
+  controller's taps in Notification Center only slid the notification aside), so the digest's own route to the
+  card is still a phone check. **Never seen:** anything on the phone;
   the signed-in "What leaves this phone" page (no sign-in on web).
 - **Owed before a build:** `/release-gate`. On the phone (`/device-check`): the old repeating
   digest replaced by four dated ones, delivery, the lock screen with previews on and off, the digest's tap from

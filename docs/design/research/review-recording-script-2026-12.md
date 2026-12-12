@@ -58,8 +58,8 @@ rows and bars do not animate.
    may run longer than a store caption: up to 9 words, one per beat, on screen at least 2.5 s. A caption
    changes by a 200 ms cross-fade (the app's own reduced-motion value) that starts 4 frames before the tap it
    names, so the eye is already on the words.
-4. **One annotation, used three times:** a 2 px ink outline that fades in around the row being named (So far,
-   Your week, Rate Fairly Sure), holds 1.2 s and fades out. No zoom, no pan, no dimming, no device frame.
+4. **One annotation, used twice:** a 2 px ink outline that fades in around the row being named (So far,
+   Your week), holds 1.2 s and fades out. No zoom, no pan, no dimming, no device frame.
 5. **Taps are shown** (the recorder's touch dots), so a reviewer can follow the route.
 6. **Said on the first frame:** the build, the simulator, and that the record is test data. Nothing is passed
    off as a real person's phone.
@@ -67,7 +67,11 @@ rows and bars do not animate.
 8. No rating, lean or badge appears below its gate, because the profile has seven scored answers and the app
    shows none there.
 
-## 4. The cut (about 62 s, 886 × 1920, 30 fps, H.264, silent)
+## 4. The cut (about 40 s, 886 × 1920, 30 fps, H.264, silent)
+
+Cut from 62 s on the owner’s question (2026-12-12, "what is the reason for needing a 60+ second screen
+recording?"): only the four features a reviewer cannot reach stay. What leaves this phone and Rate Fairly Sure
+are one and two taps from You on a fresh install, and the notes say where; the row’s own tap repeated the card.
 
 State: the `so-far` playtest profile (seven scored answers, three of them in the last week), loaded the same day.
 T is the digest's minute, set to a few minutes ahead before the take.
@@ -81,17 +85,14 @@ T is the digest's minute, set to a few minutes ahead before the take.
 | 4 | 24–29 | Today. At T the Your week row appears by itself above the streak: "3 scored, 1 happened. You expected 1 or 2." Outline on the row | an unseen cut trims the wait | At the digest’s time: Your week, on Today |
 | 5 | 29–35 | Notification Center pulled down: "Your week" / "This week: 3 scored, 1 happened. You expected 1 or 2." Held 3 s, then tapped | the system’s own pull-down | The weekly digest says how the week went |
 | 6 | 35–44 | Share opens on This week; the card rises (400 ms); hold 2 s; scroll to its foot; hold 1.5 s; × | the notification’s own open, the sheet’s slide | A tap opens the week’s card |
-| 7 | 44–48 | Today; tap the Your week row; the same sheet; × | the sheet’s slide | The row opens the same card |
-| 8 | 48–56 | You → Privacy → What leaves this phone; hold 2 s, scroll, hold 1 s | pushes | What leaves this phone, from this phone’s own state |
-| 9 | 56–62 | Back to You → Help; the Rate Fairly Sure row, outlined, held 2.5 s; not tapped (the simulator has no App Store) | pops and a push | Rate Fairly Sure opens the App Store’s review page |
-| – | 62 | last frame held 1.5 s | fade to the canvas, 10 frames | (caption 9 stays) |
+| – | 44 | last frame (the week’s card) held 1.5 s | fade to the canvas, 10 frames | (caption 6 stays) |
 
 Layout as the 1.2.1 preview: footage 740 px wide on the 886 × 1920 canvas, top at y = 271, its radius and
 shadow, the caption band above in Instrument Sans 600, ink.
 
 ## 5. The take
 
-One recording of about 2 min 15 s; the cut drops the waiting.
+One recording of about 1 min 50 s; the cut drops the waiting.
 
 Before recording: development client on the cloud simulator, Metro serving this commit; light appearance;
 notifications allowed; You → Advanced → Test data → "Seven scored, early days" (two taps); You → Notifications →
@@ -108,29 +109,35 @@ today’s day chip, digest time T; dismiss the reminder ask and any LogBox toast
 | T + 2 s | the row is there; hold 3 s |
 | T + 6 s | swipe down from the top edge; hold 3 s; tap the notification |
 | T + 12 s | hold 2 s; scroll the card 3 s; hold 1.5 s; × |
-| T + 22 s | tap the Your week row; hold 1.5 s; × |
-| T + 30 s | You → Privacy → What leaves this phone; hold 2 s; scroll 3 s; hold 1 s |
-| T + 42 s | back, back, Help; hold 2.5 s |
-| T + 52 s | record stop |
+| T + 22 s | spare, not in the cut: tap the Your week row; hold 1.5 s; × |
+| T + 30 s | record stop |
 
 A second take needs the profile loaded again (the row stays until the end of the next day) and a new T.
 
 **What could stop it, and what then**
 - The digest is a passive notification: no banner, and nobody has seen one delivered on a simulator or the
   phone. If Notification Center will not open under the controller, or the recorder captures the app only,
-  beat 5 is dropped, caption 6 becomes "The digest opens the week’s card", and the notes say the notification
+  beat 5 is dropped, the card is reached from the Your week row instead, caption 6 becomes "The row opens the week’s card", and the notes say the notification
   is shown from the owner’s phone or not at all.
 - If the digest does not arrive at T, that is a finding about 1.3.0, not about the video: stop and report.
 - The reminder for the prediction due today fires at 19:00: record before 18:30 or after 19:05.
 - The Dynamic Island blinks at each controller screenshot: no screenshots during the take.
 - A cut cannot hide a status-bar minute change; the wait in beat 4 is trimmed inside one minute.
 
+## 5a. What the take gave (2026-12-12, 17 min 9 s of simulator time)
+
+One take of 166 s holds beats 0 to 4 as planned, Notification Center with the digest at its minute, and the
+week's card opened from the Your week row. The digest could be shown but not tapped (the controller's taps in
+Notification Center slid it aside), so beat 5 ends with Notification Center going away, beat 6 opens the card
+from the row, and caption 6 reads "The row opens the week’s card". No touch dots: the overlay timed out at
+export. The digest's own tap stays a check for his phone.
+
 ## 6. Making it
 
 The 1.2.1 preview’s pipeline, unchanged in kind (`docs/tooling-notes.md`, "Recording the app on the cloud
 simulator"): the `dev-simulator` build `1eed9b2f` (no native package, plugin or entitlement has changed since,
 only `app.json`’s version and privacy manifest, so it runs this commit’s JS from Metro and no new build is
-needed), `/dev/seed`, `agent-device record`, the edit list and ffmpeg. New for this cut: a second edit list, nine
+needed), `/dev/seed`, `agent-device record`, the edit list and ffmpeg. New for this cut: a second edit list, seven
 caption bands, the outline overlay. Checks before anyone is asked to watch it: every cut between identical
 frames, no frame with the Dynamic Island blink, each caption on screen 2.5 s or more, contact sheets read by the
 main session.
