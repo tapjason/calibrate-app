@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
@@ -52,15 +52,25 @@ export function ShareCardPanel({
   const cardThemeId = useSettingsStore((s) => s.cardThemeId);
   const warmupResult = useWarmupStore((s) => s.result);
   const cardRef = useRef<View>(null);
+  // One share at a time, image or text (code review, 1.3.0): a second share
+  // sheet can't be presented over the first on iOS, its promise never
+  // settles, and "Preparing…" would stick. The ref is the guard, checked and
+  // set before anything else in either handler, so a second tap that lands
+  // before the buttons redraw disabled starts nothing; the two flags are only
+  // what the buttons show (the image button reads "Preparing…" for its own
+  // share alone).
+  const inFlight = useRef(false);
   const [sharing, setSharing] = useState(false);
-  // A text share in flight (code review, 1.3.0): the buttons wait for it as
-  // they wait for the image, since a second share sheet can't be presented
-  // over the first on iOS and its promise may never settle. Its own flag, so
-  // the image button doesn't read "Preparing…" for it; the ref stops a second
-  // tap that lands before the buttons redraw disabled.
   const [sharingText, setSharingText] = useState(false);
-  const textInFlight = useRef(false);
   const busy = sharing || sharingText;
+  // Nothing is set once the panel has gone (Share closed under a share sheet).
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [message, setMessage] = useState<string | null>(null);
   // The Warm-up card stays one tap away once the category card takes over:
   // it was the round's most shared thing, and gone after the first answer
@@ -120,19 +130,22 @@ export function ShareCardPanel({
   }
 
   const onShare = async () => {
-    setSharing(true);
-    setMessage(null);
+    if (inFlight.current) return;
+    inFlight.current = true;
     try {
+      setSharing(true);
+      setMessage(null);
       const outcome = await shareCard(cardRef);
-      setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
       // Share rate is the number that decides whether the generous free tier
       // pays for itself (GROWTH §7-8). Only a card that actually reached the
-      // share sheet counts.
+      // share sheet counts, the panel still open or not.
       if (outcome === 'shared') {
         void track('share_completed', { surface: sharingCard ? 'card' : 'warmup' });
       }
+      if (mounted.current) setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
     } finally {
-      setSharing(false);
+      inFlight.current = false;
+      if (mounted.current) setSharing(false);
     }
   };
 
@@ -140,25 +153,25 @@ export function ShareCardPanel({
   // the image can't (GROWTH §0). Each card counts under its own campaign
   // (1.3.0 C2): the Warm-up card's text is its own lines, then the link.
   const onShareText = async () => {
-    if (textInFlight.current) return;
-    const surface = sharingCard ? 'card' : 'warmup';
-    const link = appStoreLink(shareCampaign(surface, 'text'));
-    const message = sharingCard
-      ? cardText(sharingCard, buckets, link)
-      : warmup
-        ? warmupShareText(warmup, link)
-        : null;
-    if (!message) return;
-    textInFlight.current = true;
-    setSharingText(true);
-    setMessage(null);
+    if (inFlight.current) return;
+    inFlight.current = true;
     try {
-      const outcome = await shareText(message);
-      setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
+      const surface = sharingCard ? 'card' : 'warmup';
+      const link = appStoreLink(shareCampaign(surface, 'text'));
+      const text = sharingCard
+        ? cardText(sharingCard, buckets, link)
+        : warmup
+          ? warmupShareText(warmup, link)
+          : null;
+      if (!text) return;
+      setSharingText(true);
+      setMessage(null);
+      const outcome = await shareText(text);
       if (outcome === 'shared') void track('share_completed', { surface });
+      if (mounted.current) setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
     } finally {
-      textInFlight.current = false;
-      setSharingText(false);
+      inFlight.current = false;
+      if (mounted.current) setSharingText(false);
     }
   };
 

@@ -1,4 +1,4 @@
-import { useFocusEffect, useNavigationContainerRef, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef } from 'react';
 
 import { openWeekCard } from './openWeekCard';
@@ -11,7 +11,6 @@ import { openWeekCard } from './openWeekCard';
  */
 export function useOpenWeekCard(): () => void {
   const router = useRouter();
-  const nav = useNavigationContainerRef();
   const opening = useRef(false);
   useFocusEffect(
     useCallback(() => {
@@ -22,11 +21,11 @@ export function useOpenWeekCard(): () => void {
     if (opening.current) return;
     opening.current = true;
     try {
-      openWeekCard(nav, router);
+      openWeekCard(router);
     } catch (e) {
       // Nothing opened: the row stays live.
       opening.current = false;
       throw e;
     }
-  }, [nav, router]);
+  }, [router]);
 }

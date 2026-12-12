@@ -124,13 +124,22 @@ export function WrappedPanel({ span }: WrappedPanelProps) {
     (c) => c.predictions_resolved > 0 && !hidden.has(c.category),
   );
   const cardRef = useRef<View>(null);
+  // One share at a time, image or text, as ShareCardPanel keeps it (code
+  // review, 1.3.0): the ref is the guard, checked and set first in either
+  // handler, so a second tap before the buttons redraw disabled starts
+  // nothing; the two flags are only what the buttons show.
+  const inFlight = useRef(false);
   const [sharing, setSharing] = useState(false);
-  // A text share in flight, as ShareCardPanel keeps it (code review, 1.3.0):
-  // the buttons wait for it, the image button keeps its own label, and the
-  // ref stops a second tap that lands before they redraw disabled.
   const [sharingText, setSharingText] = useState(false);
-  const textInFlight = useRef(false);
   const busy = sharing || sharingText;
+  // Nothing is set once the panel has gone (Share closed under a share sheet).
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [message, setMessage] = useState<string | null>(null);
   // Off by default: titles only reach a card someone chose to put them on.
   const [showTitles, setShowTitles] = useState(false);
@@ -202,14 +211,18 @@ export function WrappedPanel({ span }: WrappedPanelProps) {
   const surface = span === 'week' ? 'weekly' : 'yearly';
 
   const onShare = async () => {
-    setSharing(true);
-    setMessage(null);
+    if (inFlight.current) return;
+    inFlight.current = true;
     try {
+      setSharing(true);
+      setMessage(null);
       const outcome = await shareCard(cardRef);
-      setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
+      // Counted once it reached the share sheet, the panel still open or not.
       if (outcome === 'shared') void track('share_completed', { surface });
+      if (mounted.current) setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
     } finally {
-      setSharing(false);
+      inFlight.current = false;
+      if (mounted.current) setSharing(false);
     }
   };
 
@@ -217,18 +230,18 @@ export function WrappedPanel({ span }: WrappedPanelProps) {
   // what the card says, never a title, then the App Store link under the
   // recap's own campaign (GROWTH §0; an image can't carry one).
   const onShareText = async () => {
-    if (textInFlight.current) return;
-    textInFlight.current = true;
-    setSharingText(true);
-    setMessage(null);
+    if (inFlight.current) return;
+    inFlight.current = true;
     try {
+      setSharingText(true);
+      setMessage(null);
       const link = appStoreLink(shareCampaign(surface, 'text'));
       const outcome = await shareText(wrappedShareText(content, link));
-      setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
       if (outcome === 'shared') void track('share_completed', { surface });
+      if (mounted.current) setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
     } finally {
-      textInFlight.current = false;
-      setSharingText(false);
+      inFlight.current = false;
+      if (mounted.current) setSharingText(false);
     }
   };
 

@@ -16,8 +16,6 @@ import TodayScreen from "../../../app/(tabs)/index";
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn() }),
-  // The root container, for the week row's opener.
-  useNavigationContainerRef: () => ({ getCurrentRoute: () => ({ name: "index" }) }),
   // Runs as an effect: the screen is always focused here.
   useFocusEffect: (cb: () => void | (() => void)) => {
     const { useEffect } = jest.requireActual<typeof import("react")>("react");

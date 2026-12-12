@@ -26,12 +26,9 @@ import { YouSummary } from '../settings/YouSummary';
 import { WEEK_CARD_PATH } from '../share/shareSheet';
 import { INSIGHTS_SO_FAR_PATH } from '../stats/insightsRoute';
 
-const mockRouter = { push: jest.fn(), navigate: jest.fn(), setParams: jest.fn() };
-/** The root container with Today in front (the week row's opener reads it). */
-const mockNav = { getCurrentRoute: () => ({ name: 'index' }) };
+const mockRouter = { push: jest.fn(), navigate: jest.fn() };
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
-  useNavigationContainerRef: () => mockNav,
   // Runs as an effect: the screen is always focused here.
   useFocusEffect: (cb: () => void | (() => void)) => {
     const { useEffect } = jest.requireActual<typeof import('react')>('react');
@@ -409,7 +406,9 @@ describe('Today: the "Your week" row (1.3.0 B2)', () => {
     expect(tree.indexOf('Your week')).toBeLessThan(tree.indexOf('daily-streak'));
     expect(tree.indexOf('daily-streak')).toBeLessThan(tree.indexOf('daily-practice'));
     fireEvent.press(row()!);
-    expect(mockRouter.push).toHaveBeenCalledWith('/share?tab=week');
+    // A navigate, as the digest's tap makes it: one Share sheet, wherever.
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/share?tab=week');
+    expect(mockRouter.push).not.toHaveBeenCalledWith('/share?tab=week');
     // The digest's tap opens the same place.
     expect(WEEK_CARD_PATH).toBe(WEEK_RECAP_PATH);
   });

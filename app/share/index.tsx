@@ -46,15 +46,19 @@ export default function ShareScreen() {
   // the card with the week one tab along (the owner's notes #9 and #10).
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(() => tabFrom(params.tab));
-  // With Share in front, "This week" from outside it (`openWeekCard`) sets
-  // this screen's params instead of pushing a second sheet. Each change opens
-  // on the tab it names, even the one already named.
+  const scrollRef = useRef<ScrollView>(null);
+  // With Share in front, "This week" from outside it (`openWeekCard`, or a
+  // tap on the digest) hands this screen new params instead of pushing a
+  // second sheet. Each change opens on the tab it names, even the one already
+  // named, at the top of the sheet: not partway down the card it replaced
+  // (code review, 1.3.0). A tap on the tabs themselves leaves the scroll as it is.
   const routeParams = useRoute().params;
   const seenParams = useRef(routeParams);
   useEffect(() => {
     if (routeParams === seenParams.current) return;
     seenParams.current = routeParams;
     setTab(tabFrom(params.tab));
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [routeParams, params.tab]);
   const { fontScale } = useWindowDimensions();
 
@@ -68,7 +72,7 @@ export default function ShareScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.wrap}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.wrap} testID="share-scroll">
         {/* The × at every sheet's top inset, the title's first line centred
             on it (the review of 1.2.0: 8 off); the line under the title keeps
             its spacing. */}

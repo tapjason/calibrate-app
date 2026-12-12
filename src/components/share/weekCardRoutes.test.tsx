@@ -12,8 +12,8 @@
 // First, so the mock below is the one cached before expo-router's testing
 // library registers its own (as insightsTabs.test.tsx does).
 import 'react-native-reanimated';
-import { Text } from 'react-native';
-import { router, Stack, Tabs, useNavigationContainerRef } from 'expo-router';
+import { ScrollView, Text } from 'react-native';
+import { router, Stack, Tabs } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { WEEK_RECAP_PATH } from '@/notifications/digestData';
@@ -25,7 +25,7 @@ import type { DigestWeek, Prediction } from '@/types';
 
 import ShareScreen from '../../../app/share/index';
 
-import { openWeekCard, type FocusedRouteReader } from './openWeekCard';
+import { openWeekCard } from './openWeekCard';
 import { SHARE_SHEET, WEEK_CARD_PATH } from './shareSheet';
 import { useAnnouncedWeek } from './useAnnouncedWeek';
 import { useOpenWeekCard } from './useOpenWeekCard';
@@ -87,14 +87,10 @@ function TabsLayout() {
   );
 }
 
-/** The root container, as Today reads it; Today stays mounted under every sheet. */
-let rootNav: FocusedRouteReader | null = null;
-
 /** Today's part under test: the row, as app/(tabs)/index.tsx draws it. */
 function Today() {
   const week = useAnnouncedWeek();
   const openWeek = useOpenWeekCard();
-  rootNav = useNavigationContainerRef();
   return (
     <>
       <Text testID="page-today">today</Text>
@@ -284,8 +280,11 @@ describe('"This week" from outside Share never moves a sheet (1.3.0 B2, code rev
     ((view.getRouterState()?.routes[0]?.state?.routes ?? []) as { name: string }[]).map((r) => r.name);
   const shares = (view: ReturnType<typeof renderRouter>) =>
     stack(view).filter((name) => name === 'share/index').length;
-  /** The week card's opener, as the row calls it and the digest's tap is to. */
-  const openWeek = () => act(() => openWeekCard(rootNav!, router));
+  /**
+   * The week card's opener, as the row calls it: the one navigate, the same
+   * call the digest's tap makes through the scheduler (weekRecapRoute.test.tsx).
+   */
+  const openWeek = () => act(() => openWeekCard(router));
 
   it('not declared singular: the stack never brings a Share up from under another screen', () => {
     expect(SHARE_SHEET).not.toHaveProperty('dangerouslySingular');
@@ -345,5 +344,75 @@ describe('"This week" from outside Share never moves a sheet (1.3.0 B2, code rev
     act(() => router.push(WEEK_RECAP_PATH as never));
     expect(shares(view)).toBe(1);
     expect(screen.getByTestId('share-tab-week')).toBeSelected();
+  });
+
+  it('from Today, the row and the digest’s tap are the one navigate', () => {
+    const view = openAt(MONDAY, ANSWERS());
+    act(() => router.navigate(WEEK_RECAP_PATH as never));
+    expect(stack(view)).toEqual(['(tabs)', 'share/index']);
+    expect(screen.getByTestId('share-tab-week')).toBeSelected();
+    toToday();
+    openWeek();
+    expect(stack(view)).toEqual(['(tabs)', 'share/index']);
+    expect(screen.getByTestId('share-tab-week')).toBeSelected();
+  });
+});
+
+// Code review of 1.3.0, round 2: with Share in front, "This week" from outside
+// it swapped the tab and left the sheet where it was scrolled, partway down
+// the new card. A scroll position can't be read under Jest: the sheet's
+// ScrollView is React Native's mock, whose `scrollTo` is one jest.fn shared by
+// every ScrollView, so the calls made on Share's own (`share-scroll`) are read.
+describe('Share handed "This week" from outside opens at the top', () => {
+  const scrollTo = (ScrollView as unknown as { prototype: { scrollTo: jest.Mock } }).prototype.scrollTo;
+  /** What Share's own ScrollView was asked to scroll to, in order. */
+  const shareScrolls = () =>
+    scrollTo.mock.calls
+      .filter((_args, i) => (scrollTo.mock.contexts[i] as { props?: { testID?: string } } | undefined)?.props?.testID === 'share-scroll')
+      .map((args) => args[0] as unknown);
+
+  beforeEach(() => {
+    scrollTo.mockClear();
+  });
+
+  it('the row with Share in front on another tab: the week, at the top', () => {
+    openAt(MONDAY, ANSWERS());
+    act(() => router.push('/share' as never));
+    expect(screen.getByTestId('share-scroll')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('share-tab-year'));
+    expect(shareScrolls()).toEqual([]);
+    act(() => openWeekCard(router));
+    expect(screen.getByTestId('share-tab-week')).toBeSelected();
+    expect(shareScrolls()).toEqual([{ y: 0, animated: false }]);
+  });
+
+  it('the digest’s tap with Share in front: the week, at the top, and again on the next', () => {
+    openAt(MONDAY, ANSWERS());
+    act(() => router.push('/share' as never));
+    // The scheduler's navigator, as weekRecapRoute.test.tsx drives it.
+    act(() => router.navigate(WEEK_RECAP_PATH as never));
+    expect(screen.getByTestId('share-tab-week')).toBeSelected();
+    expect(shareScrolls()).toEqual([{ y: 0, animated: false }]);
+    // Already on the week: a second tap still opens it at the top.
+    act(() => router.navigate(WEEK_RECAP_PATH as never));
+    expect(screen.getByTestId('share-tab-week')).toBeSelected();
+    expect(shareScrolls()).toHaveLength(2);
+  });
+
+  it('a tap on the tabs leaves the scroll as it is', () => {
+    openAt(MONDAY, ANSWERS());
+    act(() => router.push('/share' as never));
+    fireEvent.press(screen.getByTestId('share-tab-week'));
+    fireEvent.press(screen.getByTestId('share-tab-year'));
+    fireEvent.press(screen.getByTestId('share-tab-card'));
+    expect(screen.getByTestId('share-tab-card')).toBeSelected();
+    expect(shareScrolls()).toEqual([]);
+  });
+
+  it('a sheet opened fresh is not scrolled: it starts at the top anyway', () => {
+    openAt(MONDAY, ANSWERS());
+    act(() => openWeekCard(router));
+    expect(screen.getByTestId('share-tab-week')).toBeSelected();
+    expect(shareScrolls()).toEqual([]);
   });
 });

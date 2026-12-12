@@ -142,7 +142,7 @@ describe('the notice’s words', () => {
     expect(PRIVACY_NOTICE_VERSION).toBe(1);
     expect(privacyNoticeFor()).toEqual({
       title: 'What changed',
-      body: 'The weekly digest now says how your week went: how many predictions were scored, how many happened and how many you expected, in place of how many are open. With the app lock on it says only that your week is ready and how many are open.',
+      body: 'In a week with a scored answer, the weekly digest now says how it went: how many predictions were scored, how many happened and how many you expected, in place of how many are open. With the app lock on it says only that your week is ready and how many are open.',
     });
   });
 

@@ -1,35 +1,22 @@
-// Opening Share on "This week" from outside it (1.3.0 B2): Today's "Your
-// week" row (`useOpenWeekCard`) and, once its navigator calls this, a tap on
-// the weekly digest.
+// Opening Share on "This week" from Today's "Your week" row (1.3.0 B2,
+// through `useOpenWeekCard`). A tap on the weekly digest makes the same call
+// through the scheduler's own navigator (`defaultNavigator` in
+// src/notifications/scheduler.ts), not through this.
 
 import type { Router } from 'expo-router';
 
 import { WEEK_CARD_PATH } from './shareSheet';
 
-/** The Share sheet's route in the root stack (app/share/index.tsx). */
-export const SHARE_ROUTE = 'share/index';
-
 /**
- * What the opener reads: the root navigation container, as expo-router's
- * `useNavigationContainerRef()` returns it.
+ * Share on "This week", never by moving a sheet: a navigate, not a push. In
+ * this project's expo-router a NAVIGATE to the Share sheet in front keeps that
+ * sheet and hands it the new params (app/share/index.tsx re-reads its tab on
+ * each change); anywhere else it adds one Share sheet on top, above the
+ * paywall too, where one is already open under it. Nothing is reordered:
+ * expo-router's `dangerouslySingular`, which brought a Share found under
+ * another screen to the top, warns that the move can freeze React Native
+ * Screens (code review, 1.3.0).
  */
-export interface FocusedRouteReader {
-  getCurrentRoute(): { name: string } | undefined;
-}
-
-/**
- * Share on "This week", never by moving a sheet. With Share in front, that
- * sheet takes the tab (app/share/index.tsx re-reads its params on each
- * change); anywhere else, a Share sheet is pushed, above the paywall too,
- * where one is already open under it. Nothing is reordered: expo-router's
- * `dangerouslySingular`, which brought a Share found under another screen to
- * the top, warns that the move can freeze React Native Screens (code review,
- * 1.3.0).
- */
-export function openWeekCard(
-  nav: FocusedRouteReader,
-  router: Pick<Router, 'push' | 'setParams'>,
-): void {
-  if (nav.getCurrentRoute()?.name === SHARE_ROUTE) router.setParams({ tab: 'week' });
-  else router.push(WEEK_CARD_PATH as never);
+export function openWeekCard(router: Pick<Router, 'navigate'>): void {
+  router.navigate(WEEK_CARD_PATH as never);
 }

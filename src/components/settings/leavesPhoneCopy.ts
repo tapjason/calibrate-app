@@ -140,14 +140,15 @@ export const PLUS_PAYMENT = 'Apple handles payment. We learn whether you have Pl
  * your account id or email"). The request to our own server carries the
  * sign-in token, which the server checks (§2: the Edge Functions verify the
  * caller's JWT), so the line says "on to that service", not "with them". The
- * AI service may keep them up to 30 days, or longer where the law requires
- * (§1, the note on the Coach's summary; the policy's §3, from the service's
- * published API data controls). §5, the in-app disclosure (a third-party AI
+ * AI service may keep them up to 30 days, or longer under either of the two
+ * exceptions in its terms: where the law requires it, or to protect against
+ * harm (§1, the note on the Coach's summary; the policy's §3, from the
+ * service's published API data controls). §5, the in-app disclosure (a third-party AI
  * service, never named). Its answers in an added category still count in the overall
  * figures, so the line says only that the names never go.
  */
 export const COACH =
-  'Coach sends nothing until you tap Get feedback. Then your calibration numbers go through our server to a third-party AI service, which writes the feedback. They are scores, counts, average confidence, how often things happened, whether each built-in category leans and a few patterns: never your words, and never the names of categories you added. No account id or email goes on to that service. It may keep them up to 30 days, or longer where the law requires.';
+  'Coach sends nothing until you tap Get feedback. Then your calibration numbers go through our server to a third-party AI service, which writes the feedback. They are scores, counts, average confidence, how often things happened, whether each built-in category leans and a few patterns: never your words, and never the names of categories you added. No account id or email goes on to that service. It may keep them up to 30 days, or longer if the law requires it or to protect against harm.';
 
 /** §1, the IP address row (Supabase's logs; RevenueCat's requests carry one too). After every request named above it. */
 export const IP_ADDRESS = 'Like any internet request, these arrive with your IP address.';
