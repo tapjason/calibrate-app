@@ -15,7 +15,8 @@ Republished with 1.2.0's wording, Effective December 7, 2026 (committed to `mast
 1. Set **Effective:** at the top to the day `master` is pushed, in the commit that publishes it
    (step 5).
 2. A change "that matters" needs the in-app notice §11 promises ("we'll say so in the app before
-   it takes effect"). It isn't built (note (b)).
+   it takes effect"). Built in 1.3.0 (note (b)): raise `PRIVACY_NOTICE_VERSION` (`src/constants/app.ts`) and add the
+   notice's words (`src/components/settings/privacyNoticeCopy.ts`) in the build that carries the change.
 3. Publishing is pushing `master` (the owner's push): GitHub Pages serves `docs/` from `master`.
 4. To hold a rewrite while the live page stays: copy the published file to a `.live.md` name,
    list that under `include` in `docs/_config.yml` instead, and switch back in one commit (the
@@ -105,12 +106,13 @@ nothing records whether either "matters". 2026-12-07 (policy audit; his to overr
 | 2.2 | A category goes as an id, never its name; offsets stay on the phone until backed up; Warm-up and trivia answers stay, tallies go | `PredictionWireRow`; `UTC_OFFSET_SYNC`; `warmup_completed` (`src/store/warmupStore.ts`), `practice_completed` (`src/store/practiceStore.ts`) |
 | 2.3 | The 16 events, numbers and fixed labels only; the sign-in screen says so, with a switch; You → Advanced → Usage stats | `EVENT_NAMES`, `EVENT_PROPS`, `sanitizeProps` (`src/analytics/events.ts`); `USAGE_NOTE`, `USAGE_OFF_NOTE` (`src/components/account/SignInView.tsx`); `src/components/settings/AdvancedPage.tsx` |
 | Never collect | A category's picture and names stay on the phone | `src/media/iconImage.ts`; the local `categories` table |
-| 5 | Local notifications only; words only with the opt-in and the lock off; the digest a count | `remindersShowWords` (`src/notifications/scheduler.ts`); `reminderBody`, `reminderBodyWithoutWords`, `digestBody` (`src/notifications/copy.ts`) |
+| 5 | Local notifications only; words only with the opt-in and the lock off; the digest a count, and from 1.3.0 the week's counts in place of it (only "your week is ready" and the open count under the lock), stopping after four weeks away | `remindersShowWords` (`src/notifications/scheduler.ts`); `reminderBody`, `reminderBodyWithoutWords`, `digestBody`, `digestContent` (`src/notifications/copy.ts`); `planDigest` (`src/notifications/digest.ts`) |
 | 6 | Usage events kept 13 months | migration 012's daily job (step 3b) |
 | 7 | Delete account clears server and phone, RevenueCat best effort; sign-out asks first, removes the account's rows, keeps this phone's counts, says if the session can't end; Erase keeps only settings, the Plus mirror, signed-out account ids and RevenueCat's install id | `supabase/functions/delete-account/`; `src/supabase/account.ts`; `authStore` (`deleteAccount`, `signOut`, `eraseDeviceData`); `readAtStake` (`src/supabase/signOutCheck.ts`); `unsyncedSignOutLine` (`src/components/settings/youCopy.ts`, shown by `YouAccountGroups.tsx`); `wipeEverythingOnDevice`, `INTEGRITY_COUNT_TABLES` (`src/db/account.ts`); `DeleteAccountView.tsx` |
 | 7 | Deleted text overwritten in the phone's database | `secure_delete` (`src/db/client.ts`) |
 | 10 | The session in the Keychain, this device only, an earlier install's copy cleared | `src/supabase/sessionStorage.ts` (`AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`, the install marker) |
 | 10 | The lock: the iPhone checks; the app learns pass or fail | `src/lock/appLock.ts` |
+| 11 | A change that matters is said in the app before it takes effect | `PRIVACY_NOTICE_VERSION` (`src/constants/app.ts`); `selectPrivacyNoticeDue`, `acknowledgePrivacyNotice` (`src/store/settingsStore.ts`); `usePrivacyNoticeOpener`, `privacyNoticeCopy.ts` (`src/components/settings/`) |
 
 **1.3.0 (owner, 2026-12-10).** Three edits ship with 1.3.0, each version-qualified so the page may go live
 with or after the build: §3's clause on what "neither" means (a clarification: no new type, recipient or
@@ -120,3 +122,11 @@ matters" under §11 ("The policy does not matter, I only have around 5 installs 
 matter too much"); the policy auditor had recommended treating the digest change as one. The in-app notice
 is being built in 1.3.0 anyway as the mechanism for later changes, and its first notice carries the digest
 change. Set **Effective:** on the day `master` is pushed (step 1).
+
+**The notice exists from 1.3.0 (2026-12-12).** A one-time "What changed" sheet on Today when
+`PRIVACY_NOTICE_VERSION` is above the phone's acknowledged version (`selectPrivacyNoticeDue`,
+`src/store/settingsStore.ts`; `usePrivacyNoticeOpener`); a fresh install and an Erase record the current
+version without a sheet. It says what changed; it does not hold the change back: 1.3.0's counted digest is
+planned at launch, so a person who never reaches Today can get one before seeing the sheet (policy audit,
+2026-12-12; acceptable under the owner's ruling above). **For a later change that matters, gate the new
+practice itself on the acknowledged version**, not only on the build.

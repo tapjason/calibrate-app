@@ -273,7 +273,8 @@ default); that earlier choice isn't carried over, so the new switch starts off f
 The weekly digest shows how many predictions are open. From version 1.3.0, in a week
 with a scored answer it shows instead how many were scored, how many of those happened
 and how many you expected; with the app lock on, only that your week is ready and how
-many are open. It stops if the app hasn't been opened for four weeks. A trial reminder
+many are open. From version 1.3.0, it stops if the app hasn't been opened for four
+weeks. A trial reminder
 shows only when your free trial ends and the price it renews at.
 
 ## 6. How long we keep it
