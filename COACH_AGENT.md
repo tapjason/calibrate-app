@@ -253,6 +253,12 @@ checks **fail closed**: a card the validator is unsure about is dropped (§5.8).
   that would be false. A suggestion on such a card, or naming such a category, is left off (no
   closed set of neutral ones exists); one with lean words still drops a card with no lean. Cards
   about a lean, a `close` read or no category are judged as before.
+- **Praise is close wording** (S1 follow-up): `CLOSE_WORDS` also holds hit the mark, on the money,
+  trustworthy, can trust (not "… more"), reliable, dependable, hold up, as sure as they should
+  be, nearly/almost/close to perfect, solid, sound, and "most accurate"; so a category that leans
+  is never praised (a negated one, "isn't reliable", is a miss; "more/less/least accurate" and
+  "least reliable" are set aside). "A touch optimistic", "you're a little optimistic", optimism
+  and pessimism are lean words.
 - **Change and time words** (round 2 rule (1), round 3 ruling 2; `CHANGE_TIME_WORDS`): the change
   words above, a comparative after a verb of becoming ("getting much sharper"), "for the better",
   "-er than before", lately, recent, these days, used to, any more, no longer, at first, early on,
