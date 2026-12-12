@@ -4,10 +4,12 @@
 // doesn't exist. Tested from here: a test file under app/ would be a route.
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { PRIVACY_NOTICE_VERSION } from '@/constants/app';
 import { getAgeBucket } from '@/db/ageBucket';
 import { setDbForTests } from '@/db/client';
 import { createTestDb } from '@/db/testing';
 import { __resetAgeStoreForTests, useAgeStore } from '@/store/ageStore';
+import { selectPrivacyNoticeDue, useSettingsStore } from '@/store/settingsStore';
 
 import DevSeedScreen from '../../../app/dev/seed';
 
@@ -48,6 +50,26 @@ describe('/dev/seed: the under-13 control', () => {
     await waitFor(() => expect(useAgeStore.getState().localOnly).toBe(false));
     expect(await getAgeBucket()).toEqual({ lowerBound: 18, upperBound: null });
     expect(await screen.findByText('The under-13 rule is off (an 18+ age range is saved).')).toBeTruthy();
+  });
+
+  // The App Review recording: in memory only, the stored value is untouched.
+  it('makes the privacy notice due again without writing the acknowledgement', () => {
+    act(() => {
+      useSettingsStore.setState({
+        hydrated: true,
+        privacyNoticeAcknowledged: PRIVACY_NOTICE_VERSION,
+      });
+    });
+    expect(selectPrivacyNoticeDue(useSettingsStore.getState())).toBe(false);
+    render(<DevSeedScreen />);
+    expect(screen.queryByTestId('dev-seed-notice-status')).toBeNull();
+
+    fireEvent.press(screen.getByTestId('dev-seed-notice'));
+
+    expect(selectPrivacyNoticeDue(useSettingsStore.getState())).toBe(true);
+    expect(screen.getByTestId('dev-seed-notice-status')).toHaveTextContent(
+      'The notice opens on Today. Once per run: reload first if it has already shown.',
+    );
   });
 
   // The route's own guard: a release build redirects home and draws nothing.

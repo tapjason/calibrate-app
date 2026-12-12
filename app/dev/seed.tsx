@@ -10,6 +10,7 @@ import { PLAYTEST_PROFILES, type ProfileId } from '@/dev/playtestProfiles';
 import { useAgeStore } from '@/store/ageStore';
 import { useEntitlementStore } from '@/store/entitlementStore';
 import { usePredictionStore } from '@/store/predictionStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import type { AgeBucket } from '@/types';
 
 /** Apple's sandbox answer for under 13 (inclusive bounds), and an adult's. */
@@ -43,6 +44,7 @@ export default function DevSeedScreen() {
   const [loading, setLoading] = useState<ProfileId | null>(null);
   const localOnly = useAgeStore((s) => s.localOnly);
   const [ageBusy, setAgeBusy] = useState(false);
+  const [noticeSaid, setNoticeSaid] = useState(false);
 
   if (!__DEV__) return <Redirect href="/" />;
 
@@ -133,6 +135,24 @@ export default function DevSeedScreen() {
           }}
           testID="dev-seed-plus"
         />
+        {/* In memory only: the stored acknowledgement is untouched (no action
+            that writes), so the next launch is unaffected. The opener shows
+            the sheet once per run, so a run that already showed it needs a
+            reload first. For the App Review recording. */}
+        <Button
+          label="Show “What changed” again (until reload)"
+          variant="secondary"
+          onPress={() => {
+            useSettingsStore.setState({ privacyNoticeAcknowledged: null });
+            setNoticeSaid(true);
+          }}
+          testID="dev-seed-notice"
+        />
+        {noticeSaid && (
+          <Text style={styles.body} testID="dev-seed-notice-status">
+            The notice opens on Today. Once per run: reload first if it has already shown.
+          </Text>
+        )}
         {/* The under-13 rule's screens (D70): You, Insights, Today, Share, the
             paywall and account routes. */}
         <Button
