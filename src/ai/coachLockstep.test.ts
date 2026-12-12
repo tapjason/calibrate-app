@@ -480,14 +480,13 @@ const KEEP: Fixture[] = [
   // Round 6, item 6: "…below your rating of 72." moved to DROP. In a sentence
   // that names a category only "overall", "in total" or "across all" make a
   // number the overall figure ("In finance, your rating is 72." is read as
-  // finance's).
+  // finance's). Until 1.3.0's round 3 of the record audit this was "Finance
+  // scores 61, below your overall rating of 72.", and "two categories in two
+  // clauses" stood beside it; both moved to DROP (one category per card, and
+  // never compared with the overall rating).
   {
     name: 'a category’s score beside the overall rating, named as the overall rating',
-    insight: { type: 'strength', category: 'finance', message: 'Finance scores 61, below your overall rating of 72.', evidence: 61 },
-  },
-  {
-    name: 'two categories in two clauses',
-    insight: { type: 'strength', category: 'work', message: 'Finance sits at 80% stated, while work sits at 75%.', evidence: 75 },
+    insight: { type: 'strength', category: 'finance', message: 'Finance scores 61, and your overall rating is 72.', evidence: 61 },
   },
   {
     name: 'a percentage after "at" read as what was said',
@@ -502,9 +501,10 @@ const KEEP: Fixture[] = [
     name: 'a bare number in an encouragement reads as a count',
     insight: { type: 'encouragement', category: 'overall', message: 'You are at 81 so far, keep logging.', evidence: 81 },
   },
+  // "Work stands out at 88." until 1.3.0's round 3: "stands out" ranks (DROP).
   {
     name: 'a bare number in a verdict reads as a score',
-    insight: { type: 'strength', category: 'work', message: 'Work stands out at 88.', evidence: 88 },
+    insight: { type: 'strength', category: 'work', message: 'Work sits at 88.', evidence: 88 },
   },
   {
     name: 'the weekday in a card labelled with a category',
@@ -1014,23 +1014,30 @@ const KEEP: Fixture[] = [
     context: DEMO,
     insight: { type: 'pattern', category: 'work', message: 'Your score here is 88.', evidence: 88 },
   },
+  // These two said "…stands out" / "…stand out" until 1.3.0's round 3 of the
+  // record audit, which reads it as a ranking (DROP); the heading is what
+  // they test.
   {
     name: '1.1.2 a category card with no number written, its evidence its own, keeps its label',
     context: DEMO,
-    insight: { type: 'pattern', category: 'work', message: 'This category stands out.', evidence: 88 },
+    insight: { type: 'pattern', category: 'work', message: 'This category is worth a look.', evidence: 88 },
   },
   {
     name: '1.1.2 "all your" in a category card with its own evidence keeps its label',
     context: DEMO,
-    insight: { type: 'pattern', category: 'work', message: 'All your answers here stand out.', evidence: 88 },
+    insight: { type: 'pattern', category: 'work', message: 'All your answers here are worth a look.', evidence: 88 },
   },
 
   // --- 1.1.3 (owner note #44): the twins of the tier, rank and trophy drops ---
+  // "Work is your strongest category, with a score of 88." and its "frank"
+  // and "frontier" lines until 1.3.0's round 3 of the record audit, which
+  // keeps no ranking (they moved to DROP); the same words around "well
+  // calibrated" now.
   ...[
-    'Work is your strongest category, with a score of 88.',
-    'To be frank, work is your strongest category, with a score of 88.',
-    'Frankly, work is your strongest category, with a score of 88.',
-    'Work is your strongest category, with a score of 88, a new frontier.',
+    'Work is well calibrated, with a score of 88.',
+    'To be frank, work is well calibrated, with a score of 88.',
+    'Frankly, work is well calibrated, with a score of 88.',
+    'Work is well calibrated, with a score of 88, a new frontier.',
     'Work is well calibrated at every confidence level, with a score of 88.',
   ].map((message) => ({
     name: `1.1.3 kept: "${message}"`,
@@ -1054,6 +1061,42 @@ const KEEP: Fixture[] = [
 ];
 
 const DROP: Fixture[] = [
+  // --- 1.3.0, the record audit's round 3 (R12): KEEP fixtures moved here. A
+  // card is about one category: never two, no ranking (none can be proved:
+  // added categories never reach the context), no comparison with the
+  // overall rating. Their KEEP twins say the same without it. ---
+  {
+    name: '1.3.0 round 3, moved from KEEP: a category beside the overall rating, "below your overall rating of 72"',
+    insight: { type: 'strength', category: 'finance', message: 'Finance scores 61, below your overall rating of 72.', evidence: 61 },
+  },
+  {
+    name: '1.3.0 round 3, moved from KEEP: two categories in two clauses',
+    insight: { type: 'strength', category: 'work', message: 'Finance sits at 80% stated, while work sits at 75%.', evidence: 75 },
+  },
+  {
+    name: '1.3.0 round 3, moved from KEEP: "Work stands out at 88."',
+    insight: { type: 'strength', category: 'work', message: 'Work stands out at 88.', evidence: 88 },
+  },
+  {
+    name: '1.3.0 round 3, moved from KEEP: "This category stands out."',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'work', message: 'This category stands out.', evidence: 88 },
+  },
+  {
+    name: '1.3.0 round 3, moved from KEEP: "All your answers here stand out."',
+    context: DEMO,
+    insight: { type: 'pattern', category: 'work', message: 'All your answers here stand out.', evidence: 88 },
+  },
+  ...[
+    'Work is your strongest category, with a score of 88.',
+    'To be frank, work is your strongest category, with a score of 88.',
+    'Frankly, work is your strongest category, with a score of 88.',
+    'Work is your strongest category, with a score of 88, a new frontier.',
+  ].map((message) => ({
+    name: `1.3.0 round 3, moved from KEEP: "${message}"`,
+    insight: { type: 'strength', category: 'work', message, evidence: 88 },
+  })),
+
   // --- 1.3.0 (round 3 ruling 1): a strength about a category whose read is no_lean ---
   // These were KEEP fixtures typed as strengths; KEEP now holds them as patterns.
   {
@@ -1898,7 +1941,7 @@ const DROP: Fixture[] = [
   {
     name: '1.1.2 a card under a category with no number written, its evidence the whole record’s and no word for it (kept until 1.1.2)',
     context: DEMO,
-    insight: { type: 'pattern', category: 'work', message: 'This category stands out.', evidence: 71 },
+    insight: { type: 'pattern', category: 'work', message: 'This category is worth a look.', evidence: 71 },
   },
   {
     name: '1.1.2 an overconfidence card about Mondays: under "overall" no lean can be named',
@@ -1913,8 +1956,8 @@ const DROP: Fixture[] = [
   },
 
   // --- 1.1.3 (owner note #44): tier, rank and trophy words, which the review
-  // of 2026-11-25 saw get through. Twins: "Work is your strongest category,
-  // with a score of 88." and the "frank" and "confidence level" lines in KEEP.
+  // of 2026-11-25 saw get through. Twins: "Work is well calibrated, with a
+  // score of 88." and the "frank" and "confidence level" lines in KEEP.
   ...[
     'Work is your highest tier, with a score of 88.',
     'Work is one tier up, with a score of 88.',

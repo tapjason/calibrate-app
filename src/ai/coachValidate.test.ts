@@ -389,7 +389,9 @@ describe('validateCoachOutput — minimum N', () => {
           {
             type: 'strength',
             category: 'health',
-            message: 'Health is your strongest category at 90.',
+            // "Health is your strongest category at 90." until 1.3.0's round 3
+            // of the record audit: no ranking over categories is ever kept now.
+            message: 'Health is well calibrated at 90.',
             evidence: 90,
           },
         ],

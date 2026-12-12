@@ -426,7 +426,8 @@ describe('SYSTEM_PROMPT', () => {
   // Round 6: what the validators now also hold the words to.
   it.each([
     ['contrast words only in an over/under card', /"but only", "a gap", "against 80% stated"\)\nonly in an overconfidence or underconfidence card/],
-    ['stated beside happened only where the app backs it', /mean_stated_confidence and its actual_rate in the same insight only in an\noverconfidence or underconfidence card, or when the two are less than 5 points apart/],
+    // 1.3.0 (the record audit's item 5, round 3): for "no_lean", beside "no clear lean"; never "mixed".
+    ['stated beside happened only where the app backs it', /mean_stated_confidence and its actual_rate in the same insight only in an\noverconfidence or underconfidence card, when the two are less than 5 points apart, or when its read\nis "no_lean" and the card also says "no clear lean"; never when its read is "mixed"\./],
     ['no count of what came true', /Never say how many\npredictions happened, came true, were right or hit: the data has no such count/],
     ['a drift with its direction', /Write a drift with the way it went beside it[^]*"slipped", "fell", "down" or "lower" when it is negative/],
     ['a drift written by its size, as given', /Write a drift by its size,\nas given, without its minus sign \("slipped 6 points" for -6\)/],
@@ -963,11 +964,15 @@ describe('SYSTEM_PROMPT — 1.3.0', () => {
     ['well calibrated only where read is close or not given', /only when the direction is "calibrated", its read is "close" or not given, and/],
     [
       'only a figure for a category with no single lean (the record audit’s S1)',
-      /For a category whose read is "mixed" or "no_lean", say only its score, its count or \(for "no_lean"\)\n"no clear lean" or what was said beside what happened, in plain words, with no word that judges it\./,
+      /For a category whose read is "mixed" or "no_lean", say only its score, its count or \(for "no_lean"\)\n"no clear lean" or what was said beside what happened with "no clear lean" in the same card, in plain\nwords, with no word that judges it\./,
     ],
     [
       'no ranking of categories (the record audit’s R12)',
       /- Do not rank categories or speak about categories you were not given a figure for; name one\ncategory and its figures\./,
+    ],
+    [
+      'one category per insight, no comparison with another or the overall rating (R12, round 3)',
+      /- One category per insight: never name two, never compare one with another or with the overall\nrating \("above your overall rating", "higher than"\), and never call one the best, strongest,\nweakest or a standout\./,
     ],
   ])('says %s', (_name, pattern) => {
     expect(SYSTEM_PROMPT).toMatch(pattern);

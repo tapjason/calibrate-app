@@ -188,13 +188,12 @@ describe('the 1.3.0 word lists are the same on both sides', () => {
     // The S1 follow-up: the lean words ("a touch optimistic"), beside CLOSE_WORDS above.
     'OVER_WORDS',
     'UNDER_WORDS',
-    // The record audit's R12 (round 2): what ranks the categories, the idioms
-    // set aside, the six a score backs and the shapes that rank the score.
+    // The record audit's R12 (rounds 2 and 3): what ranks the categories, the
+    // idioms set aside, and a category set beside the overall rating. Round
+    // 2's RANK_HIGH, RANK_LOW and RANK_SHAPE_AFTER went with its verification.
     'RANKING_WORDS',
     'RANKING_IDIOMS',
-    'RANK_HIGH',
-    'RANK_LOW',
-    'RANK_SHAPE_AFTER',
+    'OVERALL_COMPARISON',
   ] as const)('%s', (name) => {
     const c = client[name];
     const s = server[name];
@@ -219,8 +218,8 @@ describe('the 1.3.0 word lists are the same on both sides', () => {
     ['the close words', '/**\n * Words that say what was said matched what happened', "  ].join('|'),\n);\n"],
     // 1.3.0, the record audit's S1: the shapes, how a message is read for them, and the test.
     ['the neutral shapes', "// --- A category with no single lean (1.3.0, the record audit's S1)", '(noLean && NEUTRAL_SHAPES_NO_LEAN.test(s)));\n}\n'],
-    // The record audit's R12 (round 2): the lists, how the text is read for them, and the test.
-    ['the rankings', "// --- Rankings over categories (1.3.0, the record audit's R12, round 2)", "(leanOf(own) === 'overconfident' || leanOf(own) === 'underconfident');\n}\n"],
+    // The record audit's R12 (rounds 2 and 3): the lists, how the text is read for them, and the test.
+    ['the rankings', "// --- Rankings over categories (1.3.0, the record audit's R12, rounds 2 and", '  return RANKING_WORDS.test(rankingText(scan, cased, mentions));\n}\n'],
   ])('%s is the same text in both files', (_name, start, end) => {
     const read = (path: string) => readFileSync(join(__dirname, path), 'utf8').replace(/\r\n/g, '\n');
     const block = (text: string) => {

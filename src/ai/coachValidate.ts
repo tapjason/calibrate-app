@@ -112,14 +112,20 @@
 //     for `no_lean` only: "no clear lean", said beside happened), its
 //     suggestion left off; the change and time words take "on a roll",
 //     "picked up", "made real progress", "once shaky" and their kind.
-//   - 1.3.0, the record audit's R12 (round 2): a claim that ranks the
-//     categories or speaks of several ("your strongest category", "only
-//     health", "every category but", "any other", "the rest") is dropped
-//     unless the context proves it: a single highest or lowest score claim
-//     about the one category the card is about, past two or more gated
-//     categories, its entry allowing the words (rankingIsBacked). Round 2's
-//     seventeen change idioms ("turned a corner") and five praise words ("on
-//     point") joined their lists.
+//   - 1.3.0, the record audit's R12 (rounds 2 and 3): a card is about one
+//     category at most. One that names two, ranks the categories or speaks
+//     of several ("your strongest category", "only health", "every category
+//     but", "any other", "the rest", "stands out", "second to none"), or sets
+//     a category beside the overall rating ("above your overall rating"), is
+//     dropped, or loses its suggestion where only the suggestion does
+//     (reachesPastOneCategory). No ranking is ever kept: added categories
+//     never reach the context, so "your strongest category" can't be proved,
+//     and a ranking by score disagrees with Furthest off and the cards.
+//     Rounds 2 and 3's change idioms ("turned a corner", "blossomed") and
+//     praise words ("on point", "well tuned") joined their lists. For a
+//     `no_lean` category, what was said beside what happened is kept 5
+//     points apart or more where the message says "no clear lean" too, as
+//     the chart's title does (round 3, the audit's item 5).
 
 import { driftClearsLuck, weekdayClearsLuck } from '@/engine/patternLuck';
 import {
@@ -635,8 +641,10 @@ const COMPARE_WORDS = new RegExp(
  * already, and "most accurate" now is (TURNED_LEANS sets aside only "more",
  * "less" and "least"). Since the record audit's round 2 (R12's report), the
  * five praise words its probe found kept, and nothing beyond them: on point,
- * a strength of yours, instincts are good, nailed, well judged. Shared text
- * with contract.ts.
+ * a strength of yours, instincts are good, nailed, well judged. Since its
+ * round 3, the six more it found, and nothing beyond them: excellent, well
+ * tuned, in good shape, a (real) strong point, well grounded, keen (not
+ * "keen to" or "keen on"). Shared text with contract.ts.
  */
 export const CLOSE_WORDS = new RegExp(
   [
@@ -672,6 +680,8 @@ export const CLOSE_WORDS = new RegExp(
     String.raw`\bsolid(?:ly)?\b|\b(?:is|are|was|were|looks?|looked|seems?|seemed|stays?|remains?)\s+(?:(?:very|quite|pretty|fairly|really)\s+)?sound\b|\bsound\s+(?:calls?|numbers?|judg(?:e)?ments?|estimates?|forecasts?|predictions?|instincts?|confidence)\b`,
     // The record audit's round 2 (1.3.0): its five praise words.
     String.raw`\bon[\s-]point\b|\ba\s+strength\s+of\s+yours\b|\binstincts?\s+(?:are|is)\s+good\b|\bnail(?:s|ed|ing)\b|\bwell[\s-]judged\b`,
+    // Its round 3 (1.3.0): six more.
+    String.raw`\bexcellent\b|\bwell[\s-]tuned\b|\bin\s+good\s+shape\b|\ba\s+(?:real\s+)?strong\s+point\b|\bwell[\s-]grounded\b|\bkeen\b(?!\s+(?:to|on)\b)`,
   ].join('|'),
 );
 /** "No clear lean": the app's words for a `calibrated` direction, close or not. */
@@ -1580,8 +1590,13 @@ const STILL_AFTER = String.raw`(?:${OVER_CORE}|${UNDER_CORE}|(?:(?:a\s+bit|a\s+l
  * kept, and nothing beyond them: turned a corner, tightened up, finally
  * clicking, found its footing, come into focus, grown into, matured, "than
  * before", heating up, hit its stride, kicked on, gone downhill, lost its
- * edge, warmed up, back on track, really come on, any longer. Deliberate
- * over-drops, pinned: "this week" and "making progress" in an encouragement.
+ * edge, warmed up, back on track, really come on, any longer. Since its round
+ * 3, the ten more it found, and nothing beyond them: sharpened up, turned
+ * things around, found their or its groove, blossomed, come good, got its act
+ * together, firing on all cylinders, dialled or dialed in after "has", "got"
+ * or "become" (a change; "are dialled in" stays a match, CLOSE_WORDS), gotten
+ * their bearings, become a strong point. Deliberate over-drops, pinned: "this
+ * week" and "making progress" in an encouragement.
  */
 export const CHANGE_TIME_WORDS = new RegExp(
   [
@@ -1603,6 +1618,8 @@ export const CHANGE_TIME_WORDS = new RegExp(
     String.raw`\bonce\s+(?:(?:a\s+bit|a\s+little|quite|very|so|pretty|rather|fairly|somewhat|really|much|far)\s+)?(?:shaky|wobbly|unsteady|uneven|erratic|patchy|spotty|rough|rocky|messy|sloppy|scattered|poor|weak|bad|worse|off|behind|ahead|strong|solid|good|better|great|sharp|steady|close|far|loose|tight|too|over[\s-]?confident|under[\s-]?confident|overly|a\s+(?:weak|strong|sore|soft|blind)\s+spot|(?:your|the)\s+(?:weak|strong|best|worst|shak|trick)\w*)\b`,
     // The record audit's round 2 (1.3.0): its seventeen change idioms.
     String.raw`\b(?:turn(?:s|ed|ing)?\s+(?:a|the)\s+corner|tighten(?:s|ed|ing)?\s+up|finally\s+click(?:s|ed|ing)?|(?:find|finds|found|finding)\s+(?:its|their|your)\s+footing|(?:come|comes|came|coming)\s+into\s+focus|(?:grow|grows|grew|grown|growing)\s+into|matur(?:ed|es|ing)|than\s+before|heat(?:s|ed|ing)?\s+up|(?:hit|hits|hitting)\s+(?:its|their|your)\s+stride|kick(?:s|ed|ing)?\s+on|(?:go|goes|went|gone|going)\s+downhill|(?:lose|loses|lost|losing)\s+(?:its|their|your)\s+edge|warm(?:s|ed|ing)?\s+up|back\s+on\s+track|really\s+(?:come|comes|came|coming)\s+on|any\s+longer)\b`,
+    // Its round 3 (1.3.0): ten more.
+    String.raw`\b(?:sharpen(?:s|ed|ing)?\s+up|turn(?:s|ed|ing)?\s+things\s+around|(?:find|finds|found|finding)\s+(?:its|their|your)\s+groove|blossom(?:s|ed|ing)?|(?:come|comes|came|coming)\s+good|(?:get|gets|got|gotten|getting)\s+(?:its|their|your)\s+act\s+together|fir(?:e|es|ed|ing)\s+on\s+all\s+cylinders|(?:has|have|had|got|gotten|getting|become|becomes|became|becoming)\s+(?:(?:really|finally|properly|truly)\s+)?diall?ed[\s-]in|(?:get|gets|got|gotten|getting)\s+(?:its|their|your)\s+bearings|(?:become|becomes|became|becoming)\s+a\s+(?:real\s+)?strong\s+point)\b`,
   ].join('|'),
 );
 
@@ -2007,8 +2024,9 @@ export const NEUTRAL_SHAPES = new RegExp(
 /**
  * And for `no_lean` only, never `mixed` (whose pooled figures hide a lean) nor
  * an entry held as `mixed`: "no clear lean" said plainly, and what was said
- * beside what happened, which the other rules still hold to the chart's 5
- * points (CLOSE_TO_SAID_POINTS).
+ * beside what happened, which the other rules hold to the chart's 5 points
+ * (CLOSE_TO_SAID_POINTS) unless the message says "no clear lean" too, as the
+ * chart's title does 5 points off or more (the record audit's item 5, round 3).
  */
 export const NEUTRAL_SHAPES_NO_LEAN = new RegExp(
   [
@@ -2016,6 +2034,10 @@ export const NEUTRAL_SHAPES_NO_LEAN = new RegExp(
     String.raw`^(?:there's |there is )?no clear lean (?:in|on|for) (?:@|your @ ${NEUTRAL_NOUN})(?: yet| so far)?(?: with a score of #)?$`,
     // "Your finance calls show no clear lean.", "Finance shows no clear lean, with a score of 61."
     String.raw`^${NEUTRAL_SUBJECT} (?:shows?|has|have) no clear lean(?: yet| so far)?(?: with a score of #)?$`,
+    // Item 5 (round 3): "Social scores 82, with no clear lean.", and the verdict on
+    // its own after the two figures ("…, and about 62% came true: no clear lean.").
+    String.raw`^${NEUTRAL_SUBJECT} scores? #(?: out of #)? with no clear lean(?: yet| so far)?$`,
+    String.raw`^no clear lean(?: yet| so far)?$`,
     // "On finance you said about 71%, and about 66% came true."
     String.raw`^(?:on|in|for) (?:@|your @ ${NEUTRAL_NOUN}) you said (?:about )?#% and (?:about )?#% (?:came true|happened)$`,
     String.raw`^you said (?:about )?#% (?:on|in|for) (?:@|your @ ${NEUTRAL_NOUN}) and (?:about )?#% (?:came true|happened)$`,
@@ -2055,13 +2077,17 @@ function saysOnlyAFigure(message: string, reads: ReadonlyMap<string, 'mixed' | '
   return sentences.length > 0 && sentences.every((s) => NEUTRAL_SHAPES.test(s) || (noLean && NEUTRAL_SHAPES_NO_LEAN.test(s)));
 }
 
-// --- Rankings over categories (1.3.0, the record audit's R12, round 2): a
-// claim that ranks the categories or says something of several of them is
-// kept only where the context proves it. Until then the categories a card
-// was "about" were only those it named, so "Health is your strongest
-// category" was never checked against the others. The same text in both
-// validators, src/ai/coachValidate.ts and supabase/functions/coach/contract.ts
-// (coachThresholds.test.ts compares the block and its lists).
+// --- Rankings over categories (1.3.0, the record audit's R12, rounds 2 and
+// 3): a card is about one category at most. One that names two, ranks the
+// categories, speaks of several of them, or sets its category beside the
+// overall rating is never kept. Round 2 kept a single highest or lowest score
+// claim the context seemed to prove; round 3 found that it can't: an added
+// category never reaches the context (src/ai/coachContext.ts), so "Health is
+// your strongest category" is false beside one scoring 100, and a ranking by
+// score disagrees with Furthest off and the cards, which rank by other rules.
+// The same text in both validators, src/ai/coachValidate.ts and
+// supabase/functions/coach/contract.ts (coachThresholds.test.ts compares the
+// block and its lists).
 
 /** Any built-in category's word, as CATEGORY_WORDS reads them. */
 const RANK_CATEGORY = String.raw`(?:work|health|finance|finances|financial|money|social|personal)`;
@@ -2072,56 +2098,68 @@ const RANK_GROUP = String.raw`(?:categor(?:y|ies)|areas?|domains?|fields?|topics
  * Words that rank the categories or speak of several (R12), read on the scan
  * form after RANKING_IDIOMS and a day's own words are set aside
  * (rankingText): a superlative (best, worst, strongest, weakest, highest,
- * lowest, top, bottom, sharpest, shakiest, "most" or "least" and a word,
- * number one, leading, trailing what isn't what was said, in the lead);
- * "only" or "the one" category; "categories"; every, each, all, any, no or
- * none and a category; any, no or every other (not "every other day"), other
- * categories or calls, the others, the rest, everything or anything else,
- * nowhere or anywhere else, everywhere, elsewhere, across the board; "than
- * all", "than any", "than every"; every … but a category; apart or aside
- * from; except, excluding, besides, other than or outside a category.
+ * lowest, top, bottom, sharpest, shakiest, "most" or "least" and a word, "most
+ * of" but "most of the time", number one, leading, trailing what isn't what
+ * was said, in the lead), so an ordinal or a negation before one too ("second
+ * strongest", "isn't your strongest"); "only" or "the one" category; the
+ * plural of a word for a category ("categories", "areas", "domains"…); every,
+ * each, all, any, no or none and a category; any, no or every other (not
+ * "every other day"), other categories or calls, the others, the rest,
+ * everything or anything else, nowhere (not "nowhere near"), anywhere else,
+ * "than anywhere", everywhere, elsewhere, across the board; "than all", "than
+ * any", "than every", "than most"; every … but a category; apart or aside
+ * from; except, excluding, besides, other than or outside a category. Since
+ * round 3, the auditor's wordings: comes first, first or second place, leads
+ * (not "leads to"), standout, stands out, second to none, unmatched, head and
+ * shoulders, a star category or "your star", premier, pick of the bunch,
+ * shines most, runner-up, close behind, out ahead.
  */
 export const RANKING_WORDS = new RegExp(
   [
     String.raw`\b(?:best|strongest|highest|worst|weakest|lowest)\b`,
     String.raw`\b(?:sharpest|shakiest|trickiest|hardest|toughest|easiest|greatest|poorest|closest|furthest|farthest|biggest|smallest|finest|fewest|tops?|topped|bottoms?|bottomed|leading|number[\s-]+one)\b`,
     String.raw`\btrailing\b(?!(?:\s+behind)?\s+${SAID_OBJECT})`,
-    String.raw`\b(?:most|least)\s+(?!of\b)[a-z]+`,
+    String.raw`\b(?:most|least)\s+(?!of\s+the\s+time\b)[a-z]+`,
     String.raw`\b(?:ahead\s+of|lead(?:s|ing)?|led|behind)\s+the\s+(?:pack|field|way)\b|\bin\s+the\s+lead\b|\bout\s+in\s+front\b`,
     String.raw`\b(?:the|your|its|their)\s+only\b|\bonly\s+(?:(?:in|on|for|with)\s+)?(?:your\s+)?${RANK_CATEGORY}\b|\bonly\s+(?:one\s+|other\s+)?${RANK_GROUP}\b|\bthe\s+one\s+(?:${RANK_GROUP}|place|spot|where)\b|\b${RANK_CATEGORY}\s+alone\b`,
-    String.raw`\bcategories\b`,
+    String.raw`\b(?:categories|areas|domains|fields|topics|subjects)\b`,
     String.raw`\b(?:every|each|all|any|no|none)\s+(?:of\s+)?(?:(?:your|the|my|these|those|other)\s+)*${RANK_GROUP}\b`,
     String.raw`\b(?:any|no|every)\s+other\b(?!\s+days?\b)|\bother\s+(?:[a-z]+\s+)?(?:${RANK_GROUP}|calls|answers|predictions|forecasts|numbers|scores?|ones)\b|\bothers\b`,
-    String.raw`\bthe\s+rest\b|\b(?:everything|anything)\s+else\b|\b(?:nowhere|anywhere)\s+else\b|\b(?:everywhere|elsewhere)\b|\bacross\s+the\s+board\b`,
-    String.raw`\bthan\s+(?:all|any|every)\b(?!\s+(?:other\s+)?days?\b)`,
+    String.raw`\bthe\s+rest\b|\b(?:everything|anything)\s+else\b|\bnowhere\b(?!\s+near\b)|\banywhere\s+else\b|\b(?:than|as)\s+anywhere\b|\b(?:everywhere|elsewhere)\b|\bacross\s+the\s+board\b`,
+    String.raw`\bthan\s+(?:all|any|every)\b(?!\s+(?:other\s+)?days?\b)|\bthan\s+most\b`,
     String.raw`\b(?:every|everything|all|each)\b[^.;:!?\n]{0,40}?\bbut\s+(?:for\s+)?(?:(?:in|on)\s+)?(?:your\s+)?${RANK_CATEGORY}\b`,
     String.raw`\b(?:apart|aside)\s+from\b|\b(?:except|excluding|besides|other\s+than|outside(?:\s+of)?)\s+(?:for\s+)?(?:(?:in|on)\s+)?(?:your\s+)?${RANK_CATEGORY}\b`,
+    // Round 3 (1.3.0): the auditor's wordings.
+    String.raw`\b(?:comes?|came|coming)\s+(?:in\s+)?first\b|\b(?:first|second|third|fourth|fifth|last)[\s-]+place\b|\bleads\b(?!\s+(?:to|into|up|you|your)\b)|\bstand(?:s|ing)?[\s-]?outs?\b|\bstood\s+out\b|\bsecond\s+to\s+none\b|\bunmatched\b|\bhead\s+and\s+shoulders\b`,
+    String.raw`\bstar\s+${RANK_GROUP}\b|\b(?:your|the)\s+star\b|\bpremier\b|\bpick\s+of\s+the\s+bunch\b|\bshin(?:e|es|ed|ing)\s+(?:the\s+)?most\b|\brunners?[\s-]?up\b|\bclose\s+behind\b|\bout\s+ahead\b`,
   ].join('|'),
 );
 
 /**
  * Idioms that hold one of those words but rank nothing, set aside before
- * RANKING_WORDS is read: "personal best", "do your best", "your best guess",
- * "at least 20 scored answers", "at best", "best to", "worst case", "on top
- * of", "top of mind", "the bottom line", "leading to", "make the most of",
- * "most likely", "for the most part", "most of the time".
+ * RANKING_WORDS is read: "personal best", "do your best" as effort ("do your
+ * best to…", or ending its clause; not "you do your best forecasting in
+ * health"), "your best guess", "shot" or "judgement" as what to go with,
+ * use, give, make, take, trust or follow ("go with your best guess"; not
+ * "your best guesses are in health"), "your best bet is", "at least 20 scored
+ * answers", "at best", "best to", "worst case", "on top of", "top of mind",
+ * "the bottom line", "leading to", "make the most of", "most likely", "for
+ * the most part", "most of the time".
  */
 export const RANKING_IDIOMS =
-  /\bpersonal\s+bests?\b|\b(?:do|does|did|doing|try|tries|tried|trying)\s+your\s+best\b|\byour\s+best\s+(?:guess|guesses|shot|bet|judg(?:e)?ment)\b|\bat\s+(?:best|worst|least|most)\b|\bbest\s+to\b|\bas\s+best\b|\bworst[\s-]+case\b|\bon\s+top\s+of\b|\btop\s+up\b|\btop\s+of\s+mind\b|\bbottom\s+line\b|\bleading\s+(?:to|up|into)\b|\bmake\s+the\s+most\s+of\b|\bmost\s+likely\b|\bfor\s+the\s+most\s+part\b|\bmost\s+of\s+the\s+time\b/;
+  /\bpersonal\s+bests?\b|\b(?:do|does|did|doing|try|tries|tried|trying)\s+your\s+best(?=\s+to\b|\s*(?:[.,;:!?\n]|$))|\b(?:go(?:es|ing)?\s+with|use|using|give(?:\s+it)?|giving(?:\s+it)?|make|making|take|taking|trust|trusting|follow|following)\s+your\s+best\s+(?:guess|shot|judg(?:e)?ment)\b|\byour\s+best\s+bet\s+is\b|\bat\s+(?:best|worst|least|most)\b|\bbest\s+to\b|\bas\s+best\b|\bworst[\s-]+case\b|\bon\s+top\s+of\b|\btop\s+up\b|\btop\s+of\s+mind\b|\bbottom\s+line\b|\bleading\s+(?:to|up|into)\b|\bmake\s+the\s+most\s+of\b|\bmost\s+likely\b|\bfor\s+the\s+most\s+part\b|\bmost\s+of\s+the\s+time\b/;
 
-/** The only ranking words a score can back: the highest score, or the lowest. */
-export const RANK_HIGH = /^(?:best|strongest|highest)$/;
-export const RANK_LOW = /^(?:worst|weakest|lowest)$/;
 /**
- * After one of those six, a shape that ranks the score: "category", "area"
- * or "one" ("your strongest category", "your best calibrated category"),
- * "score" or "-scoring" ("your lowest score", "highest-scoring"), or the end
- * of its clause ("Health scores 88, your highest."). Anything else ranks
- * something the score doesn't ("your highest stated confidence", "your best
- * calls"), so the claim drops.
+ * A category set beside the overall rating by a comparative word (round 3):
+ * above, below, ahead of, behind, beats, outscores, or an "-er" word, "worse"
+ * or "more"/"less" and a word before "than", then "your overall rating",
+ * "your rating", "the rating" or "overall" ("Finance scores 70, above your
+ * overall rating of 82.", which is false). Its direction is never checked, so
+ * it is never kept. Said beside happened in one category ("came true less
+ * often than you said") is not one.
  */
-export const RANK_SHAPE_AFTER =
-  /^(?:[\s-]+scor(?:e|es|ed|ing)\b|\s+(?:(?:well[\s-])?calibrated\s+)?(?:category|area|one)\b|\s*(?:[.,;:!?)\n]|$))/;
+export const OVERALL_COMPARISON =
+  /\b(?:above|below|ahead\s+of|behind|beat(?:s|ing|en)?|outscor(?:e|es|ed|ing)|(?:[a-z]+er|worse|(?:more|less)\s+[a-z]+)\s+than)\s+(?:(?:your|the|an?)\s+)?(?:\d+(?:\.\d+)?\s+)?(?:overall|rating)\b/;
 
 /**
  * The text a ranking is read on: the scan form with RANKING_IDIOMS set
@@ -2147,47 +2185,23 @@ function rankingText(scan: string, cased: string, mentions: readonly Mention[]):
 }
 
 /**
- * Whether a ranking or a claim over several categories is backed (R12): with
- * no RANKING_WORDS, yes. With any, only a single one of RANK_HIGH or RANK_LOW
- * in a shape that ranks the score (RANK_SHAPE_AFTER), the card about exactly
- * one category (`about`: the label and every category the words name), at
- * least two categories in the context past MIN_N_CATEGORY, that one among
- * them, its score as shown (Math.round) strictly the highest or the lowest of
- * theirs, and its entry allowing the words: a highest claim is a strength
- * claim, so its lean (`leanOf`, the caller's) is `calibrated` and its read
- * absent or `close`; a lowest claim is a miss, so it leans over or under.
- * Anything else that ranks or quantifies ("only", "every … but", "any
- * other", "the rest", "across the board") is never backed: the context can't
- * prove a statement about a category under 20 answers, and each category's
- * lean is a fact of its own.
+ * Whether a card reaches past the one category it may be about (R12, rounds
+ * 2 and 3): it is about two or more (`about`: its final label and every
+ * category its words name, the suggestion's included), it sets its category
+ * beside the overall rating (OVERALL_COMPARISON), or its words rank the
+ * categories or speak of several (RANKING_WORDS, read on rankingText). None of
+ * it is ever backed, whatever the context holds: a comparison's direction is
+ * unchecked, and no ranking can be proved (see the block's head).
  */
-function rankingIsBacked(
+function reachesPastOneCategory(
   scan: string,
   cased: string,
   about: ReadonlySet<string>,
   mentions: readonly Mention[],
-  stats: ReadonlyMap<string, CategoryEntry>,
-  leanOf: (s: CategoryEntry) => string,
 ): boolean {
-  const text = rankingText(scan, cased, mentions);
-  const found = new RegExp(RANKING_WORDS.source, 'g');
-  const claims: Array<{ word: string; end: number }> = [];
-  for (let m = found.exec(text); m !== null; m = found.exec(text)) claims.push({ word: m[0], end: m.index + m[0].length });
-  if (claims.length === 0) return true;
-  if (claims.length > 1 || about.size !== 1) return false;
-  const [{ word, end }] = claims;
-  const high = RANK_HIGH.test(word);
-  if ((!high && !RANK_LOW.test(word)) || !RANK_SHAPE_AFTER.test(text.slice(end))) return false;
-  const [category] = [...about];
-  const gated = [...stats.values()].filter((s) => s.resolved >= MIN_N_CATEGORY);
-  const own = gated.find((s) => s.category === category);
-  if (own === undefined || gated.length < 2) return false;
-  const shown = (s: CategoryEntry) => Math.round(s.calibration_score);
-  const others = gated.filter((s) => s !== own);
-  if (high) {
-    return others.every((s) => shown(own) > shown(s)) && leanOf(own) === 'calibrated' && (own.read === undefined || own.read === 'close');
-  }
-  return others.every((s) => shown(own) < shown(s)) && (leanOf(own) === 'overconfident' || leanOf(own) === 'underconfident');
+  if (about.size > 1) return true;
+  if (about.size === 1 && OVERALL_COMPARISON.test(scan)) return true;
+  return RANKING_WORDS.test(rankingText(scan, cased, mentions));
 }
 
 // ---------------------------------------------------------------------------
@@ -2463,13 +2477,17 @@ function judgeInsight(
   // the app says "no clear lean"). Only in an over/under card the category's
   // direction backs, or where the two are within the chart's 5 points, where
   // the app itself says "well calibrated"; never for a `mixed` category
-  // (1.3.0, round 3 ruling 1), whose pooled figures hide a lean.
+  // (1.3.0, round 3 ruling 1), whose pooled figures hide a lean. For a
+  // `no_lean` one, also 5 points apart or more where the words say "no clear
+  // lean" beside them, as the chart's title does (D57; the record audit's
+  // item 5, round 3): the bare figures alone still read as a lean.
   for (const c of statedOf) {
     if (!hitOf.has(c)) continue;
     const s = stats.get(c);
     if (s === undefined) return null;
     const backed = want !== null && leanOf(s) === want;
-    if (!backed && (leanOf(s) === 'mixed' || !closeToSaid(s.mean_stated_confidence, s.actual_rate * 100))) return null;
+    const saidNoLean = leanOf(s) === 'calibrated' && s.read === 'no_lean' && NO_LEAN_WORDS.test(leans);
+    if (!backed && !saidNoLean && (leanOf(s) === 'mixed' || !closeToSaid(s.mean_stated_confidence, s.actual_rate * 100))) return null;
   }
 
   // Times, days and change (1.3.0, A2; the record audit's rulings, round 2
@@ -2501,12 +2519,13 @@ function judgeInsight(
     }
   }
 
-  // A ranking, or a claim over several categories (1.3.0, the record audit's
-  // R12, round 2), on the label the card ends up with: kept only where the
-  // context proves it (rankingIsBacked). Broken in the message, the card
-  // drops; in the suggestion alone, the suggestion is left off and the card
-  // judged again on its message, as for times, days and change.
-  if (!rankingIsBacked(scan, cased, about, mentions, stats, leanOf)) {
+  // One category per card (1.3.0, the record audit's R12, rounds 2 and 3),
+  // on the label the card ends up with: never two categories, a ranking, a
+  // claim over several or a comparison with the overall rating
+  // (reachesPastOneCategory). Broken in the message, the card drops; in the
+  // suggestion alone, the suggestion is left off and the card judged again on
+  // its message, as for times, days and change.
+  if (reachesPastOneCategory(scan, cased, about, mentions)) {
     return suggestion !== undefined
       ? judgeInsight({ ...raw, suggestion: undefined }, context, stats, figures, relabelled)
       : null;
