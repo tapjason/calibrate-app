@@ -34,7 +34,7 @@ Republished with 1.2.0's wording, Effective December 7, 2026 (committed to `mast
   server data must be deleted, and §9's sign-in renewals), and whether the phone's region is an
   acceptable proxy for Quebec. If counsel changes the under-13 rule, §2 and §9 change with it.
 - OpenAI's DPA (note (a)); the UK or an EU storefront (step 11); `UTC_OFFSET_SYNC` on (step 3a); a
-  Supabase plan above Pro, or PITR (step 4); the in-app notice (note (b)).
+  Supabase plan above Pro, or PITR (step 4).
 
 ## The numbered steps
 
@@ -87,7 +87,7 @@ addendum. Once the owner has executed it from the platform account holding the C
 (`docs/OWNER_MESSAGES.md`), add OpenAI to §4's "on our behalf" sentence (Guideline 5.1.1(i) asks
 the policy to confirm third parties give equal protection).
 
-(b) **§11's in-app notice.** Nothing in the app says a policy change happened. The rewrite of
+(b) **§11's in-app notice.** Built in 1.3.0 (the paragraph at the end of this file); until then nothing in the app said a policy change happened. The rewrite of
 2026-11-20 needed none (no store users, no testers). 1.1.1's change (reminders never show the
 words; live 2026-11-26) went out without one, and 1.2.0's (menu paths, D87's opt-in) is set to;
 nothing records whether either "matters". 2026-12-07 (policy audit; his to overrule): no notice for 1.2.0's publish either, since the IDFV and country clauses describe what RevenueCat has received since 1.0.0 and nothing collected, used or shared changes. A practice change needs the notice built first.

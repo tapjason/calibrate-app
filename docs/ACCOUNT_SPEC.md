@@ -155,7 +155,7 @@ before the session ends. Signing back in brings back what the server has.
    mirror drops; its next start with nobody signed in logs the old account out before reading
    any entitlement, reads saying "couldn't find out" and purchases "unavailable" until it can
    tell: `dropCachedAccount`); reminders to come cancelled; Log's draft and the answer run
-   cleared; delivered reminders that may show words dismissed (`dismissDeliveredReminderWords`,
+   cleared; delivered reminders that may show words, and from 1.3.0 delivered weekly digests that carry the week's counts, dismissed (`dismissDeliveredReminderWords`,
    also when a session ends by itself).
 
 **What stays:** the Warm-up, age band and practice (the phone's), settings (sign-out writes
