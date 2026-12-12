@@ -192,7 +192,7 @@ Non-Renewing Subscription by mistake. Group **Fairly Sure Plus**: annual level 1
 
 ## 4. App Review notes
 
-Paste-ready for 1.3.0 (the second paragraph and four trims from the policy audit of 2026-12-12; every quoted string checked against `builder/1.3.0`): 3,924 of Apple’s 4,000
+Paste-ready for 1.3.0 (the second paragraph and four trims from the policy audit of 2026-12-12; every quoted string checked against `builder/1.3.0`): Apple’s limit is 4,000 **bytes** (App Store Connect Help, "Platform version information", read 2026-12-12), so the byte count is the one that matters: 3,924
 characters, 3,988 bytes as UTF-8, counted by script, the block between the fences, line breaks included. The demo login goes in
 **Sign-In Information**, never here.
 

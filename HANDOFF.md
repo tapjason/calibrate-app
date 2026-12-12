@@ -48,9 +48,14 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   cold start with the lock on (the routing is proven with the real router in Jest only); the Coach's luck gate
   on a 1,000-answer record (2 x 400 simulations per category on the JS thread). The dev seed profile `so-far`
   shows the So far line. **For App Review (2.3.1(a)):** no reviewer can reach the So far line or the Your week
-  row on a fresh install (same-day answers aren't scored) and the demo account has 153 answers: record a
-  short screen video of both and of a recap digest, attach it under App Review Information, add "A recording
-  is attached." to the notes and recount (bytes are at 3,988).
+  row on a fresh install (same-day answers aren't scored) and the demo account has 153 answers: a recording
+  goes with the submission. **Its script is designed and waits on his word to record**
+  (`docs/design/research/review-recording-script-2026-12.md`, OWNER_NOTES #68): one continuous take of the
+  `so-far` profile on the cloud simulator, about 62 s cut, nine plain captions, the app's own motion as the
+  only transitions; the 9 December `dev-simulator` build runs this commit's JS, so no new build. It needs his
+  yes to a simulator session (up to 30 minutes) and the Metro tunnel on 8082. The take is also the first native
+  look at 1.3.0, so `/release-gate` runs after it, on the commit that will be built. **Apple counts the notes
+  in bytes** (4,000; ours 3,988), so the sentence saying a recording is attached needs a trim elsewhere.
 - **Owner:** (1) `npx supabase functions deploy coach` once this is merged (either order with the build; it
   also gates 1.2.x); confirm `WITHHOLD_UNREAD_CALIBRATED` (`contract.ts`, on) with him first; no live Coach
   call has been made with the new prompt. (2) Publish the policy page with or after the build (push
