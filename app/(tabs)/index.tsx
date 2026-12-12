@@ -18,8 +18,8 @@ import { useStreakMoment } from '@/components/prediction/useStreakMoment';
 import { WelcomeBackCard } from '@/components/prediction/WelcomeBackCard';
 import { RUN_THRESHOLD } from '@/components/resolution/ResolveRun';
 import { BackupNudge } from '@/components/settings/BackupNudge';
-import { WEEK_CARD_PATH } from '@/components/share/shareSheet';
 import { useAnnouncedWeek } from '@/components/share/useAnnouncedWeek';
+import { useOpenWeekCard } from '@/components/share/useOpenWeekCard';
 import { WeekRecapRow } from '@/components/share/WeekRecapRow';
 import {
   firstLookStep,
@@ -85,8 +85,10 @@ export default function TodayScreen() {
   // Scored answers (same-day ones and "Can't tell" out): the one count the
   // bar and the line above it read, on every load (1.3.0 B1, audit N-12).
   const scored = useStatsStore(selectScoredCount);
-  // The week the digest announced, while "Your week" shows (1.3.0 B2).
+  // The week the digest announced, while "Your week" shows (1.3.0 B2), and
+  // its row's press: once, however fast the second tap.
   const week = useAnnouncedWeek();
+  const openWeek = useOpenWeekCard();
   // The first answer's part of the day follows the reminder's time (D38).
   const reminderAt = useSettingsStore((s) => s.dueReminderTime);
   const categoryStats = useStatsStore((s) => s.categoryStats);
@@ -234,7 +236,7 @@ export default function TodayScreen() {
     <>
       {/* The week the digest closed (1.3.0 B2), first, through the day after
           it, whatever the notification switches say. */}
-      {week && <WeekRecapRow week={week} onOpen={() => router.push(WEEK_CARD_PATH as never)} />}
+      {week && <WeekRecapRow week={week} onOpen={openWeek} />}
       {/* The daily streak (roadmap D2): one logged or answered a day keeps
           it, three is the day's goal (D17). Measured for the checkpoint's
           moment (step 194), and drawn above the rows after it, so the

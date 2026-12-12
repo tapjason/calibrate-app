@@ -83,13 +83,13 @@ describe('What leaves this phone: the words', () => {
     );
     expect(PLUS_PAYMENT).toBe('Apple handles payment. We learn whether you have Plus, which plan and when it renews.');
     expect(COACH).toBe(
-      'Coach sends nothing until you tap Get feedback. Then your calibration numbers go through our server to a third-party AI service, which writes the feedback. They are scores, counts, average confidence, how often things happened, whether each built-in category leans and a few patterns: never your words, and never the names of categories you added. No account id or email goes with them. The AI service may keep them up to 30 days.',
+      'Coach sends nothing until you tap Get feedback. Then your calibration numbers go through our server to a third-party AI service, which writes the feedback. They are scores, counts, average confidence, how often things happened, whether each built-in category leans and a few patterns: never your words, and never the names of categories you added. No account id or email goes on to that service. It may keep them up to 30 days, or longer where the law requires.',
     );
     expect(IP_ADDRESS).toBe('Like any internet request, these arrive with your IP address.');
     expect(SHARING).toBe('Anything you share goes only where you send it.');
     expect(NO_TRACKING).toBe('No ads, and no tracking across other companies’ apps or websites.');
     expect(FROZEN_ACCOUNT).toBe(
-      'This iPhone is still signed in, but nothing new is backed up. If the sign-in has expired when the app opens, it is renewed, which sends no predictions.',
+      'This iPhone is still signed in, but nothing new is backed up. If the sign-in has expired or is about to when the app opens, it is renewed. That sends the sign-in’s token and, like any request, your IP address, never your predictions.',
     );
   });
 });

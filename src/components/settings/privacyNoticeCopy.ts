@@ -21,7 +21,7 @@ export interface PrivacyNoticeCopy {
 export const PRIVACY_NOTICES: Readonly<Record<number, PrivacyNoticeCopy>> = {
   1: {
     title: 'What changed',
-    body: 'The weekly digest now says how your week went: how many predictions were scored and how many happened, in place of how many are open. With the app lock on it only says your week is ready.',
+    body: 'The weekly digest now says how your week went: how many predictions were scored, how many happened and how many you expected, in place of how many are open. With the app lock on it says only that your week is ready and how many are open.',
   },
 };
 

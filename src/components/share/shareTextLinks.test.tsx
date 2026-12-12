@@ -291,6 +291,88 @@ describe('what a recap’s text leaves out', () => {
   });
 });
 
+// Code review of 1.3.0: a double tap on "Share as text" asked for two share
+// sheets; on iOS the second can't be presented and its promise may never
+// settle. The buttons wait for the sheet as they wait for the image.
+describe('a text share in flight', () => {
+  /** A share sheet that stays up until the test closes it, or fails it. */
+  function heldSheet(): () => { resolve: () => void; reject: (e: Error) => void } {
+    let sheet: { resolve: () => void; reject: (e: Error) => void } | null = null;
+    sent = jest.fn(
+      (_message: string) =>
+        new Promise<void>((resolve, reject) => {
+          sheet = { resolve, reject };
+        }),
+    );
+    __setShareDepsForTests(deps());
+    return () => sheet!;
+  }
+
+  const PANELS = [
+    [
+      'the card',
+      () => {
+        useStatsStore.setState({ userStat: USER_STAT, categoryStats: [stat('health', 30, 'sharp')] });
+        render(<ShareCardPanel />);
+      },
+      'share-text-button',
+      'share-button',
+    ],
+    [
+      'the recap',
+      () => {
+        usePredictionStore.setState({ pending: [], resolved: [answered(), answered({ status: 'resolved_no' })] });
+        render(<WrappedPanel span="week" />);
+      },
+      'wrapped-share-text-button',
+      'wrapped-share-button',
+    ],
+  ] as const;
+
+  it.each(PANELS)(
+    '%s: a second tap while the sheet is up asks for nothing; the buttons come back when it closes or fails',
+    async (_name, mount, textButton, imageButton) => {
+      const sheet = heldSheet();
+      mount();
+      fireEvent.press(screen.getByTestId(textButton));
+      await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+      expect(screen.getByTestId(textButton)).toBeDisabled();
+      expect(screen.getByTestId(imageButton)).toBeDisabled();
+      // The image button keeps its own words: nothing is being prepared.
+      expect(screen.getByTestId(imageButton)).not.toHaveTextContent('Preparing…');
+      fireEvent.press(screen.getByTestId(textButton));
+      expect(sent).toHaveBeenCalledTimes(1);
+
+      // Closed: both back.
+      await act(async () => sheet().resolve());
+      await waitFor(() => expect(screen.getByTestId(textButton)).toBeEnabled());
+      expect(screen.getByTestId(imageButton)).toBeEnabled();
+
+      // Failed: back too.
+      fireEvent.press(screen.getByTestId(textButton));
+      await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+      expect(screen.getByTestId(textButton)).toBeDisabled();
+      await act(async () => sheet().reject(new Error('dismissed')));
+      await waitFor(() => expect(screen.getByTestId(textButton)).toBeEnabled());
+      expect(screen.getByTestId(imageButton)).toBeEnabled();
+    },
+  );
+
+  it.each(PANELS)('%s: two taps before the buttons redraw ask once', async (_name, mount, textButton) => {
+    const sheet = heldSheet();
+    mount();
+    // In one act, so the second tap lands on a button not yet drawn disabled.
+    act(() => {
+      fireEvent.press(screen.getByTestId(textButton));
+      fireEvent.press(screen.getByTestId(textButton));
+    });
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+    await act(async () => sheet().resolve());
+    await waitFor(() => expect(screen.getByTestId(textButton)).toBeEnabled());
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+});
+
 // D70: nothing leaves the phone but what the person sends, so an under-13
 // phone shares text as it shares the image.
 describe('under the under-13 rule', () => {

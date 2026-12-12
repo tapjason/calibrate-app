@@ -142,7 +142,7 @@ describe('the notice’s words', () => {
     expect(PRIVACY_NOTICE_VERSION).toBe(1);
     expect(privacyNoticeFor()).toEqual({
       title: 'What changed',
-      body: 'The weekly digest now says how your week went: how many predictions were scored and how many happened, in place of how many are open. With the app lock on it only says your week is ready.',
+      body: 'The weekly digest now says how your week went: how many predictions were scored, how many happened and how many you expected, in place of how many are open. With the app lock on it says only that your week is ready and how many are open.',
     });
   });
 
@@ -292,6 +292,32 @@ describe('the notice: read as a dialog', () => {
     expect(root.props['aria-label']).toBe('What changed');
     expect(root.props['aria-label']).toBe(privacyNoticeFor()!.title);
     expect(root.props.accessibilityViewIsModal).toBe(true);
+    // Closed here, so its acknowledgement lands in this test's record.
+    view.unmount();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+  });
+});
+
+// Code review of 1.3.0: the detents are fixed (0.75 and 1.0), so at the
+// largest text OK is reached by scrolling: it is inside the one scroll view,
+// after the title, the paragraph and the link, never pinned outside it.
+describe('the notice: at the largest text', () => {
+  it('keeps OK inside the scroll view, after everything else', async () => {
+    __setPersistenceForTests(memoryRecord(UPDATING).persistence);
+    const view = render(<PrivacyNoticeSheet onClose={jest.fn()} />);
+    const root = screen.getByTestId('privacy-notice');
+    expect(root.type).toBe('RCTScrollView');
+    const order = within(root)
+      .getAllByTestId(/^privacy-notice-/)
+      .map((n) => n.props.testID as string);
+    expect(order).toEqual([
+      'privacy-notice-title',
+      'privacy-notice-body',
+      'privacy-notice-policy',
+      'privacy-notice-ok',
+    ]);
     // Closed here, so its acknowledgement lands in this test's record.
     view.unmount();
     await act(async () => {

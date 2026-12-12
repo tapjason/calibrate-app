@@ -22,12 +22,16 @@ import {
 
 import TodayScreen from '../../../app/(tabs)/index';
 
+import { YouSummary } from '../settings/YouSummary';
 import { WEEK_CARD_PATH } from '../share/shareSheet';
 import { INSIGHTS_SO_FAR_PATH } from '../stats/insightsRoute';
 
-const mockRouter = { push: jest.fn(), navigate: jest.fn() };
+const mockRouter = { push: jest.fn(), navigate: jest.fn(), setParams: jest.fn() };
+/** The root container with Today in front (the week row's opener reads it). */
+const mockNav = { getCurrentRoute: () => ({ name: 'index' }) };
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
+  useNavigationContainerRef: () => mockNav,
   // Runs as an effect: the screen is always focused here.
   useFocusEffect: (cb: () => void | (() => void)) => {
     const { useEffect } = jest.requireActual<typeof import('react')>('react');
@@ -289,6 +293,17 @@ describe('Today: the provisional block says what has landed (1.3.0 B1)', () => {
     expect(block().props.accessibilityValue).toEqual({ min: 0, max: 20, now: 6 });
     expect(line()).toHaveTextContent('14 more scored answers unlock your rating. A first look comes at 10.');
     expect(screen.queryByTestId('home-unlock-progress-lead')).toBeNull();
+  });
+
+  // Record audit N1 (R11): You's summary card reads the count Today reads.
+  it('with no stats stored yet, You’s summary card counts what Today counts', () => {
+    scoredSoFar(7, 3, false);
+    const today = render(<TodayScreen />);
+    expect(block().props.accessibilityValue).toEqual({ min: 0, max: 20, now: 7 });
+    today.unmount();
+    render(<YouSummary onShare={jest.fn()} />);
+    expect(screen.getByTestId('you-calibrating').props.accessibilityValue).toEqual({ min: 0, max: 20, now: 7 });
+    expect(screen.getByTestId('you-calibrating-line')).toHaveTextContent('7 of 20 scored answers');
   });
 });
 

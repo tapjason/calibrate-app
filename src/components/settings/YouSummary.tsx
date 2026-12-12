@@ -11,7 +11,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useCategoryStore } from '@/store/categoryStore';
 import { usePredictionStore } from '@/store/predictionStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import { useStatsStore } from '@/store/statsStore';
+import { selectScoredCount, useStatsStore } from '@/store/statsStore';
 import { MIN_N_OVERALL } from '@/types';
 
 /**
@@ -24,12 +24,16 @@ import { MIN_N_OVERALL } from '@/types';
  * Every figure is what Today shows, from the same reads: the rating through
  * `ratingHeadline` (its unlock gate), the badges through `homeIdentity` (the
  * share card's helpers: D27's gate, every category at the top tier together,
- * D54), the streak through `useStreakNow` and the streak switch. Nothing is
- * computed here.
+ * D54), the streak through `useStreakNow` and the streak switch, and the
+ * scored count under the bar through `selectScoredCount` (record audit N1).
+ * Nothing is computed here.
  */
 export function YouSummary({ onShare }: { onShare: () => void }) {
   const userStat = useStatsStore((s) => s.userStat);
   const categoryStats = useStatsStore((s) => s.categoryStats);
+  // Scored answers, as Today's bar reads them (R11): set on every load,
+  // including one with no stored user stat.
+  const scored = useStatsStore(selectScoredCount);
   const pendingCount = usePredictionStore((s) => s.pending.length);
   const streakShown = useSettingsStore((s) => s.streakShown);
   const status = useAuthStore((s) => s.status);
@@ -42,7 +46,6 @@ export function YouSummary({ onShare }: { onShare: () => void }) {
   const identity = homeIdentity(userStat, categoryStats)?.identity ?? null;
   const line = summaryLine({ streak, streakShown, identity });
   const account = accountLine(status, email);
-  const scored = userStat?.total_resolved ?? 0;
 
   return (
     <View style={styles.card} testID="you-summary">

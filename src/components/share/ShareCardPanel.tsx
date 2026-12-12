@@ -53,6 +53,14 @@ export function ShareCardPanel({
   const warmupResult = useWarmupStore((s) => s.result);
   const cardRef = useRef<View>(null);
   const [sharing, setSharing] = useState(false);
+  // A text share in flight (code review, 1.3.0): the buttons wait for it as
+  // they wait for the image, since a second share sheet can't be presented
+  // over the first on iOS and its promise may never settle. Its own flag, so
+  // the image button doesn't read "Preparing…" for it; the ref stops a second
+  // tap that lands before the buttons redraw disabled.
+  const [sharingText, setSharingText] = useState(false);
+  const textInFlight = useRef(false);
+  const busy = sharing || sharingText;
   const [message, setMessage] = useState<string | null>(null);
   // The Warm-up card stays one tap away once the category card takes over:
   // it was the round's most shared thing, and gone after the first answer
@@ -132,6 +140,7 @@ export function ShareCardPanel({
   // the image can't (GROWTH §0). Each card counts under its own campaign
   // (1.3.0 C2): the Warm-up card's text is its own lines, then the link.
   const onShareText = async () => {
+    if (textInFlight.current) return;
     const surface = sharingCard ? 'card' : 'warmup';
     const link = appStoreLink(shareCampaign(surface, 'text'));
     const message = sharingCard
@@ -140,10 +149,17 @@ export function ShareCardPanel({
         ? warmupShareText(warmup, link)
         : null;
     if (!message) return;
+    textInFlight.current = true;
+    setSharingText(true);
     setMessage(null);
-    const outcome = await shareText(message);
-    setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
-    if (outcome === 'shared') void track('share_completed', { surface });
+    try {
+      const outcome = await shareText(message);
+      setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
+      if (outcome === 'shared') void track('share_completed', { surface });
+    } finally {
+      textInFlight.current = false;
+      setSharingText(false);
+    }
   };
 
   return (
@@ -180,7 +196,7 @@ export function ShareCardPanel({
       <Button
         label={sharing ? 'Preparing…' : 'Share my card'}
         testID="share-button"
-        disabled={sharing}
+        disabled={busy}
         onPress={onShare}
       />
       {/* Under whichever card is shown, the Warm-up card's too (1.3.0 C2). */}
@@ -188,7 +204,7 @@ export function ShareCardPanel({
         label="Share as text"
         variant="secondary"
         testID="share-text-button"
-        disabled={sharing}
+        disabled={busy}
         onPress={() => void onShareText()}
       />
 
@@ -198,7 +214,7 @@ export function ShareCardPanel({
           label={warmup ? 'Show my category card' : 'Show my warm-up card'}
           variant="secondary"
           testID="share-switch-card"
-          disabled={sharing}
+          disabled={busy}
           onPress={() => {
             setMessage(null);
             setChosenCard(warmup ? 'category' : 'warmup');

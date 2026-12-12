@@ -46,9 +46,9 @@ export default function ShareScreen() {
   // the card with the week one tab along (the owner's notes #9 and #10).
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(() => tabFrom(params.tab));
-  // Share is one sheet (SHARE_SHEET): a push while it's open, such as the
-  // digest's tap, brings new params to this screen instead of a second sheet.
-  // Each push opens on the tab it names, even the one already named.
+  // With Share in front, "This week" from outside it (`openWeekCard`) sets
+  // this screen's params instead of pushing a second sheet. Each change opens
+  // on the tab it names, even the one already named.
   const routeParams = useRoute().params;
   const seenParams = useRef(routeParams);
   useEffect(() => {

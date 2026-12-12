@@ -348,8 +348,9 @@ export default function RootLayout() {
             sheetCornerRadius: 24,
           }}
         />
-        {/* Only ever one Share sheet (1.3.0 B2): the digest's tap can push it
-            while it is open. */}
+        {/* Share at full height (SHARE_SHEET). Opened on "This week" through
+            openWeekCard, which gives a Share sheet in front the tab rather
+            than a second sheet (1.3.0 B2). */}
         <Stack.Screen name="share/index" {...SHARE_SHEET} />
         {/* Reading, not a task: a full-height sheet, dismissed by the grabber or Done. */}
         <Stack.Screen
@@ -387,7 +388,10 @@ export default function RootLayout() {
         <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
         {/* The privacy-change notice (1.3.0, A4): reading, then OK. At
             Resolve's detents, which hold a title, a paragraph and a button
-            on the smallest phone; it grows at large text sizes. */}
+            on the smallest phone. The detents are fixed: the sheet doesn't
+            grow with the text. At large text sizes its content scrolls, the
+            title, paragraph, link and OK all inside the one scroll view
+            (PrivacyNoticeSheet), and the grabber lifts it to full height. */}
         <Stack.Screen
           name="privacy-notice"
           options={{

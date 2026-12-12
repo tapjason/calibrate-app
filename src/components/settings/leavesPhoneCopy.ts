@@ -5,7 +5,7 @@
 // Appendix). Trimmed for the app's voice (D76): long sentences split, the
 // lines ordered for reading. No claim is added or strengthened and no
 // qualifier that makes one true is dropped ("never your words", "not the
-// address", "if it has expired"). If a part of APP_PRIVACY.md changes, the
+// address", "has expired or is about to"). If a part of APP_PRIVACY.md changes, the
 // line citing it is read again against it.
 //
 // The audit's list of what the page must never say is held by
@@ -134,14 +134,20 @@ export const PLUS_PAYMENT = 'Apple handles payment. We learn whether you have Pl
 
 /**
  * The Coach can send (`coachSends`). §2, the Coach row: aggregated numbers only, built-in
- * category ids, an added category left out, no account id or email, sent on
- * the "Get feedback" tap; §1, the note on the Coach's summary (the AI service
- * may keep it up to 30 days); §5, the in-app disclosure (a third-party AI
- * service, never named). Its answers in an added category still count in the
- * overall figures, so the line says only that the names never go.
+ * category ids, an added category left out, sent on the "Get feedback" tap;
+ * no account id or email goes on to the AI service (§1, the note on the
+ * Coach's summary; the policy's §3: the server forwards the summary "without
+ * your account id or email"). The request to our own server carries the
+ * sign-in token, which the server checks (§2: the Edge Functions verify the
+ * caller's JWT), so the line says "on to that service", not "with them". The
+ * AI service may keep them up to 30 days, or longer where the law requires
+ * (§1, the note on the Coach's summary; the policy's §3, from the service's
+ * published API data controls). §5, the in-app disclosure (a third-party AI
+ * service, never named). Its answers in an added category still count in the overall
+ * figures, so the line says only that the names never go.
  */
 export const COACH =
-  'Coach sends nothing until you tap Get feedback. Then your calibration numbers go through our server to a third-party AI service, which writes the feedback. They are scores, counts, average confidence, how often things happened, whether each built-in category leans and a few patterns: never your words, and never the names of categories you added. No account id or email goes with them. The AI service may keep them up to 30 days.';
+  'Coach sends nothing until you tap Get feedback. Then your calibration numbers go through our server to a third-party AI service, which writes the feedback. They are scores, counts, average confidence, how often things happened, whether each built-in category leans and a few patterns: never your words, and never the names of categories you added. No account id or email goes on to that service. It may keep them up to 30 days, or longer where the law requires.';
 
 /** §1, the IP address row (Supabase's logs; RevenueCat's requests carry one too). After every request named above it. */
 export const IP_ADDRESS = 'Like any internet request, these arrive with your IP address.';
@@ -156,10 +162,13 @@ export const NO_TRACKING = 'No ads, and no tracking across other companies’ ap
  * An account signed in before the phone became local-only (frozen). §2,
  * Supabase (sync sends nothing); the short version's residuals: an expired
  * stored session is renewed at launch, with a refresh token and the IP
- * address, no predictions.
+ * address, no predictions. The policy's §9: each time the app starts and the
+ * sign-in "has expired or is about to", the app renews it, which sends the
+ * refresh token and, like any request, the IP address, and none of the
+ * predictions.
  */
 export const FROZEN_ACCOUNT =
-  'This iPhone is still signed in, but nothing new is backed up. If the sign-in has expired when the app opens, it is renewed, which sends no predictions.';
+  'This iPhone is still signed in, but nothing new is backed up. If the sign-in has expired or is about to when the app opens, it is renewed. That sends the sign-in’s token and, like any request, your IP address, never your predictions.';
 
 /**
  * The page's statements for the phone as it is. A local-only phone gets the

@@ -125,6 +125,12 @@ export function WrappedPanel({ span }: WrappedPanelProps) {
   );
   const cardRef = useRef<View>(null);
   const [sharing, setSharing] = useState(false);
+  // A text share in flight, as ShareCardPanel keeps it (code review, 1.3.0):
+  // the buttons wait for it, the image button keeps its own label, and the
+  // ref stops a second tap that lands before they redraw disabled.
+  const [sharingText, setSharingText] = useState(false);
+  const textInFlight = useRef(false);
+  const busy = sharing || sharingText;
   const [message, setMessage] = useState<string | null>(null);
   // Off by default: titles only reach a card someone chose to put them on.
   const [showTitles, setShowTitles] = useState(false);
@@ -211,11 +217,19 @@ export function WrappedPanel({ span }: WrappedPanelProps) {
   // what the card says, never a title, then the App Store link under the
   // recap's own campaign (GROWTH §0; an image can't carry one).
   const onShareText = async () => {
+    if (textInFlight.current) return;
+    textInFlight.current = true;
+    setSharingText(true);
     setMessage(null);
-    const link = appStoreLink(shareCampaign(surface, 'text'));
-    const outcome = await shareText(wrappedShareText(content, link));
-    setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
-    if (outcome === 'shared') void track('share_completed', { surface });
+    try {
+      const link = appStoreLink(shareCampaign(surface, 'text'));
+      const outcome = await shareText(wrappedShareText(content, link));
+      setMessage(outcome === 'shared' ? null : MESSAGES[outcome]);
+      if (outcome === 'shared') void track('share_completed', { surface });
+    } finally {
+      textInFlight.current = false;
+      setSharingText(false);
+    }
   };
 
   return (
@@ -252,14 +266,14 @@ export function WrappedPanel({ span }: WrappedPanelProps) {
       <Button
         label={sharing ? 'Preparing…' : 'Share my recap'}
         testID="wrapped-share-button"
-        disabled={sharing || summary.resolved === 0}
+        disabled={busy || summary.resolved === 0}
         onPress={onShare}
       />
       <Button
         label="Share as text"
         variant="secondary"
         testID="wrapped-share-text-button"
-        disabled={sharing || summary.resolved === 0}
+        disabled={busy || summary.resolved === 0}
         onPress={() => void onShareText()}
       />
 

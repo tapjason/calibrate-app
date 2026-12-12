@@ -2,15 +2,18 @@
 // route to the week card, the "Your week" row, a tap on the digest and
 // Share's "This week" tab, shows the announced week while the row shows, and
 // the rolling seven days otherwise; the row and the card count the same
-// answers; and Share is one sheet however often it's pushed. The real Share
-// screen, WrappedPanel and row under a root stack declared as app/_layout.tsx
-// declares Share; the card itself prints its window, counts and badge news.
+// answers. And "This week" from outside Share (`openWeekCard`) never moves a
+// sheet (code review of 1.3.0): Share in front takes the tab, Share under the
+// paywall gets a second sheet above it, and a fast double tap on the row
+// opens one. The real Share screen, WrappedPanel and row under a root stack
+// declared as app/_layout.tsx declares Share; the card itself prints its
+// window, counts and badge news.
 
 // First, so the mock below is the one cached before expo-router's testing
 // library registers its own (as insightsTabs.test.tsx does).
 import 'react-native-reanimated';
 import { Text } from 'react-native';
-import { router, Stack, Tabs } from 'expo-router';
+import { router, Stack, Tabs, useNavigationContainerRef } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { WEEK_RECAP_PATH } from '@/notifications/digestData';
@@ -22,8 +25,10 @@ import type { DigestWeek, Prediction } from '@/types';
 
 import ShareScreen from '../../../app/share/index';
 
+import { openWeekCard, type FocusedRouteReader } from './openWeekCard';
 import { SHARE_SHEET, WEEK_CARD_PATH } from './shareSheet';
 import { useAnnouncedWeek } from './useAnnouncedWeek';
+import { useOpenWeekCard } from './useOpenWeekCard';
 import { weekRowDetail } from './weekRecapCopy';
 import { WeekRecapRow } from './WeekRecapRow';
 
@@ -82,13 +87,18 @@ function TabsLayout() {
   );
 }
 
+/** The root container, as Today reads it; Today stays mounted under every sheet. */
+let rootNav: FocusedRouteReader | null = null;
+
 /** Today's part under test: the row, as app/(tabs)/index.tsx draws it. */
 function Today() {
   const week = useAnnouncedWeek();
+  const openWeek = useOpenWeekCard();
+  rootNav = useNavigationContainerRef();
   return (
     <>
       <Text testID="page-today">today</Text>
-      {week && <WeekRecapRow week={week} onOpen={() => router.push(WEEK_CARD_PATH as never)} />}
+      {week && <WeekRecapRow week={week} onOpen={openWeek} />}
     </>
   );
 }
@@ -268,23 +278,29 @@ describe('the week card while "Your week" shows (1.3.0 B2)', () => {
   });
 });
 
-describe('Share is one sheet (1.3.0 B2)', () => {
+describe('"This week" from outside Share never moves a sheet (1.3.0 B2, code review)', () => {
   /** The app's root stack: under expo-router's own `__root` route. */
   const stack = (view: ReturnType<typeof renderRouter>) =>
     ((view.getRouterState()?.routes[0]?.state?.routes ?? []) as { name: string }[]).map((r) => r.name);
   const shares = (view: ReturnType<typeof renderRouter>) =>
     stack(view).filter((name) => name === 'share/index').length;
+  /** The week card's opener, as the row calls it and the digest's tap is to. */
+  const openWeek = () => act(() => openWeekCard(rootNav!, router));
 
-  it('takes a digest’s tap in the sheet already open, on its tab, every time', () => {
+  it('not declared singular: the stack never brings a Share up from under another screen', () => {
+    expect(SHARE_SHEET).not.toHaveProperty('dangerouslySingular');
+  });
+
+  it('with Share in front, that sheet takes the tab, every time', () => {
     const view = openAt(MONDAY, ANSWERS());
     act(() => router.push('/share' as never));
     expect(screen.getByTestId('share-tab-card')).toBeSelected();
-    act(() => router.push(WEEK_RECAP_PATH as never));
+    openWeek();
     expect(shares(view)).toBe(1);
     expect(screen.getByTestId('share-tab-week')).toBeSelected();
-    // Moved to the card, then a second tap: the week again, still one sheet.
+    // Moved to the card, then again: the week again, still one sheet.
     fireEvent.press(screen.getByTestId('share-tab-card'));
-    act(() => router.push(WEEK_RECAP_PATH as never));
+    openWeek();
     expect(shares(view)).toBe(1);
     expect(screen.getByTestId('share-tab-week')).toBeSelected();
     // One close and it's Today.
@@ -293,13 +309,41 @@ describe('Share is one sheet (1.3.0 B2)', () => {
     expect(screen.getByTestId('page-today')).toBeTruthy();
   });
 
-  it('brings a Share under another screen to the top instead of opening a second', () => {
+  it('with Share under the paywall, a second sheet above it, and nothing reordered', () => {
     const view = openAt(MONDAY, ANSWERS());
     act(() => router.push('/share' as never));
     act(() => router.push('/paywall' as never));
+    openWeek();
+    expect(stack(view)).toEqual(['(tabs)', 'share/index', 'paywall', 'share/index']);
+    expect(screen.getByTestId('share-tab-week')).toBeSelected();
+    // Closed: the paywall, then the first sheet as it was, on the card.
+    act(() => router.back());
+    expect(stack(view)).toEqual(['(tabs)', 'share/index', 'paywall']);
+    act(() => router.back());
+    expect(stack(view)).toEqual(['(tabs)', 'share/index']);
+    expect(screen.getByTestId('share-tab-card')).toBeSelected();
+  });
+
+  it('the row tapped twice before the sheet opens: one sheet, and the row works again back on Today', () => {
+    const view = openAt(MONDAY, ANSWERS());
+    // In one act, so the second tap lands before the navigation happens.
+    act(() => {
+      fireEvent.press(screen.getByTestId('week-recap-row'));
+      fireEvent.press(screen.getByTestId('week-recap-row'));
+    });
+    expect(shares(view)).toBe(1);
+    expect(screen.getByTestId('share-tab-week')).toBeSelected();
+    toToday();
+    expect(shares(view)).toBe(0);
+    fireEvent.press(screen.getByTestId('week-recap-row'));
+    expect(shares(view)).toBe(1);
+    expect(screen.getByTestId('share-tab-week')).toBeSelected();
+  });
+
+  it('from Today, a digest’s path pushes the one sheet', () => {
+    const view = openAt(MONDAY, ANSWERS());
     act(() => router.push(WEEK_RECAP_PATH as never));
     expect(shares(view)).toBe(1);
     expect(screen.getByTestId('share-tab-week')).toBeSelected();
-    expect(stack(view)).toEqual(['(tabs)', 'paywall', 'share/index']);
   });
 });

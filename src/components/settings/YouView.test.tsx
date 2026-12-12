@@ -104,7 +104,7 @@ beforeEach(() => {
   __setPersistenceForTests({ load: async () => null, save: async () => {} });
   useEntitlementStore.setState({ entitlement: FREE_ENTITLEMENT, isPlus: false, hydrated: true });
   useAuthStore.setState({ accountsAvailable: true, status: 'guest', email: null, pending: false });
-  useStatsStore.setState({ userStat: null, categoryStats: [] });
+  useStatsStore.setState({ userStat: null, categoryStats: [], overallCounts: null });
   usePredictionStore.setState({ pending: [], resolved: [], streakNow: realStreakNow });
   useSettingsStore.setState({ notificationPermission: null });
 });
@@ -130,7 +130,11 @@ describe('You: the profile summary', () => {
 
   // DESIGN_SYSTEM §0 rules 2 and 3: never a provisional number, never a countdown.
   it('shows Calibrating, the bar and the count while the rating is provisional', () => {
-    useStatsStore.setState({ userStat: calibrating(12) });
+    // As a load leaves them: the scored count is `overallCounts` (selectScoredCount).
+    useStatsStore.setState({
+      userStat: calibrating(12),
+      overallCounts: { resolved: 12, happened: 6, mean_stated: 70, expected: 8.4 },
+    });
     usePredictionStore.setState({ pending: [open('a'), open('b'), open('c')] });
     renderYou();
     expect(screen.getByText('Calibrating')).toBeTruthy();
