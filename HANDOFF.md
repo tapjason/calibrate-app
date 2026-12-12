@@ -2,7 +2,7 @@
 
 What a new session needs to pick up the work. Overwritten each PR; the history is in git.
 
-## 1.3.0 is built and reviewed; the Coach's direction waits on the owner (2026-12-12)
+## 1.3.0 is built and reviewed; the Coach ships as it is, its redesign is first in 1.4.0 (2026-12-12)
 
 - Branch `builder/1.3.0`, from `builder/1.2.1` (1.2.1 build 26 is uploaded; the owner has not yet said it is
   in review, so `submitted-1.2.1` is not tagged and nothing is merged). Nothing pushed. `app.json` says 1.3.0.
@@ -11,33 +11,35 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   `design-1.3.0-first-weeks-2026-12.md` and **`design-1.3.0-audit-rulings-2026-12.md` (wins over both; its
   appendix holds the privacy page's sentences)**. Decisions D88 to D93. Target: the New Year window, 28 December
   to 10 January.
-- **Built and committed, `check.sh` passing at 606407f (294 suites, 7,308 tests), all by Opus at xhigh:**
+- **Built and committed, `check.sh` passing at 80dc3f0 (294 suites, 7,308 tests), all by Opus at xhigh:**
   C1 names (eacdb9e); A3 the paywall's Trends line and C3 Rate Fairly Sure (4575760); A1 and A2 engine
   (dcac86b, 96592f5), Coach (d6a9724, **not deployed**), words (532faa5); B1 and B2 engine and store (845c5ae),
   notifications (5f7b91a), screens (d95cc73); C2 counted links on text shares and the first playtest's fixes
-  (211df3a); A5 the manifest's ninth type and version 1.3.0 (04372f8); A4 and C4 store (a85dcfb) and screens
-  (7dd39df); the second playtest's fixes (606407f). BUILT_LOG rows 224 to 227.
+  (211df3a); A5 the manifest's ninth type and version 1.3.0 (04372f8); A4 and C4 store (9c0ebf1) and screens
+  (d126d37); the second playtest's fixes (80dc3f0). BUILT_LOG rows 224 to 227.
 - **Reviewed (the owner's call, 2026-12-12; code, record and policy, three rounds and one narrow confirmation,
-  all Opus at xhigh), `check.sh` passing at 9b4e337 (296 suites, 7,806 tests):** the code review ended clean
+  all Opus at xhigh), `check.sh` passing at 6e19a04 (296 suites, 7,806 tests):** the code review ended clean
   bar the Coach (its one screen finding, Share as a singular route that could reorder native modals, is gone:
-  58afcc3, 33cea38, f218540); the policy audit ended PASS (58afcc3, f218540; documents c8f8fcb, 9e39ffe;
-  review notes and What's New in `docs/APP_STORE_LISTING.md`, 0ba59dd: 3,924 characters, 3,988 bytes); the
+  af321b0, c6b4dc2, 0713624); the policy audit ended PASS (af321b0, 0713624; documents 1077330, 7d37de2;
+  review notes and What's New in `docs/APP_STORE_LISTING.md`, da9d2bc: 3,924 characters, 3,988 bytes); the
   record audit found every number, lean and count on every screen holding, and **R12 at risk in the Coach's
-  validators in every round** (100606e, e793a06, d95fd08, 3d95494, 9b4e337). What held there is structural:
+  validators in every round** (d4883ed, 89be77e, ab57882, b127106, 6e19a04). What held there is structural:
   the allow-list of sentence shapes for `mixed` and `no_lean` categories, no ranking over categories ever,
   one category per card, no comparison with the overall rating. What cannot be closed is the deny-lists:
   on fresh paraphrases in round 3, 10 of 20 change idioms, 6 of 10 praise wordings on a leaning category and
   21 of 78 ranking wordings got through (the reported ones were then added; the last four leaks, fixed in
-  9b4e337, were **not** re-audited). A careful model's twelve honest cards: 11 kept. BUILT_LOG row 228.
-- **The owner's decision, asked and unanswered:** the Coach in 1.3.0: (A) ship as it is, the redesign first
-  in 1.4.0 (recommended); (B) Coach off for new builds until redesigned; (C) hold 1.3.0 for the redesign
-  (the app writes the words, the model only chooses). No further audit round on the Coach until he answers.
+  6e19a04, were **not** re-audited). A careful model's twelve honest cards: 11 kept. BUILT_LOG row 228.
+- **The owner's decision (2026-12-12: "A agree with your decision for now"):** the Coach ships in 1.3.0 as it
+  is, and its redesign (the app writes the words, the model only chooses) is the first work of 1.4.0. Not
+  chosen: Coach off for new builds; holding 1.3.0. No further audit round on the Coach's word lists; the
+  gate's record audit will report R12 at risk there and that is the accepted state, not a blocker he has not
+  seen. His `coach` deploy is still owed before 1.3.0 goes live.
 - **Not built:** B3 (starter ideas after the first prediction), the plan's first cut; proposed for 1.4.0.
 - **Seen on a screen:** two web playtests (320, 375 and 402 wide, light and dark): the first found five small
   things, the second three; all fixed, the fixes themselves seen only by tests. Screenshots in the git-ignored
   `.playwright-mcp/playtest-130/` and `playtest-130b/`. **Never seen:** anything on a simulator or the phone;
   the signed-in "What leaves this phone" page (no sign-in on web).
-- **Owed before a build:** his answer on the Coach, then `/release-gate`. On the phone (`/device-check`): the old repeating
+- **Owed before a build:** `/release-gate`. On the phone (`/device-check`): the old repeating
   digest replaced by four dated ones, delivery, the lock screen with previews on and off, the digest's tap from
   a cold start and with the lock on, the "Your week" row at the digest moment, the notice after Face ID and its
   swipe-dismiss, VoiceOver on the So far line, the row and the notice, the largest text (the bar's last pip
@@ -68,10 +70,12 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   deep link; Resolve, Log and the paywall sheets carry no modal accessibility semantics (the notice now
   does); `categoryRoutes.test.tsx` and `CategoryPage.test.tsx` have each timed out once under load, and
   Windows killed a jest worker once for memory (re-runs pass).
-- **A mistake to know about:** commit b09aa42 swept in the owner's two store-listing drafts
-  (`docs/design/research/store-listing-draft-1.0.1.md`, `store-listing-paste-1.1.0.txt`); 17d06d1 took them
-  back out and his working copies are untouched, but their text is in that one local commit. He was asked
-  whether to rewrite the two commits; no answer yet. Commits name their files explicitly since.
+- **History rewritten once, on his word (2026-12-12: "Clean up the commits"):** a commit had swept in the
+  owner's two store-listing drafts (`docs/design/research/store-listing-draft-1.0.1.md`,
+  `store-listing-paste-1.1.0.txt`) and the next took them out. Neither was pushed. The 22 commits from there
+  were rebuilt as 21 without the drafts (that commit is now b28ecd9; the removal commit is gone); the tree is
+  byte-identical to before (a8d2775), so no check was re-run, and the ids in this file and BUILT_LOG rows 225,
+  227 and 228 are the new ones. His working copies are untouched. Commits name their files explicitly since.
 - His wording approvals of 2026-12-10, and the sentences changed or added since for his eye (Furthest off's
   two lines, How scoring works' eight sentences and its "on average" clause, the digest switch's line, the
   notice's words, the privacy page), are in `docs/design/OWNER_NOTES.md`'s change log, the rulings file and
