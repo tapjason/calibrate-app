@@ -21,6 +21,7 @@ import { useStatsStore } from '@/store/statsStore';
 
 import {
   __setDepsForTests,
+  defaultNavigator,
   dismissDeliveredForLock,
   dismissDeliveredNotifications,
   dismissDeliveredReminderWords,
@@ -37,6 +38,11 @@ import {
 import { reminderBody, reminderBodyWithoutWords } from './copy';
 import { __resetPermissionStateForTests, refreshNotificationPermission } from './permissionState';
 import { loggedEarlier } from '../../jest/loggedEarlier';
+
+// expo-router's `router`, for the app's own navigator (defaultNavigator),
+// which loads it lazily. Every other test hands in a fake navigator instead.
+const mockRouter = { push: jest.fn(), navigate: jest.fn() };
+jest.mock('expo-router', () => ({ router: mockRouter }));
 
 /** Let fire-and-forget schedule/cancel work settle. */
 const flush = () => new Promise((r) => setImmediate(r));
@@ -664,6 +670,75 @@ describe('scheduler: a tap on the weekly digest', () => {
     const { notifications, navigator } = await ready();
     await notifications.triggerTapData(WEEK_13, 'calibrate-weekly-digest');
     expect(navigator.pushed).toEqual(['/share?tab=week']);
+  });
+});
+
+// The app's own navigator, over expo-router's `router` (mocked above). Share
+// isn't singular (1.3.0 code review), so the week's recap is navigated to, as
+// Today's "Your week" row opens it: with Share in front that sheet takes the
+// tab, elsewhere a sheet is pushed. This mock can't hold a focused screen;
+// weekRecapRoute.test.tsx runs the same navigator through the real router with
+// Share in front, under the paywall and absent. Every other path is pushed.
+describe('scheduler: the app’s navigator', () => {
+  const RECAP = {
+    kind: 'digest',
+    recap: true,
+    weekStart: '2026-12-06T18:00:00.000Z',
+    weekEnd: '2026-12-13T18:00:00.000Z',
+    fireAt: '2026-12-13T18:00:00.000Z',
+  };
+
+  async function ready(options: Parameters<typeof makeFakeNotifications>[1] = {}) {
+    const notifications = makeFakeNotifications(true, options);
+    __setDepsForTests({ notifications, navigator: defaultNavigator() });
+    await initNotifications();
+    return notifications;
+  }
+
+  beforeEach(() => {
+    mockRouter.push.mockReset();
+    mockRouter.navigate.mockReset();
+  });
+
+  it('a recap digest’s tap navigates to Share on "This week" once, and pushes nothing', async () => {
+    const notifications = await ready();
+    await notifications.triggerTapData(RECAP, 'calibrate-weekly-digest');
+    // The same delivery again (a second tap, the listener and the launch read).
+    await notifications.triggerTapData(RECAP, 'calibrate-weekly-digest');
+    expect(mockRouter.navigate.mock.calls).toEqual([['/share?tab=week']]);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it('from a cold start too, once, and retried when the router is not mounted yet', async () => {
+    mockRouter.navigate.mockImplementationOnce(() => {
+      throw new Error('navigate before mounting the Root Layout');
+    });
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const notifications = await ready({
+      launchData: { identifier: 'calibrate-weekly-digest', data: RECAP },
+    });
+    await routeFromLaunchNotification(); // throws: not recorded
+    await routeFromLaunchNotification(); // the retry lands
+    await notifications.triggerTapData(RECAP, 'calibrate-weekly-digest'); // replayed: no-op
+    expect(mockRouter.navigate.mock.calls).toEqual([['/share?tab=week'], ['/share?tab=week']]);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('a plain digest’s tap, and an older build’s, open the app and nothing more, as before', async () => {
+    const notifications = await ready();
+    await notifications.triggerTapData({ kind: 'digest', fireAt: RECAP.fireAt }, 'calibrate-weekly-digest');
+    await notifications.triggerTapData({ kind: 'digest' }, 'calibrate-weekly-digest-2');
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+  });
+
+  it('a due-day reminder’s tap, and the practice reminder’s, are pushed as before', async () => {
+    const notifications = await ready();
+    await notifications.triggerTap('abc123');
+    await notifications.triggerTapData({ kind: 'practice' });
+    expect(mockRouter.push.mock.calls).toEqual([['/resolve/abc123'], ['/practice']]);
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
   });
 });
 

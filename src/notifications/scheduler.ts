@@ -243,12 +243,24 @@ let settingsUnsub: (() => void) | null = null;
 let privacyUnsub: (() => void) | null = null;
 let listenerSub: { remove: () => void } | null = null;
 
-function defaultNavigator(): Navigator {
+/**
+ * The app's navigator, expo-router's. Every path is pushed except the week's
+ * recap (`WEEK_RECAP_PATH`), which is navigated to, as Today's "Your week" row
+ * opens it (openWeekCard): Share isn't singular (1.3.0 code review), so a push
+ * with Share in front would stack a second sheet. expo-router's stack gives a
+ * NAVIGATE to the screen in front that screen, with the new params (Share then
+ * shows "This week"); anywhere else it adds a sheet on top, above the paywall
+ * too, and moves nothing (weekRecapRoute.test.tsx).
+ */
+export function defaultNavigator(): Navigator {
   // Lazy require so a missing expo-router doesn't crash test runs.
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { router } = require('expo-router') as typeof import('expo-router');
   return {
-    push: (path) => router.push(path as never),
+    push: (path) => {
+      if (path === WEEK_RECAP_PATH) router.navigate(path as never);
+      else router.push(path as never);
+    },
   };
 }
 
