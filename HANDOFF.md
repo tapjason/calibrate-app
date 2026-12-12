@@ -2,7 +2,7 @@
 
 What a new session needs to pick up the work. Overwritten each PR; the history is in git.
 
-## 1.3.0 is built, not reviewed (2026-12-11)
+## 1.3.0 is built and reviewed; the Coach's direction waits on the owner (2026-12-12)
 
 - Branch `builder/1.3.0`, from `builder/1.2.1` (1.2.1 build 26 is uploaded; the owner has not yet said it is
   in review, so `submitted-1.2.1` is not tagged and nothing is merged). Nothing pushed. `app.json` says 1.3.0.
@@ -17,28 +17,50 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   notifications (5f7b91a), screens (d95cc73); C2 counted links on text shares and the first playtest's fixes
   (211df3a); A5 the manifest's ninth type and version 1.3.0 (04372f8); A4 and C4 store (a85dcfb) and screens
   (7dd39df); the second playtest's fixes (606407f). BUILT_LOG rows 224 to 227.
+- **Reviewed (the owner's call, 2026-12-12; code, record and policy, three rounds and one narrow confirmation,
+  all Opus at xhigh), `check.sh` passing at 9b4e337 (296 suites, 7,806 tests):** the code review ended clean
+  bar the Coach (its one screen finding, Share as a singular route that could reorder native modals, is gone:
+  58afcc3, 33cea38, f218540); the policy audit ended PASS (58afcc3, f218540; documents c8f8fcb, 9e39ffe;
+  review notes and What's New in `docs/APP_STORE_LISTING.md`, 0ba59dd: 3,924 characters, 3,988 bytes); the
+  record audit found every number, lean and count on every screen holding, and **R12 at risk in the Coach's
+  validators in every round** (100606e, e793a06, d95fd08, 3d95494, 9b4e337). What held there is structural:
+  the allow-list of sentence shapes for `mixed` and `no_lean` categories, no ranking over categories ever,
+  one category per card, no comparison with the overall rating. What cannot be closed is the deny-lists:
+  on fresh paraphrases in round 3, 10 of 20 change idioms, 6 of 10 praise wordings on a leaning category and
+  21 of 78 ranking wordings got through (the reported ones were then added; the last four leaks, fixed in
+  9b4e337, were **not** re-audited). A careful model's twelve honest cards: 11 kept. BUILT_LOG row 228.
+- **The owner's decision, asked and unanswered:** the Coach in 1.3.0: (A) ship as it is, the redesign first
+  in 1.4.0 (recommended); (B) Coach off for new builds until redesigned; (C) hold 1.3.0 for the redesign
+  (the app writes the words, the model only chooses). No further audit round on the Coach until he answers.
 - **Not built:** B3 (starter ideas after the first prediction), the plan's first cut; proposed for 1.4.0.
 - **Seen on a screen:** two web playtests (320, 375 and 402 wide, light and dark): the first found five small
   things, the second three; all fixed, the fixes themselves seen only by tests. Screenshots in the git-ignored
   `.playwright-mcp/playtest-130/` and `playtest-130b/`. **Never seen:** anything on a simulator or the phone;
   the signed-in "What leaves this phone" page (no sign-in on web).
-- **Owed before a build:** the owner's review call (code, record and policy on the built code: the designs
-  were audited, the code was not), then `/release-gate`. On the phone (`/device-check`): the old repeating
+- **Owed before a build:** his answer on the Coach, then `/release-gate`. On the phone (`/device-check`): the old repeating
   digest replaced by four dated ones, delivery, the lock screen with previews on and off, the digest's tap from
   a cold start and with the lock on, the "Your week" row at the digest moment, the notice after Face ID and its
   swipe-dismiss, VoiceOver on the So far line, the row and the notice, the largest text (the bar's last pip
   and the tab label clipped at browser zoom 2), the share sheet with "Share as text", Rate Fairly Sure's
-  link, a time-zone change. The dev seed profile `so-far` shows the So far line.
+  link, a time-zone change; a recap digest's tap with Share open on Card, with Share under the paywall, and from a
+  cold start with the lock on (the routing is proven with the real router in Jest only); the Coach's luck gate
+  on a 1,000-answer record (2 x 400 simulations per category on the JS thread). The dev seed profile `so-far`
+  shows the So far line. **For App Review (2.3.1(a)):** no reviewer can reach the So far line or the Your week
+  row on a fresh install (same-day answers aren't scored) and the demo account has 153 answers: record a
+  short screen video of both and of a recap digest, attach it under App Review Information, add "A recording
+  is attached." to the notes and recount (bytes are at 3,988).
 - **Owner:** (1) `npx supabase functions deploy coach` once this is merged (either order with the build; it
   also gates 1.2.x); confirm `WITHHOLD_UNREAD_CALIBRATED` (`contract.ts`, on) with him first; no live Coach
   call has been made with the new prompt. (2) Publish the policy page with or after the build (push
-  `master`; set **Effective:** that day). (3) The store description's Trends line and 1.3.0's review notes
-  (to write when strings are final; the block is near its 4,000 limit) go in with the submission. (4) Track 0
+  `master`; set **Effective:** that day). (3) The store description's Trends line, 1.3.0's review notes and What's New (all in
+  `docs/APP_STORE_LISTING.md`, counted by script) go in with the submission. (4) Track 0
   of the plan is still his: the App Privacy label against `APP_PRIVACY.md` §1, the live subtitle and
   promotional text, Mac and Vision availability, counsel, ratings, a VoiceOver pass. (5) Confirm the paywall's
   $29.99 / $59.99 seen on web are the Test Store's, not App Store Connect's.
-- **Known and left:** the Coach validators are deny-lists (an allow-list of sentence shapes is a redesign for
-  after 1.3.0); signing out leaves an already delivered recap digest in Notification Center; two phones can
+- **Known and left:** the Coach's validators are still deny-lists outside the structural rules above; a
+  share sheet that never presents leaves its panel disabled until Share closes (as before 1.3.0); "Take the
+  warm-up" pushed from Share probably opens behind the sheet on iOS (as before); if the first launch's
+  settings write fails a fresh install can see the notice once; two phones can
   send different week counts; a correction after the digest fires leaves its text stale; the pooled-only chart
   title stays "Your chart so far" where other surfaces say "on average"; the recap's text share is in the
   second person ("Your week in predictions") because the card is; the notice has one button and no ×
