@@ -12,6 +12,9 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   accepted state; **it found one rule the owner had been told was structural leaking** ("above your calibration
   rating" on a category card), fixed with two neighbours in 68f8f49 and re-reviewed clean (one prompt line
   followed from that re-review). No sim-playtester run: no preview build of this commit exists. BUILT_LOG row 229.
+- **Production build 27 of 1.3.0 is finished on EAS** (2026-12-12; build `d754bf1b`, from 9dc7231; he typed the
+  command himself: "eas build --profile production --platform ios"; docs-only commits since). Not submitted:
+  `eas submit` is his. Nothing has run from it yet.
 - **Why NO-GO for the App Store:** nothing in 1.3.0 has run on the iPhone. **Why a TestFlight build may go
   ahead:** no blocker in code. Next: `/build production` once he confirms the exact command, then his phone
   checks on that build (`/device-check`).
