@@ -431,40 +431,103 @@ describe('CalibrationView first badge', () => {
     badge_level: resolved >= 20 ? ('tracker' as const) : ('guesser' as const),
   });
   // While calibrating, the badges are behind the fold (owner's note #2).
-  const view = (stats: ReturnType<typeof cat>[]) =>
+  const view = (stats: ReturnType<typeof cat>[], onExplainBadges: () => void = () => {}) =>
     early(render(
       <CalibrationView
         userStat={userStat({ total_resolved: 1 })}
         calibration={ONE_SCORED}
         categoryStats={stats}
         nextBadges={{}}
+        onExplainBadges={onExplainBadges}
       />,
     ));
 
   // The review of 1.2.0: "Each category earns its first badge at 20 scored
   // answers." sat right under the intro, which already says Bronze comes with
-  // 20 scored answers.
-  it('says when a first badge comes once, in the intro, not again under it', () => {
+  // 20 scored answers. Since D94 the intro is How scoring works → Badges'
+  // first line (scoringCopy's test holds it there), so neither is on the page.
+  it('says when a first badge comes nowhere on the page, the intro one tap away', () => {
     for (const stats of [[], [cat('health', 19)], [cat('health', 19), cat('work', 20)]]) {
       const v = view(stats);
-      expect(v.getByTestId('badges-intro')).toHaveTextContent(/Bronze comes with 20 scored answers/);
+      expect(v.queryByText(/Bronze comes with 20 scored answers/)).toBeNull();
+      expect(v.queryByTestId('badges-intro')).toBeNull();
       expect(v.queryByTestId('badges-first')).toBeNull();
       expect(v.queryByText(/first badge at 20/)).toBeNull();
       v.unmount();
     }
   });
 
-  // Roadmap D80: one plain line where badges are introduced, whatever the
-  // record holds.
-  it('says what the medals are, once, at the top of the section', () => {
+  // Roadmap D80: what the medals are, where badges are introduced; since D94
+  // (the owner: "WAY too much text") one link to the sheet that opens with
+  // it, whatever the record holds.
+  it('offers "How badges work" once, at the top of the section, as a link to the sheet', () => {
     for (const stats of [[], [cat('health', 19), cat('work', 20)]]) {
-      const v = view(stats);
-      expect(v.getAllByTestId('badges-intro')).toHaveLength(1);
-      expect(v.getByTestId('badges-intro')).toHaveTextContent(
-        'Badges go Bronze, Silver, Gold, Platinum. Bronze comes with 20 scored answers; Silver and up say how far you can trust your gut in that category.',
-      );
+      const onExplainBadges = jest.fn();
+      const v = view(stats, onExplainBadges);
+      expect(v.getAllByTestId('badges-explain')).toHaveLength(1);
+      const link = v.getByTestId('badges-explain');
+      expect(link).toHaveTextContent('How badges work');
+      expect(link.props.accessibilityRole).toBe('button');
+      expect(link.props.accessibilityHint).toBe('Opens How scoring works');
+      // A link row, as "What does this mean?" is: its words and a chevron.right.
+      expect(
+        link.findAll((n: { props: { name?: { ios?: string } } }) => n.props.name?.ios === 'chevron.right').length,
+      ).toBeGreaterThan(0);
+      expect(v.queryByText(/^Badges go Bronze, Silver, Gold, Platinum\./)).toBeNull();
+      fireEvent.press(link);
+      expect(onExplainBadges).toHaveBeenCalledTimes(1);
       v.unmount();
     }
+  });
+
+  it('sits under the badges’ header, before Furthest off and the rows', () => {
+    const v = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 145, rating_is_provisional: false })}
+        calibration={EMPTY_CAL}
+        categoryStats={[cat('health', 22)]}
+        nextBadges={{}}
+        onExplainBadges={() => {}}
+        furthestOff={{
+          kind: 'pooled',
+          category: 'finance',
+          resolved: 21,
+          happened: 9,
+          mean_stated: 85,
+          actual_rate: 9 / 21,
+          direction: 'overconfident',
+        }}
+      />,
+    );
+    type Node = { props?: { testID?: string }; children?: (Node | string)[] | null } | string;
+    const ids: string[] = [];
+    const walk = (n: Node | Node[] | null): void => {
+      if (n === null || typeof n === 'string') return;
+      if (Array.isArray(n)) return n.forEach(walk);
+      if (n.props?.testID) ids.push(n.props.testID);
+      (n.children ?? []).forEach(walk);
+    };
+    walk(v.toJSON() as Node | Node[] | null);
+    const at = (id: string) => ids.indexOf(id);
+    expect(at('badges-explain')).toBeGreaterThan(-1);
+    expect(at('stats-furthest-off-toggle')).toBeGreaterThan(at('badges-explain'));
+    expect(at('category-health')).toBeGreaterThan(at('stats-furthest-off-toggle'));
+    // Furthest off is as it was.
+    expect(v.getByTestId('stats-furthest-off')).toHaveTextContent(
+      'Furthest off: Finance. On average you said about 85%, and 9 of 21 happened.',
+    );
+  });
+
+  it('draws no link without a way to the sheet', () => {
+    const v = early(render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 1 })}
+        calibration={ONE_SCORED}
+        categoryStats={[]}
+        nextBadges={{}}
+      />,
+    ));
+    expect(v.queryByTestId('badges-explain')).toBeNull();
   });
 });
 
@@ -1372,15 +1435,19 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
     score_is_provisional: true,
     badge_level: 'guesser',
   };
-  /** Everything below the summary, as today's Insights draws it. */
+  /**
+   * Everything below the summary, as today's Insights draws it; "How badges
+   * work" in the intro's place since D94.
+   */
   const SECTION_IDS = [
     'chart-takeaway',
     'calibration-chart',
     'coverage-row',
     'chart-table-toggle',
-    'badges-intro',
+    'badges-explain',
     'category-health',
   ];
+  const toBadges = () => {};
   const sectionsShown = (view: ReturnType<typeof render>) =>
     SECTION_IDS.filter((id) => view.queryByTestId(id, { includeHiddenElements: true }) !== null);
   const chevron = (node: ReturnType<ReturnType<typeof render>['getByTestId']>, ios: string) =>
@@ -1394,6 +1461,7 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
         categoryStats={[health]}
         nextBadges={{}}
         onExplain={() => {}}
+        onExplainBadges={toBadges}
       />,
     );
     expect(view.getByTestId('insights-later')).toHaveTextContent(LATER);
@@ -1424,6 +1492,7 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
         categoryStats={[health]}
         nextBadges={{}}
         onExplain={() => {}}
+        onExplainBadges={toBadges}
       />,
     );
     const closed = view.getByTestId('insights-early-toggle');
@@ -1546,6 +1615,7 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
       calibration: ONE_SCORED,
       categoryStats: [health],
       nextBadges: {},
+      onExplainBadges: toBadges,
     };
     const view = early(render(<CalibrationView {...props} focused />));
     expect(view.getByTestId('insights-early-toggle')).toHaveTextContent('Hide what’s here so far');
@@ -1569,6 +1639,7 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
       calibration: ONE_SCORED,
       categoryStats: [health],
       nextBadges: {},
+      onExplainBadges: toBadges,
     };
     const view = early(render(<CalibrationView {...props} focused />));
     view.rerender(<CalibrationView {...props} focused pendingCount={2} />);
@@ -1592,11 +1663,114 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
         calibration={ONE_SCORED}
         categoryStats={[health]}
         nextBadges={{}}
+        onExplainBadges={toBadges}
       />,
     );
     expect(view.queryByTestId('insights-later')).toBeNull();
     expect(view.queryByTestId('insights-early-toggle')).toBeNull();
     expect(view.queryByText(LATER)).toBeNull();
     expect(sectionsShown(view)).toEqual(SECTION_IDS);
+  });
+});
+
+// D94 (the owner, 2026-12-13: "the Insights tab has WAY too much text"): the
+// chart's "Each dot is one range…" line opens its key, and each badge row's
+// next-badge line is folded. Nothing else in the chart block moves.
+describe('CalibrationView, folded text (D94)', () => {
+  const GLANCE = holdRanges(
+    'Each dot is one range, like 60–80%. On the dashed line, things happened as often as you said.',
+  );
+  const health: CategoryStat = {
+    user_id: 'u1',
+    category: 'health',
+    predictions_made: 30,
+    predictions_resolved: 30,
+    calibration_score: 92,
+    score_is_provisional: false,
+    badge_level: 'forecaster',
+  };
+  const work: CategoryStat = { ...health, category: 'work', predictions_resolved: 120, badge_level: 'oracle' };
+  const NEXT = { health: { badge: 'sharp' as const, needResolved: 50, needScore: 85 }, work: null };
+  type Node = { props?: { testID?: string }; children?: (Node | string)[] | null } | string;
+  const order = (view: ReturnType<typeof render>): string[] => {
+    const ids: string[] = [];
+    const walk = (n: Node | Node[] | null): void => {
+      if (n === null || typeof n === 'string') return;
+      if (Array.isArray(n)) return n.forEach(walk);
+      if (n.props?.testID) ids.push(n.props.testID);
+      (n.children ?? []).forEach(walk);
+    };
+    walk(view.toJSON() as Node | Node[] | null);
+    return ids;
+  };
+
+  it.each([
+    ['unlocked', userStat({ total_resolved: 40, rating_is_provisional: false, calibration_rating: 86 }), false],
+    ['in the "so far" fold', userStat({ total_resolved: 1 }), true],
+  ])('%s: keeps the caption in "How to read this chart", as its first line', (_case, stat, calibrating) => {
+    const rendered = render(
+      <CalibrationView userStat={stat} calibration={ONE_SCORED} categoryStats={[]} nextBadges={{}} />,
+    );
+    const view = calibrating ? early(rendered) : rendered;
+    expect(view.queryByTestId('chart-glance')).toBeNull();
+    expect(view.queryByText(GLANCE)).toBeNull();
+    // The rest of the chart block is where it was.
+    for (const id of ['chart-takeaway', 'calibration-chart', 'chart-key-toggle', 'coverage-row', 'chart-table-toggle']) {
+      expect(view.getByTestId(id, { includeHiddenElements: true })).toBeTruthy();
+    }
+
+    fireEvent.press(view.getByTestId('chart-key-toggle'));
+    expect(view.getByTestId('chart-glance')).toHaveTextContent(GLANCE);
+    const ids = order(view);
+    expect(ids.indexOf('chart-glance')).toBeGreaterThan(ids.indexOf('chart-key-toggle'));
+    expect(ids.indexOf('chart-caption')).toBeGreaterThan(ids.indexOf('chart-glance'));
+
+    fireEvent.press(view.getByTestId('chart-key-toggle'));
+    expect(view.queryByTestId('chart-glance')).toBeNull();
+  });
+
+  it('folds a badge row’s next-badge line, keeps the top badge’s, and lines up their chips', () => {
+    const view = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 150, rating_is_provisional: false, calibration_rating: 86 })}
+        calibration={EMPTY_CAL}
+        categoryStats={[health, work]}
+        nextBadges={NEXT}
+      />,
+    );
+    expect(view.getByTestId('category-health').props.accessibilityRole).toBe('button');
+    expect(view.getByTestId('category-health').props.accessibilityState).toEqual({ expanded: false });
+    expect(view.queryByTestId('category-health-hint')).toBeNull();
+    expect(view.getByTestId('category-health').props.accessibilityLabel).toMatch(
+      /20 more scored answers to reach Gold\.$/,
+    );
+    // The top badge's row: as it was, its chip ending where the other's chevron does.
+    expect(view.getByTestId('category-work').props.accessibilityRole).toBe('text');
+    expect(view.getByTestId('category-work-hint')).toHaveTextContent('120 scored, top badge reached');
+    expect(view.getByTestId('category-work-chevron-slot')).toBeTruthy();
+
+    fireEvent.press(view.getByTestId('category-health'));
+    expect(view.getByTestId('category-health-hint')).toHaveTextContent('20 more scored answers to reach Gold');
+  });
+
+  it('lets several rows be open at once, and closes them all when Insights is left', () => {
+    const props = {
+      userStat: userStat({ total_resolved: 150, rating_is_provisional: false, calibration_rating: 86 }),
+      calibration: EMPTY_CAL,
+      categoryStats: [health, { ...health, category: 'finance' as Category }],
+      nextBadges: { health: NEXT.health, finance: NEXT.health },
+    };
+    const view = render(<CalibrationView {...props} focused />);
+    fireEvent.press(view.getByTestId('category-health'));
+    fireEvent.press(view.getByTestId('category-finance'));
+    expect(view.getByTestId('category-health-hint')).toBeTruthy();
+    expect(view.getByTestId('category-finance-hint')).toBeTruthy();
+    // No slot where every row has its chevron.
+    expect(view.queryByTestId('category-health-chevron-slot')).toBeNull();
+
+    view.rerender(<CalibrationView {...props} focused={false} />);
+    view.rerender(<CalibrationView {...props} focused />);
+    expect(view.queryByTestId('category-health-hint')).toBeNull();
+    expect(view.queryByTestId('category-finance-hint')).toBeNull();
   });
 });

@@ -1,9 +1,16 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { CategoryBadge, spokenHint } from '@/components/stats/CategoryBadge';
 import { LensEmblem } from '@/components/ui/LensEmblem';
 import { palettes } from '@/constants/theme';
 import type { CategoryStat, NextBadgeTarget } from '@/types';
+
+/** Opens a row's next-badge line, folded since D94: one press on the row. */
+function opened<T extends ReturnType<typeof render>>(view: T, category = 'health'): T {
+  fireEvent.press(view.getByTestId(`category-${category}`));
+  return view;
+}
 
 function stat(overrides: Partial<CategoryStat> = {}): CategoryStat {
   return {
@@ -61,18 +68,18 @@ describe('CategoryBadge', () => {
       needResolved: 20,
       needScore: null,
     };
-    const view = render(
+    const view = opened(render(
       <CategoryBadge stat={stat({ predictions_resolved: 8 })} next={next} />,
-    );
+    ));
     expect(view.getByText('12 more scored answers to reach Bronze')).toBeTruthy();
   });
 
   // Web check, blind playtest 2026-11-10: "1 more scored answers".
   it('counts the last answer in the singular', () => {
     const next: NextBadgeTarget = { badge: 'tracker', needResolved: 20, needScore: null };
-    const view = render(
+    const view = opened(render(
       <CategoryBadge stat={stat({ predictions_resolved: 19 })} next={next} />,
-    );
+    ));
     expect(view.getByText('1 more scored answer to reach Bronze')).toBeTruthy();
   });
 
@@ -82,12 +89,12 @@ describe('CategoryBadge', () => {
       needResolved: null,
       needScore: 70,
     };
-    const view = render(
+    const view = opened(render(
       <CategoryBadge
         stat={stat({ predictions_resolved: 25, calibration_score: 55 })}
         next={next}
       />,
-    );
+    ));
     expect(view.getByText('Score above 70 at its low end to reach Silver')).toBeTruthy();
   });
 
@@ -95,7 +102,7 @@ describe('CategoryBadge', () => {
   // both for Gold; the count alone promised a badge resolving can't earn.
   it('names the score as well when both requirements are short', () => {
     const next: NextBadgeTarget = { badge: 'sharp', needResolved: 50, needScore: 85 };
-    const view = render(
+    const view = opened(render(
       <CategoryBadge
         stat={stat({
           badge_level: 'forecaster',
@@ -105,7 +112,7 @@ describe('CategoryBadge', () => {
         })}
         next={next}
       />,
-    );
+    ));
     expect(view.getByText('20 more scored answers and a score above 85 at its low end to reach Gold')).toBeTruthy();
     expect(view.getByTestId('category-health').props.accessibilityLabel).toBe(
       'Health: Silver, score 80 from 30 scored. 20 more scored answers and a score above 85 at its low end to reach Gold.',
@@ -136,12 +143,12 @@ describe('CategoryBadge', () => {
 
   it('names only the count once the score already qualifies', () => {
     const next: NextBadgeTarget = { badge: 'sharp', needResolved: 50, needScore: 85 };
-    const view = render(
+    const view = opened(render(
       <CategoryBadge
         stat={stat({ badge_level: 'forecaster', predictions_resolved: 30, calibration_score: 92 })}
         next={next}
       />,
-    );
+    ));
     expect(view.getByText('20 more scored answers to reach Gold')).toBeTruthy();
   });
 
@@ -193,7 +200,7 @@ describe('CategoryBadge with a give-or-take', () => {
   });
 
   it('asks for the score at its low end when only the give-or-take is short', () => {
-    const view = render(
+    const view = opened(render(
       <CategoryBadge
         stat={stat({
           predictions_resolved: 60,
@@ -204,7 +211,7 @@ describe('CategoryBadge with a give-or-take', () => {
         next={{ badge: 'sharp', needResolved: 50, needScore: 85 }}
         giveOrTake={4}
       />,
-    );
+    ));
     expect(view.getByTestId('category-health-hint')).toHaveTextContent(
       /^Score above 85 at its low end to.reach.Gold$/,
     );
@@ -239,5 +246,134 @@ describe('CategoryBadge names every category (2026-11-25)', () => {
     expect(view.getByText('Divorce')).toBeTruthy();
     expect(view.queryByText('Your own category')).toBeNull();
     expect(view.getByTestId('category-icon-emoji', { includeHiddenElements: true })).toBeTruthy();
+  });
+});
+
+// D94 (the owner, 2026-12-13: Insights had far too much text): a row's
+// next-badge line is folded. The whole row is one button that opens it in
+// place; VoiceOver hears the line open or closed.
+describe('CategoryBadge — the next-badge line folds (D94)', () => {
+  const next: NextBadgeTarget = { badge: 'sharp', needResolved: 50, needScore: 85 };
+  const silver = () =>
+    stat({ badge_level: 'forecaster', predictions_resolved: 30, calibration_score: 80, score_is_provisional: false });
+  const HINT = '20 more scored answers and a score above 85 at its low end to reach Gold';
+  const chevrons = (view: ReturnType<typeof render>, ios?: string) =>
+    view
+      .getByTestId('category-health')
+      .findAll((n: { props: { name?: { ios?: string } } }) =>
+        ios ? n.props.name?.ios === ios : !!n.props.name?.ios?.startsWith('chevron'),
+      ).length;
+
+  it('starts closed: the name, the chip and the first line, with the chevron after the chip', () => {
+    const view = render(<CategoryBadge stat={silver()} next={next} giveOrTake={6} />);
+    expect(view.getByText('Health')).toBeTruthy();
+    expect(view.getByText('Silver')).toBeTruthy();
+    expect(view.getByTestId('category-health-score')).toHaveTextContent('Score 80, give or take 6, from 30 scored');
+    expect(view.queryByTestId('category-health-hint')).toBeNull();
+    expect(view.queryByText(HINT)).toBeNull();
+    const row = view.getByTestId('category-health');
+    expect(row.props.accessibilityRole).toBe('button');
+    expect(row.props.accessibilityState).toEqual({ expanded: false });
+    expect(chevrons(view, 'chevron.down')).toBeGreaterThan(0);
+    // After the chip, in one piece with it.
+    const trailing = view.getByTestId('category-health-trailing');
+    const parts = trailing.findAll(
+      (n: { props: { testID?: string; name?: { ios?: string } } }) =>
+        n.props.testID === 'badge-health' || n.props.name?.ios === 'chevron.down',
+    );
+    expect(parts[0].props.testID).toBe('badge-health');
+    expect(parts[parts.length - 1].props.name?.ios).toBe('chevron.down');
+  });
+
+  it('opens in place with one press on the row, and closes with a second', () => {
+    const view = render(<CategoryBadge stat={silver()} next={next} />);
+    fireEvent.press(view.getByTestId('category-health'));
+    expect(view.getByTestId('category-health-hint')).toHaveTextContent(HINT);
+    expect(view.getByTestId('category-health').props.accessibilityState).toEqual({ expanded: true });
+    expect(chevrons(view, 'chevron.up')).toBeGreaterThan(0);
+    // Under the first line, inside the row.
+    expect(
+      view
+        .getByTestId('category-health-words')
+        .findAll((n: { props: { testID?: string } }) => n.props.testID === 'category-health-hint'),
+    ).not.toHaveLength(0);
+
+    fireEvent.press(view.getByTestId('category-health'));
+    expect(view.queryByTestId('category-health-hint')).toBeNull();
+    expect(view.getByTestId('category-health').props.accessibilityState).toEqual({ expanded: false });
+  });
+
+  it('says the next-badge line to VoiceOver whether or not it is open', () => {
+    const view = render(<CategoryBadge stat={silver()} next={next} />);
+    const spoken =
+      'Health: Silver, score 80 from 30 scored. 20 more scored answers and a score above 85 at its low end to reach Gold.';
+    expect(view.getByTestId('category-health').props.accessibilityLabel).toBe(spoken);
+    fireEvent.press(view.getByTestId('category-health'));
+    expect(view.getByTestId('category-health').props.accessibilityLabel).toBe(spoken);
+
+    // Before 20: the counts line, then the next-badge line, closed.
+    const early = render(
+      <CategoryBadge
+        stat={stat({ category: 'work', predictions_resolved: 9 })}
+        next={{ badge: 'tracker', needResolved: 20, needScore: null }}
+        counts={{ resolved: 9, happened: 7, mean_stated: 90 }}
+      />,
+    );
+    expect(early.queryByTestId('category-work-hint')).toBeNull();
+    expect(early.getByTestId('category-work').props.accessibilityLabel).toBe(
+      'Work: Getting started. You said about 90%, and 7 of 9 scored predictions happened. Too early to read. 11 more scored answers to reach Bronze.',
+    );
+  });
+
+  it('leaves a row at the top badge as it was: not a button, no chevron, its line in view', () => {
+    const view = render(<CategoryBadge stat={stat({ badge_level: 'oracle', predictions_resolved: 120 })} next={null} />);
+    const row = view.getByTestId('category-health');
+    expect(row.props.accessibilityRole).toBe('text');
+    expect(row.props.accessibilityState).toBeUndefined();
+    expect(view.queryAllByRole('button')).toHaveLength(0);
+    expect(chevrons(view)).toBe(0);
+    expect(view.getByTestId('category-health-hint')).toHaveTextContent('120 scored, top badge reached');
+  });
+
+  it('keeps the chevron’s room on such a row only when the list has chevrons', () => {
+    const top = stat({ badge_level: 'oracle', predictions_resolved: 120 });
+    const kept = render(<CategoryBadge stat={top} next={null} chevronSlot />);
+    expect(StyleSheet.flatten(kept.getByTestId('category-health-chevron-slot').props.style)).toMatchObject({
+      width: 14,
+      height: 14,
+    });
+    kept.unmount();
+    const alone = render(<CategoryBadge stat={top} next={null} />);
+    expect(alone.queryByTestId('category-health-chevron-slot')).toBeNull();
+    // A row with a chevron has no slot besides it.
+    alone.unmount();
+    const folding = render(<CategoryBadge stat={silver()} next={next} chevronSlot />);
+    expect(folding.queryByTestId('category-health-chevron-slot')).toBeNull();
+  });
+
+  it('closes when Insights is left, and stays open while it is in view', () => {
+    const view = render(<CategoryBadge stat={silver()} next={next} focused />);
+    fireEvent.press(view.getByTestId('category-health'));
+    view.rerender(<CategoryBadge stat={silver()} next={next} focused />);
+    expect(view.getByTestId('category-health-hint')).toBeTruthy();
+    view.rerender(<CategoryBadge stat={silver()} next={next} focused={false} />);
+    view.rerender(<CategoryBadge stat={silver()} next={next} focused />);
+    expect(view.queryByTestId('category-health-hint')).toBeNull();
+    expect(view.getByTestId('category-health').props.accessibilityState).toEqual({ expanded: false });
+  });
+
+  // On the iPhone a width comes from longhands (app-profile §18): the words
+  // take what's left and wrap, the chip and chevron keep theirs, and the row
+  // wraps them under the words when both don't fit, at 320 pt or large text.
+  it('lets the words give way and keeps the chip and chevron whole', () => {
+    const view = render(<CategoryBadge stat={silver()} next={next} />);
+    const flat = (id: string) => StyleSheet.flatten(view.getByTestId(id).props.style);
+    expect(flat('category-health')).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' });
+    expect(flat('category-health-words')).toMatchObject({ flexBasis: 160, flexGrow: 1, flexShrink: 1, minWidth: 0 });
+    expect(flat('category-health-trailing')).toMatchObject({ flexDirection: 'row', flexGrow: 0, flexShrink: 0 });
+    expect(flat('badge-health')).toMatchObject({ flexShrink: 0 });
+    for (const id of ['category-health', 'category-health-words', 'category-health-trailing', 'badge-health']) {
+      expect(flat(id).flex).toBeUndefined();
+    }
   });
 });

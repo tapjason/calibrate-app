@@ -1,12 +1,14 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { CategoryIcon, Icon } from '@/components/ui/Icon';
+import { CategoryIcon } from '@/components/ui/Icon';
 import { localCount } from '@/components/ui/count';
+import { FOLD_CHEVRON_SIZE, FoldChevron } from '@/components/ui/FoldChevron';
 import { holdTarget } from '@/components/ui/holdRanges';
 import { LensEmblem } from '@/components/ui/LensEmblem';
 import { useAppearance } from '@/components/ui/useAppearance';
 import { BADGE_META, CHIP_EMBLEM_INVERTED } from '@/constants/badges';
-import { colors, paletteOnInk, type } from '@/constants/theme';
+import { colors, paletteOnInk, space, type } from '@/constants/theme';
 import type { CategoryCounts, CategoryStat, NextBadgeTarget } from '@/types';
 import { categoryTitle, useCategoryStore } from '@/store/categoryStore';
 
@@ -27,6 +29,17 @@ interface CategoryBadgeProps {
   onPillWidth?: (width: number) => void;
   /** Plain counts, said before the score unlocks (roadmap D53). */
   counts?: CategoryCounts | null;
+  /**
+   * Whether Insights is the tab chosen. The tab stays mounted, so an open row
+   * closes when another tab is chosen and is closed on every visit (D94, as
+   * D85's fold). True when left out.
+   */
+  focused?: boolean;
+  /**
+   * Keep the chevron's room on a row that has none (the top badge), so every
+   * pill in the list ends at one edge and wraps at one width (finding 18).
+   */
+  chevronSlot?: boolean;
 }
 
 /**
@@ -34,6 +47,12 @@ interface CategoryBadgeProps {
  * and a one-line progress hint toward the next badge. Pure presentation —
  * the badge level and next-target are computed upstream (L3 engine via L4
  * store); this component only formats them.
+ *
+ * With a next badge, the hint is folded (D94: Insights showed too much text):
+ * the whole row is one button, the fold chevron after the chip, and a tap
+ * shows the hint under the first line. VoiceOver hears it open or closed, in
+ * the row's one sentence. At the top badge the row is as it was, its line in
+ * view.
  */
 export function CategoryBadge({
   stat,
@@ -42,9 +61,18 @@ export function CategoryBadge({
   pillMinWidth = 0,
   onPillWidth,
   counts = null,
+  focused = true,
+  chevronSlot = false,
 }: CategoryBadgeProps) {
   const meta = BADGE_META[stat.badge_level];
   const hint = progressHint(stat, next, giveOrTake);
+  // Only a next-badge line folds; "120 scored, top badge reached" stays.
+  const folds = next !== null;
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!focused) setOpen(false);
+  }, [focused]);
+  const hintShown = !folds || open;
   // On Platinum's ink chip the emblem takes the other appearance's tones (D80).
   const appearance = useAppearance();
   const chipPalette = CHIP_EMBLEM_INVERTED.has(stat.badge_level) ? paletteOnInk(appearance) : undefined;
@@ -69,15 +97,9 @@ export function CategoryBadge({
       : `, score ${score}${giveOrTake > 0 ? ` give or take ${giveOrTake}` : ''} from ${stat.predictions_resolved} scored`;
   const spoken = `${category}: ${meta.label}${spokenScore}.${plain ? ` ${plain}` : ''} ${spokenHint(hint)}.`;
 
-  return (
-    <View
-      style={styles.row}
-      testID={`category-${stat.category}`}
-      accessible
-      accessibilityRole="text"
-      accessibilityLabel={spoken}
-    >
-      <View style={styles.left}>
+  const content = (
+    <>
+      <View style={styles.left} testID={`category-${stat.category}-words`}>
         <View style={styles.categoryRow}>
           <CategoryIcon category={stat.category} size={16} color={colors.textSecondary} />
           <Text style={styles.category} numberOfLines={1}>
@@ -94,19 +116,56 @@ export function CategoryBadge({
             {plain}
           </Text>
         )}
-        <Text style={styles.hint} testID={`category-${stat.category}-hint`}>
-          {holdTarget(hint)}
-        </Text>
+        {hintShown && (
+          <Text style={styles.hint} testID={`category-${stat.category}-hint`}>
+            {holdTarget(hint)}
+          </Text>
+        )}
       </View>
-      <View
-        style={[styles.chip, { backgroundColor: meta.background, minWidth: pillMinWidth }]}
-        onLayout={onPillWidth ? (e) => onPillWidth(e.nativeEvent.layout.width) : undefined}
-        testID={`badge-${stat.category}`}
-      >
-        {/* On Platinum's ink chip, in tones that read on it (D80). */}
-        <LensEmblem tier={stat.badge_level} size={22} palette={chipPalette} />
-        <Text style={[styles.chipLabel, { color: meta.color }]}>{meta.label}</Text>
+      {/* The chip and the chevron as one piece: they wrap under the words
+          together, and the chevron never sits apart from its chip. */}
+      <View style={styles.trailing} testID={`category-${stat.category}-trailing`}>
+        <View
+          style={[styles.chip, { backgroundColor: meta.background, minWidth: pillMinWidth }]}
+          onLayout={onPillWidth ? (e) => onPillWidth(e.nativeEvent.layout.width) : undefined}
+          testID={`badge-${stat.category}`}
+        >
+          {/* On Platinum's ink chip, in tones that read on it (D80). */}
+          <LensEmblem tier={stat.badge_level} size={22} palette={chipPalette} />
+          <Text style={[styles.chipLabel, { color: meta.color }]}>{meta.label}</Text>
+        </View>
+        {folds ? (
+          <FoldChevron expanded={open} testID={`category-${stat.category}-chevron`} />
+        ) : chevronSlot ? (
+          <View style={styles.chevronSlot} testID={`category-${stat.category}-chevron-slot`} />
+        ) : null}
       </View>
+    </>
+  );
+
+  // One button: the name, the badge, the first line and the next-badge line,
+  // open or closed, so nothing waits behind a chevron VoiceOver can't see.
+  return folds ? (
+    <Pressable
+      onPress={() => setOpen((v) => !v)}
+      style={styles.row}
+      testID={`category-${stat.category}`}
+      accessibilityRole="button"
+      accessibilityLabel={spoken}
+      accessibilityState={{ expanded: open }}
+      aria-expanded={open}
+    >
+      {content}
+    </Pressable>
+  ) : (
+    <View
+      style={styles.row}
+      testID={`category-${stat.category}`}
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={spoken}
+    >
+      {content}
     </View>
   );
 }
@@ -200,6 +259,16 @@ const styles = StyleSheet.create({
   // the one hero (DESIGN_SYSTEM §7.4).
   score: { ...type.footnote, color: colors.textSecondary, marginTop: 2 },
   hint: { ...type.caption, fontWeight: '400', color: colors.textTertiary, marginTop: 2 },
+  // Sized by the chip and the chevron, never shrunk: the words beside it
+  // give way (`left` shrinks), or the row wraps it under them.
+  trailing: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexGrow: 0,
+    flexShrink: 0,
+    gap: space.xs,
+  },
+  chevronSlot: { height: FOLD_CHEVRON_SIZE, width: FOLD_CHEVRON_SIZE },
   chip: {
     flexDirection: 'row',
     flexShrink: 0,

@@ -111,6 +111,9 @@ export default function InsightsScreen() {
         // "What does this mean?": How scoring works with the person's own
         // lines on top, the ones the rating's block left out (D76).
         onExplain={() => router.push('/scoring?section=rating' as never)}
+        // "How badges work": How scoring works at Badges, as from Today's
+        // identity line (D94).
+        onExplainBadges={() => router.push('/scoring?section=badges' as never)}
         // The predictions behind a range, in History (roadmap step 51).
         onSelectRange={(low) => router.push(`/history?range=${low}` as never)}
         ratingRange={ratingRange}
@@ -160,9 +163,11 @@ export default function InsightsScreen() {
         onUpgrade={() => router.push('/paywall?from=stats_coach' as never)}
         onSignIn={() => router.push('/account' as never)}
       />
+      {/* Its sections fold, closed on every visit (D94), as the record's. */}
       <TrendsPanel
         upsell={false}
         onUpgrade={() => router.push('/paywall?from=stats_trends' as never)}
+        focused={tabChosen}
       />
     </ScrollView>
   );

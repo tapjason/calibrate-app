@@ -187,5 +187,11 @@ describe('PracticeResult', () => {
     expect(screen.getByTestId('practice-record-headline')).toHaveTextContent(
       holdRanges('In trivia, you run overconfident at 80–100%'),
     );
+    // D94 moved Insights' "Each dot is one range…" into its key; trivia's
+    // stays under its chart, in view without a tap.
+    expect(screen.getByTestId('chart-glance')).toHaveTextContent(
+      holdRanges('Each dot is one range, like 60–80%. On the dashed line, things happened as often as you said.'),
+    );
+    expect(screen.queryByTestId('chart-caption')).toBeNull();
   });
 });

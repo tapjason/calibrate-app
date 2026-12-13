@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { holdRanges } from '@/components/ui/holdRanges';
+import { colors, type } from '@/constants/theme';
 import { __setFileExportDepsForTests, type FileExportDeps } from '@/export/file';
 import { computeRatingRange } from '@/engine/calibration';
 import { buildTrendSummary } from '@/engine/trends';
@@ -112,6 +114,30 @@ function rangesFor(resolved: Prediction[]): Partial<Record<Category, RatingRange
 const scored = (label: string, score: number, read: string) =>
   new RegExp(`^${label}${score}, give or take \\d+, ${holdRanges(read)}$`);
 
+/** Trends' five sections, each a fold since D94, closed to start. */
+const FOLDS = [
+  'trends-fold-months',
+  'trends-fold-categories',
+  'trends-fold-horizons',
+  'trends-fold-corrections',
+  'trends-fold-coverage',
+] as const;
+
+/** Opens every fold the panel draws, one press each, as a person would. */
+function openFolds() {
+  for (const id of FOLDS) {
+    const toggle = screen.queryByTestId(id);
+    if (toggle) fireEvent.press(toggle);
+  }
+}
+
+/** The panel with its sections open, so each test reads what it read before D94. */
+function renderTrends(props: Parameters<typeof TrendsPanel>[0] = {}) {
+  const view = render(<TrendsPanel {...props} />);
+  openFolds();
+  return view;
+}
+
 function fileDeps(overrides: Partial<FileExportDeps> = {}): FileExportDeps {
   return {
     writeCacheFile: jest.fn(async () => 'file:///cache/calibrate.csv'),
@@ -130,7 +156,7 @@ afterEach(() => {
 describe('TrendsPanel — free', () => {
   it('shows the locked section rather than hiding the feature', () => {
     seed({ isPlus: false });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trends-upsell')).toBeTruthy();
     expect(screen.queryByTestId('trends-panel')).toBeNull();
@@ -148,7 +174,7 @@ describe('TrendsPanel — free', () => {
   // The teaser may say how much history is waiting, but not what it says.
   it('gives away no scores in the teaser', () => {
     seed({ isPlus: false });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.queryByTestId('trends-delta')).toBeNull();
     expect(screen.queryByTestId('trend-period-2026-09')).toBeNull();
@@ -162,7 +188,7 @@ describe('TrendsPanel — free', () => {
     jest.useFakeTimers({ now: new Date('2026-11-20T12:00:00.000Z') });
     try {
       seed({ isPlus: false });
-      render(<TrendsPanel />);
+      renderTrends();
       expect(screen.getByText(/3 months on file/)).toBeTruthy();
       // Trends has rows, not a chart (record audit of 1.2.0, round 4).
       // A trial usually holds no scored month, so it says when one scores (A3).
@@ -175,7 +201,7 @@ describe('TrendsPanel — free', () => {
       expect(screen.queryByText(/charts/)).toBeNull();
 
       seed({ isPlus: false, resolved: [p(70, true, '2026-11-02T12:00:00.000Z')] });
-      render(<TrendsPanel />);
+      renderTrends();
       expect(screen.queryByText(/on file/)).toBeNull();
       expect(
         screen.getByText(
@@ -191,7 +217,7 @@ describe('TrendsPanel — free', () => {
 describe('TrendsPanel — Plus', () => {
   it('renders the month-by-month record', () => {
     seed();
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-period-2026-08')).toBeTruthy();
     expect(screen.getByTestId('trend-period-2026-09')).toBeTruthy();
@@ -199,7 +225,7 @@ describe('TrendsPanel — Plus', () => {
 
   it('renders the per-category drill-down and the range coverage', () => {
     seed();
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-category-work')).toBeTruthy();
     expect(screen.getByTestId('trends-coverage')).toBeTruthy();
@@ -209,7 +235,7 @@ describe('TrendsPanel — Plus', () => {
   it('shows a count, not a score, for a provisional month', () => {
     const thin = [p(90, true, '2026-07-01T12:00:00.000Z')];
     seed({ resolved: thin });
-    render(<TrendsPanel />);
+    renderTrends();
 
     const row = screen.getByTestId('trend-period-2026-07');
     expect(row).toHaveTextContent('Jul 20261 scored answer, too few for a score');
@@ -223,7 +249,7 @@ describe('TrendsPanel — Plus', () => {
       p(90, i < 9, '2026-09-20T12:00:00.000Z', 'finance'),
     );
     seed({ resolved: [...history(), ...finance] });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-correction-finance-80')).toHaveTextContent(
       holdRanges('Finance at 80–100%45%, 9 of 20'),
@@ -243,7 +269,7 @@ describe('TrendsPanel — Plus', () => {
     const work = Array.from({ length: 10 }, (_, i) => p(70, i < 5, at, 'work'));
     const finance = Array.from({ length: 60 }, (_, i) => p(88, i < 45, at, 'finance'));
     seed({ resolved: [...work, ...finance] });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-correction-work-60')).toBeTruthy();
     expect(screen.getByTestId('trends-corrections-lead')).toHaveTextContent(
@@ -262,7 +288,7 @@ describe('TrendsPanel — Plus', () => {
     const { corrections, correction_lead } = useStatsStore.getState().trends;
     expect(corrections[0]).toMatchObject({ category: 'finance', direction: 'overconfident' });
     expect(correction_lead).toMatchObject({ category: 'work' });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trends-corrections-lead')).toHaveTextContent(
       holdRanges('In work, your 80–100% has come true 60% of the time.'),
@@ -278,7 +304,7 @@ describe('TrendsPanel — Plus', () => {
     const finance = Array.from({ length: 12 }, (_, i) => p(90, i < 5, at, 'finance'));
     const work = Array.from({ length: 20 }, (_, i) => p(80, i < 16, at, 'work')); // on the line
     seed({ resolved: [...finance, ...work] });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.queryByTestId('trends-corrections-lead')).toBeNull();
     expect(screen.getByTestId('trend-correction-finance-80')).toBeTruthy();
@@ -304,7 +330,7 @@ describe('TrendsPanel — Plus', () => {
     seed({
       resolved: Array.from({ length: 12 }, (_, i) => p(90, i < 6, at, 'c-side' as Category)),
     });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-correction-c-side-80')).toHaveTextContent(
       holdRanges('Side business at 80–100%'),
@@ -315,7 +341,7 @@ describe('TrendsPanel — Plus', () => {
   it('names the closest band while none has enough for a row', () => {
     const thin = Array.from({ length: 4 }, (_, i) => p(90, i < 2, '2026-07-01T12:00:00.000Z'));
     seed({ resolved: thin });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trends-corrections-progress')).toHaveTextContent(
       holdRanges('Closest: work at 80–100%, with 4.'),
@@ -338,7 +364,7 @@ describe('TrendsPanel — Plus', () => {
       created_at: made(60),
     }));
     seed({ resolved: [...nextDay, ...farOut] });
-    render(<TrendsPanel />);
+    renderTrends();
 
     // 80% said, 16 of 20 happened: under 5 points, so "well calibrated" (D57)
     // at its one range, with its own give-or-take, as a score has (D35).
@@ -364,7 +390,7 @@ describe('TrendsPanel — Plus', () => {
     const summary = useStatsStore.getState().trends;
     // Both inside luck by the engine's rule, so the words are the panel's.
     expect(summary.categories.every((c) => c.direction === 'calibrated')).toBe(true);
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-category-work')).toHaveTextContent(scored('Work', 93, 'no clear lean'));
     expect(screen.getByTestId('trend-category-health')).toHaveTextContent(
@@ -384,7 +410,7 @@ describe('TrendsPanel — each row reads its ranges', () => {
     seed({ resolved: [...calls(15, 7, 85, 'finance'), ...calls(20, 18, 65, 'finance')] });
     const [finance] = useStatsStore.getState().trends.categories;
     expect(finance.direction).toBe('calibrated');
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(
       scored('Finance', 69, 'leans both ways'),
@@ -411,7 +437,7 @@ describe('TrendsPanel — each row reads its ranges', () => {
     const [health] = useStatsStore.getState().trends.categories;
     expect(health.direction).toBe('calibrated');
     expect(health.buckets.map((b) => b.direction)).toEqual(['calibrated', 'overconfident']);
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-category-health')).toHaveTextContent(
       scored('Health', 84, 'overconfident at 80–100%'),
@@ -428,7 +454,7 @@ describe('TrendsPanel — each row reads its ranges', () => {
     });
     const [finance] = useStatsStore.getState().trends.categories;
     expect(finance.direction).toBe('overconfident');
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(
       scored('Finance', 66, 'underconfident at 60–80%'),
@@ -438,7 +464,7 @@ describe('TrendsPanel — each row reads its ranges', () => {
   it('says "well calibrated" when every range with 10 is under 5 points off', () => {
     // 70% said, 8 of 12 (67%); 90% said, 18 of 20 (90%).
     seed({ resolved: [...calls(12, 8, 70, 'work'), ...calls(20, 18, 90, 'work')] });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-category-work')).toHaveTextContent(scored('Work', 99, 'well calibrated'));
   });
@@ -446,7 +472,7 @@ describe('TrendsPanel — each row reads its ranges', () => {
   it('says "no clear lean" when a range inside luck is 5 or more points off', () => {
     // 77% said, 14 of 20 (70%): inside luck, 7 points off.
     seed({ resolved: calls(20, 14, 77, 'social') });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-category-social')).toHaveTextContent(scored('Social', 93, 'no clear lean'));
   });
@@ -460,7 +486,7 @@ describe('TrendsPanel — each row reads its ranges', () => {
     seed({ resolved: [...calls(12, 8, 70, 'personal'), ...calls(8, 2, 90, 'personal')] });
     const [personal] = useStatsStore.getState().trends.categories;
     expect(personal.direction).toBe('overconfident');
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-category-personal')).toHaveTextContent(
       scored('Personal', 72, 'no clear lean'),
@@ -472,7 +498,7 @@ describe('TrendsPanel — each row reads its ranges', () => {
   it('F3: no clear lean, where only the pooled answers lean', () => {
     seed({ resolved: [...calls(14, 8, 70, 'finance'), ...calls(14, 11, 90, 'finance')] });
     expect(useStatsStore.getState().trends.categories[0].direction).toBe('overconfident');
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(/, no clear lean$/);
   });
@@ -483,7 +509,7 @@ describe('TrendsPanel — each row reads its ranges', () => {
     seed({
       resolved: [...calls(9, 5, 90, 'finance'), ...calls(9, 4, 70, 'finance'), ...calls(4, 2, 50, 'finance')],
     });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(/, overconfident on average$/);
   });
@@ -495,7 +521,7 @@ describe('TrendsPanel — each row reads its ranges', () => {
     seed({ resolved: health });
     const insights = useStatsStore.getState().categoryRanges.health!.giveOrTake;
     expect(insights).toBeGreaterThan(0);
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-category-health')).toHaveTextContent(
       holdRanges(`Health84, give or take ${insights}, overconfident at 80–100%`),
@@ -510,7 +536,7 @@ describe('TrendsPanel — each row reads its ranges', () => {
   // DESIGN_SYSTEM §8: a number and its label are one element.
   it('is one VoiceOver element per row, its label then its figure', () => {
     seed({ resolved: calls(20, 14, 77, 'social') });
-    render(<TrendsPanel />);
+    renderTrends();
     const row = screen.getByTestId('trend-category-social');
     expect(row.props.accessible).toBe(true);
     expect(row.props.accessibilityLabel).toMatch(/^Social, 93, give or take \d+, no clear lean$/);
@@ -535,7 +561,7 @@ describe('TrendsPanel — each row reads its ranges', () => {
     seed({ resolved: [...overconfident, ...onTheLine] });
     const summary = useStatsStore.getState().trends;
     expect(summary.categories.every((c) => c.buckets.every((b) => b.total_resolved < 10))).toBe(true);
-    render(<TrendsPanel />);
+    renderTrends();
 
     // Said as the average (D89, 1.3.0), as the recap says it.
     expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(
@@ -555,7 +581,7 @@ describe('TrendsPanel — each row reads its ranges', () => {
     });
     const [finance] = useStatsStore.getState().trends.categories;
     expect(finance.direction).toBe('calibrated');
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(
       scored('Finance', 75, 'no clear lean'),
@@ -570,7 +596,7 @@ describe('TrendsPanel — each row reads its ranges', () => {
     seed({
       resolved: [...calls(10, 7, 70, 'finance'), ...calls(9, 4, 95, 'finance'), ...calls(9, 7, 30, 'finance')],
     });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-category-finance')).toHaveTextContent(
       scored('Finance', 68, 'well calibrated at 60–80%'),
@@ -594,7 +620,7 @@ describe('TrendsPanel — no recent-versus-earlier line', () => {
     });
     // The engine still works it out; the panel doesn't show it.
     expect(useStatsStore.getState().trends.delta_recent).not.toBeNull();
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.queryByTestId('trends-delta')).toBeNull();
     expect(screen.queryByText(/recent calls|earlier ones|points (better|worse)|about the same/)).toBeNull();
@@ -616,21 +642,21 @@ describe('TrendsPanel — the range you use', () => {
   // answer in a range (round 4). The count alone says it, unlocked or not.
   it('says only the count when all five ranges are used', () => {
     seed({ resolved: spread(2) }); // 10 scored: calibrating
-    const first = render(<TrendsPanel />);
+    const first = renderTrends();
     expect(screen.getByText('5 of 5 ranges of how sure.')).toBeTruthy();
     first.unmount();
 
     // 16 at 90% and one call each at 10, 30, 50 and 70%: 20 scored, unlocked.
     const once = [...calls(16, 14, 90, 'work'), ...[10, 30, 50, 70].map((c) => p(c, c > 40, day('2026-09', 1)))];
     seed({ resolved: once });
-    render(<TrendsPanel />);
+    renderTrends();
     expect(screen.getByText('5 of 5 ranges of how sure.')).toBeTruthy();
     expect(screen.queryByText(/trustworthy|all five ranges/)).toBeNull();
   });
 
   it('names the ranges not used yet, unlocked or not', () => {
     seed({ resolved: calls(4, 2, 90, 'work') });
-    render(<TrendsPanel />);
+    renderTrends();
     expect(screen.getByTestId('trends-coverage')).toHaveTextContent(
       holdRanges('Nothing yet in 0–20%, 20–40%, 40–60%, 60–80% — a score only covers the range you actually use.'),
       { exact: false },
@@ -642,7 +668,7 @@ describe('TrendsPanel — Plus, empty and export', () => {
 
   it('says so when there is nothing to chart yet', () => {
     seed({ resolved: [] });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trends-empty')).toBeTruthy();
   });
@@ -661,7 +687,7 @@ describe('TrendsPanel — Plus, empty and export', () => {
       ],
       resolved: history(),
     });
-    render(<TrendsPanel />);
+    renderTrends();
 
     fireEvent.press(screen.getByTestId('trends-export'));
 
@@ -680,7 +706,7 @@ describe('TrendsPanel — Plus, empty and export', () => {
       }),
     );
     seed();
-    render(<TrendsPanel />);
+    renderTrends();
 
     fireEvent.press(screen.getByTestId('trends-export'));
 
@@ -701,7 +727,7 @@ describe('TrendsPanel — Plus, while the rating calibrates', () => {
 
   it('shows each month as a count, with no score and no comparison', () => {
     seed({ resolved: twelve() });
-    render(<TrendsPanel />);
+    renderTrends();
 
     // A month under 20 reads as a category under 20 does.
     expect(screen.getByTestId('trend-period-2026-12')).toHaveTextContent(
@@ -727,7 +753,7 @@ describe('TrendsPanel — Plus, while the rating calibrates', () => {
     const summary = useStatsStore.getState().trends;
     expect(summary.periods[0]?.provisional).toBe(false);
     expect(summary.delta_recent).not.toBeNull();
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-period-2026-12')).toHaveTextContent('Dec 202640 scored answers');
     expect(screen.queryByTestId('trends-delta')).toBeNull();
@@ -744,7 +770,7 @@ describe('TrendsPanel — Plus, while the rating calibrates', () => {
     seed({ resolved: finance });
     const rows = useStatsStore.getState().trends.corrections;
     expect(rows.some((r) => r.direction !== 'calibrated')).toBe(true);
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.queryByTestId('trends-corrections-lead')).toBeNull();
     expect(screen.queryByText(/has come true/)).toBeNull();
@@ -757,7 +783,7 @@ describe('TrendsPanel — Plus, while the rating calibrates', () => {
   // category with 20 shows its count alone, not "too few".
   it('reads no user stat yet as calibrating, as Insights does', () => {
     seed({ resolved: history(), userStat: null });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-period-2026-08')).toHaveTextContent(
       'Aug 202610 scored answers, too few for a score',
@@ -769,7 +795,7 @@ describe('TrendsPanel — Plus, while the rating calibrates', () => {
 
   it('shows the scores once the rating unlocks', () => {
     seed({ resolved: [...monthOf('2026-08', 20, 18, 90), ...monthOf('2026-09', 20, 10, 50)] });
-    render(<TrendsPanel />);
+    renderTrends();
 
     // A month's score with its own give-or-take (D35), as the engine's
     // bootstrap gives it.
@@ -785,7 +811,7 @@ describe('TrendsPanel — Plus, while the rating calibrates', () => {
   // needs 20 (R2). Unlocked, a thinner month reads as a thin category does.
   it('scores a month only from 20, once unlocked', () => {
     seed({ resolved: [...monthOf('2026-08', 19, 17, 90), ...monthOf('2026-09', 20, 18, 90)] });
-    render(<TrendsPanel />);
+    renderTrends();
 
     expect(screen.getByTestId('trend-period-2026-08')).toHaveTextContent(
       'Aug 202619 scored answers, too few for a score',
@@ -815,11 +841,139 @@ describe('TrendsPanel names every category', () => {
     });
     try {
       seed();
-      render(<TrendsPanel />);
+      renderTrends();
       expect(screen.getByTestId('trend-category-work')).toHaveTextContent(/Recovery/);
       expect(screen.queryByText(/Your own category/)).toBeNull();
     } finally {
       useCategoryStore.setState({ defs: [] });
     }
+  });
+});
+
+// D94 (the owner, 2026-12-13: "the Insights tab has WAY too much text"): each
+// section is a fold under its own name, closed on every visit, opening in
+// place to exactly what it showed under that name before.
+describe('TrendsPanel — each section a fold (D94)', () => {
+  type Fold = (typeof FOLDS)[number];
+  const NAMES: Record<Fold, string> = {
+    'trends-fold-months': 'Month by month',
+    'trends-fold-categories': 'By category',
+    'trends-fold-horizons': 'By how far ahead',
+    'trends-fold-corrections': 'What your confidence means',
+    'trends-fold-coverage': 'Range you use',
+  };
+  /** Something each fold holds, by its testID. */
+  const INSIDE: Record<Fold, string> = {
+    'trends-fold-months': 'trend-period-2026-09',
+    'trends-fold-categories': 'trend-category-finance',
+    'trends-fold-horizons': 'trend-horizon-next_day',
+    'trends-fold-corrections': 'trend-correction-finance-80',
+    'trends-fold-coverage': 'trends-coverage',
+  };
+  /** A record that fills every section: finance has a range of 20 at 90%. */
+  const full = () => [
+    ...history(),
+    ...Array.from({ length: 20 }, (_, i) => p(90, i < 9, '2026-09-20T12:00:00.000Z', 'finance')),
+  ];
+  type Node = { props?: { testID?: string }; children?: (Node | string)[] | null } | string;
+  /** Every testID in render order. */
+  function ids(): string[] {
+    const out: string[] = [];
+    const walk = (n: Node | Node[] | null): void => {
+      if (n === null || typeof n === 'string') return;
+      if (Array.isArray(n)) return n.forEach(walk);
+      if (n.props?.testID) out.push(n.props.testID);
+      (n.children ?? []).forEach(walk);
+    };
+    walk(screen.toJSON() as Node | Node[] | null);
+    return out;
+  }
+  const chevron = (id: string, ios: string) =>
+    screen
+      .getByTestId(id)
+      .findAll((n: { props: { name?: { ios?: string } } }) => n.props.name?.ios === ios).length > 0;
+
+  it('draws every section closed, under its present name, as the app’s one fold', () => {
+    seed({ resolved: full() });
+    render(<TrendsPanel />);
+    for (const id of FOLDS) {
+      const toggle = screen.getByTestId(id);
+      expect(toggle).toHaveTextContent(NAMES[id]);
+      expect(toggle.props.accessibilityRole).toBe('button');
+      expect(toggle.props.accessibilityState).toEqual({ expanded: false });
+      expect(toggle.props.hitSlop).toBe(8);
+      expect(chevron(id, 'chevron.down')).toBe(true);
+      expect(screen.queryByTestId(INSIDE[id])).toBeNull();
+      // "More about your record"'s words: ink, semibold, subhead.
+      const words = StyleSheet.flatten(
+        toggle.findAll((n: { type: unknown }) => n.type === 'Text')[0].props.style,
+      );
+      expect(words).toMatchObject({ fontSize: type.subhead.fontSize, fontWeight: '600', color: colors.actionText });
+    }
+    // "Trends" stays the section's heading.
+    expect(screen.getByRole('header', { name: 'Trends' })).toBeTruthy();
+  });
+
+  it('opens each in place with one press, under its own name, and closes it with a second', () => {
+    seed({ resolved: full() });
+    render(<TrendsPanel />);
+    for (const [i, id] of FOLDS.entries()) {
+      fireEvent.press(screen.getByTestId(id));
+      expect(screen.getByTestId(id).props.accessibilityState).toEqual({ expanded: true });
+      expect(screen.getByTestId(id)).toHaveTextContent(NAMES[id]);
+      expect(chevron(id, 'chevron.up')).toBe(true);
+      expect(screen.getByTestId(INSIDE[id])).toBeTruthy();
+      // Right under its name, before the next fold.
+      const order = ids();
+      expect(order.indexOf(INSIDE[id])).toBeGreaterThan(order.indexOf(id));
+      const next = FOLDS[i + 1];
+      if (next) expect(order.indexOf(INSIDE[id])).toBeLessThan(order.indexOf(next));
+      // The others stay as they were.
+      for (const other of FOLDS.filter((f) => f !== id)) {
+        expect(screen.getByTestId(other).props.accessibilityState).toEqual({ expanded: false });
+      }
+
+      fireEvent.press(screen.getByTestId(id));
+      expect(screen.getByTestId(id).props.accessibilityState).toEqual({ expanded: false });
+      expect(screen.queryByTestId(INSIDE[id])).toBeNull();
+    }
+  });
+
+  it('closes every section when Insights is left, and keeps them while it stays in view', () => {
+    seed({ resolved: full() });
+    const view = render(<TrendsPanel focused />);
+    openFolds();
+    view.rerender(<TrendsPanel focused />);
+    for (const id of FOLDS) expect(screen.getByTestId(id).props.accessibilityState).toEqual({ expanded: true });
+
+    view.rerender(<TrendsPanel focused={false} />);
+    view.rerender(<TrendsPanel focused />);
+    for (const id of FOLDS) {
+      expect(screen.getByTestId(id).props.accessibilityState).toEqual({ expanded: false });
+      expect(screen.queryByTestId(INSIDE[id])).toBeNull();
+    }
+  });
+
+  it('keeps the calibrating line, the empty state, the export and the upsell outside the folds', () => {
+    // Calibrating: its line and the export in view with every fold closed.
+    seed({ resolved: calls(12, 7, 90, 'work') });
+    const calibrating = render(<TrendsPanel />);
+    expect(screen.getByTestId('trends-calibrating')).toBeTruthy();
+    expect(screen.getByTestId('trends-export')).toBeTruthy();
+    expect(screen.getByTestId('trends-fold-months').props.accessibilityState).toEqual({ expanded: false });
+    calibrating.unmount();
+
+    // Nothing answered: the empty line, and no fold to open.
+    seed({ resolved: [] });
+    const empty = render(<TrendsPanel />);
+    expect(screen.getByTestId('trends-empty')).toBeTruthy();
+    for (const id of FOLDS) expect(screen.queryByTestId(id)).toBeNull();
+    empty.unmount();
+
+    // A free user's panel is as it was.
+    seed({ isPlus: false });
+    render(<TrendsPanel />);
+    expect(screen.getByTestId('trends-upsell')).toBeTruthy();
+    for (const id of FOLDS) expect(screen.queryByTestId(id)).toBeNull();
   });
 });

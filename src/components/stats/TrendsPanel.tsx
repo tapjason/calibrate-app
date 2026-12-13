@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { useCsvExport } from '@/components/settings/useCsvExport';
 import { trendRowRead } from '@/components/stats/trendsCopy';
 import { monthsOnFileWords } from '@/components/stats/wholeMonthsSince';
 import { Button } from '@/components/ui/Button';
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { colors, space, type } from '@/constants/theme';
 import { useAgeStore } from '@/store/ageStore';
@@ -31,14 +33,25 @@ import { categoryLabel, categoryTitle, useCategoryStore } from '@/store/category
  * A locked door you can see is an upsell; one you can't is just an absence.
  * Except under the under-13 rule (roadmap D70), where Plus isn't offered: no
  * upsell then. A Plus mirror already on the phone keeps its Trends.
+ *
+ * Each section is a fold, closed on every visit (D94: the owner found
+ * Insights far too much text); the calibrating line, the empty state and the
+ * export stay in view.
  */
 export function TrendsPanel({
   onUpgrade,
   upsell = true,
+  focused = true,
 }: {
   onUpgrade?: () => void;
   /** False when the screen shows one shared Plus teaser instead. */
   upsell?: boolean;
+  /**
+   * Whether Insights is the tab chosen. The tab stays mounted, so an open
+   * section closes when another tab is chosen (D94, as D85's fold). True
+   * when left out.
+   */
+  focused?: boolean;
 } = {}) {
   useCategoryStore((s) => s.defs); // re-render on a rename (roadmap D39)
   const isPlus = useEntitlementStore((s) => s.isPlus);
@@ -106,12 +119,12 @@ export function TrendsPanel({
               {MIN_N_OVERALL}.
             </Text>
           )}
-          <Section title="Month by month">
+          <Section title="Month by month" focused={focused} testID="trends-fold-months">
             {trends.periods.slice(-6).map((period) => (
               <PeriodRow key={period.period} period={period} unlocked={unlocked} />
             ))}
           </Section>
-          <Section title="By category">
+          <Section title="By category" focused={focused} testID="trends-fold-categories">
             {trends.categories.map((category) => (
               <CategoryRow
                 key={category.category}
@@ -122,14 +135,14 @@ export function TrendsPanel({
             ))}
           </Section>
           {trends.horizons.length > 0 && (
-            <Section title="By how far ahead">
+            <Section title="By how far ahead" focused={focused} testID="trends-fold-horizons">
               {trends.horizons.map((h) => (
                 <HorizonRow key={h.horizon} stat={h} unlocked={unlocked} />
               ))}
             </Section>
           )}
-          <Corrections trends={trends} unlocked={unlocked} />
-          <CoverageLine trends={trends} />
+          <Corrections trends={trends} unlocked={unlocked} focused={focused} />
+          <CoverageLine trends={trends} focused={focused} />
         </>
       )}
 
@@ -296,7 +309,15 @@ const percent = (rate: number) => `${Math.round(rate * 100)}%`;
  * least MIN_N_BAND resolved, so nothing here can read 0% or 100% off two
  * predictions; while none qualify, it says which band is closest instead.
  */
-function Corrections({ trends, unlocked }: { trends: TrendSummary; unlocked: boolean }) {
+function Corrections({
+  trends,
+  unlocked,
+  focused,
+}: {
+  trends: TrendSummary;
+  unlocked: boolean;
+  focused: boolean;
+}) {
   const rows = trends.corrections;
   const progress = trends.correction_progress;
   if (rows.length === 0 && !progress) return null;
@@ -309,7 +330,7 @@ function Corrections({ trends, unlocked }: { trends: TrendSummary; unlocked: boo
   // counts stay (record audit of 1.2.0).
   const worst = unlocked ? trends.correction_lead : null;
   return (
-    <Section title="What your confidence means">
+    <Section title="What your confidence means" focused={focused} testID="trends-fold-corrections">
       {rows.length === 0 && progress ? (
         <Text style={styles.muted} testID="trends-corrections-progress">
           A range needs {MIN_N_BAND} calls in one category before it gets a row.
@@ -357,35 +378,55 @@ function CorrectionLine({ row }: { row: CorrectionRow }) {
   );
 }
 
-function CoverageLine({ trends }: { trends: TrendSummary }) {
+function CoverageLine({ trends, focused }: { trends: TrendSummary; focused: boolean }) {
   const { buckets_used, empty_buckets, middle_share } = trends.coverage;
+  // Its name is the fold's, in the words it had (D94).
   return (
-    <View style={styles.coverage} testID="trends-coverage">
-      {/* Plain, not rowLabel: its textTransform read "Range You Use". */}
-      <Text style={styles.rowLabelPlain}>Range you use</Text>
-      <Text style={styles.muted}>
-        {buckets_used} of 5 ranges of how sure.
-        {/* With all five used, the count says it: a range counts as used
-            after one answer, so no line vouches for the score (record audit
-            of 1.2.0, rounds 1 and 4). */}
-        {empty_buckets.length > 0 &&
-          ` ${holdRanges(
-            `Nothing yet in ${empty_buckets.map((b) => `${b}–${b + 20}%`).join(', ')} — a score only covers the range you actually use.`,
-          )}`}
-      </Text>
-      <Text style={styles.muted}>
-        {Math.round(middle_share * 100)}% of your calls sit in the middle of the range
-        ({holdRanges('35–65%')}).
-      </Text>
-    </View>
+    <Section title="Range you use" focused={focused} testID="trends-fold-coverage">
+      <View style={styles.coverage} testID="trends-coverage">
+        <Text style={styles.muted}>
+          {buckets_used} of 5 ranges of how sure.
+          {/* With all five used, the count says it: a range counts as used
+              after one answer, so no line vouches for the score (record audit
+              of 1.2.0, rounds 1 and 4). */}
+          {empty_buckets.length > 0 &&
+            ` ${holdRanges(
+              `Nothing yet in ${empty_buckets.map((b) => `${b}–${b + 20}%`).join(', ')} — a score only covers the range you actually use.`,
+            )}`}
+        </Text>
+        <Text style={styles.muted}>
+          {Math.round(middle_share * 100)}% of your calls sit in the middle of the range
+          ({holdRanges('35–65%')}).
+        </Text>
+      </View>
+    </Section>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/**
+ * A Trends section as a fold (D94): its name is the toggle, the app's one
+ * fold, and what it held shows under it in place. Closed to start, and again
+ * whenever another tab is chosen.
+ */
+function Section({
+  title,
+  focused,
+  testID,
+  children,
+}: {
+  title: string;
+  focused: boolean;
+  testID: string;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!focused) setOpen(false);
+  }, [focused]);
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
-      {children}
+      <FoldToggle label={title} expanded={open} onPress={() => setOpen((v) => !v)} testID={testID} />
+      {open && children}
     </View>
   );
 }
@@ -409,8 +450,6 @@ const styles = StyleSheet.create({
   muted: { ...type.footnote, color: colors.textSecondary },
   delta: { ...type.subhead, color: colors.textPrimary },
   section: { gap: 4 },
-  // Sentence case, not ALL-CAPS grey (DESIGN_SYSTEM §7.9).
-  sectionTitle: { ...type.eyebrow, color: colors.textSecondary, marginBottom: 2 },
   row: {
     flexDirection: 'row',
     gap: space.md,
@@ -434,5 +473,5 @@ const styles = StyleSheet.create({
   rowValue: { ...type.subhead, color: colors.textSecondary },
   // A short figure ("75%, 45 of 60") keeps to one line; the name beside it wraps.
   rowFigure: { flexShrink: 0 },
-  coverage: { gap: 4, paddingTop: 4 },
+  coverage: { gap: 4 },
 });

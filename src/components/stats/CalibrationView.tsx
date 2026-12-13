@@ -9,7 +9,6 @@ import { chartTakeaway, rangeLabel } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
 import { CoverageRow } from '@/components/stats/CoverageRow';
 import { furthestOffDetail, furthestOffLine } from '@/components/stats/patternCopy';
-import { BADGES_INTRO } from '@/components/stats/scoringCopy';
 import { firstLookLine } from '@/components/stats/beforeScoreCopy';
 import {
   chartNamesLean,
@@ -24,6 +23,7 @@ import { UnlockProgress } from '@/components/stats/UnlockProgress';
 import { useStreakNow } from '@/components/stats/useStreakNow';
 import { CountUp } from '@/components/ui/CountUp';
 import { localCount } from '@/components/ui/count';
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { Icon } from '@/components/ui/Icon';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { holdRanges } from '@/components/ui/holdRanges';
@@ -56,6 +56,12 @@ interface CalibrationViewProps {
    * with the rating (D76), where the person's own lines sit on top.
    */
   onExplain?: () => void;
+  /**
+   * Opens How scoring works at Badges, as Today's identity line does: "How
+   * badges work", under the badges' header, in place of the intro the sheet
+   * opens with (D94).
+   */
+  onExplainBadges?: () => void;
   /** While calibrating, when the next one comes due (roadmap step 35). */
   nextDue?: string | null;
   /** Opens a confidence range's predictions in History (roadmap step 51). */
@@ -156,6 +162,7 @@ export function CalibrationView({
   nextBadges,
   pendingCount = 0,
   onExplain,
+  onExplainBadges,
   nextDue = null,
   onSelectRange,
   ratingRange = null,
@@ -306,6 +313,9 @@ export function CalibrationView({
       <Icon sf="chevron.right" fallback="chevron-forward" size={14} color={colors.textSecondary} />
     </Pressable>
   ) : null;
+  // A row folds its next-badge line; one at the top badge keeps the
+  // chevron's room only when another row has a chevron (CategoryBadge).
+  const anyRowFolds = categoryStats.some((c) => (nextBadges[c.category] ?? null) !== null);
   const spread = userStat
     ? spreadThinLine(
         userStat.total_resolved,
@@ -390,27 +400,16 @@ export function CalibrationView({
           )}
           {/* After the count, so it doesn't read as the count's heading. */}
           {finePrint.length > 0 && (
-            <Pressable
+            // One name and its undo (blind playtest 2026-11-13e: "fine
+            // print" read as something hidden).
+            <FoldToggle
+              label="More about your record"
+              openLabel="Show less"
+              expanded={showFine}
               onPress={() => setShowFine((v) => !v)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: showFine }}
-              aria-expanded={showFine}
-              hitSlop={8}
-              style={styles.tableToggle}
+              style={styles.foldGap}
               testID="stats-fine-toggle"
-            >
-              <Text style={styles.tableToggleText}>
-                {/* One name and its undo (blind playtest 2026-11-13e: "fine
-                    print" read as something hidden). */}
-                {showFine ? 'Show less' : 'More about your record'}
-              </Text>
-              <Icon
-                sf={showFine ? 'chevron.up' : 'chevron.down'}
-                fallback={showFine ? 'chevron-up' : 'chevron-down'}
-                size={14}
-                color={colors.textSecondary}
-              />
-            </Pressable>
+            />
           )}
           {showFine &&
             finePrint.map((line) => (
@@ -431,28 +430,17 @@ export function CalibrationView({
             Your chart and badges show up here once your rating unlocks.
           </Text>
           {canPeek && (
-            <Pressable
+            // Its own undo, not "Show less": open under an open "More about
+            // your record", two "Show less" sat one above the other (the
+            // review of 1.2.0).
+            <FoldToggle
+              label="See what’s here so far"
+              openLabel="Hide what’s here so far"
+              expanded={showEarly}
               onPress={() => setShowEarly((v) => !v)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: showEarly }}
-              aria-expanded={showEarly}
-              hitSlop={8}
-              style={[styles.tableToggle, showEarly && styles.earlyOpen]}
+              style={[styles.foldGap, showEarly && styles.earlyOpen]}
               testID="insights-early-toggle"
-            >
-              <Text style={styles.tableToggleText}>
-                {/* Its own undo, not "Show less": open under an open "More
-                    about your record", two "Show less" sat one above the
-                    other (the review of 1.2.0). */}
-                {showEarly ? 'Hide what’s here so far' : 'See what’s here so far'}
-              </Text>
-              <Icon
-                sf={showEarly ? 'chevron.up' : 'chevron.down'}
-                fallback={showEarly ? 'chevron-up' : 'chevron-down'}
-                size={14}
-                color={colors.textSecondary}
-              />
-            </Pressable>
+            />
           )}
         </>
       )}
@@ -467,8 +455,9 @@ export function CalibrationView({
             <Text style={styles.chartSubtitle}>{holdRanges(takeaway.subtitle)}</Text>
           )}
 
-          {/* Drawn even when empty: a ghost frame shows what's coming. */}
-          <CalibrationChart buckets={calibration.buckets} />
+          {/* Drawn even when empty: a ghost frame shows what's coming. Its
+              "Each dot is one range…" line opens the key here (D94). */}
+          <CalibrationChart buckets={calibration.buckets} glanceInKey />
           {calibration.buckets.length === 0 && (
             <Text style={styles.empty}>Answer a prediction and your first dot lands here.</Text>
           )}
@@ -525,11 +514,24 @@ export function CalibrationView({
           <View style={styles.sectionGap}>
             <SectionHeader title="Category badges" />
           </View>
-          {/* What the medals are, once, where badges are introduced (D80: the
-              tier names were confusing at first). */}
-          <Text style={styles.badgesIntro} testID="badges-intro">
-            {BADGES_INTRO}
-          </Text>
+          {/* What the medals are (D80: the tier names were confusing at
+              first) is the first line of How scoring works → Badges, one tap
+              away, as from Today's identity line (D94: the intro here was
+              more text than the tab needed). A link row, as "What does this
+              mean?" is. */}
+          {onExplainBadges && (
+            <Pressable
+              onPress={onExplainBadges}
+              accessibilityRole="button"
+              accessibilityHint="Opens How scoring works"
+              hitSlop={8}
+              style={styles.explain}
+              testID="badges-explain"
+            >
+              <Text style={styles.linkText}>How badges work</Text>
+              <Icon sf="chevron.right" fallback="chevron-forward" size={14} color={colors.textSecondary} />
+            </Pressable>
+          )}
           {/* The area furthest off, said plainly (roadmap D37): a power user found
               her finance pattern only through History's filters. What would have
               matched, and how it fits the badge, unfold under it in place (D76),
@@ -568,9 +570,9 @@ export function CalibrationView({
             </>
           )}
           {/* When a first badge can come (roadmap D36) is the intro's second
-              sentence, "Bronze comes with 20 scored answers", right above:
-              "Each category earns its first badge at 20 scored answers." under
-              it said it twice (the review of 1.2.0). */}
+              sentence, "Bronze comes with 20 scored answers", in How badges
+              work: "Each category earns its first badge at 20 scored answers."
+              here said it twice (the review of 1.2.0). */}
           {/* Spread thin: why no badge yet (step 173). */}
           {spread !== null && (
             <Text style={styles.empty} testID="badges-spread">
@@ -587,6 +589,8 @@ export function CalibrationView({
                 pillMinWidth={pillWidth}
                 onPillWidth={notePill}
                 counts={categoryCounts[c.category] ?? null}
+                focused={focused}
+                chevronSlot={anyRowFolds}
               />
             ))
           )}
@@ -624,8 +628,8 @@ const styles = StyleSheet.create({
   // The first line of a group under the rating (D68): within a group 4, between 12.
   groupStart: { marginTop: space.md },
   sectionGap: { marginTop: space.xl },
-  // Plain and small under the section's header (D80).
-  badgesIntro: { ...type.footnote, color: colors.textSecondary, marginTop: space.xs },
+  // A fold's place under the line before it (FoldToggle holds its look).
+  foldGap: { marginTop: space.md },
   // Apart from the chart's key above it, which it otherwise read as a line of.
   empty: { ...type.subhead, color: colors.textSecondary, marginTop: space.md },
   // The calibrating line (owner's note #2): `empty`'s words, set under the

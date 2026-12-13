@@ -193,3 +193,53 @@ describe('the fold opened from Today’s own line (1.3.0 B1)', () => {
     expect(view.getSearchParams().early).toBeUndefined();
   });
 });
+
+// D94: "How badges work" opens How scoring works at Badges, and a badge row
+// opened to its next-badge line closes as the calibrating fold does: on a
+// trip to another tab, not under a sheet.
+describe('the badges on Insights (D94)', () => {
+  const unlocked: UserStat = { ...calibrating, total_resolved: 40, total_predictions: 40, rating_is_provisional: false };
+  const health = {
+    user_id: 'u1',
+    category: 'health' as const,
+    predictions_made: 30,
+    predictions_resolved: 30,
+    calibration_score: 92,
+    score_is_provisional: false,
+    badge_level: 'forecaster' as const,
+  };
+  const row = () => screen.getByTestId('category-health', { includeHiddenElements: true });
+
+  beforeEach(() => {
+    useStatsStore.setState({
+      userStat: unlocked,
+      categoryStats: [health],
+      nextBadges: { health: { badge: 'sharp', needResolved: 50, needScore: 85 } },
+    });
+  });
+  afterEach(() => useStatsStore.setState({ categoryStats: [], nextBadges: {} }));
+
+  it('opens How scoring works at Badges from "How badges work"', () => {
+    const view = renderRouter(routes, { initialUrl: '/insights' });
+    fireEvent.press(screen.getByTestId('badges-explain'));
+    expect(screen.getByTestId('page-scoring')).toBeTruthy();
+    expect(view.getPathname()).toBe('/scoring');
+    expect(view.getSearchParams().section).toBe('badges');
+  });
+
+  it('keeps an open row open behind a sheet, and closes it after another tab', () => {
+    renderRouter(routes, { initialUrl: '/insights' });
+    expect(row().props.accessibilityState).toEqual({ expanded: false });
+    fireEvent.press(row());
+    expect(row().props.accessibilityState).toEqual({ expanded: true });
+
+    act(() => router.push('/scoring' as never));
+    act(() => router.back());
+    expect(row().props.accessibilityState).toEqual({ expanded: true });
+
+    fireEvent.press(screen.getByLabelText('Today, tab, 2 of 2'));
+    fireEvent.press(screen.getByLabelText('Insights, tab, 1 of 2'));
+    expect(row().props.accessibilityState).toEqual({ expanded: false });
+    expect(screen.queryByTestId('category-health-hint')).toBeNull();
+  });
+});

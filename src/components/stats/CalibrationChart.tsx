@@ -40,6 +40,12 @@ interface CalibrationChartProps {
    * rule names a lean or doesn't.
    */
   zoneWords?: boolean;
+  /**
+   * Where "Each dot is one range…" sits: under the chart (the Warm-up's and
+   * trivia's), or, set, as the first line inside "How to read this chart"
+   * (Insights, D94: the tab showed too much text before a tap).
+   */
+  glanceInKey?: boolean;
 }
 
 const AnimatedPolyline = Animated.createAnimatedComponent(Polyline);
@@ -168,6 +174,7 @@ export function CalibrationChart({
   buckets,
   animateIn = false,
   zoneWords,
+  glanceInKey = false,
 }: CalibrationChartProps) {
   const reduceMotion = useReducedMotion();
   const animate = animateIn && !reduceMotion;
@@ -229,6 +236,16 @@ export function CalibrationChart({
     zoneWords ?? (points.length === 0 || points.some((p) => p.total_resolved >= MIN_N_BAND));
   const tickGapX = (right - left) / (TICKS.length - 1);
   const tickGapY = (bottom - top) / (TICKS.length - 1);
+  // What a dot is (owner's note #4), only once one is drawn. Outside the
+  // chart's image element either way, so VoiceOver reads it too.
+  const glance =
+    buckets.length > 0 ? (
+      <Text style={styles.glance} testID="chart-glance">
+        {holdRanges(
+          'Each dot is one range, like 60–80%. On the dashed line, things happened as often as you said.',
+        )}
+      </Text>
+    ) : null;
 
   return (
     <View style={styles.wrap}>
@@ -482,15 +499,9 @@ export function CalibrationChart({
     </View>
 
       {/* What a dot is, in view without opening the key (owner's note #4:
-          the dots didn't make sense at a glance). Outside the chart's image
-          element, so VoiceOver reads it too; only once a dot is drawn. */}
-      {buckets.length > 0 && (
-        <Text style={styles.glance} testID="chart-glance">
-          {holdRanges(
-            'Each dot is one range, like 60–80%. On the dashed line, things happened as often as you said.',
-          )}
-        </Text>
-      )}
+          the dots didn't make sense at a glance), on the Warm-up and trivia.
+          Insights keeps it in the key (D94). */}
+      {!glanceInKey && glance}
 
       {/* The key sits outside the chart's one accessible element, so its
           button stays reachable. */}
@@ -509,6 +520,8 @@ export function CalibrationChart({
       </Pressable>
       {showKey && (
       <>
+      {/* Insights' glance line opens the key, its first line (D94). */}
+      {glanceInKey && glance}
       {/* The key names only what's drawn: the ghost chart has no bars yet
           (roadmap step 68). */}
       {/* The axes say what across and up are (owner's note #3), so the key

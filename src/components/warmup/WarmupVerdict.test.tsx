@@ -113,6 +113,17 @@ describe('WarmupVerdictScreen', () => {
     expect(screen.getByTestId('chart-caption')).not.toHaveTextContent(/The read above/);
   });
 
+  // D94 moved Insights' "Each dot is one range…" into its key; the Warm-up's
+  // stays under the chart, in view without a tap.
+  it('says what a dot is under the chart, without a tap', () => {
+    seed(ANSWERS);
+    render(<WarmupVerdictScreen onContinue={jest.fn()} />);
+    expect(screen.getByTestId('chart-glance')).toHaveTextContent(
+      /^Each dot is one range, like 60.*80%\. On the dashed line, things happened as often as you said\.$/,
+    );
+    expect(screen.queryByTestId('chart-caption')).toBeNull();
+  });
+
   // Roadmap D18 (3), in the voice pass's words (2026-11-23); the study's
   // figures moved to How scoring works.
   it('bridges to the person\'s own plans', () => {

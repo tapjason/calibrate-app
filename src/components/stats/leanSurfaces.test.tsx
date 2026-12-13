@@ -7,7 +7,7 @@
 // calibrated" where another names a lean, and Furthest off never repeats the
 // chart title's words without its category (audit ruling S-3).
 
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { cardLeanLine } from '@/components/share/cardCopy';
 import { wrappedStory } from '@/components/share/wrappedCopy';
@@ -331,6 +331,8 @@ describe('Trends’ lead and Furthest off name the same category', () => {
       categoryRanges: {},
     });
     render(<TrendsPanel />);
+    // Folded since D94: opened, as a person would, then read.
+    fireEvent.press(screen.getByTestId('trends-fold-corrections'));
     expect(furthestOffLine(miss!)).toMatch(new RegExp(`^Furthest off: ${category![0].toUpperCase()}${category!.slice(1)}\\.`));
     expect(screen.getByTestId('trends-corrections-lead')).toHaveTextContent(
       new RegExp(`^${holdRanges(`In ${categoryLabel(category!)}, your `)}`),

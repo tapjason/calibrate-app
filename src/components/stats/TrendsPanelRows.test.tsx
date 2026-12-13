@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { holdRanges } from '@/components/ui/holdRanges';
@@ -89,6 +89,25 @@ function seed() {
 
 const flat = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
 
+/** Trends' sections, folded since D94. */
+const FOLDS = [
+  'trends-fold-months',
+  'trends-fold-categories',
+  'trends-fold-horizons',
+  'trends-fold-corrections',
+  'trends-fold-coverage',
+];
+
+/** The panel with every section opened, one press each. */
+function renderOpen() {
+  const view = render(<TrendsPanel />);
+  for (const id of FOLDS) {
+    const toggle = screen.queryByTestId(id);
+    if (toggle) fireEvent.press(toggle);
+  }
+  return view;
+}
+
 const ROWS = [
   'trend-category-finance',
   'trend-category-work',
@@ -108,7 +127,7 @@ describe('Trends rows', () => {
   ])('at %ipt and %s× text, put the figure under a label they can’t sit beside, never squeezing it', (width, fontScale) => {
     Object.assign(mockWindow, { width, fontScale });
     seed();
-    render(<TrendsPanel />);
+    renderOpen();
 
     for (const row of ROWS) {
       // One line when both fit, else a second line for the figure.
@@ -130,7 +149,7 @@ describe('Trends rows', () => {
   // label keeps its width.
   it('at 320pt sets the longest figure under its label, free to wrap, the range held whole', () => {
     seed();
-    render(<TrendsPanel />);
+    renderOpen();
     const range = useStatsStore.getState().categoryRanges.personal!.giveOrTake;
     expect(range).toBeGreaterThan(0);
     const figure = `66, give or take ${range}, underconfident at 60–80%`;
@@ -146,7 +165,7 @@ describe('Trends rows', () => {
 
   it('ends a person’s own category name in "…" only past the row’s width', () => {
     seed();
-    render(<TrendsPanel />);
+    renderOpen();
     expect(screen.getByTestId('trend-category-finance-label').props.numberOfLines).toBe(1);
     // A horizon's label is the app's own and wraps by word if it must.
     expect(screen.getByTestId('trend-horizon-next_day-label').props.numberOfLines).toBeUndefined();
@@ -156,7 +175,33 @@ describe('Trends rows', () => {
   // the figure ("67%, 8 of 12") stays on one line beside it.
   it('leaves the correction rows as they were', () => {
     seed();
-    render(<TrendsPanel />);
+    renderOpen();
     expect(flat('trend-correction-finance-60').flexWrap).toBeUndefined();
+  });
+});
+
+// D94: each section's name is a fold. On the iPhone a width comes from
+// longhands only (app-profile §18): the toggle is as wide as its words and
+// chevron, up to the row, and the words wrap before the chevron is pushed off.
+describe('Trends folds', () => {
+  it.each([
+    [320, 1],
+    [320, 2],
+    [402, 1],
+  ])('at %ipt and %s× text, size the toggle by its content and let its words give way', (width, fontScale) => {
+    Object.assign(mockWindow, { width, fontScale });
+    seed();
+    render(<TrendsPanel />);
+    for (const id of FOLDS) {
+      const toggle = flat(id);
+      expect(toggle).toMatchObject({ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start' });
+      expect(toggle.flex).toBeUndefined();
+      expect(toggle.flexBasis).toBeUndefined();
+      const words = StyleSheet.flatten(
+        screen.getByTestId(id).findAll((n: { type: unknown }) => n.type === 'Text')[0].props.style,
+      );
+      expect(words.flexShrink).toBe(1);
+      expect(words.flex).toBeUndefined();
+    }
   });
 });

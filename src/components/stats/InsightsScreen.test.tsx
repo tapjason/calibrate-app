@@ -38,15 +38,21 @@ jest.mock('@/components/stats/CalibrationView', () => {
       focused,
       openEarly,
       onEarlyOpened,
+      onExplainBadges,
     }: {
       focused?: boolean;
       openEarly?: boolean;
       onEarlyOpened?: () => void;
+      onExplainBadges?: () => void;
     }) => (
       <>
         <Text testID="calibration-view">{focused ? 'record, in view' : 'record, away'}</Text>
         <Text testID="calibration-early" onPress={onEarlyOpened}>
           {openEarly ? 'open the fold' : 'as it was'}
+        </Text>
+        {/* "How badges work" (D94). */}
+        <Text testID="calibration-badges" onPress={onExplainBadges}>
+          badges
         </Text>
       </>
     ),
@@ -62,7 +68,12 @@ jest.mock('@/components/stats/CoachPanel', () => {
 });
 jest.mock('@/components/stats/TrendsPanel', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { TrendsPanel: () => <Text testID="trends-panel">trends</Text> };
+  // Says whether it was told Insights is the tab chosen (D94: its sections close when it isn't).
+  return {
+    TrendsPanel: ({ focused }: { focused?: boolean }) => (
+      <Text testID="trends-panel">{focused ? 'trends, in view' : 'trends, away'}</Text>
+    ),
+  };
 });
 
 const stat = (overrides: Partial<UserStat> = {}): UserStat => ({
@@ -111,6 +122,25 @@ describe('Insights: tells the record whether it is the tab chosen (D85)', () => 
     mockTabIndex = 0;
     view.rerender(<InsightsScreen />);
     expect(screen.getByTestId('calibration-view')).toHaveTextContent('record, in view');
+  });
+
+  // D94: Trends' sections fold, closed on every visit, by the same signal.
+  it('passes it to Trends too', () => {
+    const view = show(stat(), true);
+    expect(screen.getByTestId('trends-panel')).toHaveTextContent('trends, in view');
+    mockTabIndex = 1;
+    view.rerender(<InsightsScreen />);
+    expect(screen.getByTestId('trends-panel')).toHaveTextContent('trends, away');
+  });
+});
+
+// D94: "How badges work", in the badges intro's place, opens How scoring
+// works at Badges, the route Today's identity line takes.
+describe('Insights: How badges work', () => {
+  it('opens How scoring works at Badges', () => {
+    show(stat());
+    fireEvent.press(screen.getByTestId('calibration-badges'));
+    expect(mockPush).toHaveBeenCalledWith('/scoring?section=badges');
   });
 });
 

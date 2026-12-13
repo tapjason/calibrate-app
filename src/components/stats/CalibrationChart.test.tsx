@@ -372,6 +372,34 @@ describe('CalibrationChart glance line', () => {
     const view = render(<CalibrationChart buckets={[]} />);
     expect(view.queryByTestId('chart-glance')).toBeNull();
   });
+
+  // D94: Insights puts it in the key, its first line; the Warm-up and trivia
+  // keep it under the chart (the default).
+  it('opens the key instead when asked, its first line, the words unchanged', () => {
+    const view = render(<CalibrationChart buckets={[bucket({ low: 60 })]} glanceInKey />);
+    expect(view.queryByTestId('chart-glance')).toBeNull();
+    fireEvent.press(view.getByTestId('chart-key-toggle'));
+    const line = view.getByTestId('chart-glance');
+    expect(line.props.children).toBe(holdRanges(GLANCE));
+    const tree = JSON.stringify(view.toJSON());
+    const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
+    expect(at('chart-glance')).toBeGreaterThan(at('chart-key-toggle'));
+    expect(at('chart-caption')).toBeGreaterThan(at('chart-glance'));
+    // Still outside the chart's one image element.
+    expect(
+      view.getByTestId('calibration-chart').findAll(
+        (n: { props: { testID?: string } }) => n.props.testID === 'chart-glance',
+      ),
+    ).toHaveLength(0);
+    fireEvent.press(view.getByTestId('chart-key-toggle'));
+    expect(view.queryByTestId('chart-glance')).toBeNull();
+    view.unmount();
+
+    // In the key, it still waits for a dot.
+    const empty = render(<CalibrationChart buckets={[]} glanceInKey />);
+    fireEvent.press(empty.getByTestId('chart-key-toggle'));
+    expect(empty.queryByTestId('chart-glance')).toBeNull();
+  });
 });
 
 describe('CalibrationChart reveal', () => {
