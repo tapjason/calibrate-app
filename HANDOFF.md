@@ -17,12 +17,14 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   kept over an update) is unconfirmed. (2) No "Your week" row: the row follows only a digest carrying the
   week's counts (`announcedWeekRecap`: scored 0 in the announced week means no row); he has been asked which
   digest he got.
-- **In progress for build 29 (D94, his note #75, "the Insights tab has WAY too much text"):** Insights folds
+- **Built for build 29 (89672e3, D94, his note #75, "the Insights tab has WAY too much text"):** Insights folds
   its long parts with no word changed: the chart's caption into "How to read this chart", the badges intro
   replaced by a "How badges work" link, each category row's next-badge line shown on a tap, Trends' five
-  sub-sections as closed folds. A mobile-ui builder (Opus) has the brief; the main session then screenshots,
-  records D94 in `UI_ROADMAP.md`, `DESIGN_SYSTEM.md`, `CLAUDE.md` and `BUILT_LOG.md`. With that in, a narrow
-  review of the diff since the gate (code-reviewer, record-auditor) is worth his calling before build 29.
+  sub-sections as closed folds (`src/components/ui/FoldToggle.tsx`). On Plus, 740 words to 393 and 3,060 pt
+  to 1,985 (demo record, 402 pt). Full check passing (297 suites, 7,884 tests); web screenshots at 402 and
+  320 read by the main session (`.tooling/insights-d94-*.png`); **nothing native has seen it**. BUILT_LOG row
+  230. A narrow review of the diff since the gate (code-reviewer, record-auditor, over 9dc7231..HEAD) is
+  worth his calling before build 29: the gate's reviewers have read none of it.
 - **The privacy policy was read line by line (policy-auditor, 12-13): no must-fix.** Six clarifications are on
   the branch (9e68a3f), unpublished. It must be live on or before the release day (the sheet links to it).
   OpenAI's DPA is still unsigned (his).

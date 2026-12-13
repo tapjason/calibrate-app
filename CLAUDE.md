@@ -318,9 +318,12 @@ See the authoritative section above.
   (≈85–88 at 20, 92 at 50, 95 at 100; formula and bars unchanged); its verdict never contradicts the
   chart: "further off than luck" only when the chart names a lean; within luck while it leans, it says
   both; above, that luck can do that too.
+- **Folds** (D94, note #75; no word changed): on Insights the badges intro is a "How badges work" link, a
+  category row's next-badge line opens on a tap of the row, and Trends' five lists are closed folds; one
+  fold component (`src/components/ui/FoldToggle.tsx`).
 - **Fine print** (D62), folded under "More about your record": Brier (from 50), Can't tell count (also at zero, from the first answer, D57, D59), same-day, deleted, late-change and moved counts.
 - **Chart**: axis titles "What you said" / "What happened", no n labels, a caption whenever a dot shows
-  (D85; Warm-up and trivia too); zone words when empty or once a range has 10 (D63; the Warm-up's when
+  (D85; Warm-up and trivia too; on Insights inside "How to read this chart", D94); zone words when empty or once a range has 10 (D63; the Warm-up's when
   its verdict leans). Title (D57, `chartReadTitle`): leaning ranges first, both sides when both (D37),
   never "no lean" while a range of 10+ leans; inside luck, "No clear lean at …" when 5+ points off,
   "well calibrated" only under 5 (`closeToSaid`, shared with recaps). Subtitle: expected count; for a
@@ -554,8 +557,8 @@ the whole range.
 | 5 | Platinum (`oracle`) | Calibration score above 90 **at its low end** **and ≥ 100 resolved** |
 
 Resolved = scored Yes/No (not same-day or "Can't tell", D41). **Medal names are display only** (D80):
-ids, bars, sync and Coach context unchanged; where badges are introduced (Insights' badge section, How
-scoring works → Badges) one line says what they are, as in the Overview. "sharp" appears nowhere in the
+ids, bars, sync and Coach context unchanged; where badges are introduced (How scoring works → Badges,
+which Insights' badge section links to, D94) one line says what they are, as in the Overview. "sharp" appears nowhere in the
 app. Chips: grey for Getting started, Bronze, Silver; gold for Gold; ink for Platinum; no bronze,
 orange, blue or green (DESIGN_SYSTEM §7.4). The minimums are required: a badge on three lucky calls
 misleads. **At its low end** (D35): score minus its own give-or-take (per-category bootstrap) must clear
