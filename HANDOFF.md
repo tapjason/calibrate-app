@@ -4,6 +4,31 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 
 ## 1.3.0: the release gate says NO-GO for the App Store, GO for a production build to TestFlight (2026-12-12)
 
+- **BUILD 28 MUST NOT BE SUBMITTED (2026-12-13).** His phone report: every You row with a value has no label
+  (7121294's alignment fix; on native `flexBasis: 'auto'` does not undo `flex: 1`, so the label box was 0
+  wide; `app-profile.md` §18). Fixed in 5849c74 with a scan test (`src/components/nativeFlex.test.ts`); full
+  check passing (297 suites, 7,858 tests); **not yet seen on any native screen**. A build 29 is needed and is
+  charged (97% of the period's credits used), so everything going into it is to be looked at natively first:
+  the development build on his phone (it shares the bundle id with TestFlight, so installing one replaces the
+  other) or a cloud simulator session with the `dev-simulator` build and Metro (needs his yes).
+- **Two things from that report still open.** (1) The app opened empty until he signed in. His screenshot
+  shows Notifications "Not allowed yet" and "Lock off", which is what a deleted and reinstalled app looks like;
+  he has been asked whether the app or the development build was removed first. Until answered, D13 (data
+  kept over an update) is unconfirmed. (2) No "Your week" row: the row follows only a digest carrying the
+  week's counts (`announcedWeekRecap`: scored 0 in the announced week means no row); he has been asked which
+  digest he got.
+- **In progress for build 29 (D94, his note #75, "the Insights tab has WAY too much text"):** Insights folds
+  its long parts with no word changed: the chart's caption into "How to read this chart", the badges intro
+  replaced by a "How badges work" link, each category row's next-badge line shown on a tap, Trends' five
+  sub-sections as closed folds. A mobile-ui builder (Opus) has the brief; the main session then screenshots,
+  records D94 in `UI_ROADMAP.md`, `DESIGN_SYSTEM.md`, `CLAUDE.md` and `BUILT_LOG.md`. With that in, a narrow
+  review of the diff since the gate (code-reviewer, record-auditor) is worth his calling before build 29.
+- **The privacy policy was read line by line (policy-auditor, 12-13): no must-fix.** Six clarifications are on
+  the branch (9e68a3f), unpublished. It must be live on or before the release day (the sheet links to it).
+  OpenAI's DPA is still unsigned (his).
+- **His `npx supabase functions deploy coach` did not deploy** (the CLI wants `--yes` in an agent session;
+  "Nothing was changed"). `WITHHOLD_UNREAD_CALIBRATED` stays on unless he says otherwise.
+
 - **The gate, at 68f8f49** (`check.sh --release` passing: 296 suites, 7,847 tests, expo-doctor 20/20, no drift,
   bundle 7.47 MB, both public pages 200; log `.tooling/check-1.3.0-release2.log`). Code review (release mode,
   against `submitted-1.2.0`): CLEAN; no migration edited, no id or identity value changed, analytics closed,
