@@ -137,6 +137,10 @@ cuts, each between identical still frames (12 at a difference of 0, one at 9 of 
 clock minute changes inside continuous footage. Headline captions are weight 700, as the 1.2.1 preview's are.
 The edit list and the checks are in `screenshots/store/preview/review130/` (`v1-edl.md`, `tools/verify.py`).
 
+**v2 (2026-12-12):** the same cut without beat 1, because the sheet's text was reorganised after the take at the
+owner's word: `fairly-sure-review-1.3.0-v2.mp4`, 37.8 s, six captions. The title's still frame is the one Today
+shows once the sheet has gone, so the join into beat 2 measures 0.
+
 ## 6. Making it
 
 The 1.2.1 preview’s pipeline, unchanged in kind (`docs/tooling-notes.md`, "Recording the app on the cloud

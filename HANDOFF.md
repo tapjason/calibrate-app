@@ -26,8 +26,11 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   lines, "Streak and daily goal" on You → Appearance under a "Today" heading. The gate's reviewers have not
   read those four changes; he built on that footing. Not uploaded yet (`eas submit … --id 126d4b59-…` is his).
   EAS says 97% of the plan's build credits are used this period: further builds are charged.
-- **The recording is being re-cut without the sheet** (v2), since the sheet's text changed; the review notes
-  now say "A recording of the digest, the row and the So far line is attached".
+- **The recording to attach is v2:** `screenshots/store/preview/fairly-sure-review-1.3.0-v2.mp4` (37.8 s; v1
+  without the "What changed" sheet, whose text changed; 12 cuts, each between identical still frames; rebuild
+  with `bash screenshots/store/preview/review130/tools/make.sh`, v1 with `REVIEW_VERSION=v1`). The main
+  session read its first contact sheet (no sheet, no dimmed Today); nobody has watched it play. The review
+  notes say "A recording of the digest, the row and the So far line is attached" (3,976 of 4,000 bytes).
 - **Why NO-GO for the App Store:** nothing in 1.3.0 has run on the iPhone. **Why a TestFlight build may go
   ahead:** no blocker in code. Next: `/build production` once he confirms the exact command, then his phone
   checks on that build (`/device-check`).
