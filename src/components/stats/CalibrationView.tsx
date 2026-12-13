@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { BucketDots } from '@/components/stats/BucketDots';
 import { brierLine } from '@/components/stats/brierLine';
 import { CalibrationChart } from '@/components/stats/CalibrationChart';
-import { CategoryBadge } from '@/components/stats/CategoryBadge';
+import { badgeRowFolds, CategoryBadge } from '@/components/stats/CategoryBadge';
 import { chartTakeaway, rangeLabel } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
 import { CoverageRow } from '@/components/stats/CoverageRow';
@@ -23,6 +23,7 @@ import { UnlockProgress } from '@/components/stats/UnlockProgress';
 import { useStreakNow } from '@/components/stats/useStreakNow';
 import { CountUp } from '@/components/ui/CountUp';
 import { localCount } from '@/components/ui/count';
+import { FoldChevron } from '@/components/ui/FoldChevron';
 import { FoldToggle } from '@/components/ui/FoldToggle';
 import { Icon } from '@/components/ui/Icon';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -303,7 +304,7 @@ export function CalibrationView({
       onPress={onExplain}
       accessibilityRole="button"
       accessibilityHint="Opens How scoring works"
-      hitSlop={8}
+      hitSlop={LINK_SLOP}
       style={styles.explain}
       testID="stats-explain"
     >
@@ -313,9 +314,10 @@ export function CalibrationView({
       <Icon sf="chevron.right" fallback="chevron-forward" size={14} color={colors.textSecondary} />
     </Pressable>
   ) : null;
-  // A row folds its next-badge line; one at the top badge keeps the
-  // chevron's room only when another row has a chevron (CategoryBadge).
-  const anyRowFolds = categoryStats.some((c) => (nextBadges[c.category] ?? null) !== null);
+  // A row past its score's gate folds its next-badge line; one that doesn't
+  // (before the gate, or at the top badge) keeps the chevron's room only when
+  // another row has a chevron. One rule for both (`badgeRowFolds`).
+  const anyRowFolds = categoryStats.some((c) => badgeRowFolds(c, nextBadges[c.category] ?? null));
   const spread = userStat
     ? spreadThinLine(
         userStat.total_resolved,
@@ -519,13 +521,16 @@ export function CalibrationView({
               away, as from Today's identity line (D94: the intro here was
               more text than the tab needed). A link row, as "What does this
               mean?" is. */}
+          {/* Its own room below (`badgesExplain`): the row under it is a
+              button too (Furthest off, or a badge row that folds), and on iOS
+              the later sibling takes a touch where two targets overlap. */}
           {onExplainBadges && (
             <Pressable
               onPress={onExplainBadges}
               accessibilityRole="button"
               accessibilityHint="Opens How scoring works"
-              hitSlop={8}
-              style={styles.explain}
+              hitSlop={LINK_SLOP}
+              style={[styles.explain, styles.badgesExplain]}
               testID="badges-explain"
             >
               <Text style={styles.linkText}>How badges work</Text>
@@ -555,12 +560,8 @@ export function CalibrationView({
                   {/* Its range held whole at 320 pt (DESIGN_SYSTEM §7.9). */}
                   {holdRanges(furthestOffLine(furthestOff, categoryTitle(furthestOff.category)))}
                 </Text>
-                <Icon
-                  sf={showFurthest ? 'chevron.up' : 'chevron.down'}
-                  fallback={showFurthest ? 'chevron-up' : 'chevron-down'}
-                  size={14}
-                  color={colors.textTertiary}
-                />
+                {/* The app's fold chevron, as on every other fold. */}
+                <FoldChevron expanded={showFurthest} testID="stats-furthest-off-chevron" />
               </Pressable>
               {showFurthest && (
                 <Text style={styles.patternDetail} testID="stats-furthest-off-detail">
@@ -599,6 +600,12 @@ export function CalibrationView({
     </View>
   );
 }
+
+/**
+ * How far a link row's touch reaches past its box (`hitSlop`), above and
+ * below: with `explain`'s least height, a 44 pt target at every text size.
+ */
+const LINK_SLOP = space.sm;
 
 const styles = StyleSheet.create({
   wrap: { padding: 16 },
@@ -647,14 +654,22 @@ const styles = StyleSheet.create({
     marginTop: space.md,
     paddingVertical: space.xs,
   },
+  // 28 pt at the default text size (a 20 pt line and 4 above and below), and
+  // never less below it: 44 with the slop. Sized by its words and chevron
+  // (`alignSelf: 'flex-start'`, no flex basis).
   explain: {
     alignItems: 'center',
     alignSelf: 'flex-start',
     flexDirection: 'row',
     gap: space.xs,
     marginTop: space.sm,
+    minHeight: 44 - 2 * LINK_SLOP,
     paddingVertical: space.xs,
   },
+  // "How badges work": the slop's own 8 below it, so its 44 pt target ends
+  // where the button under it starts instead of reaching into it (above, the
+  // header's 8 and its own 8 leave the slop 8 clear of the header).
+  badgesExplain: { marginBottom: space.sm },
   // A link that opens a sheet: ink, regular weight beside its chevron, so it
   // isn't the fold heading's bold. Both shrink before their chevron does, so
   // large text wraps the words and keeps the chevron on the row.

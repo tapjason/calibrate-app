@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { StyleSheet } from 'react-native';
 
 import { holdRanges } from '@/components/ui/holdRanges';
-import { colors, type } from '@/constants/theme';
+import { colors, space, type } from '@/constants/theme';
 import { __setFileExportDepsForTests, type FileExportDeps } from '@/export/file';
 import { computeRatingRange } from '@/engine/calibration';
 import { buildTrendSummary } from '@/engine/trends';
@@ -952,6 +952,42 @@ describe('TrendsPanel — each section a fold (D94)', () => {
       expect(screen.getByTestId(id).props.accessibilityState).toEqual({ expanded: false });
       expect(screen.queryByTestId(INSIDE[id])).toBeNull();
     }
+  });
+
+  // The review of D94: 12 pt apart with 8 of slop each, two closed folds'
+  // targets overlapped by 4, and on iOS the later one took the touch.
+  it('spaces the folds so each has a 44 pt target that meets the next without overlapping', () => {
+    seed({ resolved: full() });
+    render(<TrendsPanel />);
+    const toggles = FOLDS.map((id) => screen.getByTestId(id));
+    // The box the five sit in, one level above each fold's own section.
+    const groupOf = (node: (typeof toggles)[number]) => {
+      let at = node.parent;
+      while (at && !(typeof at.type === 'string' && StyleSheet.flatten(at.props.style)?.rowGap !== undefined)) {
+        at = at.parent;
+      }
+      return at;
+    };
+    const group = groupOf(toggles[0]);
+    expect(group).not.toBeNull();
+    for (const toggle of toggles) expect(groupOf(toggle)).toBe(group);
+    const between = StyleSheet.flatten(group!.props.style).rowGap as number;
+    // Layout only: no testID, so the iPhone flattens it and its bounds can't
+    // cut off the first fold's slop above or the last's below.
+    expect(group!.props.testID).toBeUndefined();
+    for (const toggle of toggles) {
+      const slop = toggle.props.hitSlop as number;
+      const row = StyleSheet.flatten(toggle.props.style);
+      // 44 at every text size: the row's least height and the slop each way.
+      expect((row.minHeight as number) + 2 * slop).toBeGreaterThanOrEqual(44);
+      // Neighbours' slop meets in the gap and no further.
+      expect(between).toBeGreaterThanOrEqual(2 * slop);
+      expect(row.marginTop ?? 0).toBe(0);
+      expect(row.marginBottom ?? 0).toBe(0);
+    }
+    // And no looser than that: one fold every 44 pt at the default size.
+    expect(between).toBe(2 * (toggles[0].props.hitSlop as number));
+    expect(between).toBe(space.lg);
   });
 
   it('keeps the calibrating line, the empty state, the export and the upsell outside the folds', () => {

@@ -14,7 +14,7 @@ import { colors, space, type } from '@/constants/theme';
 import { useCategoryStore } from '@/store/categoryStore';
 import { usePredictionStore } from '@/store/predictionStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import type { CalibrationResult, Category, CategoryStat, Prediction, UserStat } from '@/types';
+import type { CalibrationResult, Category, CategoryStat, NextBadgeTarget, Prediction, UserStat } from '@/types';
 import { MIN_N_CATEGORY } from '@/types';
 
 const EMPTY_CAL: CalibrationResult = { rating: 0, buckets: [] };
@@ -431,13 +431,17 @@ describe('CalibrationView first badge', () => {
     badge_level: resolved >= 20 ? ('tracker' as const) : ('guesser' as const),
   });
   // While calibrating, the badges are behind the fold (owner's note #2).
-  const view = (stats: ReturnType<typeof cat>[], onExplainBadges: () => void = () => {}) =>
+  const view = (
+    stats: ReturnType<typeof cat>[],
+    onExplainBadges: () => void = () => {},
+    nextBadges: Partial<Record<Category, NextBadgeTarget | null>> = {},
+  ) =>
     early(render(
       <CalibrationView
         userStat={userStat({ total_resolved: 1 })}
         calibration={ONE_SCORED}
         categoryStats={stats}
-        nextBadges={{}}
+        nextBadges={nextBadges}
         onExplainBadges={onExplainBadges}
       />,
     ));
@@ -445,10 +449,21 @@ describe('CalibrationView first badge', () => {
   // The review of 1.2.0: "Each category earns its first badge at 20 scored
   // answers." sat right under the intro, which already says Bronze comes with
   // 20 scored answers. Since D94 the intro is How scoring works → Badges'
-  // first line (scoringCopy's test holds it there), so neither is on the page.
-  it('says when a first badge comes nowhere on the page, the intro one tap away', () => {
+  // first line (scoringCopy's test holds it there). A row under 20 says how
+  // many it has to go, in view without a tap (record audit of D94, R2: before
+  // the gate, progress shows in a score's place); not again elsewhere.
+  it('says when a first badge comes on each row under 20, in view, and not again on the page', () => {
+    const NEXT: Partial<Record<Category, NextBadgeTarget | null>> = {
+      health: { badge: 'tracker', needResolved: 20, needScore: null },
+      work: { badge: 'forecaster', needResolved: null, needScore: 70 },
+    };
     for (const stats of [[], [cat('health', 19)], [cat('health', 19), cat('work', 20)]]) {
-      const v = view(stats);
+      const v = view(stats, () => {}, NEXT);
+      if (stats.length > 0) {
+        // No tap on the row: it isn't a button.
+        expect(v.getByTestId('category-health').props.accessibilityRole).toBe('text');
+        expect(v.getByTestId('category-health-hint')).toHaveTextContent('1 more scored answer to reach Bronze');
+      }
       expect(v.queryByText(/Bronze comes with 20 scored answers/)).toBeNull();
       expect(v.queryByTestId('badges-intro')).toBeNull();
       expect(v.queryByTestId('badges-first')).toBeNull();
@@ -1772,5 +1787,129 @@ describe('CalibrationView, folded text (D94)', () => {
     view.rerender(<CalibrationView {...props} focused />);
     expect(view.queryByTestId('category-health-hint')).toBeNull();
     expect(view.queryByTestId('category-finance-hint')).toBeNull();
+  });
+
+  // Record audit of D94 (R2): before 20 scored, the count to go is the row's
+  // progress in a score's place, so it stays in view; its chip keeps the
+  // chevron's room beside a row that folds, as the top badge's does.
+  it('keeps a row under 20 in view beside one that folds, their chips lined up', () => {
+    const early: CategoryStat = {
+      ...health,
+      category: 'finance',
+      predictions_resolved: 12,
+      calibration_score: 91,
+      score_is_provisional: true,
+      badge_level: 'guesser',
+    };
+    const view = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 150, rating_is_provisional: false, calibration_rating: 86 })}
+        calibration={EMPTY_CAL}
+        categoryStats={[health, early]}
+        nextBadges={{ health: NEXT.health, finance: { badge: 'tracker', needResolved: 20, needScore: null } }}
+      />,
+    );
+    const row = view.getByTestId('category-finance');
+    expect(row.props.accessibilityRole).toBe('text');
+    expect(row.props.accessibilityState).toBeUndefined();
+    expect(view.getByTestId('category-finance-hint')).toHaveTextContent('8 more scored answers to reach Bronze');
+    expect(row).not.toHaveTextContent(/91/);
+    expect(view.getByTestId('category-finance-chevron-slot')).toBeTruthy();
+    // The unlocked row beside it still folds.
+    expect(view.getByTestId('category-health').props.accessibilityRole).toBe('button');
+    expect(view.queryByTestId('category-health-hint')).toBeNull();
+    expect(view.queryByTestId('category-health-chevron-slot')).toBeNull();
+  });
+
+  it('gives no row the chevron’s room when no row folds', () => {
+    const early = (category: Category): CategoryStat => ({
+      ...health,
+      category,
+      predictions_resolved: 5,
+      score_is_provisional: true,
+      badge_level: 'guesser',
+    });
+    const toBronze = { badge: 'tracker' as const, needResolved: 20, needScore: null };
+    const view = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 150, rating_is_provisional: false, calibration_rating: 86 })}
+        calibration={EMPTY_CAL}
+        categoryStats={[early('health'), early('finance')]}
+        nextBadges={{ health: toBronze, finance: toBronze }}
+      />,
+    );
+    for (const id of ['category-health', 'category-finance']) {
+      expect(view.getByTestId(id).props.accessibilityRole).toBe('text');
+    }
+    expect(view.queryByTestId('category-health-chevron-slot')).toBeNull();
+    expect(view.queryByTestId('category-finance-chevron-slot')).toBeNull();
+    expect(view.getByTestId('category-health-hint')).toHaveTextContent('15 more scored answers to reach Bronze');
+  });
+});
+
+// The review of D94: touch targets on the badges' part of Insights.
+describe('CalibrationView, the badges’ links (review of D94)', () => {
+  const props = {
+    userStat: userStat({ total_resolved: 145, rating_is_provisional: false, calibration_rating: 86 }),
+    calibration: EMPTY_CAL,
+    categoryStats: [] as CategoryStat[],
+    nextBadges: {},
+    onExplainBadges: () => {},
+    furthestOff: {
+      kind: 'pooled' as const,
+      category: 'finance' as Category,
+      resolved: 21,
+      happened: 9,
+      mean_stated: 85,
+      actual_rate: 9 / 21,
+      direction: 'overconfident' as const,
+    },
+  };
+
+  // Its slop reached 8 pt into Furthest off (or a badge row, a button since
+  // D94), and on iOS the later sibling takes the touch there.
+  it('gives "How badges work" a 44 pt target of its own, clear of the row under it', () => {
+    const view = render(<CalibrationView {...props} />);
+    const link = view.getByTestId('badges-explain');
+    const s = StyleSheet.flatten(link.props.style);
+    const slop = link.props.hitSlop as number;
+    expect(slop).toBe(space.sm);
+    // The slop below ends where the next row starts.
+    expect(s.marginBottom).toBe(space.sm);
+    expect(s.marginBottom).toBeGreaterThanOrEqual(slop);
+    // Above: its own margin and the header's leave the slop clear of it.
+    expect(s.marginTop).toBe(space.sm);
+    // 28 at the least (a 20 pt line and 4 above and below at the default
+    // size), so 44 with the slop at every text size.
+    expect((s.minHeight as number) + 2 * slop).toBeGreaterThanOrEqual(44);
+    expect((s.paddingVertical as number) * 2 + type.subhead.lineHeight).toBe(28);
+    // Furthest off has no slop to reach back into it.
+    expect(view.getByTestId('stats-furthest-off-toggle').props.hitSlop).toBeUndefined();
+  });
+
+  it('keeps "What does this mean?" dressed as it was', () => {
+    const view = render(<CalibrationView {...props} onExplain={() => {}} />);
+    const s = StyleSheet.flatten(view.getByTestId('stats-explain').props.style);
+    expect(s.marginTop).toBe(space.sm);
+    expect(s.marginBottom).toBeUndefined();
+    expect(s.paddingVertical).toBe(space.xs);
+  });
+
+  it('draws Furthest off’s chevron as every other fold’s', () => {
+    // "More about your record" shows too (a Can't tell count), to compare.
+    render(<CalibrationView {...props} answeredCount={1} />);
+    const chevronIn = (id: string) =>
+      screen
+        .getByTestId(id)
+        .findAll((n: { props: { name?: { ios?: string } } }) => !!n.props.name?.ios?.startsWith('chevron'))[0];
+    const chevron = chevronIn('stats-furthest-off-toggle');
+    const fineChevron = chevronIn('stats-fine-toggle');
+    expect(chevron.props.name.ios).toBe('chevron.down');
+    expect(chevron.props.size).toBe(14);
+    expect(chevron.props.tintColor).toEqual(colors.textSecondary);
+    expect(chevron.props.size).toBe(fineChevron.props.size);
+    expect(chevron.props.tintColor).toEqual(fineChevron.props.tintColor);
+    fireEvent.press(screen.getByTestId('stats-furthest-off-toggle'));
+    expect(chevronIn('stats-furthest-off-toggle').props.name.ios).toBe('chevron.up');
   });
 });

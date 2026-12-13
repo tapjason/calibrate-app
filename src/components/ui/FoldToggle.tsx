@@ -3,6 +3,13 @@ import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'rea
 import { FoldChevron } from '@/components/ui/FoldChevron';
 import { colors, space, type } from '@/constants/theme';
 
+/**
+ * How far a fold's touch reaches past its row (`hitSlop`), on every side. Two
+ * folds one under the other need twice this between them, or their targets
+ * overlap and the later one takes the touch (Trends, D94).
+ */
+export const FOLD_HIT_SLOP = space.sm;
+
 interface FoldToggleProps {
   /** The fold's name while it is closed. */
   label: string;
@@ -24,7 +31,8 @@ interface FoldToggleProps {
  * what’s here so far" on Insights, and Trends' sections (D94). Ink words in
  * `subhead` semibold, the fold chevron after them; it opens in place, with no
  * motion of its own, so Reduce Motion changes nothing. The row is 28 pt tall
- * (a 20 pt line and 4 above and below) and `hitSlop` 8 makes the target 44.
+ * (a 20 pt line and 4 above and below), and never less at a smaller text
+ * size; `FOLD_HIT_SLOP` (8) above and below makes the target 44.
  *
  * Sized by its content (`alignSelf: 'flex-start'`, no flex basis): the words
  * shrink and wrap before the chevron is pushed off the row at large text.
@@ -37,7 +45,7 @@ export function FoldToggle({ label, openLabel, expanded, onPress, style, testID 
       accessibilityState={{ expanded }}
       // The cross-platform prop as well: react-native-web maps this one (step 96).
       aria-expanded={expanded}
-      hitSlop={8}
+      hitSlop={FOLD_HIT_SLOP}
       style={[styles.toggle, style]}
       testID={testID}
     >
@@ -53,6 +61,9 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     flexDirection: 'row',
     gap: space.xs,
+    // Below the default text size the line is under 20 pt; the row keeps 28,
+    // so the target stays 44 with the slop.
+    minHeight: 44 - 2 * FOLD_HIT_SLOP,
     paddingVertical: space.xs,
   },
   label: { ...type.subhead, color: colors.actionText, fontWeight: '600', flexShrink: 1 },

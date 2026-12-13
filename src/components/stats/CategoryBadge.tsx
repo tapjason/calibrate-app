@@ -48,11 +48,11 @@ interface CategoryBadgeProps {
  * the badge level and next-target are computed upstream (L3 engine via L4
  * store); this component only formats them.
  *
- * With a next badge, the hint is folded (D94: Insights showed too much text):
- * the whole row is one button, the fold chevron after the chip, and a tap
- * shows the hint under the first line. VoiceOver hears it open or closed, in
- * the row's one sentence. At the top badge the row is as it was, its line in
- * view.
+ * Past the score's gate with a next badge, the hint is folded (D94: Insights
+ * showed too much text): the whole row is one button, the fold chevron after
+ * the chip, and a tap shows the hint under the score. VoiceOver hears it open
+ * or closed, in the row's one sentence. Before the gate, and at the top badge,
+ * the row is as it was, its line in view (`badgeRowFolds`).
  */
 export function CategoryBadge({
   stat,
@@ -66,8 +66,9 @@ export function CategoryBadge({
 }: CategoryBadgeProps) {
   const meta = BADGE_META[stat.badge_level];
   const hint = progressHint(stat, next, giveOrTake);
-  // Only a next-badge line folds; "120 scored, top badge reached" stays.
-  const folds = next !== null;
+  // Only a next-badge line under a score folds: a count to go before the
+  // score, and "120 scored, top badge reached", stay.
+  const folds = badgeRowFolds(stat, next);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!focused) setOpen(false);
@@ -168,6 +169,20 @@ export function CategoryBadge({
       {content}
     </View>
   );
+}
+
+/**
+ * Whether a row folds its next-badge line (D94): only once its first line is
+ * its score ("Score 84, give or take 5, from 52 scored"), which is when the
+ * engine's `score_is_provisional` is false, and only with a badge still to
+ * reach. Before the score (fewer than MIN_N_CATEGORY scored), the line is the
+ * row's progress toward it, and progress shows in a score's place (R2): a
+ * Getting started row folded showed no count to go, and a category with only
+ * open predictions no figure at all (record audit of D94). The list reads the
+ * same rule for the chevron's room (`chevronSlot`).
+ */
+export function badgeRowFolds(stat: CategoryStat, next: NextBadgeTarget | null): boolean {
+  return next !== null && !stat.score_is_provisional;
 }
 
 /**

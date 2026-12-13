@@ -5,7 +5,7 @@ import { useCsvExport } from '@/components/settings/useCsvExport';
 import { trendRowRead } from '@/components/stats/trendsCopy';
 import { monthsOnFileWords } from '@/components/stats/wholeMonthsSince';
 import { Button } from '@/components/ui/Button';
-import { FoldToggle } from '@/components/ui/FoldToggle';
+import { FOLD_HIT_SLOP, FoldToggle } from '@/components/ui/FoldToggle';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { colors, space, type } from '@/constants/theme';
 import { useAgeStore } from '@/store/ageStore';
@@ -119,30 +119,36 @@ export function TrendsPanel({
               {MIN_N_OVERALL}.
             </Text>
           )}
-          <Section title="Month by month" focused={focused} testID="trends-fold-months">
-            {trends.periods.slice(-6).map((period) => (
-              <PeriodRow key={period.period} period={period} unlocked={unlocked} />
-            ))}
-          </Section>
-          <Section title="By category" focused={focused} testID="trends-fold-categories">
-            {trends.categories.map((category) => (
-              <CategoryRow
-                key={category.category}
-                trend={category}
-                unlocked={unlocked}
-                giveOrTake={categoryRanges[category.category]?.giveOrTake}
-              />
-            ))}
-          </Section>
-          {trends.horizons.length > 0 && (
-            <Section title="By how far ahead" focused={focused} testID="trends-fold-horizons">
-              {trends.horizons.map((h) => (
-                <HorizonRow key={h.horizon} stat={h} unlocked={unlocked} />
+          {/* The folds, twice the slop apart, so closed ones' 44 pt targets
+              meet without overlapping (`folds`). Layout only, with no testID,
+              so on the iPhone it is flattened away and its bounds can't cut
+              off the slop above the first fold or below the last. */}
+          <View style={styles.folds}>
+            <Section title="Month by month" focused={focused} testID="trends-fold-months">
+              {trends.periods.slice(-6).map((period) => (
+                <PeriodRow key={period.period} period={period} unlocked={unlocked} />
               ))}
             </Section>
-          )}
-          <Corrections trends={trends} unlocked={unlocked} focused={focused} />
-          <CoverageLine trends={trends} focused={focused} />
+            <Section title="By category" focused={focused} testID="trends-fold-categories">
+              {trends.categories.map((category) => (
+                <CategoryRow
+                  key={category.category}
+                  trend={category}
+                  unlocked={unlocked}
+                  giveOrTake={categoryRanges[category.category]?.giveOrTake}
+                />
+              ))}
+            </Section>
+            {trends.horizons.length > 0 && (
+              <Section title="By how far ahead" focused={focused} testID="trends-fold-horizons">
+                {trends.horizons.map((h) => (
+                  <HorizonRow key={h.horizon} stat={h} unlocked={unlocked} />
+                ))}
+              </Section>
+            )}
+            <Corrections trends={trends} unlocked={unlocked} focused={focused} />
+            <CoverageLine trends={trends} focused={focused} />
+          </View>
         </>
       )}
 
@@ -449,6 +455,13 @@ const styles = StyleSheet.create({
   heading: { ...type.headline, color: colors.textPrimary },
   muted: { ...type.footnote, color: colors.textSecondary },
   delta: { ...type.subhead, color: colors.textPrimary },
+  // Closed, a fold is 28 pt and its slop reaches 8 past it each way, so 16
+  // between two (2 × FOLD_HIT_SLOP, space.lg) makes each target 44 and lets
+  // the two meet without overlapping: one fold every 44 pt, the tightest that
+  // allows. Above the first and below the last, the panel's own 12, where
+  // nothing beside them takes a touch (the heading or the calibrating line;
+  // the export button, which has no slop).
+  folds: { rowGap: 2 * FOLD_HIT_SLOP },
   section: { gap: 4 },
   row: {
     flexDirection: 'row',
