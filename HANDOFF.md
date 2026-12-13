@@ -19,6 +19,15 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   (the notice on update, the digest's delivery and its tap four ways, the row, What leaves this phone, Rate,
   Share as text, the largest text, VoiceOver on the row) and its results are to be recorded here and in
   `docs/HUMAN_VERIFICATION.md`. He should read Apple's processing email for ITMS-91053.
+- **Production build 28 of 1.3.0 is finished on EAS** (2026-12-12; build `126d4b59`, from 8584344; he ran the
+  command himself after `/build production`'s pre-flight: release check passing, 296 suites, 7,851 tests, no
+  native or migration change since 27). It adds what his phone report on build 27 asked for (7121294, 8584344):
+  a You row's value against the chevron, the "What changed" sheet as a lead line, three points and two short
+  lines, "Streak and daily goal" on You → Appearance under a "Today" heading. The gate's reviewers have not
+  read those four changes; he built on that footing. Not uploaded yet (`eas submit … --id 126d4b59-…` is his).
+  EAS says 97% of the plan's build credits are used this period: further builds are charged.
+- **The recording is being re-cut without the sheet** (v2), since the sheet's text changed; the review notes
+  now say "A recording of the digest, the row and the So far line is attached".
 - **Why NO-GO for the App Store:** nothing in 1.3.0 has run on the iPhone. **Why a TestFlight build may go
   ahead:** no blocker in code. Next: `/build production` once he confirms the exact command, then his phone
   checks on that build (`/device-check`).
