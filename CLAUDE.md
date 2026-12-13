@@ -208,7 +208,8 @@ Day-0 insight, the mechanic and the first share card. Stored apart, **never** mi
 - Two-choice scale 0–100% in 5s, Warm-up and trivia (D77): under 50 is taken as said, never flipped;
   "50% means no idea, a coin flip." under it, read with the label (no `accessibilityHint`; tap tip
   printed, never spoken). Answers kept from before run 50–100, read as ever. No Warm-up or trivia
-  number leaves the phone.
+  confidence or answer leaves the phone; with usage counts on, the Warm-up's score and how many trivia
+  were right are among the counts (`docs/APP_PRIVACY.md`).
 - Day 0 is for calibration, not an identity verdict (D18). First screen: "How sure are you, really?"
   (D61). `warmupQuestions`: same ten for all, not tricky, five in the closeness band and five from the
   whole class (the band alone tilts toward overconfidence), right answers five first and five second,

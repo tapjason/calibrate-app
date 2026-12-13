@@ -181,7 +181,9 @@ wins.
   settings keys (a removed key is left unread, never reused: `hideTitles`, `reminderWords`,
   `practiceReminder`; D87's switch is the new key `reminderShowsWords`); the notification
   identifiers and category (Happened / Didn't stay registered for older builds' reminders); the
-  analytics event names.
+  analytics event names. From 1.3.0 also: the digest's four identifiers (`calibrate-weekly-digest`,
+  which 1.2.x used for its repeating digest, and `-2`, `-3`, `-4`) and the settings keys
+  `announcedDigestWeek`, `nextDigestWeek` and `privacyNoticeAcknowledged`.
 - **App identity, never changed:** §1 "Identity values".
 - **Sync flags:** a column the live schema lacks stays out of the wire row behind its flag; the
   owner applies its migration, then the flag can be turned on. One is left, `UTC_OFFSET_SYNC`

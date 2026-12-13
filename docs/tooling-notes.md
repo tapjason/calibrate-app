@@ -118,6 +118,9 @@ fix. Add one when a quirk costs time; the stories are in git.
 - **Typed routes stub:** an edit under `app/` while the server runs rewrites `.expo/types/router.d.ts` as an
   816-byte stub and `tsc` fails on typed routes. Finish the `app/` edits, restart, load http://localhost:8097/
   once, wait for the file to be about 6 KB, check again.
+- **The version on You can be stale on web:** `APP_VERSION` is `Constants.expoConfig.version`, which Metro
+  caches with the bundle, so after a version bump the web build can still say the old one (seen 2026-12-12:
+  "1.2.1" on web while the same commit's development build reported 1.3.0). Not an app bug.
 - Data is SQLite in OPFS, kept across reloads. **Fresh install:** go to `/favicon.ico` on the origin, remove the
   OPFS entry `expo-sqlite`, clear localStorage (`docs/app-profile.md` §9). A restart has left it empty: when `/`
   lands on `/warmup`, finish or skip it and reseed. **One tab at a time** (the database goes to one tab).

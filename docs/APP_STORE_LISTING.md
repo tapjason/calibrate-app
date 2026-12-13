@@ -86,7 +86,7 @@ App Privacy: `docs/APP_PRIVACY.md`.
 |---|---|---|
 | Content (violence, mature themes, profanity, gambling, …) | None | |
 | Medical or wellness topics | None | "Health" is only a label; no advice from the Coach. |
-| AI assistant / chatbot | Count the Coach in | Numbers in, validated cards out. |
+| AI assistant / chatbot | Count the Coach in | Numbers in; each card’s cited number is checked, its wording only by rules that can miss. |
 | User-generated content, messaging, chat | No | Cards leave by the share sheet. |
 | Unrestricted web access | No | Fixed pages only. |
 | Mature or suggestive themes | None | |
