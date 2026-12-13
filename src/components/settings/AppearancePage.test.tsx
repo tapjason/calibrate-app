@@ -100,6 +100,19 @@ describe('Appearance', () => {
 });
 
 describe('Appearance: the streak and daily goal', () => {
+  it('has a "Today" header above the streak switch', () => {
+    render(<AppearancePage />);
+    const header = screen.getByRole('header');
+    expect(header.props.accessibilityLabel).toBe('Today');
+    expect(within(header).getByText('Today')).toBeTruthy();
+    // The header and the switch share one wrapper, the header first: climb
+    // from the header to the first ancestor that holds the switch.
+    let wrapper = header.parent!;
+    while (!within(wrapper).queryByTestId('toggle-streak-row')) wrapper = wrapper.parent!;
+    const order = within(wrapper).getAllByTestId(/^(appearance-today-header|toggle-streak-row)$/);
+    expect(order.map((n) => n.props.testID)).toEqual(['appearance-today-header', 'toggle-streak-row']);
+  });
+
   it('has its own switch under the choices, with its one line', async () => {
     render(<AppearancePage />);
     const row = screen.getByTestId('toggle-streak-row');

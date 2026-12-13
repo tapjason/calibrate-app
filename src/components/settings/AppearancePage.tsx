@@ -4,6 +4,7 @@ import { SettingsChoiceRow } from '@/components/settings/SettingsChoiceRow';
 import { SettingsGroup } from '@/components/settings/SettingsGroup';
 import { SettingsToggleRow } from '@/components/settings/SettingsToggleRow';
 import { APPEARANCE_LABELS, SHARE_CARDS_LINE, STREAK_LINE } from '@/components/settings/youCopy';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { space } from '@/constants/theme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { APPEARANCE_CHOICES } from '@/types';
@@ -39,15 +40,18 @@ export function AppearancePage() {
         ))}
       </SettingsGroup>
 
-      <SettingsGroup>
-        <SettingsToggleRow
-          label="Streak and daily goal"
-          description={STREAK_LINE}
-          value={streakShown}
-          onValueChange={(v) => void setStreakShown(v)}
-          testID="toggle-streak"
-        />
-      </SettingsGroup>
+      <View>
+        <SectionHeader title="Today" inset testID="appearance-today-header" />
+        <SettingsGroup>
+          <SettingsToggleRow
+            label="Streak and daily goal"
+            description={STREAK_LINE}
+            value={streakShown}
+            onValueChange={(v) => void setStreakShown(v)}
+            testID="toggle-streak"
+          />
+        </SettingsGroup>
+      </View>
     </View>
   );
 }
