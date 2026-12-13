@@ -13,8 +13,12 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   rating" on a category card), fixed with two neighbours in 68f8f49 and re-reviewed clean (one prompt line
   followed from that re-review). No sim-playtester run: no preview build of this commit exists. BUILT_LOG row 229.
 - **Production build 27 of 1.3.0 is finished on EAS** (2026-12-12; build `d754bf1b`, from 9dc7231; he typed the
-  command himself: "eas build --profile production --platform ios"; docs-only commits since). Not submitted:
-  `eas submit` is his. Nothing has run from it yet.
+  command himself: "eas build --profile production --platform ios"; docs-only commits since). **Uploaded to App Store Connect by him the same evening** (`eas submit … --id
+  d754bf1b-…`; Apple is processing it for TestFlight). That is an upload, not Add for Review: no
+  `submitted-1.3.0` tag yet. Nothing has run from it yet; his phone checklist for it was given in the session
+  (the notice on update, the digest's delivery and its tap four ways, the row, What leaves this phone, Rate,
+  Share as text, the largest text, VoiceOver on the row) and its results are to be recorded here and in
+  `docs/HUMAN_VERIFICATION.md`. He should read Apple's processing email for ITMS-91053.
 - **Why NO-GO for the App Store:** nothing in 1.3.0 has run on the iPhone. **Why a TestFlight build may go
   ahead:** no blocker in code. Next: `/build production` once he confirms the exact command, then his phone
   checks on that build (`/device-check`).
