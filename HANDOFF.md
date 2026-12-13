@@ -11,10 +11,9 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   charged (97% of the period's credits used), so everything going into it is to be looked at natively first:
   the development build on his phone (it shares the bundle id with TestFlight, so installing one replaces the
   other) or a cloud simulator session with the `dev-simulator` build and Metro (needs his yes).
-- **Two things from that report still open.** (1) The app opened empty until he signed in. His screenshot
-  shows Notifications "Not allowed yet" and "Lock off", which is what a deleted and reinstalled app looks like;
-  he has been asked whether the app or the development build was removed first. Until answered, D13 (data
-  kept over an update) is unconfirmed. (2) No "Your week" row: the row follows only a digest carrying the
+- **From that report.** (1) The app opened empty until he signed in: he had deleted and reinstalled build 28
+  (his word, 12-13), so it was a fresh install working as designed; D13 (data kept over an update) is still to
+  be run, on build 29 over 28. (2) Still open, no "Your week" row: the row follows only a digest carrying the
   week's counts (`announcedWeekRecap`: scored 0 in the announced week means no row); he has been asked which
   digest he got.
 - **Built for build 29 (89672e3, D94, his note #75, "the Insights tab has WAY too much text"):** Insights folds
@@ -24,7 +23,8 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   to 1,985 (demo record, 402 pt). Full check passing (297 suites, 7,884 tests); web screenshots at 402 and
   320 read by the main session (`.tooling/insights-d94-*.png`); **nothing native has seen it**. BUILT_LOG row
   230. A narrow review of the diff since the gate (code-reviewer, record-auditor, over 9dc7231..HEAD) is
-  worth his calling before build 29: the gate's reviewers have read none of it.
+  was called by him (12-13: "we should definitely proceed with the review, and also run a cloud simulator
+  session"): code-reviewer and record-auditor first, fixes, then one simulator session on the final code.
 - **The privacy policy was read line by line (policy-auditor, 12-13): no must-fix.** Six clarifications are on
   the branch (9e68a3f), unpublished. It must be live on or before the release day (the sheet links to it).
   OpenAI's DPA is still unsigned (his).

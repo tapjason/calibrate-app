@@ -43,8 +43,9 @@ last, since deleting the app ends the update checks.
 - **Opening it: empty until he signed in** ("opening the app shows a completely empty dialogue, so I have to
   log in for the data to load"). His screenshot (13:55) shows Notifications "Not allowed yet" and "Lock off":
   iOS had forgotten the notification permission and the app its settings, which is what a deleted and
-  reinstalled app looks like, not an update. Not yet known whether he removed the app or the development
-  build first (asked). **D13 (data kept over an update) is therefore not confirmed.**
+  reinstalled app looks like, not an update. **He confirmed it (12-13): "I deleted and reinstalled build 28, so
+  that’s probably why the data was completely fresh."** So this was a fresh install working as designed, and
+  **D13 (data kept over an update) is still to be run**, on build 29 over 28.
 - **FAIL: You's rows with a value have no label** (Notifications, Appearance, Privacy; Fairly Sure Plus once
   it has a value). The values sit against the chevrons. 7121294's fix; see `app-profile.md` §18.
 - Pass: no streak switch on Notifications; icon to Today three times; What leaves this phone signed in and
