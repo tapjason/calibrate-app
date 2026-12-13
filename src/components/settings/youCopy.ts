@@ -205,8 +205,8 @@ export const DIGEST_LINE =
   'How your week went or how many are open, never their words. Stops after four weeks away.';
 
 /**
- * Under "Streak and daily goal", at the foot of Notifications since the
- * decision of 2026-12-04 (row 29's second sentence; How scoring works, Your
+ * Under "Streak and daily goal", on Appearance since 2026-12-12 (the foot of
+ * Notifications before; row 29's second sentence; How scoring works, Your
  * streak, says the rest).
  */
 export const STREAK_LINE = 'Off hides them; your predictions and scores are the same either way.';

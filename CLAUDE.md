@@ -351,7 +351,7 @@ See the authoritative section above.
   Derived on read, never stored, same on every device. Today says what's saved, the day covered, from
   day 3 when the next comes (D76), and when none are left; for a week after a 2+ day streak ends (none
   running) the row says so and that one prediction restarts it (D60); How scoring works says why it
-  ended. Hideable (D59): "Streak and daily goal", You → Notifications, on by default; off hides the row,
+  ended. Hideable (D59): "Streak and daily goal", You → Appearance (1.3.0; the owner, 2026-12-12), on by default; off hides the row,
   goal, checkpoints and the streak on recap, Insights and welcome back; it is still derived.
 - **App lock** (D64), You → Privacy, off by default, named for the phone ("Lock with Face ID"): locks at
   launch or return after "Lock after" away (D75: Immediately, 1, 5, 15 min; 5 to start), timed from
@@ -601,7 +601,7 @@ trivia rows paired, the sign-in nudge after (D68).
 | Share / Wrapped (sheet) | Identity card, weekly/yearly recap | Free |
 | History (tab) | Open first, then all past, filterable (D26) | Free |
 | Paywall | Plans, trial, restore | — |
-| You (tab) | Page map (`docs/design/YOU_REDESIGN.md`): summary card (rating, streak, badges, account, Share), Plus row; Categories, Notifications (+ streak switch, D59), Appearance (System/Light/Dark, D84), Privacy (lock, D64; What leaves this phone, 1.3.0), Help (scoring, support, policy, terms), Advanced (usage stats, CSV); Plus page for subscribers (Coach toggle, manage, restore); account last (sign in/out, delete account, erase device) | Free |
+| You (tab) | Page map (`docs/design/YOU_REDESIGN.md`): summary card (rating, streak, badges, account, Share), Plus row; Categories, Notifications, Appearance (System/Light/Dark, D84; the streak switch, D59), Privacy (lock, D64; What leaves this phone, 1.3.0), Help (scoring, support, policy, terms), Advanced (usage stats, CSV); Plus page for subscribers (Coach toggle, manage, restore); account last (sign in/out, delete account, erase device) | Free |
 | Categories (from You) | Rename, add, hide (D39), icon (D40), delete an empty added one | Free |
 
 ## Key Design Principles

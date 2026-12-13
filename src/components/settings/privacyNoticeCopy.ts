@@ -10,7 +10,12 @@ import { PRIVACY_NOTICE_VERSION } from '@/constants/app';
 
 export interface PrivacyNoticeCopy {
   title: string;
-  body: string;
+  /** The opening line, ending in a colon when points follow. */
+  lead: string;
+  /** A short list under the lead, one bullet each. */
+  points: string[];
+  /** Paragraphs after the list, each its own. */
+  after: string[];
 }
 
 /**
@@ -21,7 +26,12 @@ export interface PrivacyNoticeCopy {
 export const PRIVACY_NOTICES: Readonly<Record<number, PrivacyNoticeCopy>> = {
   1: {
     title: 'What changed',
-    body: 'In a week with a scored answer, the weekly digest now says how it went: how many predictions were scored, how many happened and how many you expected, in place of how many are open. With the app lock on it says only that your week is ready and how many are open.',
+    lead: 'In a week with a scored answer, the weekly digest now says how it went:',
+    points: ['How many predictions were scored', 'How many happened', 'How many you expected'],
+    after: [
+      'That takes the place of how many are open.',
+      'With the app lock on, it says only that your week is ready and how many are open.',
+    ],
   },
 };
 

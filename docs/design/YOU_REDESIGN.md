@@ -25,7 +25,7 @@ reports. No row under the under-13 rule.
 | Row | Value | Its page |
 |---|---|---|
 | Categories | none | The list (below) |
-| Notifications | Off · Not allowed yet · Off in iOS Settings · On | The one switch (#54); Due-day reminders, Reminder time, "Show the prediction in reminders" (D87); Weekly digest with its day and time; "Streak and daily goal" at the foot |
+| Notifications | Off · Not allowed yet · Off in iOS Settings · On | The one switch (#54); Due-day reminders, Reminder time, "Show the prediction in reminders" (D87); Weekly digest with its day and time |
 | Appearance | System · Light · Dark | The three choices only (D84), over "Share cards keep their own colours." |
 | Privacy | "Lock off", or the phone's method ("Face ID on", "Passcode on") | The lock, named for what the phone has, and Lock after; then What leaves this phone (1.3.0). The row shows on every phone since 1.3.0, with no value where the phone can't lock |
 | Help | none | How scoring works, Help and support, Rate Fairly Sure (1.3.0; opens the App Store's review page; absent under 13), Privacy policy, Terms of use |
@@ -55,7 +55,9 @@ look before release:
    Stored on the phone, re-applied at launch while the splash is held. Share cards keep their own palettes. Its
    page holds nothing else.
 2. **Pages:** Advanced stays (Export predictions, Usage stats), as he decided 2026-11-25.
-3. **The streak switch** sits at the foot of the Notifications page, its own group.
+3. **The streak switch** sits on the Appearance page, its own group under the choice (moved from the foot of
+   Notifications in 1.3.0; the owner, 2026-12-12: "I also don’t think the streak should be a setting under
+   notifications").
 4. **Categories:** swipe hides (or shows). Delete only for a category the person added with nothing filed under
    it, after an alert. No reorder.
 5. **Headers:** You's pushed pages use the app's own header (`YouHeader`), like the other tabs, not iOS 26's

@@ -40,7 +40,17 @@ describe('SettingsRow', () => {
     const value = StyleSheet.flatten(screen.getByTestId('row-value').props.style);
     expect(value.flexShrink).toBe(1);
     expect(value.textAlign).toBe('right');
+    expect(value.flexGrow).toBe(1);
     expect(words().flexShrink).toBe(0);
+    expect(words().flexGrow).toBe(0);
+  });
+
+  it('stacks the value left-aligned and not growing at large text', () => {
+    Object.assign(mockWindow, { width: 402, fontScale: 1.65 });
+    render(<SettingsRow label="Notifications" value="On" onPress={jest.fn()} testID="row" />);
+    const value = StyleSheet.flatten(screen.getByTestId('row-value').props.style);
+    expect(value.textAlign).toBe('left');
+    expect(value.flexGrow).toBe(0);
   });
 
   it.each([

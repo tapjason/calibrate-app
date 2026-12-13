@@ -52,7 +52,7 @@ What `web-playtester` walks; detail and copy: `CLAUDE.md` Feature Modules and Sc
 - **History** (tab): open first, then answered, filterable; an answered one's details offer "Log it
   again", a note, and for 24 hours Change answer, category or Delete.
 - **You** (tab, the `you/` stack): a summary card, the Plus row, then pages Categories, Notifications
-  (with "Show the prediction in reminders" and "Streak and daily goal"), Appearance, Privacy (the
+  (with "Show the prediction in reminders"), Appearance (with "Streak and daily goal", from 1.3.0), Privacy (the
   app lock), Help, Advanced; the account at the bottom.
 - **Share** (sheet, from Insights, You or the Warm-up's result): the Warm-up card leads until the
   rating unlocks, then the category card (D63), whose read sits in one sentence under the receipt
@@ -564,6 +564,10 @@ symbols and numerals, glass, pickers, both appearances, large text where settabl
   purchases and restore; real Dynamic Type; VoiceOver; cold start; keyboard avoidance; the app lock
   (Face ID and the passcode, over sheets, the app-switcher cover); the phone's Region and 24-Hour
   Time.
+- **A trailing value needs to fill its space** (build 27, 2026-12-12): on You, "On", "System" and "Passcode on"
+  sat left in the free space, away from the chevron, because the label took the free space and the value was
+  only as wide as its text, so `textAlign: 'right'` had nothing to act on; web drew it right. The value now
+  grows (`SettingsRow.tsx`). Not yet seen fixed on a device.
 - **Known iOS-vs-web traps** (web hides them: CSS won't shrink content below its size and has no
   native sheets or switch):
   - react-native-screens on the New Architecture can lay a `formSheet`'s scroll view over a header

@@ -16,7 +16,6 @@ import {
   REMINDER_SHOWS_WORDS,
   REMINDER_WORDS_LINE,
   REMINDER_WORDS_LOCKED,
-  STREAK_LINE,
 } from './youCopy';
 
 /** What the phone answers when iOS's alert is shown. */
@@ -199,9 +198,9 @@ describe('Notifications: the one switch', () => {
 
 describe('Notifications: the permission line', () => {
   // The review of 1.2.0: with the switch shown off, the rows under it wait
-  // too, so the line is followed by the streak group alone.
+  // too, so the line is the last thing on the page.
   it.each(['undetermined', 'denied'] as const)(
-    'sits right under the switch, with only the streak group after it (%s)',
+    'sits right under the switch, with nothing after it (%s)',
     async (permission) => {
       useSettingsStore.setState({ notificationPermission: permission });
       renderPage();
@@ -212,9 +211,8 @@ describe('Notifications: the permission line', () => {
           'settings-notification-permission',
           'toggle-reminders-row',
           'toggle-digest-row',
-          'toggle-streak-row',
         ),
-      ).toEqual(['toggle-notifications-row', 'settings-notification-permission', 'toggle-streak-row']);
+      ).toEqual(['toggle-notifications-row', 'settings-notification-permission']);
     },
   );
 
@@ -298,8 +296,6 @@ describe('Notifications: reminders and the digest', () => {
     ]) {
       expect(screen.queryByTestId(id) !== null).toBe(shown);
     }
-    // The streak and daily goal stays, whatever the switch shows.
-    expect(screen.getByTestId('toggle-streak-row')).toBeTruthy();
   });
 
   it('shows them once iOS allows, as the switch turns on by itself', () => {
@@ -374,18 +370,12 @@ describe('Notifications: reminders and the digest', () => {
   });
 });
 
-// Decided 2026-12-04: off Appearance, its own group at the foot of Notifications.
+// Moved to Appearance, 2026-12-12.
 describe('Notifications: the streak and daily goal', () => {
-  it('sits at the foot with its one line, whether notifications are on or off', async () => {
-    useSettingsStore.setState({ notificationsEnabled: false });
+  it.each([true, false])('is no longer here, notifications on or off (%s)', (on) => {
+    useSettingsStore.setState({ notificationsEnabled: on });
     renderPage();
-    const row = screen.getByTestId('toggle-streak-row');
-    expect(row.props.accessibilityLabel).toBe('Streak and daily goal');
-    expect(row.props.accessibilityHint).toBe(STREAK_LINE);
-    expect(row.props.accessibilityState.checked).toBe(true);
-    fireEvent.press(row);
-    await waitFor(() => expect(useSettingsStore.getState().streakShown).toBe(false));
-    expect(screen.getByTestId('toggle-streak-row').props.accessibilityState.checked).toBe(false);
+    expect(screen.queryByTestId('toggle-streak-row')).toBeNull();
   });
 });
 

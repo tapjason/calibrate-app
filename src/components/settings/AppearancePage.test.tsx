@@ -8,6 +8,7 @@ import {
 } from '@/store/settingsStore';
 
 import { AppearancePage } from './AppearancePage';
+import { STREAK_LINE } from './youCopy';
 
 // You, then Appearance (roadmap D84, the owner, 2026-12-04): System, Light,
 // Dark, System first and the default; the store applies and keeps the choice.
@@ -45,11 +46,11 @@ describe('Appearance', () => {
     expect(screen.queryByTestId('appearance-dark-check', hidden)).toBeNull();
   });
 
-  it('says share cards keep their own colours, and holds nothing else', () => {
+  it('says share cards keep their own colours, and holds only the streak switch besides', () => {
     render(<AppearancePage />);
     expect(screen.getByText('Share cards keep their own colours.')).toBeTruthy();
-    expect(screen.queryAllByRole('switch')).toHaveLength(0);
-    expect(screen.queryByTestId('toggle-streak-row')).toBeNull();
+    expect(screen.getAllByRole('switch')).toHaveLength(1);
+    expect(screen.getByTestId('toggle-streak-row')).toBeTruthy();
   });
 
   it.each([
@@ -95,5 +96,18 @@ describe('Appearance', () => {
     } finally {
       useSettingsStore.setState({ setAppearance: real });
     }
+  });
+});
+
+describe('Appearance: the streak and daily goal', () => {
+  it('has its own switch under the choices, with its one line', async () => {
+    render(<AppearancePage />);
+    const row = screen.getByTestId('toggle-streak-row');
+    expect(row.props.accessibilityLabel).toBe('Streak and daily goal');
+    expect(row.props.accessibilityHint).toBe(STREAK_LINE);
+    expect(row.props.accessibilityState.checked).toBe(true);
+    fireEvent.press(row);
+    await waitFor(() => expect(useSettingsStore.getState().streakShown).toBe(false));
+    expect(screen.getByTestId('toggle-streak-row').props.accessibilityState.checked).toBe(false);
   });
 });

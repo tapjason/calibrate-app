@@ -83,9 +83,24 @@ export function PrivacyNoticeSheet({ onClose }: { onClose: () => void }) {
       <Text style={styles.title} accessibilityRole="header" testID="privacy-notice-title">
         {notice.title}
       </Text>
-      <Text style={styles.body} testID="privacy-notice-body">
-        {notice.body}
-      </Text>
+      <View style={styles.bodyBox} testID="privacy-notice-body">
+        <Text style={styles.body}>{notice.lead}</Text>
+        <View style={styles.points}>
+          {notice.points.map((point) => (
+            <View key={point} style={styles.point} accessible accessibilityLabel={point}>
+              <Text style={styles.body} accessibilityElementsHidden importantForAccessibility="no">
+                •
+              </Text>
+              <Text style={[styles.body, styles.pointText]}>{point}</Text>
+            </View>
+          ))}
+        </View>
+        {notice.after.map((line) => (
+          <Text key={line} style={styles.body}>
+            {line}
+          </Text>
+        ))}
+      </View>
       <View style={styles.link}>
         <TextButton
           label={PRIVACY_NOTICE_LINK}
@@ -113,6 +128,11 @@ const styles = StyleSheet.create({
   content: { gap: space.md, padding: space.xxl, paddingBottom: space.huge },
   title: { ...type.title2, color: colors.textPrimary },
   body: { ...type.body, color: colors.textSecondary },
+  // Paragraphs a step apart; the list tighter, and indented under its lead.
+  bodyBox: { gap: space.md },
+  points: { gap: space.xs, paddingLeft: space.sm },
+  point: { flexDirection: 'row', gap: space.sm },
+  pointText: { flex: 1 },
   // The link at the paragraph's edge, its 44pt target kept.
   link: { alignItems: 'flex-start', marginBottom: space.sm },
 });

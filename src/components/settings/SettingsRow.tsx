@@ -171,12 +171,13 @@ const styles = StyleSheet.create({
   // Alone, the label takes the row and wraps by word.
   words: { flex: 1, minWidth: 0 },
   // Beside a value, its own width (up to 70%), so the value wraps first.
-  wordsBesideValue: { flexBasis: 'auto', flexGrow: 1, flexShrink: 0, maxWidth: '70%' },
+  wordsBesideValue: { flexBasis: 'auto', flexGrow: 0, flexShrink: 0, maxWidth: '70%' },
   label: { ...type.callout, color: colors.textPrimary, fontWeight: '500' },
   labelAction: { color: colors.actionText, fontWeight: '600' },
   labelDestructive: { color: colors.destructive },
   sub: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs },
   subDestructive: { color: colors.destructive },
-  value: { ...type.callout, color: colors.textSecondary, flexShrink: 1, textAlign: 'right' },
-  valueStacked: { textAlign: 'left' },
+  // Grows into the rest of the row, so right-aligned text ends against the chevron.
+  value: { ...type.callout, color: colors.textSecondary, flexGrow: 1, flexShrink: 1, textAlign: 'right' },
+  valueStacked: { flexGrow: 0, textAlign: 'left' },
 });

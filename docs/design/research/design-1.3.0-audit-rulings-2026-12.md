@@ -340,3 +340,9 @@ usage counts off deletes what was sent; "deleted everywhere at once"; any age; t
 "The weekly digest now says how your week went: how many predictions were scored and how many happened, in
 place of how many are open. With the app lock on it only says your week is ready." A link, "Privacy policy",
 and one button, "OK". No consent wall; nothing is counted.
+
+**The notice's layout, 2026-12-12 (the owner on build 27: "the paragraph should be more organized, right now it
+just looks like a flood of text").** The same content, set as a lead line ("In a week with a scored answer, the
+weekly digest now says how it went:"), three points ("How many predictions were scored", "How many happened",
+"How many you expected") and two short lines ("That takes the place of how many are open." and "With the app
+lock on, it says only that your week is ready and how many are open."). `PRIVACY_NOTICE_VERSION` stays 1.

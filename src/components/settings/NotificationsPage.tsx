@@ -11,7 +11,6 @@ import {
   REMINDER_WORDS_LABEL,
   reminderShowsLine,
   reminderWordsLine,
-  STREAK_LINE,
 } from '@/components/settings/youCopy';
 import { space } from '@/constants/theme';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -41,8 +40,8 @@ interface NotificationsPageProps {
  * reminders and their time, the weekly digest with its day and time. With iOS
  * saying no, or not yet asked, they wait with the switch, so VoiceOver never
  * hears "Notifications, off" and then "Due-day reminders, on" (the review of
- * 1.2.0). At the foot, its own group, the streak and daily goal, always
- * (decided 2026-12-04).
+ * 1.2.0). The streak and daily goal switch moved to Appearance (the owner,
+ * 2026-12-12).
  *
  * Under "Reminder time", while due-day reminders are on, "Show the prediction
  * in reminders" (roadmap D87, the owner's note #64), off by default. The
@@ -68,9 +67,6 @@ export function NotificationsPage({ onAskPermission }: NotificationsPageProps) {
   const setDigestDay = useSettingsStore((s) => s.setDigestDay);
   const digestTime = useSettingsStore((s) => s.digestTime);
   const setDigestTime = useSettingsStore((s) => s.setDigestTime);
-  // A way out of the streak's pressure (step 173, aggregate B5).
-  const streakShown = useSettingsStore((s) => s.streakShown);
-  const setStreakShown = useSettingsStore((s) => s.setStreakShown);
 
   const flip = (on: boolean) => {
     void setNotificationsEnabled(on);
@@ -158,16 +154,6 @@ export function NotificationsPage({ onAskPermission }: NotificationsPageProps) {
           )}
         </SettingsGroup>
       )}
-
-      <SettingsGroup>
-        <SettingsToggleRow
-          label="Streak and daily goal"
-          description={STREAK_LINE}
-          value={streakShown}
-          onValueChange={(v) => void setStreakShown(v)}
-          testID="toggle-streak"
-        />
-      </SettingsGroup>
     </View>
   );
 }

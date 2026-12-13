@@ -142,13 +142,18 @@ describe('the notice’s words', () => {
     expect(PRIVACY_NOTICE_VERSION).toBe(1);
     expect(privacyNoticeFor()).toEqual({
       title: 'What changed',
-      body: 'In a week with a scored answer, the weekly digest now says how it went: how many predictions were scored, how many happened and how many you expected, in place of how many are open. With the app lock on it says only that your week is ready and how many are open.',
+      lead: 'In a week with a scored answer, the weekly digest now says how it went:',
+      points: ['How many predictions were scored', 'How many happened', 'How many you expected'],
+      after: [
+        'That takes the place of how many are open.',
+        'With the app lock on, it says only that your week is ready and how many are open.',
+      ],
     });
   });
 
   it('never names an age', () => {
     for (const notice of Object.values(PRIVACY_NOTICES)) {
-      expect(`${notice.title} ${notice.body}`).not.toMatch(/\d+\s*(years?|or older)|\bage\b|13/i);
+      expect(`${notice.title} ${notice.lead} ${notice.points.join(' ')} ${notice.after.join(' ')}`).not.toMatch(/\d+\s*(years?|or older)|\bage\b|13/i);
     }
   });
 
@@ -165,7 +170,11 @@ describe('the notice: when it shows', () => {
     expect(await screen.findByTestId('privacy-notice-title')).toHaveTextContent('What changed');
     expect(view.getPathname()).toBe('/privacy-notice');
     expect(screen.getByTestId('privacy-notice-title').props.accessibilityRole).toBe('header');
-    expect(screen.getByTestId('privacy-notice-body')).toHaveTextContent(privacyNoticeFor()!.body);
+    const copy = privacyNoticeFor()!;
+    const body = within(screen.getByTestId('privacy-notice-body'));
+    for (const line of [copy.lead, ...copy.points, ...copy.after]) {
+      expect(body.getByText(line)).toBeTruthy();
+    }
     expect(screen.getByTestId('privacy-notice-policy')).toHaveTextContent('Privacy policy');
     expect(screen.getByTestId('privacy-notice-ok')).toHaveTextContent('OK');
     // One button and the link: no second choice, no ×.
