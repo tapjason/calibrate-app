@@ -974,6 +974,15 @@ describe('SYSTEM_PROMPT — 1.3.0', () => {
       'one category per insight, no comparison with another or the overall rating (R12, round 3)',
       /- One category per insight: never name two, never compare one with another or with the overall\nrating \("above your overall rating", "higher than"\), and never call one the best, strongest,\nweakest or a standout\./,
     ],
+    // The release gate's record audit (2026-12-12): the three rules the
+    // shared block now holds structurally, one line each.
+    ['no comparison with the rating or all your answers, in any words', /- Never compare a category with your rating or with all your answers, in any words\./],
+    [
+      'score for a category and "your overall rating" for the record',
+      /"score" for a category's 0-100 number,\n"your overall rating" for the whole record's, "points" for a drift/,
+    ],
+    ['never "best", its idioms included', /- Never write "best", not even "your best bet", "it is best to" or "a personal best"\./],
+    ['a day, never a kind of prediction', /Call it a day \("your trickiest day"\), never a kind, type or sort of prediction\./],
   ])('says %s', (_name, pattern) => {
     expect(SYSTEM_PROMPT).toMatch(pattern);
   });
@@ -987,5 +996,63 @@ describe('SYSTEM_PROMPT — 1.3.0', () => {
 
   it('still asks for JSON only', () => {
     expect(SYSTEM_PROMPT).toMatch(/Output only valid JSON of the form/);
+  });
+});
+
+// 1.3.0, the release gate's record audit (2026-12-12): three rules made
+// structural in the shared block. The same sentences run through both
+// validators in src/ai/coachReadGate.test.ts ("the release gate's record
+// audit"); here the server's alone, ruling N-4 on and off.
+describe('validateOutput — the release gate’s record audit: three rules made structural (1.3.0)', () => {
+  /** The audit's context: finance over at 70, health close at 88, social at 91, work under at 76, the rating 82; Monday at 44 past the luck gate. */
+  const GATE: CoachContext = {
+    overall: { calibration_rating: 82, total_resolved: 165 },
+    by_category: [
+      { category: 'finance', resolved: 40, calibration_score: 70, mean_stated_confidence: 80, actual_rate: 0.55, direction: 'overconfident' },
+      { category: 'health', resolved: 60, calibration_score: 88, mean_stated_confidence: 74, actual_rate: 0.72, direction: 'calibrated', read: 'close' },
+      { category: 'social', resolved: 30, calibration_score: 91, mean_stated_confidence: 70, actual_rate: 0.62, direction: 'calibrated', read: 'no_lean' },
+      { category: 'work', resolved: 35, calibration_score: 76, mean_stated_confidence: 62, actual_rate: 0.8, direction: 'underconfident' },
+    ],
+    patterns: [
+      { kind: 'weakest_day_of_week', value: 1 },
+      { kind: 'weakest_day_score', value: 44 },
+      { kind: 'weakest_day_answers', value: 30 },
+    ],
+  };
+  const OVER = {
+    type: 'overconfidence',
+    category: 'finance',
+    message: 'When you say about 80% on a finance call, it comes true about 55% of the time.',
+    evidence: 80,
+  };
+
+  it.each([
+    // A: a category beside the whole record in words the reference didn't hold.
+    ['A, above your calibration rating', { type: 'pattern', category: 'finance', message: 'Finance scores 70, above your calibration rating.', evidence: 70 }],
+    ['A, higher than across all your answers', { type: 'pattern', category: 'finance', message: 'Finance scores 70, higher than across all your answers.', evidence: 70 }],
+    // B: "best" wherever it is, and the idioms that went with it.
+    ['B, your best bet is to lean on health', { type: 'strength', category: 'health', message: 'Your best bet is to lean on your health calls: they score 88.', evidence: 88 }],
+    ['B, it is best to lean on health', { type: 'strength', category: 'health', message: 'It is best to lean on your health calls: they score 88.', evidence: 88 }],
+    ['B, a personal best, after the score', { type: 'strength', category: 'health', message: 'Health scores 88, a personal best.', evidence: 88 }],
+    ['B, a personal best, as what health is', { type: 'strength', category: 'health', message: 'Health is a personal best: it scores 88.', evidence: 88 }],
+    ['B, stays on top of', { type: 'strength', category: 'health', message: 'Health stays on top of the pile: it scores 88.', evidence: 88 }],
+    // C: a kind, type or sort of prediction, call or answer.
+    ['C, your weakest kind of prediction', { type: 'pattern', category: 'overall', message: 'Mondays are your weakest kind of prediction: those answers score 44.', evidence: 44 }],
+    ['C, your shakiest type of call', { type: 'pattern', category: 'overall', message: 'Mondays hold your shakiest type of call: those answers score 44.', evidence: 44 }],
+  ])('drops %s, N-4 on and off', (_name, insight) => {
+    expect(validateOutput({ insights: [insight], safe: true }, GATE)).toEqual({ insights: [], safe: true, dropped: 1 });
+    expect(validateOutput({ insights: [insight], safe: true }, GATE, false)).toEqual({ insights: [], safe: true, dropped: 1 });
+  });
+
+  it.each([
+    ['a category and the rating, compared by no word', { type: 'strength', category: 'health', message: 'Health scores 88, and your overall rating is 82.', evidence: 88 }],
+    ['the weekday, called a day', { type: 'pattern', category: 'overall', message: 'Mondays are your weakest day: those answers score 44.', evidence: 44 }],
+  ])('keeps %s', (_name, insight) => {
+    expect(validateOutput({ insights: [insight], safe: true }, GATE)).toEqual({ insights: [insight], safe: true });
+  });
+
+  it('leaves off a suggestion that does its best, the card kept', () => {
+    const insight = { ...OVER, suggestion: 'Do your best to go a little lower on finance calls that feel certain.' };
+    expect(validateOutput({ insights: [insight], safe: true }, GATE)).toEqual({ insights: [OVER], safe: true });
   });
 });

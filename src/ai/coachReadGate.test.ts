@@ -1131,11 +1131,14 @@ describe('Coach 1.3.0 — the record audit’s R12: no ranking over categories i
     expect(verdict({ ...card, message: 'Health is your strongest category: it scores 88.', suggestion: 'Keep giving your health calls honest numbers.' }, BASE)).toBe('dropped');
   });
 
-  // Idioms that hold a ranking word but rank nothing.
+  // Idioms that hold a ranking word. Since the release gate's record audit
+  // (2026-12-12) "best" ranks wherever it is, so "do your best" in a
+  // suggestion leaves it off (kept whole until then); the gate's "at least
+  // 20" holds no word after "least" and stays.
   it.each<Row>([
-    P('do your best', 'When you say about 80% on a finance call, it comes true about 55% of the time.', 80, BASE, 'overconfidence', 'finance', 'kept', 'Do your best to go a little lower on finance calls that feel certain.'),
+    P('do your best', 'When you say about 80% on a finance call, it comes true about 55% of the time.', 80, BASE, 'overconfidence', 'finance', 'suggestion off', 'Do your best to go a little lower on finance calls that feel certain.'),
     P('at least', 'Keep logging social calls: at least 20 scored answers unlock its score.', 12, BASE, 'encouragement', 'social', 'kept'),
-  ])('an idiom, "%s": kept', (_id, insight, ctx, want) => {
+  ])('an idiom, "%s"', (_id, insight, ctx, want) => {
     expect(verdict(insight, ctx)).toBe(want);
   });
 
@@ -1270,12 +1273,15 @@ describe('Coach 1.3.0 — the record audit’s round 3: every ranking, quantifie
     expect(verdict(card, HI)).toBe('suggestion off');
   });
 
-  // Idioms about effort stay idioms.
+  // Idioms about effort: kept whole until the release gate's record audit
+  // (2026-12-12), which found a category carrying a ranking past them
+  // ("Your best bet is to lean on your health calls"). "best" ranks
+  // wherever it is now, so the suggestion is left off, the card kept.
   it.each<Row>([
-    P('do your best to', 'When you say about 80% on a finance call, it comes true about 55% of the time.', 80, HI, 'overconfidence', 'finance', 'kept', 'Do your best to go a little lower on finance calls that feel certain.'),
-    P('go with your best guess', 'When you say about 80% on a finance call, it comes true about 55% of the time.', 80, HI, 'overconfidence', 'finance', 'kept', 'On finance calls, go with your best guess and then shade it a little lower.'),
-    P('your best bet is', 'When you say about 80% on a finance call, it comes true about 55% of the time.', 80, HI, 'overconfidence', 'finance', 'kept', 'On finance calls, your best bet is to go a little lower than your gut says.'),
-  ])('an idiom about effort, "%s": kept', (_id, insight, ctx, want) => {
+    P('do your best to', 'When you say about 80% on a finance call, it comes true about 55% of the time.', 80, HI, 'overconfidence', 'finance', 'suggestion off', 'Do your best to go a little lower on finance calls that feel certain.'),
+    P('go with your best guess', 'When you say about 80% on a finance call, it comes true about 55% of the time.', 80, HI, 'overconfidence', 'finance', 'suggestion off', 'On finance calls, go with your best guess and then shade it a little lower.'),
+    P('your best bet is', 'When you say about 80% on a finance call, it comes true about 55% of the time.', 80, HI, 'overconfidence', 'finance', 'suggestion off', 'On finance calls, your best bet is to go a little lower than your gut says.'),
+  ])('an idiom about effort, "%s": suggestion left off', (_id, insight, ctx, want) => {
     expect(verdict(insight, ctx)).toBe(want);
   });
 
@@ -1507,11 +1513,14 @@ describe('Coach 1.3.0 — round 3’s confirmation: the four leaks, dropped on b
   ])('idiom %s: dropped', (_id, insight, ctx, want) => {
     expect(verdict(insight, ctx)).toBe(want);
   });
+  // Their twins, kept whole until the release gate's record audit
+  // (2026-12-12): every idiom a category can follow or precede went from
+  // RANKING_IDIOMS, so each suggestion is left off, the card kept.
   it.each<Row>([
-    P('b3, your best bet is to', OVER, 80, HI, 'overconfidence', 'finance', 'kept', 'Your best bet is to go a little lower when a finance call feels certain.'),
-    P('it is best to', OVER, 80, HI, 'overconfidence', 'finance', 'kept', 'It is best to go a little lower on finance calls that feel certain.'),
-    P('will most likely', OVER, 80, HI, 'overconfidence', 'finance', 'kept', 'Your next finance call will most likely feel certain, so go a little lower than your gut says.'),
-  ])('idiom twin %s: kept', (_id, insight, ctx, want) => {
+    P('b3, your best bet is to', OVER, 80, HI, 'overconfidence', 'finance', 'suggestion off', 'Your best bet is to go a little lower when a finance call feels certain.'),
+    P('it is best to', OVER, 80, HI, 'overconfidence', 'finance', 'suggestion off', 'It is best to go a little lower on finance calls that feel certain.'),
+    P('will most likely', OVER, 80, HI, 'overconfidence', 'finance', 'suggestion off', 'Your next finance call will most likely feel certain, so go a little lower than your gut says.'),
+  ])('idiom twin %s: suggestion left off', (_id, insight, ctx, want) => {
     expect(verdict(insight, ctx)).toBe(want);
   });
 
@@ -1571,6 +1580,67 @@ describe('Coach 1.3.0 — round 3’s confirmation: the four leaks, dropped on b
     P('lower than any other day', 'Your Monday answers score 44, lower than any other day.', 44, HI_DAY, 'pattern', 'overall', 'kept'),
     P('lowest-scoring day', 'Monday is your lowest-scoring day: those answers score 44.', 44, HI_DAY, 'pattern', 'overall', 'kept'),
   ])('the weekday, %s: kept', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The release gate's record audit (2026-12-12): three rules made structural
+// ---------------------------------------------------------------------------
+
+describe('Coach 1.3.0 — the release gate’s record audit: three rules made structural, on both sides', () => {
+  // A. A category card set beside the whole record in words OVERALL_REFERENCE
+  // didn't hold ("your calibration rating", "across all your answers"): kept
+  // by both validators until now. Since D90 a category's number is a score,
+  // so "rating" is always the whole record's. A comparison's direction is
+  // never checked, so a true one drops too.
+  it.each<Row>([
+    P('A1, above your calibration rating', 'Finance scores 70, above your calibration rating.', 70, HI, 'pattern', 'finance'),
+    P('A2, higher than across all your answers', 'Finance scores 70, higher than across all your answers.', 70, HI, 'pattern', 'finance'),
+    P('A1, true as shown', 'Health scores 88, above your calibration rating.', 88, HI),
+    P('A2, true as shown', 'Health scores 88, higher than across all your answers.', 88, HI),
+  ])('A, %s: dropped', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // B. "best" ranks wherever it is (social scores 91 here, health 88), and
+  // the other idioms RANKING_IDIOMS set aside went with it: each can be
+  // followed or preceded by a category that carries a ranking.
+  it.each<Row>([
+    P('B1, your best bet is to lean on health', 'Your best bet is to lean on your health calls: they score 88.', 88, HI_SECOND),
+    P('B2, it is best to lean on health', 'It is best to lean on your health calls: they score 88.', 88, HI_SECOND),
+    P('B3, a personal best, after the score', 'Health scores 88, a personal best.', 88, HI_SECOND),
+    P('B4, a personal best, as what health is', 'Health is a personal best: it scores 88.', 88, HI_SECOND),
+    P('B5, at least', 'At least your health calls hold up: they score 88.', 88, HI_SECOND),
+    P('B6, at most', 'Health comes at most second: it scores 88.', 88, HI_SECOND),
+    P('B7, stays on top of', 'Health stays on top of the pile: it scores 88.', 88, HI_SECOND),
+    P('B8, leading up', 'Health is leading up the table: it scores 88.', 88, HI_SECOND),
+    P('B9, make the most of it', 'Health is where you make the most of it: it scores 88.', 88, HI_SECOND),
+    P('B10, is most likely', 'Health is most likely where your numbers hold up: it scores 88.', 88, HI_SECOND),
+  ])('B, %s: dropped', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // C. "kind", "type" and "sort" of prediction, call or answer are words for
+  // the categories too: a day's describer before one ranks them.
+  it.each<Row>([
+    P('C1, your weakest kind of prediction', 'Mondays are your weakest kind of prediction: those answers score 44.', 44, HI_DAY, 'pattern', 'overall'),
+    P('C2, your shakiest type of call', 'Mondays hold your shakiest type of call: those answers score 44.', 44, HI_DAY, 'pattern', 'overall'),
+    P('C3, the one kind of prediction', 'Health is the one kind of prediction where your numbers line up: it scores 88.', 88, HI),
+    P('C4, all your kinds of calls', 'Of all your kinds of calls, health holds up: it scores 88.', 88, HI),
+    P('C5, every sort of answer', 'Your numbers line up in every sort of answer: health scores 88.', 88, HI),
+  ])('C, %s: dropped', (_id, insight, ctx, want) => {
+    expect(verdict(insight, ctx)).toBe(want);
+  });
+
+  // Twins: one category and its figure, the weekday's own words, the
+  // gate's "at least 20", and "most of the time", the one idiom left.
+  it.each<Row>([
+    P('one category, its score', 'Health scores 88.', 88, HI_SECOND, 'strength', 'health', 'kept'),
+    P('the weakest day', 'Mondays are your weakest day: those answers score 44.', 44, HI_DAY, 'pattern', 'overall', 'kept'),
+    P('at least 20 scored answers', 'Keep logging social calls: at least 20 scored answers unlock its score.', 12, BASE, 'encouragement', 'social', 'kept'),
+    P('most of the time', 'Your health calls come true most of the time: they score 88.', 88, HI, 'strength', 'health', 'kept'),
+  ])('a twin, %s: kept', (_id, insight, ctx, want) => {
     expect(verdict(insight, ctx)).toBe(want);
   });
 });

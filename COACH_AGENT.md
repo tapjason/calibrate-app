@@ -310,33 +310,49 @@ checks **fail closed**: a card the validator is unsure about is dropped (§5.8).
   relationship, dating; hobby, home, private) unless the word is the card's own category's, and
   any "than your <word> calls/predictions/guesses/numbers" whose word isn't (`THAN_YOUR_CALLS`;
   "than your stated numbers" is what was said); (2) a sentence of a card about a category sets it
-  **beside the overall rating**, in either order (`OVERALL_REFERENCE`: overall, your rating,
-  rating of; `OVERALL_COMPARATIVE`: higher, lower, above, below, over, under, more/less/-er than,
-  ahead of, behind, beats, tops, trails, short of, past: "Your overall rating is 82, higher than
-  your health score of 88."; "Health scores 88, and your overall rating is 85." stays); or (3) its words **rank or
+  **beside the whole record** with a comparative word, in either order (`OVERALL_REFERENCE`:
+  overall; "rating" in any use, since a category's number is a score (D90); all, every, each,
+  the whole or the rest of the answers, predictions, calls, forecasts or record after across, over, in,
+  among or throughout; "your whole record", "the whole record". `OVERALL_COMPARATIVE`: higher, lower, above, below,
+  over, under, more/less/-er than, worse than, ahead of, behind, beats, tops, trails, short of, past,
+  outscores, exceeds. "Over all your answers" by itself drops a category card, because "over" is both
+  the reference's preposition and a comparative: "Your
+  overall rating is 82, higher than your health score of 88."; since the release gate's record
+  audit, 2026-12-12, "Finance scores 70, above your calibration rating." and "…higher than
+  across all your answers."; "Health scores 88, and your overall rating is 85." stays, so a bare
+  juxtaposition such as "Health scores 88; your rating is 82." is still kept: dropping on the
+  reference alone would drop the honest twins the tests hold kept); or (3) its words **rank or
   quantify over categories** (`RANKING_WORDS`): a superlative (best, worst, strongest, weakest,
   highest, lowest, top, bottom, sharpest, shakiest, "most" or "least" and a word, "most of" but
   "most of the time", number one, leading, trailing, in the lead), so an ordinal or a negation
   before one too ("second strongest", "isn't your strongest"); "only" or "the one" category; the
   plural of a word for a category (categories, areas, domains…); every/each/all/any/no and a
-  category; any/no/every other, other categories or calls, the others, the rest, everything or
+  category (a word for categories includes, since the release gate's record audit, a kind, type
+  or sort of prediction, call or answer: "Mondays are your weakest kind of prediction" ranks
+  them); any/no/every other, other categories or calls, the others, the rest, everything or
   anything else, nowhere (not "nowhere near"), anywhere else, "than anywhere", everywhere,
   elsewhere, across the board, "than all/any/every/most", every … but, apart from,
   except/besides/outside a category; since round 3, comes first, first/second place, leads (not
   "leads to"), standout, stands out, second to none, unmatched, head and shoulders, a star
   category or "your star", premier, pick of the bunch, shines most, runner-up, close behind, out
-  ahead. Idioms are set aside first, each only in a form no category can follow
-  (`RANKING_IDIOMS`: "a personal best", "do your best to", "your best guess, shot or judgement"
-  after go with, use, give, make, take, trust or follow, "your best bet is to", at least, at
-  best, "it's best to", "as best you can", "in the worst case", "stay/keep on top of", "make the
-  most of it/this/that/them", "will/is most likely" not before "to", most of the time; not
-  "your best bet is health", "your personal best", "for the most part", "make the most of
-  health"), and in a sentence about a day with no category, the day's own words (weakest, worst,
-  trickiest…) unless a word for categories follows ("your weakest category", "lowest-scoring
-  category"), which the Days rule holds, so "Mondays are your weakest day", "worst day" and "lower than any other
-  day" stay; a category or "any category" in that sentence drops it. In the message, the card
-  drops; in the suggestion alone, the suggestion is left off. The prompt asks for one category
-  per insight, no comparison with another or the overall rating, and no ranking.
+  ahead. **"best" ranks wherever it is** (the release gate's record audit, 2026-12-12): the
+  idioms once set aside "in a form no category can follow" let one carry a ranking anyway
+  ("Your best bet is to lean on your health calls: they score 88.", "It is best to lean on
+  health", "Health scores 88, a personal best."), so they went, with every other idiom a
+  category can follow or precede: do your best to, your best guess, shot or judgement, your
+  best bet is to, it's best to, as best you can, a personal best, at best, at worst, at least,
+  at most, in the worst case, stay or keep on top of, top up, top of mind, the bottom line,
+  leading to, up or into, make the most of it, this, that or them, "will" or "is most likely".
+  Advice in those words loses its suggestion ("Do your best to go a little lower…"); "at least
+  20 scored answers" still passes ("least" reads only before a word). The one idiom set aside
+  is "most of the time" (`RANKING_IDIOMS`), whose words are fixed. In a sentence about a day
+  with no category, the day's own words (weakest, worst, trickiest…) are set aside too, unless
+  a word for categories follows ("your weakest category", "lowest-scoring category", "your
+  weakest kind of prediction"), which the Days rule holds, so "Mondays are your weakest day",
+  "worst day" and "lower than any other day" stay; a category or "any category" in that
+  sentence drops it. In the message, the card drops; in the suggestion alone, the suggestion
+  is left off. The prompt asks for one category per insight, no comparison with another, the
+  rating or all your answers, no ranking, never "best", and a day called a day.
 - **No badge, tier or rank words** (the context has no badge). Whole words, any case: Oracle,
   Forecaster, Tracker, Guesser; Bronze, Silver, Gold, Platinum and "golden" anywhere ("the gold
   standard" reads as the tier); "medal", "medalist", "badge", "tier" in any form, "trophy",
@@ -517,13 +533,15 @@ below its threshold"; a weekday card citing `weakest_day_score` with the day in 
 when that score is in the data and only as its weakest (trickiest, shakiest, lowest, hardest,
 furthest off), never a part of the week, a time of day, a month or a season; change and time
 words only for a category whose drift is in the data, said its way; the lean and comparison rules of §5.1, never the gap
-written; the word for each number beside it, never a count as how many happened, a drift by its
+written; the word for each number beside it ("score" for a category's 0-100 number, "your overall rating" for the whole record's, never "rating" for a category's, which the validators read as the whole record), never a count as how many happened, a drift by its
 size with its way ("slipped 6 points"); figures copied exactly as given, a rate as a whole
 percent (0.48 is 48%), the evidence exactly as in the data; plain words (most of §5.1's list,
 plus "hit rate", "calibrate worst", "least calibrated", "resolved" as a noun); one category per sentence,
 "your overall rating" in a sentence naming one, no ranking of categories and nothing about one
 without a figure (R12), one category per insight and no comparison with another or the overall
-rating (R12, round 3), for `no_lean` said beside happened only with "no clear lean" (round 3,
+rating (R12, round 3); since the release gate's record audit, no comparison with the rating or
+all your answers in any words, never "best" ("your best bet", "a personal best"), and the
+weekday called a day, never a kind, type or sort of prediction; for `no_lean` said beside happened only with "no clear lean" (round 3,
 item 5), the `category` as the card's heading; §5.3's
 choosing and writing, with `PROMPT_EXAMPLE_MESSAGE`, `PROMPT_EXAMPLE_STRENGTH`,
 `PROMPT_EXAMPLE_WEEKDAY`, `PROMPT_EXAMPLE_SUGGESTION` (too sure) and
@@ -560,8 +578,14 @@ the weekday's own words kept, item 5's two `no_lean` cards, and round 2's rankin
 two-category comparisons ("better than finance", "more accurate than finance"), "higher than your
 overall rating" and the weekday card beside a category ranking moved from kept to dropped (in
 the lockstep's KEEP, "below your overall rating", "two categories in two clauses", "stands out"
-and "Work is your strongest category" moved to DROP, their twins reworded). Server-only: `contract.test.ts`
-(`read` in `parseContext`, `withoutUngatedPatterns`, N-4 on and off), `plusGate.test.ts` (in
+and "Work is your strongest category" moved to DROP, their twins reworded); since the release
+gate's record audit (2026-12-12), its three leaks (a category beside "your calibration rating"
+or "across all your answers", "best" in an idiom, "your weakest kind of prediction") and the
+other idioms that went with "best", all dropped, the effort idioms' suggestions ("do your best
+to", "your best guess", "your best bet is to", "it is best to", "will most likely") moved from
+kept to left off, and the lockstep's "personal best" moved to DROP beside a "personal opinion"
+twin. Server-only: `contract.test.ts` (`read` in `parseContext`, `withoutUngatedPatterns`, N-4
+on and off, the release gate's sentences on the server alone), `plusGate.test.ts` (in
 `supabase/functions/coach/`). Both sides besides the lockstep: `coachRounding.test.ts`,
 `coachThresholds.test.ts` (the gate's copies, and the shared word lists and code blocks compared
 text for text). Client-only: `coachValidate.test.ts`, `coach.test.ts`, `coachContext.test.ts`
@@ -579,7 +603,7 @@ text for text). Client-only: `coachValidate.test.ts`, `coach.test.ts`, `coachCon
 | Read (1.3.0) | The audit's ten read cases; the match phrasings on `mixed` and `no_lean`; a strength on each; N-4 on an old-shape context | Per §5.1's read; N-4 server only |
 | No single lean (1.3.0, S1) | The audit's twelve `mixed`/`no_lean` sentences (adv.js c1–c12); each shape on each read; said beside happened and "no clear lean" on `mixed`; a word added to a shape; suggestions; the same sentences on a lean and a `close` entry; N-4's shapes; round 3's item 5 ("Social scores 82, with no clear lean."; said beside happened 8 points apart with "no clear lean", and without it) and its twelve cards | Dropped; shapes kept per read; suggestion left off; lean and `close` as before; item 5's two kept on `no_lean` only, the bare figures dropped; eleven of the twelve kept |
 | Change, days, times (1.3.0) | Rounds 1–3's adversarial sentences; S2's seven (on a roll, picked up, more accurate than they were, made real progress, once shaky, settled down, cooled off) and their inflections; round 2's seventeen idioms (turned a corner…) and five praise words (on point…); the audit's round 3 ten idioms (blossomed…) and six praise words (excellent…); a cleared drift said its way; the citable weakest day; "this week", "making progress"; "You may be…" | Dropped; honest twins kept (round 2's six again, h3 aside); over-drops pinned |
-| One category per card, rankings (1.3.0, R12) | The report's four ("Health is your strongest category" below work, "higher than any other", "every category but", "the only category"); one sentence per detector word; round 2's twins (a single highest or lowest claim the context seemed to prove); round 3's 29 kept-and-false (ordinals, a negated superlative, "do your best forecasting", "your best guesses", two-category and overall-rating comparisons, 21 wordings) and the 5 true ones; contexts built from predictions where an added category or Furthest off makes the ranking false; the weekday's own words; ranking or second-category suggestions; idioms about effort; N-4's unread entry | Every ranking, two-category card and overall-rating comparison dropped, on both sides, N-4 on or off; suggestion left off; the weekday's own words and effort idioms kept; one-category twins kept |
+| One category per card, rankings (1.3.0, R12) | The report's four ("Health is your strongest category" below work, "higher than any other", "every category but", "the only category"); one sentence per detector word; round 2's twins (a single highest or lowest claim the context seemed to prove); round 3's 29 kept-and-false (ordinals, a negated superlative, "do your best forecasting", "your best guesses", two-category and overall-rating comparisons, 21 wordings) and the 5 true ones; contexts built from predictions where an added category or Furthest off makes the ranking false; the weekday's own words; ranking or second-category suggestions; idioms about effort; N-4's unread entry; the release gate's leaks ("above your calibration rating", "higher than across all your answers", "your best bet is to lean on health", "a personal best", "your weakest kind of prediction") and the idioms that went with "best" | Every ranking, two-category card and comparison with the whole record dropped, on both sides, N-4 on or off; suggestion left off, an effort idiom's too; the weekday's own words, "at least 20 scored answers" and "most of the time" kept; a category beside the rating with no comparative word kept; one-category twins kept |
 | Luck gate (1.3.0) | Ungated drifts and weekdays cited; each side of the squared line; the server's filter | Dropped or removed; past the gate kept |
 | Kinds, drifts, rounding | Counts as happened, units, drift direction, negations, levels, number-free trends; off-by-one wholes, decimals not held, 0.575 | Per §5.1 |
 | Heading | Category card about the weekday, record or another category | Relabelled once, or dropped |

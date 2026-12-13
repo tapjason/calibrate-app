@@ -624,7 +624,10 @@ const KEEP: Fixture[] = [
 
   // --- Item 5: idioms that hold a category's word ---
   { name: '"keep up the good work" in a finance card', insight: over('Finance runs overconfident at 80%. Keep up the good work!') },
-  { name: '"personal best" in a finance card', insight: over('Finance runs overconfident at 80%. Calibration is not about a personal best.') },
+  // '"personal best" in a finance card' was here until the release gate's
+  // record audit (2026-12-12): "best" ranks wherever it is (DROP). "personal"
+  // as an idiom still names no category:
+  { name: '"personal opinion" in a finance card', insight: over('Finance runs overconfident at 80%. That is the numbers, not a personal opinion.') },
   {
     name: '"not financial advice" in a work card',
     insight: { type: 'strength', category: 'work', message: 'Work is well calibrated, with a score of 88. Not financial advice.', evidence: 88 },
@@ -1096,6 +1099,13 @@ const DROP: Fixture[] = [
     name: `1.3.0 round 3, moved from KEEP: "${message}"`,
     insight: { type: 'strength', category: 'work', message, evidence: 88 },
   })),
+  // The release gate's record audit (2026-12-12): "best" ranks wherever it
+  // is, "a personal best" included ("Health scores 88, a personal best."
+  // claims a best the context can't show). Its KEEP twin is "a personal opinion".
+  {
+    name: '1.3.0 release gate, moved from KEEP: "personal best" in a finance card',
+    insight: over('Finance runs overconfident at 80%. Calibration is not about a personal best.'),
+  },
 
   // --- 1.3.0 (round 3 ruling 1): a strength about a category whose read is no_lean ---
   // These were KEEP fixtures typed as strengths; KEEP now holds them as patterns.

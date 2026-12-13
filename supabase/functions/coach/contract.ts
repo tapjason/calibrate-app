@@ -128,6 +128,13 @@
 //     `no_lean` category, what was said beside what happened is kept 5
 //     points apart or more where the message says "no clear lean" too, as
 //     the chart's title does (round 3, the audit's item 5).
+//   - 1.3.0, the release gate's record audit (2026-12-12), in the shared
+//     block: "best" ranks wherever it is, and RANKING_IDIOMS keeps only
+//     "most of the time"; the whole record is any "rating", "overall" or
+//     "across all your answers", so "Finance scores 70, above your
+//     calibration rating." drops; a kind, type or sort of prediction, call
+//     or answer is a word for the categories ("your weakest kind of
+//     prediction").
 
 export const MIN_N_OVERALL = 20;
 // The app's MIN_N_CATEGORY (src/types), 20 since roadmap D46 (step 157).
@@ -2434,8 +2441,12 @@ function saysOnlyAFigure(message: string, reads: ReadonlyMap<string, 'mixed' | '
 
 /** Any built-in category's word, as CATEGORY_WORDS reads them. */
 const RANK_CATEGORY = String.raw`(?:work|health|finance|finances|financial|money|social|personal)`;
-/** What a claim over several categories counts: "every category", "all your areas". */
-const RANK_GROUP = String.raw`(?:categor(?:y|ies)|areas?|domains?|fields?|topics?|subjects?)`;
+/**
+ * What a claim over several categories counts: "every category", "all your
+ * areas"; since the release gate's record audit (2026-12-12), a kind, type or
+ * sort of prediction, call or answer too ("your weakest kind of prediction").
+ */
+const RANK_GROUP = String.raw`(?:categor(?:y|ies)|areas?|domains?|fields?|topics?|subjects?|(?:kinds?|types?|sorts?)\s+of\s+(?:predictions?|calls?|answers?))`;
 
 /**
  * Words that rank the categories or speak of several (R12), read on the scan
@@ -2480,32 +2491,41 @@ export const RANKING_WORDS = new RegExp(
 
 /**
  * Idioms that hold one of those words but rank nothing, set aside before
- * RANKING_WORDS is read, each only in a form no category can follow (round 3's
- * confirmation): "a personal best" (one result, not "your personal best"),
- * "do your best to…" (effort; not "you do your best forecasting in health"),
- * "your best guess", "shot" or "judgement" as what to go with, use, give,
- * make, take, trust or follow (not "your best guesses are in health"), "your
- * best bet is to…" (not "your best bet is health"), "at least 20 scored
- * answers", "at best", "at worst", "at most", "it's best to…", "as best you
- * can", "in the worst case", "stay" or "keep on top of", "top up", "top of
- * mind", "the bottom line", "leading to", "make the most of it", "this",
- * "that" or "them" (not "make the most of health"), "will" or "is most
- * likely" not before "to" (not "the most likely to come true"), "most of the
- * time". "For the most part" is no longer one ("for the most part, health is
- * where you match").
+ * RANKING_WORDS is read: only "most of the time", whose words are fixed (no
+ * category can stand in it) and which says how often, never a best or a
+ * rank. Until the release gate's record audit (2026-12-12) the list held
+ * idioms set aside in a form no category could follow, and a category
+ * carried a ranking past them anyway ("Your best bet is to lean on your
+ * health calls", "It is best to lean on health", "Health scores 88, a
+ * personal best."). So "best" ranks wherever it is, and every idiom a
+ * category can follow or precede went with them: do your best to, your best
+ * guess, shot or judgement, your best bet is to, it's best to, as best you
+ * can, a personal best, at best, at worst, at least, at most, in the worst
+ * case, stay or keep on top of, top up, top of mind, the bottom line,
+ * leading to, up or into, make the most of it, this, that or them, and "will"
+ * or "is most likely". Advice in those words ("Do your best to go a little
+ * lower") loses its suggestion; "at least 20 scored answers" still passes,
+ * since RANKING_WORDS reads "least" only before a word.
  */
-export const RANKING_IDIOMS =
-  /\ba\s+personal\s+best\b|\b(?:do|does|did|doing|try|tries|tried|trying)\s+your\s+best\s+to\b|\b(?:go(?:es|ing)?\s+with|use|using|give(?:\s+it)?|giving(?:\s+it)?|make|making|take|taking|trust|trusting|follow|following)\s+your\s+best\s+(?:guess|shot|judg(?:e)?ment)\b|\byour\s+best\s+bet\s+is\s+to\b|\bat\s+(?:best|worst|least|most)\b|\b(?:it's|it\s+is|it'd\s+be|it\s+would\s+be)\s+best\s+to\b|\bas\s+best\s+you\s+can\b|\bin\s+(?:the|a)\s+worst[\s-]+case\b|\b(?:stay|stays|stayed|staying|keep|keeps|kept|keeping)\s+on\s+top\s+of\b|\btop\s+up\b|\btop\s+of\s+mind\b|\bbottom\s+line\b|\bleading\s+(?:to|up|into)\b|\bmake\s+the\s+most\s+of\s+(?:it|this|that|them)\b|\b(?:will|would|could|might|is|are|was|were|it's|you're|they're|you'll|they'll|it'll)\s+most\s+likely\b(?!\s+to\b)|\bmost\s+of\s+the\s+time\b/;
+export const RANKING_IDIOMS = /\bmost\s+of\s+the\s+time\b/;
 
 /**
- * A category set beside the overall rating (round 3): in a card about a
- * category, a sentence holding one of OVERALL_REFERENCE and one of
- * OVERALL_COMPARATIVE, in either order ("Finance scores 70, above your overall
- * rating of 82.", "Your overall rating is 82, higher than your health score
- * of 88.", both false). Its direction is never checked, so it is never kept.
- * "Health scores 88, and your overall rating is 82." compares nothing.
+ * A category set beside the whole record (round 3; the release gate's record
+ * audit): in a card about a category, a sentence holding one of
+ * OVERALL_REFERENCE and one of OVERALL_COMPARATIVE, in either order ("Finance
+ * scores 70, above your overall rating of 82.", "Your overall rating is 82,
+ * higher than your health score of 88.", both false). Its direction is never
+ * checked, so it is never kept. The reference is any word for the whole
+ * record: "overall"; "rating" in any use, since a category's number is a
+ * score (D90), so "above your calibration rating" is the record's; all,
+ * every, each, the whole or the rest of the answers, predictions, calls or
+ * record after across, over, in, among or throughout ("higher than across
+ * all your answers"); "your whole record". "Health scores 88, and your
+ * overall rating is 82." compares nothing and stays: the reference alone
+ * would drop it, and the honest twins the tests hold kept with it.
  */
-export const OVERALL_REFERENCE = /\b(?:overall|your\s+rating|rating\s+of)\b/;
+export const OVERALL_REFERENCE =
+  /\b(?:overall|ratings?)\b|\b(?:across|over|in|among|throughout)\s+(?:all|every|each|the\s+whole|the\s+rest)\s+(?:of\s+)?(?:\d[\d,]*\s+(?:of\s+)?)?(?:(?:your|the|my|these|those)\s+)*(?:(?:other|scored|answered)\s+)?(?:answers?|predictions?|calls?|forecasts?|record)\b|\b(?:your|the)\s+whole\s+record\b/;
 /** The comparative words: higher, lower, above, below, over, under, ahead of, behind, beats, tops, trails, short of, past, outscores, exceeds, and an "-er" word, "worse", "more" or "less" (and a word) before "than". */
 export const OVERALL_COMPARATIVE =
   /\b(?:higher|lower|above|below|over|under|ahead\s+of|behind|beat(?:s|ing|en)?|tops?|topped|topping|trail(?:s|ed|ing)?|short\s+of|past|outscor(?:e|es|ed|ing)|exceed(?:s|ed|ing)?|(?:[a-z]+er|worse|more|less|(?:more|less)\s+[a-z]+)\s+than)\b/;
@@ -2563,7 +2583,7 @@ function rankingText(scan: string, cased: string, mentions: readonly Mention[]):
  * 2 and 3): it is about two or more (`about`: its final label and every
  * category its words name, the suggestion's included, with OTHER_CATEGORY_WORDS
  * here too), it compares other calls ("than your job calls", THAN_YOUR_CALLS),
- * a sentence sets its category beside the overall rating in either order
+ * a sentence sets its category beside the whole record in either order
  * (OVERALL_REFERENCE and OVERALL_COMPARATIVE), or its words rank the
  * categories or speak of several (RANKING_WORDS, read on rankingText). None of
  * it is ever backed, whatever the context holds: a comparison's direction is
@@ -3090,6 +3110,7 @@ export const SYSTEM_PROMPT = [
   `or ${WEEKDAY_ANSWERS_KIND}, and names the day in words: "${PROMPT_EXAMPLE_WEEKDAY}"`,
   `- Name a day only when ${WEEKDAY_SCORE_KIND} is in the data, only that day, and only as its weakest,`,
   'trickiest, shakiest, lowest, hardest or furthest off, never as its best, strongest or easiest.',
+  'Call it a day ("your trickiest day"), never a kind, type or sort of prediction.',
   'Never name a part of the week ("weekday", "weekend", "midweek"), a time of day, a month or a season.',
   '- Say that something changed, improved, slipped, is getting better or is trending, or speak of a',
   'time ("lately", "recent", "these days", "used to", "now", "still", "started", "this week"), only',
@@ -3111,8 +3132,8 @@ export const SYSTEM_PROMPT = [
   "- Give a category's mean_stated_confidence and its actual_rate in the same insight only in an",
   'overconfidence or underconfidence card, when the two are less than 5 points apart, or when its read',
   'is "no_lean" and the card also says "no clear lean"; never when its read is "mixed".',
-  '- Put the word for what each number is right beside it: "score" or "rating" for a 0-100',
-  'score, "points" for a drift, "answers" for a count, "said" or "stated" for',
+  '- Put the word for what each number is right beside it: "score" for a category\'s 0-100 number,',
+  '"your overall rating" for the whole record\'s, "points" for a drift, "answers" for a count, "said" or "stated" for',
   'mean_stated_confidence, "happened" or "came true" for actual_rate. Never call a count a score.',
   '- Plain words, never the data\'s: never write "actual rate", "hit rate", "mean stated confidence",',
   '"total resolved", "direction", "provisional", "threshold", "evidence", "the data", "calibrate',
@@ -3133,6 +3154,8 @@ export const SYSTEM_PROMPT = [
   '- One category per insight: never name two, never compare one with another or with the overall',
   'rating ("above your overall rating", "higher than"), and never call one the best, strongest,',
   'weakest or a standout.',
+  '- Never compare a category with your rating or with all your answers, in any words.',
+  '- Never write "best", not even "your best bet", "it is best to" or "a personal best".',
   '- Only when nothing past the thresholds can be cited, return an "encouragement" to keep logging that cites',
   `only a count (total_resolved or a category's resolved). To mention a threshold, write it as`,
   `"at ${MIN_N_CATEGORY} scored answers".`,
