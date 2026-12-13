@@ -47,6 +47,7 @@ campaign links are paused at his word (#66).
 | 70 | "I also don’t think the streak should be a setting under notifications." (12-12) | Built (7121294), on Appearance; its place still his call | He asked (12-12): "Do you think streak and daily goal should be under appearance or something else? I’m wondering if we need another category of settings … for app feature settings?" The main session’s answer: stay on Appearance under a "Today" header for now; a category of its own once there are two or three such switches. |
 | 71 | You page: "On, System, Passcode on … should be aligned right so they are against the right arrow please." (12-12, his screenshot) | Fixed (7121294); passed on the development build, 12-12 | A bug on the iPhone only: the value did not fill its space. Web showed it right. Ships in the next build. |
 | 72 | "I’m confused what the purpose of the lock is in the first place. If it is an emphasis on privacy, do other apps have the same?" (12-12) | Answered in the session; open | Optional, off by default (D64). Whether it stays, now that iOS can lock any app from the Home Screen, is his call. |
+| 73 | "In the future we want streaks to be a core part of the app logic, not a supplementary display setting." (12-12) | Open; direction for 1.4.0 or later | Today the streak is derived on read, can be hidden (D59) and gates nothing. Making it core is a `/design` question (what it would drive, and what happens to the hide switch, which then stops being a display setting). Its place on Appearance under "Today" is for 1.3.0 only. |
 
 ## Shipped
 
@@ -94,7 +95,7 @@ deleting the RevenueCat customer resets it).
 4. **1.2.1** (billing wording, Device ID in the privacy manifest, the app preview #67): built (26), never submitted; folded into 1.3.0 at his word, 12-12.
 5. **The campaign** (#63): paused at his word, 12-09 (#66).
 6. **1.3.0** (built and reviewed, 12-12): leans read range by range, the So far line, the digest that announces the week and the Your week row, What leaves this phone, Rate Fairly Sure. The Coach ships as it is (his call, 12-12).
-7. **1.4.0:** first the Coach's redesign (the app writes the words, the model only chooses), then the rest of the Coach work (#49, #50, #52), then the tab question (#5, #21).
+7. **1.4.0:** first the Coach's redesign (the app writes the words, the model only chooses), then the rest of the Coach work (#49, #50, #52), then the tab question (#5, #21); streaks as part of the app's logic (#73).
 
 ## Change log
 
