@@ -5,7 +5,28 @@ Batch C (every build), D (what changed), the runbook and E (each release), A and
 A box is ticked only when the owner reports it. Past results and retired sections cited elsewhere (C2, the old
 D5–D9 steps) are in git history; results also in `docs/design/OWNER_NOTES.md`.
 
-## Latest: 1.2.1 (26)
+## Latest: 1.3.0 (27)
+
+TestFlight, from 9dc7231, installed over the earlier app. His report of 2026-12-12 (checks 1 to 4 of the
+session's list; 5 to 13 not reported yet):
+
+- [x] The "What changed" sheet on updating: pass (12-12). His note: "the paragraph should be more organized,
+  right now it just looks like a flood of text."
+- [x] You says "Fairly Sure 1.3.0": pass (12-12).
+- [x] The digest arrives at its set time (12-12). With no scored answer in the week it was the plain digest
+  ("3 predictions are open."), and its tap opened the app on Today, as designed. After he answered an open
+  prediction early, the next digest's tap opened Share on This week (his screenshot, 19:51: "1 scored", "You
+  said 80–100% once. It happened."). The Privacy row read "Passcode on" at 19:42; he did not say whether
+  Unlock came first.
+- [ ] The "Your week" row on Today and its tap: not reported (his streak row was off).
+- [ ] The digest's tap with Share open on Card; from a cold start; with the lock on (the words and Unlock
+  first); previews hidden.
+- [ ] What leaves this phone, signed in and out; Rate Fairly Sure; Share as text; the largest text; VoiceOver
+  on the row.
+- **A bug he found** (screenshot, 19:42, dark): on You, the values "On", "System" and "Passcode on" are not
+  against the chevron. Fix under way for the next build.
+
+## Earlier: 1.2.1 (26)
 
 **Approved, 2026-12-10** (his report: "Approved phone checks"; no per-check detail). Asked of this build: Batch
 C; D2 with an interrupted purchase ("If Apple charged you, tap Restore purchases."), a restore while offline
