@@ -24,7 +24,8 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   native or migration change since 27). It adds what his phone report on build 27 asked for (7121294, 8584344):
   a You row's value against the chevron, the "What changed" sheet as a lead line, three points and two short
   lines, "Streak and daily goal" on You → Appearance under a "Today" heading. The gate's reviewers have not
-  read those four changes; he built on that footing. Not uploaded yet (`eas submit … --id 126d4b59-…` is his).
+  read those four changes; he built on that footing. **Uploaded to App Store Connect by him the same evening** (processing for TestFlight; not added for
+  review, so no `submitted-1.3.0` tag yet). Nothing has run from build 28 yet.
   EAS says 97% of the plan's build credits are used this period: further builds are charged.
 - **The recording to attach is v2:** `screenshots/store/preview/fairly-sure-review-1.3.0-v2.mp4` (37.8 s; v1
   without the "What changed" sheet, whose text changed; 12 cuts, each between identical still frames; rebuild

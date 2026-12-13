@@ -31,6 +31,13 @@ session's list; 5 to 13 not reported yet):
   whether it belongs there or in a new category of feature settings. None of this is in a TestFlight build
   yet.
 
+**Build 28** (from 8584344, uploaded 2026-12-12) replaces 27 and is the one to check and submit. Still open on
+it: the unticked boxes above; the three fixes in the real build (values against the arrows on You; the streak
+switch under "Today" on Appearance and gone from Notifications); D13 (data, settings and Plus kept over 27);
+D8 (icon to Today three times; signed in and offline, his own Today in about 2 s); D1 (a due-day reminder on
+time, its tap opens the question); D11 (Save Image is a crisp picture); D7 once `coach` is deployed; Batch C
+last, since deleting the app ends the update checks.
+
 ## Earlier: 1.2.1 (26)
 
 **Approved, 2026-12-10** (his report: "Approved phone checks"; no per-check detail). Asked of this build: Batch
