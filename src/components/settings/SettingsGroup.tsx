@@ -1,6 +1,7 @@
 import { Children, isValidElement, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { colors, radius, space, type } from '@/constants/theme';
 
 /** Where a separator starts: under the label of a row with a leading icon. */
@@ -75,5 +76,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   separator: { backgroundColor: colors.hairline, height: StyleSheet.hairlineWidth },
-  footer: { ...type.footnote, color: colors.textSecondary, paddingHorizontal: space.lg },
+  // `lastLineSlack`, as in SettingsRow: horizontal padding only, so the
+  // bottom edge is the slack's.
+  footer: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, paddingHorizontal: space.lg },
 });

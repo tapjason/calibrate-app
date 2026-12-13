@@ -8,11 +8,12 @@
 // library registers its own (as weekCardRoutes.test.tsx does).
 import 'react-native-reanimated';
 import { openBrowserAsync } from 'expo-web-browser';
-import { Platform, Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 import { router, Stack, Tabs } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { render } from '@testing-library/react-native';
 
+import { LAST_LINE_SLACK } from '@/components/ui/lastLineSlack';
 import { PRIVACY_NOTICE_VERSION, PRIVACY_POLICY_URL } from '@/constants/app';
 import { __resetAgeStoreForTests, useAgeStore } from '@/store/ageStore';
 import { useAuthStore } from '@/store/authStore';
@@ -327,6 +328,27 @@ describe('the notice: at the largest text', () => {
       'privacy-notice-policy',
       'privacy-notice-ok',
     ]);
+    // Closed here, so its acknowledgement lands in this test's record.
+    view.unmount();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+  });
+
+  // The title and every paragraph and point carry the last-line slack, so at
+  // any text size iOS draws each one's last line (lastLineSlack.ts; How
+  // scoring works lost one in 1.3.0). Drawn whole is seen only on a device.
+  it('gives the title and every paragraph the last-line slack, each whole', async () => {
+    __setPersistenceForTests(memoryRecord(UPDATING).persistence);
+    const view = render(<PrivacyNoticeSheet onClose={jest.fn()} />);
+    const notice = privacyNoticeFor()!;
+    type Instance = ReturnType<typeof screen.getByTestId>;
+    const body = screen.getByTestId('privacy-notice-body').findAll((n: Instance) => n.type === 'Text');
+    const words = body.map((t: Instance) => t.props.children).filter((w: unknown) => w !== '•');
+    expect(words).toEqual([notice.lead, ...notice.points, ...notice.after]);
+    for (const text of [screen.getByTestId('privacy-notice-title'), ...body]) {
+      expect(StyleSheet.flatten(text.props.style).paddingBottom).toBe(LAST_LINE_SLACK);
+    }
     // Closed here, so its acknowledgement lands in this test's record.
     view.unmount();
     await act(async () => {

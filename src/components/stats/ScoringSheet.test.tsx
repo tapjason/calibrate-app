@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
+import { LAST_LINE_SLACK } from '@/components/ui/lastLineSlack';
 import { colors, space } from '@/constants/theme';
 
 import { ScoringSheet } from './ScoringSheet';
@@ -45,6 +46,21 @@ describe('ScoringSheet', () => {
     // A later layout pass doesn't pull the reader back.
     layOut(900);
     expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  // The person's own lines above the explainer carry the last-line slack too
+  // (lastLineSlack.ts; the explainer's own texts are held in its test).
+  it('gives the rating lines the last-line slack, each line whole', () => {
+    const lines = ['Your rating is 86 out of 100.', 'On average you’re about 14 points off what happened.'];
+    render(<ScoringSheet onClose={jest.fn()} ratingLines={lines} />);
+    type Instance = ReturnType<typeof screen.getByTestId>;
+    const within = screen
+      .getByTestId('scoring-rating-line')
+      .findAll((node: Instance) => node.type === 'Text');
+    expect(within.map((t: Instance) => t.props.children)).toEqual(['Your rating', ...lines]);
+    for (const text of within) {
+      expect(StyleSheet.flatten(text.props.style).paddingBottom).toBe(LAST_LINE_SLACK);
+    }
   });
 
   it('stays at the top otherwise', () => {

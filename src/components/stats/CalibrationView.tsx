@@ -28,6 +28,7 @@ import { FoldToggle } from '@/components/ui/FoldToggle';
 import { Icon } from '@/components/ui/Icon';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { holdRanges } from '@/components/ui/holdRanges';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { colors, space, tabularNums, type } from '@/constants/theme';
 import type { BrierEdge, CategoryMiss, WeekChange } from '@/store/statsStore';
 import { categoryTitle, useCategoryStore } from '@/store/categoryStore';
@@ -607,6 +608,9 @@ export function CalibrationView({
  */
 const LINK_SLOP = space.sm;
 
+// Every text style but the hero numeral's carries `lastLineSlack`: down this
+// long page, iOS could leave a paragraph's last line undrawn (How scoring
+// works, 1.3.0). The numeral is one line at the page's top.
 const styles = StyleSheet.create({
   wrap: { padding: 16 },
   // The furthest-off line is the whole row, with its chevron (D76); 44pt at
@@ -618,34 +622,34 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
     minHeight: 44,
   },
-  pattern: { ...type.subhead, color: colors.textPrimary, flex: 1 },
-  patternDetail: { ...type.subhead, color: colors.textSecondary, marginBottom: space.sm },
+  pattern: { ...type.subhead, ...lastLineSlack, color: colors.textPrimary, flex: 1 },
+  patternDetail: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary, marginBottom: space.sm },
   // Left-aligned with the chart and the rows below it (roadmap D33).
   summary: { alignItems: 'stretch', marginBottom: space.xxxl },
   // The hero numeral is always ink; colour belongs to direction, not to
   // good/bad (DESIGN_SYSTEM §2.4). Readout size: the chart is this screen's hero.
   rating: { ...type.readout, ...tabularNums, color: colors.textPrimary },
-  ratingLabel: { ...type.subhead, color: colors.textSecondary, flexShrink: 1 },
+  ratingLabel: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary, flexShrink: 1 },
   ratingGroup: { alignItems: 'baseline', flexDirection: 'row', gap: space.md },
-  subtle: { ...type.footnote, color: colors.textSecondary, marginTop: space.xs },
+  subtle: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, marginTop: space.xs },
   // What the number means leads the lines under the rating (D68): a step up
   // and in ink. Scales freely with Dynamic Type, as `subtle` and the chart's
   // subtitle (also `subhead`) do.
-  lead: { ...type.subhead, color: colors.textPrimary, marginTop: space.md },
+  lead: { ...type.subhead, ...lastLineSlack, color: colors.textPrimary, marginTop: space.md },
   // The first line of a group under the rating (D68): within a group 4, between 12.
   groupStart: { marginTop: space.md },
   sectionGap: { marginTop: space.xl },
   // A fold's place under the line before it (FoldToggle holds its look).
   foldGap: { marginTop: space.md },
   // Apart from the chart's key above it, which it otherwise read as a line of.
-  empty: { ...type.subhead, color: colors.textSecondary, marginTop: space.md },
+  empty: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary, marginTop: space.md },
   // The calibrating line (owner's note #2): `empty`'s words, set under the
   // summary, whose own margin already parts them.
-  later: { ...type.subhead, color: colors.textSecondary },
+  later: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary },
   // Open, the fold keeps the summary's gap before the chart's title.
   earlyOpen: { marginBottom: space.xxxl },
-  chartTitle: { ...type.title3, color: colors.textPrimary, marginBottom: space.xs },
-  chartSubtitle: { ...type.subhead, color: colors.textSecondary, marginBottom: space.md },
+  chartTitle: { ...type.title3, ...lastLineSlack, color: colors.textPrimary, marginBottom: space.xs },
+  chartSubtitle: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary, marginBottom: space.md },
   tableToggle: {
     alignItems: 'center',
     alignSelf: 'flex-start',
@@ -673,8 +677,8 @@ const styles = StyleSheet.create({
   // A link that opens a sheet: ink, regular weight beside its chevron, so it
   // isn't the fold heading's bold. Both shrink before their chevron does, so
   // large text wraps the words and keeps the chevron on the row.
-  linkText: { ...type.subhead, color: colors.actionText, flexShrink: 1 },
-  tableToggleText: { ...type.subhead, color: colors.actionText, fontWeight: '600', flexShrink: 1 },
+  linkText: { ...type.subhead, ...lastLineSlack, color: colors.actionText, flexShrink: 1 },
+  tableToggleText: { ...type.subhead, ...lastLineSlack, color: colors.actionText, fontWeight: '600', flexShrink: 1 },
   bucket: {
     borderBottomColor: colors.hairline,
     borderBottomWidth: 1,
@@ -686,10 +690,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  bucketExpected: { ...type.caption, fontWeight: '400', color: colors.textSecondary },
-  bucketLabel: { ...type.footnote, fontWeight: '500', color: colors.textPrimary, width: 64 },
-  bucketDetail: { ...type.footnote, flex: 1, color: colors.textSecondary },
-  bucketCount: { ...type.caption, ...tabularNums, color: colors.textTertiary, width: 40, textAlign: 'right' },
+  bucketExpected: { ...type.caption, ...lastLineSlack, fontWeight: '400', color: colors.textSecondary },
+  bucketLabel: { ...type.footnote, ...lastLineSlack, fontWeight: '500', color: colors.textPrimary, width: 64 },
+  bucketDetail: { ...type.footnote, ...lastLineSlack, flex: 1, color: colors.textSecondary },
+  bucketCount: {
+    ...type.caption,
+    ...tabularNums,
+    ...lastLineSlack,
+    color: colors.textTertiary,
+    width: 40,
+    textAlign: 'right',
+  },
 });
 
 /**

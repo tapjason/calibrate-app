@@ -7,6 +7,7 @@ import { monthsOnFileWords } from '@/components/stats/wholeMonthsSince';
 import { Button } from '@/components/ui/Button';
 import { FOLD_HIT_SLOP, FoldToggle } from '@/components/ui/FoldToggle';
 import { holdRanges } from '@/components/ui/holdRanges';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { colors, space, type } from '@/constants/theme';
 import { useAgeStore } from '@/store/ageStore';
 import { useEntitlementStore } from '@/store/entitlementStore';
@@ -452,9 +453,11 @@ function formatMonth(period: string): string {
 
 const styles = StyleSheet.create({
   wrap: { gap: 12, padding: 16, paddingTop: 0 },
-  heading: { ...type.headline, color: colors.textPrimary },
-  muted: { ...type.footnote, color: colors.textSecondary },
-  delta: { ...type.subhead, color: colors.textPrimary },
+  // Each text carries `lastLineSlack`: the bottom of Insights, where iOS could
+  // leave a line undrawn (How scoring works, 1.3.0).
+  heading: { ...type.headline, ...lastLineSlack, color: colors.textPrimary },
+  muted: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
+  delta: { ...type.subhead, ...lastLineSlack, color: colors.textPrimary },
   // Closed, a fold is 28 pt and its slop reaches 8 past it each way, so 16
   // between two (2 × FOLD_HIT_SLOP, space.lg) makes each target 44 and lets
   // the two meet without overlapping: one fold every 44 pt, the tightest that
@@ -478,12 +481,13 @@ const styles = StyleSheet.create({
   rowValueWraps: { flexShrink: 1, maxWidth: '100%' },
   rowLabel: {
     ...type.subhead,
+    ...lastLineSlack,
     color: colors.textPrimary,
     fontWeight: '500',
   },
   // For labels that carry a number: textTransform would capitalize "at" too.
-  rowLabelPlain: { ...type.subhead, color: colors.textPrimary, fontWeight: '500' },
-  rowValue: { ...type.subhead, color: colors.textSecondary },
+  rowLabelPlain: { ...type.subhead, ...lastLineSlack, color: colors.textPrimary, fontWeight: '500' },
+  rowValue: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary },
   // A short figure ("75%, 45 of 60") keeps to one line; the name beside it wraps.
   rowFigure: { flexShrink: 0 },
   coverage: { gap: 4 },

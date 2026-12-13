@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { cardLeanLine } from '@/components/share/cardCopy';
 import { chartRead, chartReadTitle } from '@/components/stats/chartTakeaway';
 import { holdRanges } from '@/components/ui/holdRanges';
+import { LAST_LINE_SLACK } from '@/components/ui/lastLineSlack';
 import { computeCalibrationPoints } from '@/engine/calibration';
 import {
   DAILY_GOAL,
@@ -278,6 +280,23 @@ describe('ScoringExplainer', () => {
       'Platinum: Above 90 at its low end, with 100 or more scored answers',
     );
     expect(screen.queryByTestId('scoring-close')).toBeNull();
+  });
+
+  // 1.3.0, on a simulator: the Badges intro laid out four lines and drew
+  // three, its frame a hair under 88 pt (lastLineSlack.ts). Jest draws
+  // nothing; it holds that every text here carries the slack and that the
+  // intro is all there. That iOS draws "category." is seen only on a device.
+  it('gives every text the last-line slack, and keeps the Badges intro whole', () => {
+    render(<ScoringExplainer />);
+    expect(screen.getByText(BADGES_INTRO)).toBeTruthy();
+    type Instance = ReturnType<typeof screen.getByTestId>;
+    const texts = screen.root.findAll((node: Instance) => node.type === 'Text');
+    // The title, each heading and paragraph, and the five badge rows' two lines.
+    const paragraphs = scoringSections().reduce((n, s) => n + 1 + s.paragraphs.length, 0);
+    expect(texts).toHaveLength(1 + paragraphs + 2 * badgeRows().length);
+    for (const text of texts) {
+      expect(StyleSheet.flatten(text.props.style).paddingBottom).toBe(LAST_LINE_SLACK);
+    }
   });
 
   // Roadmap D27: from Today's identity line the sheet opens at Badges.

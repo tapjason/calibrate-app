@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import type { SFSymbol } from 'sf-symbols-typescript';
 
 import { Icon } from '@/components/ui/Icon';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { colors, space, type } from '@/constants/theme';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -181,13 +182,22 @@ const styles = StyleSheet.create({
   // longhands only, the basis left at its default. Stacked, no flex at all: in
   // a column a basis of 0 would be a height of 0.
   wordsBesideValue: { flexGrow: 0, flexShrink: 0, maxWidth: '70%' },
-  label: { ...type.callout, color: colors.textPrimary, fontWeight: '500' },
+  // `lastLineSlack` on each text: rows sit far down long pages (You, Help,
+  // What leaves this phone), where iOS could leave a line undrawn (1.3.0).
+  label: { ...type.callout, ...lastLineSlack, color: colors.textPrimary, fontWeight: '500' },
   labelAction: { color: colors.actionText, fontWeight: '600' },
   labelDestructive: { color: colors.destructive },
-  sub: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs },
+  sub: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, marginTop: space.xxs },
   subDestructive: { color: colors.destructive },
   // Grows into the rest of the row, so right-aligned text ends against the chevron.
-  value: { ...type.callout, color: colors.textSecondary, flexGrow: 1, flexShrink: 1, textAlign: 'right' },
+  value: {
+    ...type.callout,
+    ...lastLineSlack,
+    color: colors.textSecondary,
+    flexGrow: 1,
+    flexShrink: 1,
+    textAlign: 'right',
+  },
   // Under the label the main axis is the height: neither grows nor gives way.
   valueStacked: { flexGrow: 0, flexShrink: 0, textAlign: 'left' },
 });

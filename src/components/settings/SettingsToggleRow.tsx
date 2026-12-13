@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { colors, space, type } from '@/constants/theme';
 
@@ -83,9 +84,17 @@ const styles = StyleSheet.create({
     rowGap: space.sm,
   },
   // Its own width first, so a label too long for the line wraps the switch
-  // under it; past the whole row it wraps by word.
-  label: { ...type.callout, color: colors.textPrimary, flexGrow: 1, flexShrink: 1, fontWeight: '500' },
+  // under it; past the whole row it wraps by word. `lastLineSlack` on each
+  // text, as in SettingsRow.
+  label: {
+    ...type.callout,
+    ...lastLineSlack,
+    color: colors.textPrimary,
+    flexGrow: 1,
+    flexShrink: 1,
+    fontWeight: '500',
+  },
   // At the trailing edge on either line, as iOS keeps switches.
   switch: { flexShrink: 0, marginLeft: 'auto' },
-  description: { ...type.footnote, color: colors.textSecondary, marginTop: space.xs },
+  description: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, marginTop: space.xs },
 });

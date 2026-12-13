@@ -10,7 +10,9 @@ import {
   skippedLine,
 } from '@/components/stats/CalibrationView';
 import { holdRanges } from '@/components/ui/holdRanges';
+import { LAST_LINE_SLACK } from '@/components/ui/lastLineSlack';
 import { colors, space, type } from '@/constants/theme';
+import { computeCalibrationPoints } from '@/engine/calibration';
 import { useCategoryStore } from '@/store/categoryStore';
 import { usePredictionStore } from '@/store/predictionStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -1911,5 +1913,66 @@ describe('CalibrationView, the badges’ links (review of D94)', () => {
     expect(chevron.props.tintColor).toEqual(fineChevron.props.tintColor);
     fireEvent.press(screen.getByTestId('stats-furthest-off-toggle'));
     expect(chevronIn('stats-furthest-off-toggle').props.name.ios).toBe('chevron.up');
+  });
+});
+
+// 1.3.0, on a simulator: far down a long page, iOS drew three of a
+// paragraph's four lines, its frame a hair under them (lastLineSlack.ts).
+// Every text on this page but the hero numeral, one line at its top, carries
+// the slack. Jest draws nothing: that the last lines show is seen on a device.
+describe('CalibrationView, last lines', () => {
+  it('gives every text but the numeral the last-line slack', () => {
+    const buckets = computeCalibrationPoints(
+      Array.from({ length: 40 }, (_, i) => ({ confidence: 75, yes: i < 28 })),
+    ).buckets;
+    const health: CategoryStat = {
+      user_id: 'u1',
+      category: 'health',
+      predictions_made: 40,
+      predictions_resolved: 40,
+      calibration_score: 88,
+      score_is_provisional: false,
+      badge_level: 'forecaster',
+    };
+    const view = fine(
+      render(
+        <CalibrationView
+          userStat={userStat({ total_resolved: 40, rating_is_provisional: false, calibration_rating: 88 })}
+          calibration={{ rating: 88, buckets }}
+          categoryStats={[health]}
+          nextBadges={{}}
+          onExplain={() => {}}
+          onExplainBadges={() => {}}
+          skippedCount={1}
+          deletedCount={2}
+          furthestOff={{
+            kind: 'pooled',
+            category: 'health',
+            resolved: 40,
+            happened: 28,
+            mean_stated: 75,
+            actual_rate: 0.7,
+            direction: 'overconfident',
+          }}
+        />,
+      ),
+    );
+    // Every fold open: the key, the counts, Furthest off's detail.
+    fireEvent.press(view.getByTestId('chart-key-toggle'));
+    fireEvent.press(view.getByTestId('chart-table-toggle'));
+    fireEvent.press(view.getByTestId('stats-furthest-off-toggle'));
+    type Instance = ReturnType<typeof screen.getByTestId>;
+    // The icon stand-ins (jest/vectorIconMock.js) are unstyled Texts.
+    const texts = view.root.findAll(
+      (n: Instance) => n.type === 'Text' && n.props.style != null && n.props.testID !== 'rating-value',
+    );
+    expect(texts.length).toBeGreaterThan(20);
+    for (const id of ['stats-rating-meaning', 'chart-takeaway', 'chart-caption', 'stats-furthest-off-detail']) {
+      expect(texts).toContain(view.getByTestId(id));
+    }
+    const without = texts
+      .filter((t: Instance) => StyleSheet.flatten(t.props.style).paddingBottom !== LAST_LINE_SLACK)
+      .map((t: Instance) => t.props.testID ?? t.props.children);
+    expect(without).toEqual([]);
   });
 });

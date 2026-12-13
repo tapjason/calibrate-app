@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { localCount } from '@/components/ui/count';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { colors, radius, space, type } from '@/constants/theme';
 import type { BucketStat } from '@/types';
 
@@ -154,14 +155,17 @@ const styles = StyleSheet.create({
   },
   // 11pt, the floor (DESIGN_SYSTEM §0 rule 7): in Inter, "80–100%" at 12pt
   // didn't fit a 320pt screen's ~51pt cell, and web can't shrink it to fit.
+  // `lastLineSlack` on each text: so iOS draws every line this far down
+  // Insights (How scoring works lost one, 1.3.0).
   range: {
     ...type.caption,
+    ...lastLineSlack,
     color: colors.textSecondary,
     fontSize: 11,
     lineHeight: 14,
     textAlign: 'center',
   },
-  count: { ...type.headline, color: colors.textPrimary },
-  countEmpty: { ...type.footnote, color: colors.textTertiary },
-  note: { ...type.footnote, color: colors.textSecondary },
+  count: { ...type.headline, ...lastLineSlack, color: colors.textPrimary },
+  countEmpty: { ...type.footnote, ...lastLineSlack, color: colors.textTertiary },
+  note: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
 });

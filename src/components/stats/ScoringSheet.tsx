@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { holdRanges } from '@/components/ui/holdRanges';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { SheetCloseBar } from '@/components/ui/SheetCloseBar';
 import { colors, radius, space, type } from '@/constants/theme';
 
@@ -92,6 +93,7 @@ const styles = StyleSheet.create({
     marginTop: space.sm,
     padding: space.lg,
   },
-  yoursHeading: { ...type.headline, color: colors.textPrimary, marginBottom: space.xs },
-  yoursText: { ...type.body, color: colors.textPrimary },
+  // `lastLineSlack`, as on every paragraph of the explainer under these.
+  yoursHeading: { ...type.headline, ...lastLineSlack, color: colors.textPrimary, marginBottom: space.xs },
+  yoursText: { ...type.body, ...lastLineSlack, color: colors.textPrimary },
 });

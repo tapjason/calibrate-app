@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LOCAL_ONLY_COACH } from '@/components/age/localOnlyCopy';
 import { Button } from '@/components/ui/Button';
+import { LAST_LINE_SLACK, lastLineSlack } from '@/components/ui/lastLineSlack';
 import { PLUS_NAME } from '@/constants/app';
 import { colors, FONT_FAMILY, radius, space, tabularNums, type } from '@/constants/theme';
 import { useCoachStore } from '@/store/coachStore';
@@ -286,7 +287,11 @@ function InsightCard({
 const styles = StyleSheet.create({
   wrap: { gap: space.md, padding: space.lg, paddingTop: 0 },
   header: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
-  heading: { ...type.headline, color: colors.textPrimary },
+  // Each text carries `lastLineSlack`: the bottom of Insights, where iOS could
+  // leave a line undrawn (How scoring works, 1.3.0).
+  heading: { ...type.headline, ...lastLineSlack, color: colors.textPrimary },
+  // Its own padding, so the slack is added to the bottom (a `paddingBottom`
+  // would win over `paddingVertical` there).
   aiLabel: {
     ...type.caption,
     backgroundColor: colors.selectedFill,
@@ -295,9 +300,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     overflow: 'hidden',
     paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingTop: 2,
+    paddingBottom: 2 + LAST_LINE_SLACK,
   },
-  muted: { ...type.subhead, color: colors.textSecondary },
+  muted: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.hairline,
@@ -315,15 +321,22 @@ const styles = StyleSheet.create({
   // Sentence case, not ALL-CAPS grey (DESIGN_SYSTEM §7.9).
   category: {
     ...type.footnote,
+    ...lastLineSlack,
     color: colors.textSecondary,
     flexShrink: 1,
     fontWeight: '600',
   },
-  dismiss: { ...type.title3, color: colors.textTertiary, lineHeight: 20 },
+  dismiss: { ...type.title3, ...lastLineSlack, color: colors.textTertiary, lineHeight: 20 },
   receipt: { alignItems: 'baseline', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  receiptFigure: { ...type.title2, ...tabularNums, color: colors.textPrimary, fontFamily: FONT_FAMILY },
-  receiptLabel: { ...type.footnote, color: colors.textSecondary },
-  message: { ...type.body, color: colors.textPrimary },
-  suggestion: { ...type.callout, color: colors.textSecondary },
-  caveat: { ...type.footnote, color: colors.textTertiary },
+  receiptFigure: {
+    ...type.title2,
+    ...tabularNums,
+    ...lastLineSlack,
+    color: colors.textPrimary,
+    fontFamily: FONT_FAMILY,
+  },
+  receiptLabel: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
+  message: { ...type.body, ...lastLineSlack, color: colors.textPrimary },
+  suggestion: { ...type.callout, ...lastLineSlack, color: colors.textSecondary },
+  caveat: { ...type.footnote, ...lastLineSlack, color: colors.textTertiary },
 });

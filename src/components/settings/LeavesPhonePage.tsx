@@ -8,6 +8,7 @@ import { openPrivacyPolicy } from '@/components/settings/openPrivacyPolicy';
 import { SettingsGroup } from '@/components/settings/SettingsGroup';
 import { SettingsRow } from '@/components/settings/SettingsRow';
 import { useCoachGate } from '@/components/stats/coachGate';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { colors, space, type } from '@/constants/theme';
 import { useAgeStore } from '@/store/ageStore';
 import { useAuthStore } from '@/store/authStore';
@@ -70,6 +71,8 @@ const styles = StyleSheet.create({
   // You's pages' margins (PrivacyPage), How scoring works' rhythm.
   wrap: { gap: space.xxl, padding: space.lg, paddingBottom: space.huge },
   section: { gap: space.md },
-  heading: { ...type.headline, color: colors.textPrimary },
-  line: { ...type.body, color: colors.textSecondary },
+  // `lastLineSlack`: a long page, where iOS could leave a paragraph's last
+  // line undrawn (How scoring works, 1.3.0).
+  heading: { ...type.headline, ...lastLineSlack, color: colors.textPrimary },
+  line: { ...type.body, ...lastLineSlack, color: colors.textSecondary },
 });

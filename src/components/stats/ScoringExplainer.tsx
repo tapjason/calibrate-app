@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { holdRanges } from '@/components/ui/holdRanges';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { LensEmblem } from '@/components/ui/LensEmblem';
 import { colors, radius, space, type } from '@/constants/theme';
 
@@ -74,12 +75,15 @@ export function ScoringExplainer({
   );
 }
 
+// Every text style carries `lastLineSlack`: far down this long page, a
+// paragraph's frame could come out a hair under its lines and iOS left the
+// last one undrawn (the Badges intro, 1.3.0).
 const styles = StyleSheet.create({
   wrap: { gap: space.xl, padding: space.lg, paddingBottom: space.xxxl },
-  title: { ...type.title1, color: colors.textPrimary },
+  title: { ...type.title1, ...lastLineSlack, color: colors.textPrimary },
   section: { gap: space.sm },
-  heading: { ...type.headline, color: colors.textPrimary },
-  body: { ...type.body, color: colors.textSecondary },
+  heading: { ...type.headline, ...lastLineSlack, color: colors.textPrimary },
+  body: { ...type.body, ...lastLineSlack, color: colors.textSecondary },
   badges: {
     backgroundColor: colors.surface,
     borderColor: colors.hairline,
@@ -91,6 +95,6 @@ const styles = StyleSheet.create({
   },
   badgeRow: { alignItems: 'center', flexDirection: 'row', gap: space.md },
   badgeText: { flex: 1 },
-  badgeLabel: { ...type.subhead, color: colors.textPrimary, fontWeight: '600' },
-  badgeCriteria: { ...type.footnote, color: colors.textSecondary },
+  badgeLabel: { ...type.subhead, ...lastLineSlack, color: colors.textPrimary, fontWeight: '600' },
+  badgeCriteria: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
 });

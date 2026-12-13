@@ -5,6 +5,7 @@ import { CategoryIcon } from '@/components/ui/Icon';
 import { localCount } from '@/components/ui/count';
 import { FOLD_CHEVRON_SIZE, FoldChevron } from '@/components/ui/FoldChevron';
 import { holdTarget } from '@/components/ui/holdRanges';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { LensEmblem } from '@/components/ui/LensEmblem';
 import { useAppearance } from '@/components/ui/useAppearance';
 import { BADGE_META, CHIP_EMBLEM_INVERTED } from '@/constants/badges';
@@ -264,16 +265,19 @@ const styles = StyleSheet.create({
   },
   left: { flexBasis: 160, flexGrow: 1, flexShrink: 1, minWidth: 0 },
   categoryRow: { alignItems: 'center', flexDirection: 'row', gap: 6 },
+  // Each text carries `lastLineSlack`: these rows sit far down Insights, where
+  // iOS could leave a line undrawn (How scoring works, 1.3.0).
   category: {
     ...type.subhead,
+    ...lastLineSlack,
     flexShrink: 1,
     fontWeight: '600',
     color: colors.textPrimary,
   },
   // The number in secondary ink, never display size: the overall rating is
   // the one hero (DESIGN_SYSTEM §7.4).
-  score: { ...type.footnote, color: colors.textSecondary, marginTop: 2 },
-  hint: { ...type.caption, fontWeight: '400', color: colors.textTertiary, marginTop: 2 },
+  score: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, marginTop: 2 },
+  hint: { ...type.caption, ...lastLineSlack, fontWeight: '400', color: colors.textTertiary, marginTop: 2 },
   // Sized by the chip and the chevron, never shrunk: the words beside it
   // give way (`left` shrinks), or the row wraps it under them.
   trailing: {
@@ -294,5 +298,5 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     gap: 5,
   },
-  chipLabel: { ...type.footnote, fontWeight: '700' },
+  chipLabel: { ...type.footnote, ...lastLineSlack, fontWeight: '700' },
 });

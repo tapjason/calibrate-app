@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 
 import { dueDay, relativeDay } from '@/components/ui/dates';
 import { CategoryIcon, Icon } from '@/components/ui/Icon';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { spokenExcerpt } from '@/components/ui/textLanguage';
 import { colors, radius, space, tabularNums, type } from '@/constants/theme';
 import type { Prediction } from '@/types';
@@ -220,9 +221,11 @@ const styles = StyleSheet.create({
   // squeezing them to a few letters a line (playtest 2026-11-03, run 3): the
   // basis (MAIN_BASIS) grows with the text, set where the row is drawn.
   main: { flexGrow: 1, flexShrink: 1, gap: space.xs, minWidth: 0 },
-  title: { ...type.body, color: colors.textPrimary },
+  // `lastLineSlack` on each text: cards sit far down History's list, where
+  // iOS could leave a title's last line undrawn (How scoring works, 1.3.0).
+  title: { ...type.body, ...lastLineSlack, color: colors.textPrimary },
   // The user's own words, quoted and quieter than the prediction they're about.
-  reflection: { ...type.footnote, color: colors.textSecondary, fontStyle: 'italic' },
+  reflection: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, fontStyle: 'italic' },
   metaRow: {
     alignItems: 'center',
     columnGap: space.md,
@@ -237,13 +240,13 @@ const styles = StyleSheet.create({
     gap: space.xs,
     minWidth: 0,
   },
-  meta: { ...type.footnote, color: colors.textSecondary, flexShrink: 1 },
+  meta: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, flexShrink: 1 },
   statusRow: { alignItems: 'center', flexDirection: 'row', gap: space.xs },
-  status: { ...type.footnote, color: colors.textPrimary, fontWeight: '600' },
+  status: { ...type.footnote, ...lastLineSlack, color: colors.textPrimary, fontWeight: '600' },
   // As wide as its number, 44pt at least; at the end of the row, and at the
   // right of its own line once it has dropped below the words.
   confidence: { alignItems: 'flex-end', gap: 6, marginLeft: 'auto', minWidth: SCALE_WIDTH, paddingTop: 2 },
-  percent: { ...type.headline, ...tabularNums, color: colors.textPrimary },
+  percent: { ...type.headline, ...tabularNums, ...lastLineSlack, color: colors.textPrimary },
   scale: { height: 10, width: SCALE_WIDTH },
   scaleTrack: {
     backgroundColor: colors.emphasis,

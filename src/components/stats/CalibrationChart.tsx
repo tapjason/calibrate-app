@@ -19,6 +19,7 @@ import Svg, {
 
 import { haptics } from '@/components/ui/haptics';
 import { holdRanges } from '@/components/ui/holdRanges';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { colors, space, svgFontFamily, type } from '@/constants/theme';
 import { MIN_N_BAND, type BucketStat, type Direction } from '@/types';
 
@@ -556,10 +557,12 @@ const styles = StyleSheet.create({
   // tablet or wide web window a full-width chart would push everything else
   // below the fold.
   wrap: { width: '100%', maxWidth: 480, alignSelf: 'center' },
-  caption: { ...type.footnote, color: colors.textSecondary, marginTop: 4 },
-  glance: { ...type.footnote, color: colors.textSecondary, marginTop: space.xs },
+  // `lastLineSlack`: under the chart, far enough down Insights that iOS could
+  // leave a caption's last line undrawn (How scoring works, 1.3.0).
+  caption: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, marginTop: 4 },
+  glance: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, marginTop: space.xs },
   keyToggle: { alignSelf: 'flex-start', marginTop: space.xs, paddingVertical: space.xs },
-  keyToggleText: { ...type.subhead, color: colors.actionText, fontWeight: '600' },
+  keyToggleText: { ...type.subhead, ...lastLineSlack, color: colors.actionText, fontWeight: '600' },
 });
 
 /** The connecting line, drawn in by animating its dash offset. */

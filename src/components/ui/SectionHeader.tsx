@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, space, tabularNums, type } from '@/constants/theme';
 
 import { localCount } from './count';
+import { lastLineSlack } from './lastLineSlack';
 
 interface SectionHeaderProps {
   title: string;
@@ -57,6 +58,8 @@ const styles = StyleSheet.create({
   },
   // A settings card's footer inset (SettingsGroup's `footer`).
   inset: { paddingHorizontal: space.lg },
-  title: { ...type.headline, color: colors.textPrimary, flexShrink: 1 },
-  count: { ...type.subhead, ...tabularNums, color: colors.textSecondary },
+  // `lastLineSlack`: headers sit far down long lists (History, Insights),
+  // where iOS could leave a line undrawn (How scoring works, 1.3.0).
+  title: { ...type.headline, ...lastLineSlack, color: colors.textPrimary, flexShrink: 1 },
+  count: { ...type.subhead, ...tabularNums, ...lastLineSlack, color: colors.textSecondary },
 });

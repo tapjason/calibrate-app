@@ -591,5 +591,10 @@ symbols and numerals, glass, pickers, both appearances, large text where settabl
     formatter misses on an English phone (`src/constants/locale.ts` reads `expo-localization`).
   - `SafeAreaView` measured no top inset in the `fullScreenModal` paywall: pad with
     `useSafeAreaInsets`.
+  - A paragraph laid out N lines tall can draw N − 1 (simulator, 1.3.0: How scoring works → Badges
+    dropped "category."): iOS draws a Text into a container exactly its frame's height, and Yoga's
+    float32 rounding can leave a whole-pixel frame 2⁻¹³ pt short 1,024–2,048 pt down (3x), so the last
+    line doesn't fit and isn't drawn. Text styles on long pages spread `lastLineSlack` (0.001 of bottom
+    padding; React Native 0.88 builds it in); a style with its own vertical padding adds it to its bottom.
 - **Device results:** the owner reports; the main session records them in `HANDOFF.md` and ticks
   `docs/HUMAN_VERIFICATION.md` (Batch C, D); `/device-check` writes the checks.

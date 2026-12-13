@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { CoachSample } from '@/components/stats/patternCopy';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { PLUS_NAME } from '@/constants/app';
 import { colors, FONT_FAMILY, radius, space, tabularNums, type } from '@/constants/theme';
 import { useAgeStore } from '@/store/ageStore';
@@ -117,11 +118,13 @@ const styles = StyleSheet.create({
     marginBottom: space.lg,
     padding: space.lg,
   },
-  eyebrow: { ...type.eyebrow, color: colors.actionText },
-  title: { ...type.title3, color: colors.textPrimary },
+  // Each text carries `lastLineSlack`: far down Insights, where iOS could
+  // leave a line undrawn (How scoring works, 1.3.0).
+  eyebrow: { ...type.eyebrow, ...lastLineSlack, color: colors.actionText },
+  title: { ...type.title3, ...lastLineSlack, color: colors.textPrimary },
   benefit: { alignItems: 'flex-start', flexDirection: 'row', gap: space.sm },
-  benefitText: { ...type.subhead, color: colors.textSecondary, flex: 1 },
-  free: { ...type.footnote, color: colors.textSecondary },
+  benefitText: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary, flex: 1 },
+  free: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
   // The Coach card's look (CoachPanel), sunken so it reads as an example
   // inside the card rather than a second card.
   sample: {
@@ -130,10 +133,16 @@ const styles = StyleSheet.create({
     gap: space.xs,
     padding: space.md,
   },
-  sampleLabel: { ...type.footnote, color: colors.textSecondary, fontWeight: '600' },
+  sampleLabel: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, fontWeight: '600' },
   sampleReceipt: { alignItems: 'baseline', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  sampleFigure: { ...type.title2, ...tabularNums, color: colors.textPrimary, fontFamily: FONT_FAMILY },
-  sampleReceiptLabel: { ...type.footnote, color: colors.textSecondary },
-  sampleMessage: { ...type.subhead, color: colors.textPrimary },
-  sampleNote: { ...type.caption, color: colors.textSecondary },
+  sampleFigure: {
+    ...type.title2,
+    ...tabularNums,
+    ...lastLineSlack,
+    color: colors.textPrimary,
+    fontFamily: FONT_FAMILY,
+  },
+  sampleReceiptLabel: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
+  sampleMessage: { ...type.subhead, ...lastLineSlack, color: colors.textPrimary },
+  sampleNote: { ...type.caption, ...lastLineSlack, color: colors.textSecondary },
 });

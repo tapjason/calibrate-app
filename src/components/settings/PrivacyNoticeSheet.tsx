@@ -8,6 +8,7 @@ import {
   privacyNoticeFor,
 } from '@/components/settings/privacyNoticeCopy';
 import { Button } from '@/components/ui/Button';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { TextButton } from '@/components/ui/TextButton';
 import { colors, space, type } from '@/constants/theme';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -126,8 +127,9 @@ export function PrivacyNoticeSheet({ onClose }: { onClose: () => void }) {
 const styles = StyleSheet.create({
   // The local-only page's measure (LocalOnlyPage): title, paragraph, button.
   content: { gap: space.md, padding: space.xxl, paddingBottom: space.huge },
-  title: { ...type.title2, color: colors.textPrimary },
-  body: { ...type.body, color: colors.textSecondary },
+  // `lastLineSlack`, so iOS draws each paragraph's last line at any text size.
+  title: { ...type.title2, ...lastLineSlack, color: colors.textPrimary },
+  body: { ...type.body, ...lastLineSlack, color: colors.textSecondary },
   // Paragraphs a step apart; the list tighter, and indented under its lead.
   bodyBox: { gap: space.md },
   points: { gap: space.xs, paddingLeft: space.sm },

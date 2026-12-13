@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
 import { FoldChevron } from '@/components/ui/FoldChevron';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { colors, space, type } from '@/constants/theme';
 
 /**
@@ -66,5 +67,7 @@ const styles = StyleSheet.create({
     minHeight: 44 - 2 * FOLD_HIT_SLOP,
     paddingVertical: space.xs,
   },
-  label: { ...type.subhead, color: colors.actionText, fontWeight: '600', flexShrink: 1 },
+  // `lastLineSlack`: folds sit far down long pages (Insights, Trends), where
+  // iOS could leave a line undrawn (How scoring works, 1.3.0).
+  label: { ...type.subhead, ...lastLineSlack, color: colors.actionText, fontWeight: '600', flexShrink: 1 },
 });

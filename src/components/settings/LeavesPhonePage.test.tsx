@@ -1,7 +1,9 @@
 import { openBrowserAsync } from 'expo-web-browser';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { CoachPanel } from '@/components/stats/CoachPanel';
+import { LAST_LINE_SLACK } from '@/components/ui/lastLineSlack';
 import { PRIVACY_POLICY_URL } from '@/constants/app';
 import { __setDeviceLocaleForTests } from '@/constants/locale';
 import { __resetAgeStoreForTests, useAgeStore } from '@/store/ageStore';
@@ -188,6 +190,19 @@ describe('What leaves this phone: reading it', () => {
     expect(headings.map((h) => h.props.children)).toEqual(['On this phone', 'Sent from this phone']);
     for (const line of screen.getAllByTestId('leaves-phone-line')) {
       expect(typeof line.props.children).toBe('string');
+    }
+  });
+
+  // A long page: each heading and statement carries the last-line slack, so
+  // iOS draws its last line (lastLineSlack.ts; How scoring works lost one in
+  // 1.3.0). Drawn whole is seen only on a device.
+  it('gives each heading and statement the last-line slack', () => {
+    set({ signedIn: true, plus: true, coachOn: true });
+    render(<LeavesPhonePage />);
+    const texts = [...screen.getAllByRole('header'), ...screen.getAllByTestId('leaves-phone-line')];
+    expect(texts.length).toBeGreaterThan(4);
+    for (const text of texts) {
+      expect(StyleSheet.flatten(text.props.style).paddingBottom).toBe(LAST_LINE_SLACK);
     }
   });
 
