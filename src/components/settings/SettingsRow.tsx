@@ -90,7 +90,11 @@ export function SettingsRow({
       )}
       <View style={[styles.body, stacked && styles.bodyStacked]} testID={`${testID}-body`}>
         <View
-          style={[styles.words, value !== undefined && !stacked && styles.wordsBesideValue]}
+          style={[
+            styles.words,
+            value === undefined && styles.wordsAlone,
+            value !== undefined && !stacked && styles.wordsBesideValue,
+          ]}
           testID={`${testID}-words`}
         >
           <Text
@@ -168,10 +172,15 @@ const styles = StyleSheet.create({
   // The label and the value, side by side: the rest of the row's width.
   body: { alignItems: 'center', columnGap: space.sm, flex: 1, flexDirection: 'row', minWidth: 0 },
   bodyStacked: { alignItems: 'flex-start', flexDirection: 'column', rowGap: space.xxs },
-  // Alone, the label takes the row and wraps by word.
-  words: { flex: 1, minWidth: 0 },
-  // Beside a value, its own width (up to 70%), so the value wraps first.
-  wordsBesideValue: { flexBasis: 'auto', flexGrow: 0, flexShrink: 0, maxWidth: '70%' },
+  words: { minWidth: 0 },
+  // Alone, the label takes the row and wraps by word. `flex` only here: on the
+  // iPhone it is a basis of 0 that no other flex property in the same array
+  // undoes, so beside a value the label was 0 wide (build 28, app-profile §18).
+  wordsAlone: { flex: 1 },
+  // Beside a value, as wide as its text (up to 70%), so the value wraps first:
+  // longhands only, the basis left at its default. Stacked, no flex at all: in
+  // a column a basis of 0 would be a height of 0.
+  wordsBesideValue: { flexGrow: 0, flexShrink: 0, maxWidth: '70%' },
   label: { ...type.callout, color: colors.textPrimary, fontWeight: '500' },
   labelAction: { color: colors.actionText, fontWeight: '600' },
   labelDestructive: { color: colors.destructive },
@@ -179,5 +188,6 @@ const styles = StyleSheet.create({
   subDestructive: { color: colors.destructive },
   // Grows into the rest of the row, so right-aligned text ends against the chevron.
   value: { ...type.callout, color: colors.textSecondary, flexGrow: 1, flexShrink: 1, textAlign: 'right' },
-  valueStacked: { flexGrow: 0, textAlign: 'left' },
+  // Under the label the main axis is the height: neither grows nor gives way.
+  valueStacked: { flexGrow: 0, flexShrink: 0, textAlign: 'left' },
 });

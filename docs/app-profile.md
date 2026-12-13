@@ -578,6 +578,10 @@ symbols and numerals, glass, pickers, both appearances, large text where settabl
     (`ScaledCanvas`, `position: 'absolute'`).
   - `flex: 1` (a basis of 0) in a column squashes text at large sizes: `flexGrow: 1` or no flex
     (`WarmupIntro`, `AnswerKeyRow`).
+  - `flexBasis: 'auto'` doesn't undo `flex: 1` on the iPhone (Yoga keeps the basis at 0; web expands
+    the shorthand, so the longhand wins there): with `flexGrow: 0` the You rows' labels were 0 wide in
+    build 28 (`SettingsRow`). Put `flex` only on a style with no other flex property; size by content
+    with longhands, basis unset (`nativeFlex.test.ts` scans for it).
   - Centred on a multi-line block, a control lines up with nothing: a switch sits on its label's
     line (`SettingsToggleRow`, `ToggleSwitch`), a sheet's × at the top.
   - `hitSlop` enlarges a target on iOS but not in the browser's measure: a 32-pt glyph with
