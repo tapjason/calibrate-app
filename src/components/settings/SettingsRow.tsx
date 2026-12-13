@@ -20,11 +20,13 @@ export interface RowSymbol {
  * sets it at the accessibility sizes: beside it, a word would have to break
  * ("Notifications" beside "Off in iOS Settings" needs about 160pt per step of
  * text size, and a row's words get the window less 136pt). On a 320pt phone
- * that is from Extra Extra Large (about 1.24×); wider, from the accessibility
- * sizes.
+ * that is from Extra Large (about 1.12×): a label that wraps takes the whole
+ * 70% on iOS (TextKit sets a wrapped text's width to its container), so
+ * "Fairly Sure Plus" beside "Active" left the value too narrow for its word,
+ * which broke mid-word. Wider, from the accessibility sizes.
  */
 function stackAt(windowWidth: number): number {
-  return windowWidth < 360 ? 1.15 : 1.5;
+  return windowWidth < 360 ? 1.1 : 1.5;
 }
 
 /** A leading symbol's box: 24pt, so every label in an icon group starts in line. */

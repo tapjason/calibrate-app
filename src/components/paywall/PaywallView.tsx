@@ -20,6 +20,7 @@ import {
   sheetTitleInset,
 } from '@/components/ui/CloseButton';
 import { Icon } from '@/components/ui/Icon';
+import { LAST_LINE_SLACK, lastLineSlack } from '@/components/ui/lastLineSlack';
 import { PLUS_NAME, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants/app';
 import { colors, radius, space, type } from '@/constants/theme';
 import { useAgeStore } from '@/store/ageStore';
@@ -460,18 +461,23 @@ function PlanOption({
   );
 }
 
+// Every text carries `lastLineSlack`: at a large text size the terms, the
+// 24-hour line and the links sit far down this page, where iOS could leave a
+// line undrawn (How scoring works, 1.3.0), and a lost line of the terms is an
+// App Review risk. The legal links pad their own text, so theirs is added to
+// the bottom instead.
 const styles = StyleSheet.create({
   wrap: { gap: space.lg, padding: space.xxl },
   dismiss: { position: 'absolute', right: space.lg, top: SHEET_CLOSE_TOP, zIndex: 1 },
-  title: { ...type.titleXL, color: colors.textPrimary },
+  title: { ...type.titleXL, ...lastLineSlack, color: colors.textPrimary },
   // Clear of the close control floating at the top right, so a narrow screen
   // wraps the title instead of running it under the × (step 70). Only when
   // the × is there.
   titleBesideClose: { marginRight: CLOSE_BUTTON_SIZE + space.sm },
-  body: { ...type.callout, color: colors.textSecondary },
+  body: { ...type.callout, ...lastLineSlack, color: colors.textSecondary },
   features: { gap: space.md },
   featureRow: { alignItems: 'flex-start', flexDirection: 'row', gap: space.md },
-  feature: { ...type.subhead, color: colors.textPrimary, flex: 1 },
+  feature: { ...type.subhead, ...lastLineSlack, color: colors.textPrimary, flex: 1 },
   noPlans: { gap: space.md },
   plans: { gap: space.sm },
   plan: {
@@ -512,8 +518,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     rowGap: space.xs,
   },
-  planLabel: { ...type.headline, color: colors.textPrimary },
-  planTagline: { ...type.footnote, color: colors.textSecondary },
+  planLabel: { ...type.headline, ...lastLineSlack, color: colors.textPrimary },
+  planTagline: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
   trialBadge: {
     backgroundColor: colors.action,
     borderRadius: radius.pill,
@@ -521,16 +527,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.sm,
     paddingVertical: space.xxs,
   },
-  trialBadgeText: { ...type.footnote, color: colors.onAction, fontWeight: '600' },
-  planPrice: { ...type.subhead, color: colors.textPrimary },
-  planEquivalent: { ...type.footnote, color: colors.textSecondary },
+  // The pill pads itself; its text has no padding of its own.
+  trialBadgeText: { ...type.footnote, ...lastLineSlack, color: colors.onAction, fontWeight: '600' },
+  planPrice: { ...type.subhead, ...lastLineSlack, color: colors.textPrimary },
+  planEquivalent: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
   timeline: {
     backgroundColor: colors.surfaceSunken,
     borderRadius: radius.md,
     gap: space.md,
     padding: space.lg,
   },
-  timelineHeading: { ...type.subhead, color: colors.textPrimary, fontWeight: '600' },
+  timelineHeading: { ...type.subhead, ...lastLineSlack, color: colors.textPrimary, fontWeight: '600' },
   timelineRow: { flexDirection: 'row', gap: space.md },
   timelineDot: {
     backgroundColor: colors.action,
@@ -540,20 +547,23 @@ const styles = StyleSheet.create({
     width: 8,
   },
   timelineText: { flex: 1, gap: 2 },
-  timelineWhen: { ...type.headline, color: colors.textPrimary },
-  timelineWhat: { ...type.subhead, color: colors.textSecondary },
-  notice: { ...type.subhead, color: colors.textPrimary },
-  freeNote: { ...type.footnote, color: colors.textSecondary },
+  timelineWhen: { ...type.headline, ...lastLineSlack, color: colors.textPrimary },
+  timelineWhat: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary },
+  notice: { ...type.subhead, ...lastLineSlack, color: colors.textPrimary },
+  freeNote: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
   restore: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
-  restoreText: { ...type.subhead, color: colors.actionText, fontWeight: '600' },
+  restoreText: { ...type.subhead, ...lastLineSlack, color: colors.actionText, fontWeight: '600' },
   restoreBusy: { color: colors.textTertiary },
-  muted: { ...type.subhead, color: colors.textSecondary },
-  terms: { ...type.caption, fontWeight: '400', color: colors.textSecondary },
+  muted: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary },
+  terms: { ...type.caption, ...lastLineSlack, fontWeight: '400', color: colors.textSecondary },
   legal: { flexDirection: 'row', gap: 20, justifyContent: 'center' },
+  // Its own padding, so the slack is added to the bottom (a `paddingBottom`
+  // would win over `paddingVertical` there).
   legalLink: {
     ...type.footnote,
     color: colors.textSecondary,
-    paddingVertical: 8,
+    paddingTop: 8,
+    paddingBottom: 8 + LAST_LINE_SLACK,
     textDecorationLine: 'underline',
   },
 });

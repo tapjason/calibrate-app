@@ -8,6 +8,8 @@ import Animated, {
 
 import { colors, radius, type } from '@/constants/theme';
 
+import { lastLineSlack } from './lastLineSlack';
+
 interface ButtonProps {
   label: string;
   onPress: () => void;
@@ -117,8 +119,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   // Centred, so a label that wraps at a large text size ("Save, due" over
-  // "Tue, Nov 17", roadmap D55) stays centred in the capsule.
-  labelBase: { ...type.headline, textAlign: 'center' },
+  // "Tue, Nov 17", roadmap D55) stays centred in the capsule. `lastLineSlack`
+  // (the capsule pads, the label doesn't): a wrapped label far down a page,
+  // the paywall's "Start 1 month free, then …" with its price, could lose its
+  // last line on iOS (How scoring works, 1.3.0).
+  labelBase: { ...type.headline, ...lastLineSlack, textAlign: 'center' },
   label_primary: { color: colors.onAction },
   label_secondary: { color: colors.textPrimary },
   label_danger: { color: colors.destructive },

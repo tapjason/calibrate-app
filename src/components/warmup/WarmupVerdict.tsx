@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { CalibrationChart } from '@/components/stats/CalibrationChart';
 import { Button } from '@/components/ui/Button';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { colors, space, type } from '@/constants/theme';
 import { useWarmupStore } from '@/store/warmupStore';
 
@@ -128,15 +129,18 @@ export function WarmupVerdictScreen({ onContinue, onShare }: WarmupVerdictScreen
   );
 }
 
+// Each text carries `lastLineSlack`: with the chart and ten answers this page
+// runs long, and far down it iOS could leave a line undrawn (How scoring
+// works, 1.3.0). No card is drawn here; the Day-0 card is the Share sheet's.
 const styles = StyleSheet.create({
   wrap: { gap: 14 },
   // Sentence case, not ALL-CAPS grey (DESIGN_SYSTEM §7.9).
-  eyebrow: { ...type.eyebrow, color: colors.textSecondary },
-  title: { ...type.title1, color: colors.textPrimary },
-  detail: { ...type.callout, color: colors.textSecondary },
-  advice: { ...type.subhead, color: colors.textSecondary },
+  eyebrow: { ...type.eyebrow, ...lastLineSlack, color: colors.textSecondary },
+  title: { ...type.title1, ...lastLineSlack, color: colors.textPrimary },
+  detail: { ...type.callout, ...lastLineSlack, color: colors.textSecondary },
+  advice: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary },
   actions: { gap: 10 },
   key: { gap: 12, marginTop: 4 },
-  keyTitle: { ...type.headline, color: colors.textPrimary },
+  keyTitle: { ...type.headline, ...lastLineSlack, color: colors.textPrimary },
   endAction: { marginTop: space.sm },
 });

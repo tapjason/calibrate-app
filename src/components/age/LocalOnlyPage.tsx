@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { CloseButton, SHEET_CLOSE_TOP } from '@/components/ui/CloseButton';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { colors, space, type } from '@/constants/theme';
 
 import { LOCAL_ONLY_CLOSE } from './localOnlyCopy';
@@ -55,9 +56,11 @@ const styles = StyleSheet.create({
   top: { alignItems: 'flex-end', paddingHorizontal: space.lg, paddingTop: SHEET_CLOSE_TOP },
   // SignInView's measure: the title, then its paragraph, then the button.
   content: { gap: space.md, padding: space.xxl },
-  title: { ...type.title2, color: colors.textPrimary },
-  body: { ...type.subhead, color: colors.textSecondary, marginBottom: space.sm },
+  // `lastLineSlack` on each text: at the largest text sizes this page runs
+  // long enough that iOS could leave a line undrawn (How scoring works, 1.3.0).
+  title: { ...type.title2, ...lastLineSlack, color: colors.textPrimary },
+  body: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary, marginBottom: space.sm },
   // Without the bottom margin: the note after it carries it, so the gap to
   // Close is the same with or without a note.
-  bodyBeforeNote: { ...type.subhead, color: colors.textSecondary },
+  bodyBeforeNote: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary },
 });

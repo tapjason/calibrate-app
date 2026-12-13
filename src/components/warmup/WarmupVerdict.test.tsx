@@ -1,9 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
+import { LAST_LINE_SLACK } from '@/components/ui/lastLineSlack';
 import { scoreWarmup } from '@/engine/warmup';
 import { useWarmupStore } from '@/store/warmupStore';
 import type { WarmupAnswer, WarmupQuestion } from '@/types';
 
+import { warmupVerdict } from './verdictCopy';
 import { WarmupVerdictScreen } from './WarmupVerdict';
 
 const QUESTIONS: readonly WarmupQuestion[] = [
@@ -266,5 +269,95 @@ describe('WarmupVerdictScreen: the chart names its zones by the verdict', () => 
     layout();
     expect(screen.queryByTestId('region-label-over')).toBeNull();
     expect(screen.queryByTestId('region-label-under')).toBeNull();
+  });
+});
+
+// 1.3.0, on a simulator: far down a long page iOS drew three of a paragraph's
+// four lines, its frame a hair under them (lastLineSlack.ts). With the chart
+// and the answer key this page runs long. Every block of text on it carries
+// the slack; a run inside another text (the pick in an answer line) is laid
+// out by that text and carries none. No card is drawn here: the Day-0 card is
+// the Share sheet's, captured as an image, and is left as it was. Jest draws
+// nothing: that the last lines show is seen on a device.
+describe('WarmupVerdictScreen, last lines', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  type Instance = ReturnType<typeof screen.getByTestId>;
+  const insideText = (node: Instance) => {
+    for (let up = node.parent; up; up = up.parent) if (up.type === 'Text') return true;
+    return false;
+  };
+
+  it('gives every text the last-line slack, each line whole', () => {
+    // One right and one missed, so the key has both kinds of row.
+    const answers: WarmupAnswer[] = [
+      { confidence: 95, correct: true },
+      { confidence: 95, correct: false },
+    ];
+    seed(answers);
+    render(<WarmupVerdictScreen onContinue={jest.fn()} onShare={jest.fn()} />);
+    fireEvent(screen.getByTestId('calibration-chart'), 'layout', {
+      nativeEvent: { layout: { width: 300, height: 300, x: 0, y: 0 } },
+    });
+    // The chart's key open, so its caption is drawn.
+    fireEvent.press(screen.getByTestId('chart-key-toggle'));
+
+    // The icon stand-ins (jest/vectorIconMock.js) are unstyled Texts.
+    const styled = screen.root.findAll((n: Instance) => n.type === 'Text' && n.props.style != null);
+    const blocks = styled.filter((t: Instance) => !insideText(t));
+    const runs = styled.filter(insideText);
+    expect(blocks.length).toBeGreaterThan(15);
+    for (const id of [
+      'warmup-expected',
+      'warmup-bridge',
+      'warmup-not-right',
+      'chart-glance',
+      'chart-caption',
+      'warmup-key-q1-answer',
+      'warmup-key-q2-answer',
+    ]) {
+      expect(blocks).toContain(screen.getByTestId(id));
+    }
+    const without = blocks
+      .filter((t: Instance) => StyleSheet.flatten(t.props.style).paddingBottom !== LAST_LINE_SLACK)
+      .map((t: Instance) => t.props.testID ?? t.props.children);
+    expect(without).toEqual([]);
+    // The runs: each row's pick, inside its answer line.
+    expect(runs.map((t: Instance) => t.props.children)).toEqual([
+      'You got it',
+      'You picked “Atlantic”',
+    ]);
+    for (const run of runs) {
+      expect(StyleSheet.flatten(run.props.style).paddingBottom).toBeUndefined();
+    }
+
+    // Whole, word for word: the verdict, its read and advice, the lines under
+    // it, and each question and its fact.
+    const verdict = warmupVerdict(useWarmupStore.getState().result, answers)!;
+    const words = blocks.map((t: Instance) => t.props.children);
+    expect(words).toEqual(
+      expect.arrayContaining([
+        'Your warm-up',
+        verdict.title,
+        verdict.detail,
+        verdict.advice,
+        'The answers',
+        ...QUESTIONS.flatMap((q) => [q.prompt, q.fact]),
+      ]),
+    );
+    // Each row's stated percent.
+    for (const percent of screen.getAllByText('95%')) expect(blocks).toContain(percent);
+    expect(screen.getAllByText('95%')).toHaveLength(2);
+    expect(screen.getByTestId('warmup-bridge')).toHaveTextContent(
+      'That was the warm-up. The real thing is your own plans, where people are most overconfident. Start with one about tomorrow.',
+    );
+    expect(screen.getByTestId('warmup-not-right').props.children).toBe(
+      'It isn’t about being right. If you say 60%, about 4 in 10 should miss.',
+    );
+    // The buttons' labels are among them.
+    for (const id of ['warmup-continue', 'warmup-share', 'warmup-continue-end']) {
+      const label = screen.getByTestId(id).findAll((n: Instance) => n.type === 'Text')[0];
+      expect(blocks).toContain(label);
+    }
   });
 });

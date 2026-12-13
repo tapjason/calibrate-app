@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
+import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { colors, space, type } from '@/constants/theme';
 import type { WarmupAnswer, WarmupQuestion } from '@/types';
 
@@ -89,9 +90,12 @@ const styles = StyleSheet.create({
   // No flex in a column: flex 1 there can squash the text to nothing
   // (docs/app-profile.md §18).
   bodyStacked: { gap: space.xxs },
-  prompt: { ...type.subhead, color: colors.textSecondary },
-  answer: { ...type.subhead, color: colors.textPrimary, fontWeight: '600' },
+  // `lastLineSlack` on each block of text: these rows end the Warm-up's
+  // result and the trivia's, far down, where iOS could leave a line undrawn
+  // (How scoring works, 1.3.0). Not on `pick`, a run inside `answer`.
+  prompt: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary },
+  answer: { ...type.subhead, ...lastLineSlack, color: colors.textPrimary, fontWeight: '600' },
   pick: { fontWeight: '400' },
-  fact: { ...type.footnote, color: colors.textSecondary },
-  confidence: { ...type.footnote, color: colors.textTertiary },
+  fact: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
+  confidence: { ...type.footnote, ...lastLineSlack, color: colors.textTertiary },
 });

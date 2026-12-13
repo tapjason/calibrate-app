@@ -3,6 +3,7 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import type { PlusPlan } from '@/billing/revenuecat';
 import * as revenuecat from '@/billing/revenuecat';
+import { LAST_LINE_SLACK } from '@/components/ui/lastLineSlack';
 import { PRIVACY_POLICY_URL } from '@/constants/app';
 import { __resetAgeStoreForTests, useAgeStore } from '@/store/ageStore';
 import { useEntitlementStore } from '@/store/entitlementStore';
@@ -11,7 +12,17 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { FREE_ENTITLEMENT } from '@/types';
 
 import { PaywallView } from './PaywallView';
-import { RETRYING_PLANS_LABEL, RETRY_PLANS_LABEL, noticeText } from './paywallCopy';
+import {
+  FREE_FOREVER_NOTE,
+  PLUS_FEATURES,
+  RETRYING_PLANS_LABEL,
+  RETRY_PLANS_LABEL,
+  ctaLabel,
+  noticeText,
+  noPlansText,
+  termsLine,
+  trialTermsLine,
+} from './paywallCopy';
 
 jest.mock('expo-web-browser', () => ({
   openBrowserAsync: jest.fn(async () => ({ type: 'opened' })),
@@ -860,5 +871,124 @@ describe('PaywallView — a failed restore', () => {
     expect(announce).toHaveBeenLastCalledWith(RESTORE_FAILED);
     expect(announce).not.toHaveBeenCalledWith(expect.stringMatching(/[Nn]othing was charged/));
     expect(useEntitlementStore.getState().isPlus).toBe(false);
+  });
+});
+
+// 1.3.0, on a simulator: far down a long page iOS drew three of a paragraph's
+// four lines, its frame a hair under them (lastLineSlack.ts). At a large text
+// size the terms, the 24 hours and the links sit that far down here, and a
+// lost line of the terms is an App Review risk. Every text on the paywall
+// carries the slack, the legal links on top of their own padding, so nothing
+// visible moves. Jest draws nothing: that the last lines show is seen on a
+// device.
+describe('PaywallView, last lines', () => {
+  type Instance = ReturnType<typeof screen.getByTestId>;
+
+  afterEach(() => {
+    act(() => useSettingsStore.setState({ notificationsEnabled: true, notificationPermission: null }));
+  });
+
+  /**
+   * Every styled text on screen (the icon stand-ins, jest/vectorIconMock.js,
+   * are unstyled), and those whose bottom padding isn't their top's plus the
+   * slack: a text with no padding of its own has 0 on top.
+   */
+  function lastLines() {
+    const texts = screen.root.findAll((n: Instance) => n.type === 'Text' && n.props.style != null);
+    const without = texts
+      .filter((t: Instance) => {
+        const s = StyleSheet.flatten(t.props.style);
+        const top = s.paddingTop ?? s.paddingVertical ?? s.padding ?? 0;
+        return s.paddingBottom !== top + LAST_LINE_SLACK;
+      })
+      .map((t: Instance) => t.props.testID ?? t.props.children);
+    return { texts, without };
+  }
+
+  /** The one text inside a control, its words. */
+  const labelOf = (testID: string) =>
+    screen.getByTestId(testID).findAll((n: Instance) => n.type === 'Text')[0];
+
+  it('gives every text of the offer the slack, each plan chosen in turn, every line whole', () => {
+    const plans = PLANS.map((p) => (p.plan === 'annual' ? { ...p, pricePerMonthString: '$2.50' } : p));
+    seed({ plans });
+    // The timeline's reminder step too.
+    useSettingsStore.setState({ notificationsEnabled: true, notificationPermission: 'granted' });
+    render(<PaywallView onClose={jest.fn()} />);
+    act(() => usePaywallStore.setState({ notice: 'failed_maybe_charged' }));
+
+    const annual = plans[0];
+    const first = lastLines();
+    expect(first.texts.length).toBeGreaterThan(20);
+    for (const id of [
+      'paywall-title',
+      'paywall-timeline-heading',
+      'plan-annual-equivalent',
+      'plan-monthly-no-trial',
+      'paywall-notice',
+      'paywall-free-note',
+      'paywall-trial-terms',
+    ]) {
+      expect(first.texts).toContain(screen.getByTestId(id));
+    }
+    expect(first.without).toEqual([]);
+
+    // Whole: the title, the lead, each benefit, the terms and the free note,
+    // word for word.
+    expect(screen.getByTestId('paywall-title').props.children).toBe('Fairly Sure Plus');
+    for (const feature of PLUS_FEATURES) expect(screen.getByText(feature)).toBeTruthy();
+    expect(screen.getByTestId('paywall-trial-terms').props.children).toBe(trialTermsLine([annual]));
+    expect(screen.getByText(termsLine([annual]))).toBeTruthy();
+    expect(screen.getByTestId('paywall-free-note').props.children).toBe(FREE_FOREVER_NOTE);
+    expect(screen.getByTestId('paywall-notice').props.children).toBe(noticeText('failed_maybe_charged'));
+    // The purchase button's label, its price at the end, and Not now.
+    expect(labelOf('paywall-cta').props.children).toBe(ctaLabel(annual));
+    expect(first.texts).toContain(labelOf('paywall-cta'));
+    expect(first.texts).toContain(labelOf('paywall-close'));
+    expect(first.texts).toContain(labelOf('paywall-restore'));
+
+    // The legal links pad their own text: the slack goes on top of the 8pt,
+    // the top keeps its 8.
+    for (const id of ['paywall-terms-link', 'paywall-privacy-link']) {
+      const link = StyleSheet.flatten(labelOf(id).props.style);
+      expect(link.paddingTop).toBe(8);
+      expect(link.paddingBottom).toBe(8 + LAST_LINE_SLACK);
+      expect(link).not.toHaveProperty('paddingVertical');
+    }
+
+    // Monthly, then Lifetime: their own taglines, the no-trial line and terms.
+    for (const [id, plan] of [
+      ['plan-monthly', plans[1]],
+      ['plan-lifetime', plans[2]],
+    ] as const) {
+      fireEvent.press(screen.getByTestId(id));
+      expect(lastLines().without).toEqual([]);
+      expect(screen.getByText(termsLine([plan]))).toBeTruthy();
+      expect(labelOf('paywall-cta').props.children).toBe(ctaLabel(plan));
+    }
+  });
+
+  it('gives "Plans didn’t load." and Try again the slack', async () => {
+    const { loadPlans } = seed({ plans: [] });
+    render(<PaywallView onClose={jest.fn()} />);
+    await waitFor(() => expect(loadPlans).toHaveBeenCalledTimes(1));
+    const { texts, without } = lastLines();
+    expect(texts).toContain(screen.getByTestId('paywall-unavailable'));
+    expect(screen.getByTestId('paywall-unavailable').props.children).toBe(noPlansText(true));
+    expect(texts).toContain(labelOf('paywall-retry'));
+    expect(without).toEqual([]);
+  });
+
+  it('gives the subscriber’s page the slack', () => {
+    seed({ isPlus: true });
+    render(<PaywallView onClose={jest.fn()} />);
+    const { texts, without } = lastLines();
+    expect(texts.map((t: Instance) => t.props.children)).toEqual([
+      ['You’re on ', 'Fairly Sure Plus'],
+      'Coach and Trends are unlocked.',
+      'Manage or cancel in your App Store account settings.',
+      'Done',
+    ]);
+    expect(without).toEqual([]);
   });
 });

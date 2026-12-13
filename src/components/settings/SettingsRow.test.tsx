@@ -85,13 +85,27 @@ describe('SettingsRow', () => {
 
   it.each([
     [320, 1.24, 'column'],
-    [320, 1.12, 'row'],
+    [320, 1.12, 'column'],
+    [320, 1, 'row'],
     [402, 1.35, 'row'],
     [402, 1.65, 'column'],
   ])('at %ipt and %s× text, sets the value in a %s', (width, fontScale, expected) => {
     Object.assign(mockWindow, { width, fontScale });
     render(<SettingsRow label="Notifications" value="Off in iOS Settings" onPress={jest.fn()} testID="row" />);
     expect(direction()).toBe(expected);
+  });
+
+  // At 320pt and Extra Large (about 1.12×) a wrapped label takes its whole
+  // 70% on iOS (TextKit sets a wrapped text's width to its container), and
+  // "Active" beside "Fairly Sure Plus" broke mid-word. The value goes under.
+  it('stacks "Fairly Sure Plus" over "Active" at 320pt and 1.12× text', () => {
+    Object.assign(mockWindow, { width: 320, fontScale: 1.12 });
+    render(<SettingsRow label="Fairly Sure Plus" value="Active" onPress={jest.fn()} testID="row" />);
+    expect(direction()).toBe('column');
+    expect(words()).not.toHaveProperty('maxWidth');
+    const value = StyleSheet.flatten(screen.getByTestId('row-value').props.style);
+    expect(value).toMatchObject({ flexGrow: 0, flexShrink: 0, textAlign: 'left' });
+    expect(screen.getByTestId('row-value').props.children).toBe('Active');
   });
 
   it('lets a label with no value take the row and wrap by word', () => {

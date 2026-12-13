@@ -4,10 +4,11 @@
 // route itself draws the local-only page and never mounts PaywallView or
 // SignInView. Tested from here: a test file under app/ would be a route.
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { track } from '@/analytics/track';
 import { ensureBillingStarted } from '@/billing/init';
+import { LAST_LINE_SLACK } from '@/components/ui/lastLineSlack';
 import { __resetAgeStoreForTests, useAgeStore } from '@/store/ageStore';
 import { useAuthStore } from '@/store/authStore';
 
@@ -115,6 +116,27 @@ describe('the paywall route', () => {
       expect(screen.queryByText(/restore/i)).toBeNull();
       // Nor the paywall's Try again (1.1.1): there is no store to ask.
       expect(screen.queryByText(/try again/i)).toBeNull();
+    });
+
+    // 1.3.0 (lastLineSlack.ts): at the largest text sizes this page runs long
+    // enough that iOS could leave a line undrawn. Every text carries the
+    // slack, each one whole. That it is drawn whole is seen on a device.
+    it('gives the title, both paragraphs and Close the last-line slack, each whole', () => {
+      render(<PaywallScreen />);
+      type Instance = ReturnType<typeof screen.getByTestId>;
+      // The icon stand-ins (jest/vectorIconMock.js) are unstyled Texts.
+      const texts = screen
+        .getByTestId('paywall-local-only')
+        .findAll((n: Instance) => n.type === 'Text' && n.props.style != null);
+      expect(texts.map((t: Instance) => t.props.children)).toEqual([
+        LOCAL_ONLY_PAYWALL_TITLE,
+        LOCAL_ONLY_PAYWALL_BODY,
+        LOCAL_ONLY_PAYWALL_MANAGE,
+        'Close',
+      ]);
+      for (const text of texts) {
+        expect(StyleSheet.flatten(text.props.style).paddingBottom).toBe(LAST_LINE_SLACK);
+      }
     });
 
     it('closes from Close and from the ×, back where it came from', () => {
