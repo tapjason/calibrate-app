@@ -132,6 +132,11 @@ Notification Center slid it aside), so beat 5 ends with Notification Center goin
 from the row, and caption 6 reads "The row opens the week’s card". No touch dots: the overlay timed out at
 export. The digest's own tap stays a check for his phone.
 
+**The cut made from it (v1):** `screenshots/store/preview/fairly-sure-review-1.3.0-v1.mp4`, 43.5 s, 13 hard
+cuts, each between identical still frames (12 at a difference of 0, one at 9 of 255 at most), no dissolve: every
+clock minute changes inside continuous footage. Headline captions are weight 700, as the 1.2.1 preview's are.
+The edit list and the checks are in `screenshots/store/preview/review130/` (`v1-edl.md`, `tools/verify.py`).
+
 ## 6. Making it
 
 The 1.2.1 preview’s pipeline, unchanged in kind (`docs/tooling-notes.md`, "Recording the app on the cloud

@@ -56,12 +56,19 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   on a 1,000-answer record (2 x 400 simulations per category on the JS thread). The dev seed profile `so-far`
   shows the So far line. **For App Review (2.3.1(a)):** no reviewer can reach the So far line or the Your week
   row on a fresh install (same-day answers aren't scored) and the demo account has 153 answers: a recording
-  goes with the submission. **Its script is designed and waits on his word to record**
-  (`docs/design/research/review-recording-script-2026-12.md`, OWNER_NOTES #68): one continuous take of the
-  `so-far` profile on the cloud simulator, about 62 s cut, nine plain captions, the app's own motion as the
-  only transitions; the 9 December `dev-simulator` build runs this commit's JS, so no new build. It needs his
-  yes to a simulator session (up to 30 minutes) and the Metro tunnel on 8082. The take is also the first native
-  look at 1.3.0, so `/release-gate` runs after it, on the commit that will be built. **Apple counts the notes
+  goes with the submission. **It is made and waits on his viewing:**
+  `screenshots/store/preview/fairly-sure-review-1.3.0-v1.mp4` (git-ignored; 43.5 s, 886 × 1920, silent, seven
+  captions, 13 cuts each between identical still frames, no dissolve, nothing retimed; rebuild with
+  `bash screenshots/store/preview/review130/tools/make.sh`; edit list `review130/v1-edl.md`). The main session
+  read two of its four contact sheets; nobody has watched it play. The review notes now say a recording is
+  attached (3,987 of 4,000 bytes; that edit was not re-audited). What the native footage showed that a browser
+  could not, all left as they are: the "What changed" sheet is about 40% empty under OK; the Your week row
+  arrives in one frame and the rows under it jump; Share's title and × scroll away with the card (step 210's
+  structure); with three answers the week card says the same miss twice (the range line and "Surest call that
+  didn’t happen"). **Its script**
+  is `docs/design/research/review-recording-script-2026-12.md` (OWNER_NOTES #68): one continuous take of the
+  `so-far` profile on the cloud simulator, the app's own motion as the only transitions. `/release-gate` is
+  next. **Apple counts the notes
   in bytes** (4,000; ours 3,988), so the sentence saying a recording is attached needs a trim elsewhere.
 - **Owner:** (1) `npx supabase functions deploy coach` once this is merged (either order with the build; it
   also gates 1.2.x); confirm `WITHHOLD_UNREAD_CALIBRATED` (`contract.ts`, on) with him first; no live Coach
