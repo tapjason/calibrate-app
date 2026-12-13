@@ -56,6 +56,9 @@ last, since deleting the app ends the update checks.
 - Assumed, not run: the largest text, VoiceOver, a due-day reminder, the offline launch. Not reported: the
   Coach's numbers against Insights, the fresh-install run-through.
 - His notes: badge colours (#74); Insights has far too much text (#75).
+- **Cloud simulator, the fixed code (3f426b4), 12-13:** labels on You's rows with a value, light, dark and at
+  an accessibility text size; Insights' folds. Layout only; the phone is still to confirm both on build 29.
+  One defect seen: the last word of the Badges section's opening sentence in How scoring works is not drawn.
 
 ## Earlier: 1.2.1 (26)
 

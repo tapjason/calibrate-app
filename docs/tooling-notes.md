@@ -103,6 +103,13 @@ fix. Add one when a quirk costs time; the stories are in git.
   and nothing opened it. A passive notification gives no banner but is in Notification Center at its minute.
   The iOS time picker takes typed digits after a tap on its selected row. A `scroll up` at the top of a form
   sheet drags it closed. Takes and tools: `screenshots/store/preview/review130/`.
+- **The 12-13 check session:** `simulator:control textSize.set accessibility-extra-large` works as a positional
+  value; changed while the app runs, rows that do not re-render are clipped to slivers (not a bug: stop and
+  reopen). `app.stop` then `open app.fairlysure "fairlysure://expo-development-client/?url=…"` brings the
+  developer menu up (the launch arguments apply to the first launch only): close it at (357, 461). `snapshot
+  --json` gives each text's frame, which is how a dropped last line was traced to a frame a hair short.
+  `wait text` printed nothing and did not hold the script up; a fixed pause was enough. The header shows a
+  back arrow "warmup/index" on a tab reached from `/dev/seed`: the dev route's history, not the app's.
 - **Apple's rules** (read 2026-12-09): previews use only screen captures of the app (Guideline 2.3.4); an app with
   a subscription or a login must disclose it, in the footage or the end frame; no prices or terms (2.3.7); 15 to 30
   s; the default poster frame is 5 s; a live version's previews change only with a new version.

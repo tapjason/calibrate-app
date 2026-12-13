@@ -11,6 +11,23 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   charged (97% of the period's credits used), so everything going into it is to be looked at natively first:
   the development build on his phone (it shares the bundle id with TestFlight, so installing one replaces the
   other) or a cloud simulator session with the `dev-simulator` build and Metro (needs his yes).
+- **The owner-called review of the diff since the gate (2026-12-13): no blocker.** code-reviewer (two rounds,
+  CLEAN): the label fix is right in every row state (checked against Yoga in `node_modules`), no other
+  instance of the trap, no test weakened; two touch-target overlaps on Insights, fixed. record-auditor (two
+  rounds, R2 holds): no score, badge, lean or count changed and nothing became unreachable; a category under
+  20 was folding its count to go, fixed (only a row past the gate folds). Fixes in 3f426b4; full check
+  passing (298 suites, 7,895 tests). Left for 1.3.1: "What does this mean?" and "More about your record"
+  overlap by 4 pt while the rating is locked (as at 9dc7231); Trends' five fold titles are buttons, no longer
+  headings.
+- **Cloud simulator session, 2026-12-13 (his yes), 12 min 2 s, stopped** (`01a27168`; dev-simulator build
+  `1eed9b2f`, Metro on 8082, today's code at 3f426b4; demo record, Plus previewed; screenshots in
+  `.tooling/sim29/`). **Seen native for the first time:** You's rows with a value show their labels, values
+  against the chevrons, light and dark, and stacked correctly at an accessibility text size after a clean
+  start; Insights' folds closed and open (a category row, a Trends list), closed again after leaving the tab
+  with no gap, "How badges work" opening the Badges section. **One defect found:** in How scoring works →
+  Badges the opening sentence's fourth line ("category.") is not drawn (frame 87.99988 pt for four 22 pt
+  lines); the sheet's code is the same as 1.2.0's, so it is probably live. A builder is on it. He is to look
+  at it on build 28 (You → Help → How scoring works → Badges).
 - **From that report.** (1) The app opened empty until he signed in: he had deleted and reinstalled build 28
   (his word, 12-13), so it was a fresh install working as designed; D13 (data kept over an update) is still to
   be run, on build 29 over 28. (2) Still open, no "Your week" row: the row follows only a digest carrying the
