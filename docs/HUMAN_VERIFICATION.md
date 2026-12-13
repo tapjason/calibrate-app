@@ -24,7 +24,12 @@ session's list; 5 to 13 not reported yet):
 - [ ] What leaves this phone, signed in and out; Rate Fairly Sure; Share as text; the largest text; VoiceOver
   on the row.
 - **A bug he found** (screenshot, 19:42, dark): on You, the values "On", "System" and "Passcode on" are not
-  against the chevron. Fix under way for the next build.
+  against the chevron. Fixed in 7121294.
+- **On the development build, 7121294's JS (2026-12-12):** the values against the arrows: pass ("Alignment
+  against arrows passes"). The "What changed" sheet as a lead line, three points and two short lines: "a
+  little more organized than before, so pass for now". "Streak and daily goal" on Appearance: seen; he asked
+  whether it belongs there or in a new category of feature settings. None of this is in a TestFlight build
+  yet.
 
 ## Earlier: 1.2.1 (26)
 
