@@ -38,6 +38,24 @@ D8 (icon to Today three times; signed in and offline, his own Today in about 2 s
 time, its tap opens the question); D11 (Save Image is a crisp picture); D7 once `coach` is deployed; Batch C
 last, since deleting the app ends the update checks.
 
+**His report on build 28 (2026-12-13; the session's list, A to G):**
+
+- **Opening it: empty until he signed in** ("opening the app shows a completely empty dialogue, so I have to
+  log in for the data to load"). His screenshot (13:55) shows Notifications "Not allowed yet" and "Lock off":
+  iOS had forgotten the notification permission and the app its settings, which is what a deleted and
+  reinstalled app looks like, not an update. Not yet known whether he removed the app or the development
+  build first (asked). **D13 (data kept over an update) is therefore not confirmed.**
+- **FAIL: You's rows with a value have no label** (Notifications, Appearance, Privacy; Fairly Sure Plus once
+  it has a value). The values sit against the chevrons. 7121294's fix; see `app-profile.md` §18.
+- Pass: no streak switch on Notifications; icon to Today three times; What leaves this phone signed in and
+  out; Rate Fairly Sure; Share as text; Save Image.
+- **No "Your week" row** on Today. "The digests look fine but I was unable to test every edge case." Which
+  digest he got (the week's counts or the open count) is not known yet (asked); the row follows only a digest
+  with the week's counts.
+- Assumed, not run: the largest text, VoiceOver, a due-day reminder, the offline launch. Not reported: the
+  Coach's numbers against Insights, the fresh-install run-through.
+- His notes: badge colours (#74); Insights has far too much text (#75).
+
 ## Earlier: 1.2.1 (26)
 
 **Approved, 2026-12-10** (his report: "Approved phone checks"; no per-check detail). Asked of this build: Batch
