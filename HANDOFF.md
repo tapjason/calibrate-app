@@ -26,8 +26,22 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   start; Insights' folds closed and open (a category row, a Trends list), closed again after leaving the tab
   with no gap, "How badges work" opening the Badges section. **One defect found:** in How scoring works →
   Badges the opening sentence's fourth line ("category.") is not drawn (frame 87.99988 pt for four 22 pt
-  lines); the sheet's code is the same as 1.2.0's, so it is probably live. A builder is on it. He is to look
-  at it on build 28 (You → Help → How scoring works → Badges).
+  lines); the sheet's code is the same as 1.2.0's, so it is probably live. He is to look at it on build 28
+  (You → Help → How scoring works → Badges).
+- **That defect's cause and fix (c40325a, 0647f93; code-reviewer rounds 3 and 4, CLEAN).** React Native 0.83
+  draws a Text into a container exactly its frame, and Yoga's pixel-grid rounding at 3x can leave a text
+  frame a float step short (88 − 2⁻¹³ between 1,024 and 2,048 pt down), so TextKit does not lay out the last
+  line; 0.88 adds 0.001 to the measurement, 0.83 has no tolerance. `src/components/ui/lastLineSlack.ts` adds
+  `paddingBottom: 0.001` to text styles on: How scoring works, What leaves this phone, the "What changed"
+  sheet, Insights' components, the settings rows, the fold toggle, section headers, `PredictionCard`, the
+  paywall, the under-13 page, the Warm-up result and `Button`'s label. Not in `type` (a `paddingBottom` beats
+  `padding`); no share card touched. Also: You's rows stack from Extra Large below 360 pt (`stackAt` 1.1).
+  Full check passing (299 suites, 7,911 tests). **The fix has not been seen on a native screen**: to confirm,
+  the Badges sentence must end in "category." (a second simulator session needs his yes, or the phone).
+  Not covered: text deep on other long screens; the app-wide cure is React Native 0.88 or a patch, 1.4.0.
+- **HEAD for build 29 is 0647f93** plus docs. Before it: the native look above; then `/build production`
+  (charged), his `eas submit --id`, and on the phone: install over 28 without deleting (D13), You's labels,
+  Insights' folds, the Badges sentence, the rest of the list in `docs/HUMAN_VERIFICATION.md`.
 - **From that report.** (1) The app opened empty until he signed in: he had deleted and reinstalled build 28
   (his word, 12-13), so it was a fresh install working as designed; D13 (data kept over an update) is still to
   be run, on build 29 over 28. (2) Still open, no "Your week" row: the row follows only a digest carrying the
