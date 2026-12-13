@@ -17,7 +17,8 @@ What each claim rests on, and what would change the text next: PRIVACY_POLICY.no
 
 Fairly Sure ("the app") is made by Jason Zou. This policy says what
 the app collects, why, who else handles it, and how to delete it. It's written
-to be read, not skimmed past.
+to be read, not skimmed past. From version 1.3.0, You → Privacy → What leaves
+this phone shows what your own iPhone sends.
 
 ## 1. The short version
 
@@ -208,7 +209,10 @@ country. We use them only to tell which day a prediction was made on, for the
 app's scoring rules, and nothing works out a place from them. The app has no
 crash reporter of its own. Apple may share a report with us when the app
 crashes: for TestFlight testers, and otherwise only if you've chosen in your
-iPhone's settings to share analytics with app developers. A picture you pick as
+iPhone's settings to share analytics with app developers. A text you share from
+the app ends with a link to Fairly Sure's App Store page. The link says only
+that it came from a shared card, the same for everyone; Apple shows us how many
+people install from it, never who. A picture you pick as
 a category icon is shrunk and kept on your phone; it is never uploaded. The
 names you give categories stay on your phone too. "Health" and "finance" in
 Fairly Sure are labels you choose for your own predictions. The app doesn't
@@ -216,14 +220,16 @@ connect to any health or financial service.
 
 ## 3. The AI Coach (Fairly Sure Plus, off by default)
 
-The Coach is optional and is turned off until you switch it on. When you tap
+The Coach is optional and is turned off until you switch it on, in You →
+Fairly Sure Plus → Coach (AI). You can switch it off there at any time, and no
+summary is sent while it's off. When you tap
 **Get feedback**, the app sends our server a summary of your statistics: your
 overall calibration score and how many scored answers you have; for each
 built-in category you've answered in, the number of scored answers, the
 category's score, the average confidence, the share that came true, and whether
 it leans overconfident, underconfident or neither (and, from version 1.3.0, when
 neither: whether what you said and what happened are close, show no clear lean,
-or lean different ways at different confidence levels); and a few patterns computed
+or are mixed across confidence levels); and a few patterns computed
 from those numbers (such as which weekday you're least accurate on, and how a
 category's score has moved), each with how many answers it rests on. A category
 you added isn't named or listed in the summary, but its answers count in the
@@ -271,9 +277,10 @@ In versions 1.1.1 to 1.1.3 a reminder never showed the words. Before 1.1.1, a re
 showed the words only if "Show the words in reminders" was turned on (it was off by
 default); that earlier choice isn't carried over, so the new switch starts off for everyone.
 The weekly digest shows how many predictions are open. From version 1.3.0, in a week
-with a scored answer it shows instead how many were scored, how many of those happened
-and how many you expected; with the app lock on, only that your week is ready and how
-many are open. From version 1.3.0, it stops if the app hasn't been opened for four
+with a scored answer it shows instead how many were scored and, when more than one was,
+how many of those happened and how many you expected; with the app lock on, only that
+your week is ready and how many are open. Turning the app lock on clears a digest
+already on the lock screen that shows the week's counts. From version 1.3.0, it stops if the app hasn't been opened for four
 weeks. A trial reminder
 shows only when your free trial ends and the price it renews at.
 
@@ -395,7 +402,8 @@ phone rather than the account, and stay, as do your settings (unless they
 can't be read when you sign out; then they are replaced, as described under
 Erase below). Reminders for the
 account's predictions stop, and any on the lock screen showing a prediction's
-words are cleared.
+words are cleared, as is, from version 1.3.0, a weekly digest showing the
+week's counts.
 
 When a phone's session ends some other way, for example because you signed
 out on a different phone, that phone keeps its copy of your data, out of view,

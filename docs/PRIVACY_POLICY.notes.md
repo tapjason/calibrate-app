@@ -23,7 +23,9 @@ Republished with 1.2.0's wording, Effective December 7, 2026 (committed to `mast
    comment there).
 5. HTML comments are in the published page's source: keep the header comment short, and resolve
    and delete any OWNER comment before publishing (step 6).
-6. A sentence true only of a given build goes live with, or after, that build (step 7).
+6. A sentence true only of a given build goes live with, or after, that build (step 7), unless it is
+   version-qualified ("From version 1.3.0"): then it may go live before, and must be live by the day the
+   build is released when the app links to it (1.3.0's "What changed" sheet does).
 7. Bring `docs/APP_PRIVACY.md`, `docs/SUPPORT.md` and the review notes in
    `docs/APP_STORE_LISTING.md` to the same facts; `/release-gate`'s policy audit reads them.
 
@@ -61,7 +63,8 @@ Numbers kept: other docs cite them. Done by 2026-11-20 unless marked open.
    numbers first.
 5. The Effective date (above).
 6. OWNER comments resolved and deleted before publishing (above).
-7. Publish with, or after, the build a sentence describes (above).
+7. Publish with, or after, the build a sentence describes; a version-qualified one on or before the
+   release day (above).
 8. The warm-up notice is a saved stamp (`usageNoticeShownAt`, written when the notice is drawn);
    `usageCountsMayGoUp` (`src/components/warmup/usageNotice.ts`) lets a guest's counts go up only
    once it is set, so a phone without it sends nothing until it signs in. Erase clears it.
@@ -115,13 +118,24 @@ nothing records whether either "matters". 2026-12-07 (policy audit; his to overr
 | 11 | A change that matters is said in the app before it takes effect | `PRIVACY_NOTICE_VERSION` (`src/constants/app.ts`); `selectPrivacyNoticeDue`, `acknowledgePrivacyNotice` (`src/store/settingsStore.ts`); `usePrivacyNoticeOpener`, `privacyNoticeCopy.ts` (`src/components/settings/`) |
 
 **1.3.0 (owner, 2026-12-10).** Three edits ship with 1.3.0, each version-qualified so the page may go live
-with or after the build: §3's clause on what "neither" means (a clarification: no new type, recipient or
+before the build (and must be live by its release day, since the sheet links to it): §3's clause on what "neither" means (a clarification: no new type, recipient or
 purpose); §5's digest sentence (the digest shows the week's counts in place of the open count); §4's line on
 RevenueCat's use of the country (a clarification). The owner ruled that none of them is a change "that
 matters" under §11 ("The policy does not matter, I only have around 5 installs … the notice should not
 matter too much"); the policy auditor had recommended treating the digest change as one. The in-app notice
 is being built in 1.3.0 anyway as the mechanism for later changes, and its first notice carries the digest
 change. Set **Effective:** on the day `master` is pushed (step 1).
+
+**1.3.0, the line-by-line audit (policy-auditor, 2026-12-13; build 28, 8584344).** No must-fix: every claim
+held against the code. Made on the branch, each a clarification (no new type, recipient or purpose, so no new
+notice): §3 says where the Coach switch is and that it can be turned off (5.1.1(i): how to revoke consent),
+and "mixed across confidence levels" for `mixed` (a range that leans while the pooled answers don't is also
+`mixed`, `src/engine/read.ts`); §5's digest sentence covers the one-scored wording (`copy.ts`) and the lock
+clearing a delivered recap digest; §7's sign-out sentence covers the same clearing (`scheduler.ts`,
+`wordsOrWeekRecap`); the opening points to What leaves this phone; §2 says what the text share's App Store
+link carries (`src/share/link.ts`: `pt`, `ct`, `mt` only). Still open, the owner's: OpenAI's DPA (note (a));
+until it is signed §4 cannot say OpenAI handles data "on our behalf", which 5.1.1(i) asks a policy to
+confirm of every third party.
 
 **The notice exists from 1.3.0 (2026-12-12).** A one-time "What changed" sheet on Today when
 `PRIVACY_NOTICE_VERSION` is above the phone's acknowledged version (`selectPrivacyNoticeDue`,
