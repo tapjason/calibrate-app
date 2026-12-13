@@ -15,8 +15,11 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 - **Why NO-GO for the App Store:** nothing in 1.3.0 has run on the iPhone. **Why a TestFlight build may go
   ahead:** no blocker in code. Next: `/build production` once he confirms the exact command, then his phone
   checks on that build (`/device-check`).
-- **Before submission, the owner's, in order:** (1) say where 1.2.1 (build 26) stands: it has to clear review
-  or be withdrawn before 1.3.0 can go in, and `submitted-1.2.1` is tagged when he says; read Apple's processing
+- **Before submission, the owner's, in order:** (1) **1.2.1 was never submitted** (the owner, 2026-12-12: "1.2.1 is at prepare for
+  submission, so I can ignore it for now while we move on for 1.3.0"): no `submitted-1.2.1` tag; on its version
+  page he changes the version number to 1.3.0 and selects build 27 (the main session's understanding of App
+  Store Connect, not read from Apple), and the app preview waiting for 1.2.1 goes up with 1.3.0 after a look
+  against 1.3.0's screens; What's New carries 1.2.1's one line as its fifth; read Apple's processing
   emails for builds 25 and 26 for ITMS-91053; (2) the production build and his `eas submit`; (3) on the phone:
   **tap a delivered digest** (warm, cold start, lock on) and see Share open on This week, since the review notes
   say it does and no device has shown it (else "Its tap, and" comes out of the notes), plus the other checks
@@ -35,8 +38,8 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 
 ## 1.3.0 is built and reviewed; the Coach ships as it is, its redesign is first in 1.4.0 (2026-12-12)
 
-- Branch `builder/1.3.0`, from `builder/1.2.1` (1.2.1 build 26 is uploaded; the owner has not yet said it is
-  in review, so `submitted-1.2.1` is not tagged and nothing is merged). Nothing pushed. `app.json` says 1.3.0.
+- Branch `builder/1.3.0`, from `builder/1.2.1` (1.2.1 build 26 was uploaded and never submitted, so there is no
+  `submitted-1.2.1` tag and nothing is merged; 1.3.0 carries it). Nothing pushed. `app.json` says 1.3.0.
 - The plan: `docs/design/research/plan-1.3.0-2026-12.md`. The designs and what three record-audit rounds and
   one policy audit ruled before any code: `design-1.3.0-leans-coach-2026-12.md`,
   `design-1.3.0-first-weeks-2026-12.md` and **`design-1.3.0-audit-rulings-2026-12.md` (wins over both; its

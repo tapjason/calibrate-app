@@ -56,19 +56,20 @@ included; not entered anywhere)
 > • Your category card now says its read in one sentence.
 > • Better at the largest text sizes.
 
-**What's New in 1.2.1** [4000] (a draft for the owner, 2026-12-10, checked against `builder/1.2.1`: 89 characters,
+**What's New in 1.2.1** [4000] (never submitted: 1.2.1 is folded into 1.3.0; a draft for the owner, 2026-12-10, checked against `builder/1.2.1`: 89 characters,
 93 bytes, counted by script; "Small fixes." removed at the release gate, nothing stood behind it; not entered
 anywhere)
 
 > • If a purchase doesn’t go through, the message now says what to do if Apple charged you.
 
-**What's New in 1.3.0** [4000] (a draft for the owner, 2026-12-12, from the policy audit, checked against `builder/1.3.0`: 339 characters,
-351 bytes, counted by script; no health or wellness claim (D88); not entered anywhere)
+**What's New in 1.3.0** [4000] (a draft for the owner, 2026-12-12, from the policy audit, checked against `builder/1.3.0`: 429 characters,
+445 bytes, counted by script; no health or wellness claim (D88); not entered anywhere; the fifth line is 1.2.1's, which was never submitted (the owner, 2026-12-12), so its one visible change first ships here)
 
 > • After a week with a scored answer, the weekly digest says how it went, and a “Your week” row on Today opens the recap.
 > • Before your rating unlocks, Today shows your counts so far and what comes next.
 > • See what stays on your phone and what is sent: You, then Privacy, then What leaves this phone.
 > • Rate Fairly Sure from You, then Help.
+> • If a purchase doesn’t go through, the message now says what to do if Apple charged you.
 
 **Keywords** [100 bytes, comma-separated, no spaces, no words already in the name]
 

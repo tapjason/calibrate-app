@@ -87,7 +87,7 @@ deleting the RevenueCat customer resets it).
 2. **1.1.3** (build 22, passed review 12-06, without the new screenshots): #38, #44, #49 (order), #54 (first part), #55, #57, #58, #60, #62.
 3. **1.2.0** (build 24, checks passed): #2–#4, #8–#10, #13–#16, #25–#27, #29, #31, #32, #34, #43, #54, #59, #61, #64.
    Before Add for Review: his phone checks, the policy published (push `master`), the screenshots (#45), the store text (#11b).
-4. **1.2.1** (billing wording, Device ID in the privacy manifest, the app preview #67): in progress, 12-09.
+4. **1.2.1** (billing wording, Device ID in the privacy manifest, the app preview #67): built (26), never submitted; folded into 1.3.0 at his word, 12-12.
 5. **The campaign** (#63): paused at his word, 12-09 (#66).
 6. **1.3.0** (built and reviewed, 12-12): leans read range by range, the So far line, the digest that announces the week and the Your week row, What leaves this phone, Rate Fairly Sure. The Coach ships as it is (his call, 12-12).
 7. **1.4.0:** first the Coach's redesign (the app writes the words, the model only chooses), then the rest of the Coach work (#49, #50, #52), then the tab question (#5, #21).
