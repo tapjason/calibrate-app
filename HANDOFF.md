@@ -2,6 +2,37 @@
 
 What a new session needs to pick up the work. Overwritten each PR; the history is in git.
 
+## 1.3.0: the release gate says NO-GO for the App Store, GO for a production build to TestFlight (2026-12-12)
+
+- **The gate, at 68f8f49** (`check.sh --release` passing: 296 suites, 7,847 tests, expo-doctor 20/20, no drift,
+  bundle 7.47 MB, both public pages 200; log `.tooling/check-1.3.0-release2.log`). Code review (release mode,
+  against `submitted-1.2.0`): CLEAN; no migration edited, no id or identity value changed, analytics closed,
+  the upgrade from 1.2.x read through. Policy audit: no FAIL. Release audit: no blocker in code, config or
+  bundle. Web playtest: works, no app-code bug, no console error. Record audit: every rule holds bar R12, the
+  accepted state; **it found one rule the owner had been told was structural leaking** ("above your calibration
+  rating" on a category card), fixed with two neighbours in 68f8f49 and re-reviewed clean (one prompt line
+  followed from that re-review). No sim-playtester run: no preview build of this commit exists. BUILT_LOG row 229.
+- **Why NO-GO for the App Store:** nothing in 1.3.0 has run on the iPhone. **Why a TestFlight build may go
+  ahead:** no blocker in code. Next: `/build production` once he confirms the exact command, then his phone
+  checks on that build (`/device-check`).
+- **Before submission, the owner's, in order:** (1) say where 1.2.1 (build 26) stands: it has to clear review
+  or be withdrawn before 1.3.0 can go in, and `submitted-1.2.1` is tagged when he says; read Apple's processing
+  emails for builds 25 and 26 for ITMS-91053; (2) the production build and his `eas submit`; (3) on the phone:
+  **tap a delivered digest** (warm, cold start, lock on) and see Share open on This week, since the review notes
+  say it does and no device has shown it (else "Its tap, and" comes out of the notes), plus the other checks
+  listed below; (4) watch the recording, then attach it (or its sentence comes out of the notes); (5) publish
+  the policy page with Effective set to that day, **before submission**: the notice's link opens the live
+  page, which still says the digest shows only how many are open; (6) `npx supabase functions deploy coach`
+  after confirming `WITHHOLD_UNREAD_CALIBRATED`, then seed the demo account and make one Coach request;
+  (7) App Store Connect: What's New, the notes (3,987 of 4,000 bytes), the label's nine types, the screenshots
+  (taken from 1.2.0 on 6 December; Today and Insights have changed), subtitle and promotional text.
+- **His calls, none blocking:** one more What's New line for D89 ("Your chart, cards and recaps now read a lean
+  range by range, so they agree."); a second demo account seeded with the `so-far` profile so a reviewer can
+  reach the So far line live (about 100 bytes of notes); "It can be wrong." on the Plus teaser's sample;
+  History's "happened" counting a same-day answer where Today's does not (5 against 4 on the `so-far` profile).
+- **Commits from this session carry a `Claude-Session:` trailer from 68f8f49 on** (the harness asked for it
+  once remote control was on); the `Co-Authored-By` line stays out as he asked. He may want that trailer out too.
+
 ## 1.3.0 is built and reviewed; the Coach ships as it is, its redesign is first in 1.4.0 (2026-12-12)
 
 - Branch `builder/1.3.0`, from `builder/1.2.1` (1.2.1 build 26 is uploaded; the owner has not yet said it is
