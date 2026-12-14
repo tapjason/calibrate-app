@@ -4,6 +4,16 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 
 ## 1.3.0: the release gate says NO-GO for the App Store, GO for a production build to TestFlight (2026-12-12)
 
+- **BUILD 29 IS BUILT (2026-12-13): 1.3.0 (29), production, from 4d8ff4e**, id
+  `5ae9c614-654c-49fa-95d8-d805c901f54c`,
+  https://expo.dev/accounts/tapjason/projects/calibrate/builds/5ae9c614-654c-49fa-95d8-d805c901f54c. Pre-flight:
+  tree clean but for his two draft files; `check.sh --release` exit 0 (299 suites, 7,911 tests, doctor 20/20,
+  no drift, bundle 7.48 MB, both public pages 200); `tapjason`; the three production env names; no native
+  change or migration since 28. He confirmed the command and so waived a full gate for this TestFlight build
+  (the narrow review since the gate was clean); the build was charged (past the period's credits). **Not
+  uploaded yet**: his `eas submit --profile production --platform ios --id 5ae9c614-654c-49fa-95d8-d805c901f54c`.
+  The last-line text fix gets its first native look on this build. The gate for the App Store is still to be
+  recorded as GO once his phone checks pass (`docs/HUMAN_VERIFICATION.md`, "Build 29").
 - **BUILD 28 MUST NOT BE SUBMITTED (2026-12-13).** His phone report: every You row with a value has no label
   (7121294's alignment fix; on native `flexBasis: 'auto'` does not undo `flex: 1`, so the label box was 0
   wide; `app-profile.md` §18). Fixed in 5849c74 with a scan test (`src/components/nativeFlex.test.ts`); full
@@ -39,8 +49,7 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   Full check passing (299 suites, 7,911 tests). **The fix has not been seen on a native screen**: to confirm,
   the Badges sentence must end in "category." (a second simulator session needs his yes, or the phone).
   Not covered: text deep on other long screens; the app-wide cure is React Native 0.88 or a patch, 1.4.0.
-- **HEAD for build 29 is 0647f93** plus docs. Before it: the native look above; then `/build production`
-  (charged), his `eas submit --id`, and on the phone: install over 28 without deleting (D13), You's labels,
+- **Build 29's app code is 0647f93** (4d8ff4e adds docs only). Next: his `eas submit --id`, and on the phone: install over 28 without deleting (D13), You's labels,
   Insights' folds, the Badges sentence, the rest of the list in `docs/HUMAN_VERIFICATION.md`.
 - **From that report.** (1) The app opened empty until he signed in: he had deleted and reinstalled build 28
   (his word, 12-13), so it was a fresh install working as designed; D13 (data kept over an update) is still to

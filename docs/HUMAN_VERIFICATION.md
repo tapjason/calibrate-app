@@ -38,6 +38,12 @@ D8 (icon to Today three times; signed in and offline, his own Today in about 2 s
 time, its tap opens the question); D11 (Save Image is a crisp picture); D7 once `coach` is deployed; Batch C
 last, since deleting the app ends the update checks.
 
+**Build 29** (from 4d8ff4e, built 2026-12-13, `5ae9c614-654c-49fa-95d8-d805c901f54c`) replaces 28, which
+must not be submitted. He uploads it (`eas submit --id`) and installs it **over 28 without deleting** (D13).
+First on it: You's labels beside their values (default and an accessibility text size); Insights' folds (a
+row tap doesn't fight scrolling; closed on return, no gap); How scoring works → Badges, the opening sentence
+ends in "category." (the last-line fix, never yet seen native); then the open items listed for build 28.
+
 **His report on build 28 (2026-12-13; the session's list, A to G):**
 
 - **Opening it: empty until he signed in** ("opening the app shows a completely empty dialogue, so I have to
