@@ -39,7 +39,7 @@ time, its tap opens the question); D11 (Save Image is a crisp picture); D7 once 
 last, since deleting the app ends the update checks.
 
 **Build 29** (from 4d8ff4e, built 2026-12-13, `5ae9c614-654c-49fa-95d8-d805c901f54c`) replaces 28, which
-must not be submitted. He uploads it (`eas submit --id`) and installs it **over 28 without deleting** (D13).
+must not be submitted. He uploaded it (12-13) and installs it **over 28 without deleting** (D13).
 First on it: You's labels beside their values (default and an accessibility text size); Insights' folds (a
 row tap doesn't fight scrolling; closed on return, no gap); How scoring works → Badges, the opening sentence
 ends in "category." (the last-line fix, never yet seen native); then the open items listed for build 28.

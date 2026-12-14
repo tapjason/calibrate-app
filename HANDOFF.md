@@ -10,8 +10,9 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   tree clean but for his two draft files; `check.sh --release` exit 0 (299 suites, 7,911 tests, doctor 20/20,
   no drift, bundle 7.48 MB, both public pages 200); `tapjason`; the three production env names; no native
   change or migration since 28. He confirmed the command and so waived a full gate for this TestFlight build
-  (the narrow review since the gate was clean); the build was charged (past the period's credits). **Not
-  uploaded yet**: his `eas submit --profile production --platform ios --id 5ae9c614-654c-49fa-95d8-d805c901f54c`.
+  (the narrow review since the gate was clean); the build was charged (past the period's credits). **Uploaded
+  to App Store Connect by him (12-13, submission `8a60f065-ef02-4306-8042-d1038e1aa15b`)**; the "Apple 401"
+  lines in that run are only the skipped TestFlight group setup (it wants an Apple ID sign-in), not the upload.
   The last-line text fix gets its first native look on this build. The gate for the App Store is still to be
   recorded as GO once his phone checks pass (`docs/HUMAN_VERIFICATION.md`, "Build 29").
 - **BUILD 28 MUST NOT BE SUBMITTED (2026-12-13).** His phone report: every You row with a value has no label
