@@ -14,7 +14,8 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   to App Store Connect by him (12-13, submission `8a60f065-ef02-4306-8042-d1038e1aa15b`)**; the "Apple 401"
   lines in that run are only the skipped TestFlight group setup (it wants an Apple ID sign-in), not the upload.
   The last-line text fix gets its first native look on this build. The gate for the App Store is still to be
-  recorded as GO once his phone checks pass (`docs/HUMAN_VERIFICATION.md`, "Build 29").
+  recorded as GO once his phone checks pass: **the six in `docs/HUMAN_VERIFICATION.md`, "Now: 1.3.0 (29), the
+  short list"** (he asked for a minimal list, 12-15; what it leaves off is named there).
 - **BUILD 28 MUST NOT BE SUBMITTED (2026-12-13).** His phone report: every You row with a value has no label
   (7121294's alignment fix; on native `flexBasis: 'auto'` does not undo `flex: 1`, so the label box was 0
   wide; `app-profile.md` §18). Fixed in 5849c74 with a scan test (`src/components/nativeFlex.test.ts`); full
@@ -50,8 +51,7 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   Full check passing (299 suites, 7,911 tests). **The fix has not been seen on a native screen**: to confirm,
   the Badges sentence must end in "category." (a second simulator session needs his yes, or the phone).
   Not covered: text deep on other long screens; the app-wide cure is React Native 0.88 or a patch, 1.4.0.
-- **Build 29's app code is 0647f93** (4d8ff4e adds docs only). Next: his `eas submit --id`, and on the phone: install over 28 without deleting (D13), You's labels,
-  Insights' folds, the Badges sentence, the rest of the list in `docs/HUMAN_VERIFICATION.md`.
+- **Build 29's app code is 0647f93** (4d8ff4e adds docs only). Next: the short list on his phone.
 - **From that report.** (1) The app opened empty until he signed in: he had deleted and reinstalled build 28
   (his word, 12-13), so it was a fresh install working as designed; D13 (data kept over an update) is still to
   be run, on build 29 over 28. (2) Still open, no "Your week" row: the row follows only a digest carrying the
@@ -105,7 +105,7 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   checks on that build (`/device-check`).
 - **Before submission, the owner's, in order:** (1) **1.2.1 was never submitted** (the owner, 2026-12-12: "1.2.1 is at prepare for
   submission, so I can ignore it for now while we move on for 1.3.0"): no `submitted-1.2.1` tag; on its version
-  page he changes the version number to 1.3.0 and selects build 27 (the main session's understanding of App
+  page he changes the version number to 1.3.0 and selects **build 29** (the main session's understanding of App
   Store Connect, not read from Apple), and the app preview waiting for 1.2.1 goes up with 1.3.0 after a look
   against 1.3.0's screens; What's New carries 1.2.1's one line as its fifth; read Apple's processing
   emails for builds 25 and 26 for ITMS-91053; (2) the production build and his `eas submit`; (3) on the phone:
@@ -115,7 +115,7 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   the policy page with Effective set to that day, **before submission**: the notice's link opens the live
   page, which still says the digest shows only how many are open; (6) `npx supabase functions deploy coach`
   after confirming `WITHHOLD_UNREAD_CALIBRATED`, then seed the demo account and make one Coach request;
-  (7) App Store Connect: What's New, the notes (3,987 of 4,000 bytes), the label's nine types, the screenshots
+  (7) App Store Connect: What's New, the notes (3,976 of 4,000 bytes), the label's nine types, the screenshots
   (taken from 1.2.0 on 6 December; Today and Insights have changed), subtitle and promotional text.
 - **His calls, none blocking:** one more What's New line for D89 ("Your chart, cards and recaps now read a lean
   range by range, so they agree."); a second demo account seeded with the `so-far` profile so a reviewer can

@@ -5,7 +5,26 @@ Batch C (every build), D (what changed), the runbook and E (each release), A and
 A box is ticked only when the owner reports it. Past results and retired sections cited elsewhere (C2, the old
 D5–D9 steps) are in git history; results also in `docs/design/OWNER_NOTES.md`.
 
-## Latest: 1.3.0 (27)
+## Now: 1.3.0 (29), the short list
+
+The owner asked for a minimal list (12-15), no edge cases. Installed over 28 **without deleting the app**.
+All six pass: the phone's part of the gate is met.
+
+- [ ] 1. **Update kept everything** (D13): TestFlight says 1.3.0 (29); predictions, settings and Plus are there.
+- [ ] 2. **You:** Notifications, Appearance and Privacy each show a label and a value (default text size).
+- [ ] 3. **Insights:** scrolls normally; a category row and a Trends list open and close on a tap.
+- [ ] 4. **Last line of text:** You → Help → How scoring works → Badges: the opening sentence ends in "category."
+- [ ] 5. **Your week:** answer Yes or No to a prediction logged on an earlier day; then You → Notifications, the
+  digest to today, a few minutes ahead; close the app. The digest gives the week's counts, its tap opens Share on
+  This week, and Today has a "Your week" row. (No scored answer before the digest's moment: no row, by design.)
+- [ ] 6. **Due-day reminder** (D1): with a prediction due today and the reminder time a few minutes ahead, it
+  arrives, and its tap opens the question.
+
+Separate, after his `coach` deploy: Get feedback's numbers match Insights (D7).
+Left off this list on purpose, not run on 1.3.0: the largest text, VoiceOver, the offline launch, the digest from
+a cold start, with the lock on or over an open Share, purchases, and Batch C's fresh-install run-through.
+
+## Earlier: 1.3.0 (27), (28), and what was open on them
 
 TestFlight, from 9dc7231, installed over the earlier app. His report of 2026-12-12 (checks 1 to 4 of the
 session's list; 5 to 13 not reported yet):
