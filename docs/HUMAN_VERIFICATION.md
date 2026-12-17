@@ -8,7 +8,7 @@ D5–D9 steps) are in git history; results also in `docs/design/OWNER_NOTES.md`.
 ## Now: 1.3.0 (29), the short list
 
 The owner asked for a minimal list (12-15), no edge cases. Installed over 28 **without deleting the app**.
-All six pass: the phone's part of the gate is met.
+All seven pass: the phone's part of the gate is met.
 
 - [ ] 1. **Update kept everything** (D13): TestFlight says 1.3.0 (29); predictions, settings and Plus are there.
 - [ ] 2. **You:** Notifications, Appearance and Privacy each show a label and a value (default text size).
@@ -20,7 +20,8 @@ All six pass: the phone's part of the gate is met.
 - [ ] 6. **Due-day reminder** (D1): with a prediction due today and the reminder time a few minutes ahead, it
   arrives, and its tap opens the question.
 
-Separate, after his `coach` deploy: Get feedback's numbers match Insights (D7).
+- [ ] 7. **Coach** (Plus, signed in; the new `coach` was deployed 12-16): Get feedback gives cards whose numbers
+  match Insights, or says there is nothing to add (D7).
 Left off this list on purpose, not run on 1.3.0: the largest text, VoiceOver, the offline launch, the digest from
 a cold start, with the lock on or over an open Share, purchases, and Batch C's fresh-install run-through.
 

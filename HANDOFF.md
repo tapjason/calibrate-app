@@ -14,8 +14,8 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   to App Store Connect by him (12-13, submission `8a60f065-ef02-4306-8042-d1038e1aa15b`)**; the "Apple 401"
   lines in that run are only the skipped TestFlight group setup (it wants an Apple ID sign-in), not the upload.
   The last-line text fix gets its first native look on this build. The gate for the App Store is still to be
-  recorded as GO once his phone checks pass: **the six in `docs/HUMAN_VERIFICATION.md`, "Now: 1.3.0 (29), the
-  short list"** (he asked for a minimal list, 12-15; what it leaves off is named there).
+  recorded as GO once his phone checks pass: **the list in `docs/HUMAN_VERIFICATION.md`, "Now: 1.3.0 (29), the
+  short list"** (seven with the Coach; he asked for a minimal list, 12-15; what it leaves off is named there).
 - **BUILD 28 MUST NOT BE SUBMITTED (2026-12-13).** His phone report: every You row with a value has no label
   (7121294's alignment fix; on native `flexBasis: 'auto'` does not undo `flex: 1`, so the label box was 0
   wide; `app-profile.md` §18). Fixed in 5849c74 with a scan test (`src/components/nativeFlex.test.ts`); full
@@ -69,8 +69,10 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 - **The privacy policy was read line by line (policy-auditor, 12-13): no must-fix.** Six clarifications are on
   the branch (9e68a3f), unpublished. It must be live on or before the release day (the sheet links to it).
   OpenAI's DPA is still unsigned (his).
-- **His `npx supabase functions deploy coach` did not deploy** (the CLI wants `--yes` in an agent session;
-  "Nothing was changed"). `WITHHOLD_UNREAD_CALIBRATED` stays on unless he says otherwise.
+- **The Coach is deployed (he ran `npx supabase functions deploy coach --yes`, 2026-12-16)**: `supabase/functions`
+  as committed, last changed in 68f8f49, `WITHHOLD_UNREAD_CALIBRATED` on. A request with no sign-in gets 401, so it
+  is up and still closed to strangers. **No real Coach answer has been seen from it yet**: his one request on Plus
+  (D7), and the demo account's re-seed, are still owed.
 
 - **The gate, at 68f8f49** (`check.sh --release` passing: 296 suites, 7,847 tests, expo-doctor 20/20, no drift,
   bundle 7.47 MB, both public pages 200; log `.tooling/check-1.3.0-release2.log`). Code review (release mode,
@@ -113,7 +115,7 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   say it does and no device has shown it (else "Its tap, and" comes out of the notes), plus the other checks
   listed below; (4) watch the recording, then attach it (or its sentence comes out of the notes); (5) publish
   the policy page with Effective set to that day, **before submission**: the notice's link opens the live
-  page, which still says the digest shows only how many are open; (6) `npx supabase functions deploy coach`
+  page, which still says the digest shows only how many are open; (6) (deployed 12-16, see above) `npx supabase functions deploy coach`
   after confirming `WITHHOLD_UNREAD_CALIBRATED`, then seed the demo account and make one Coach request;
   (7) App Store Connect: What's New, the notes (3,976 of 4,000 bytes), the label's nine types, the screenshots
   (taken from 1.2.0 on 6 December; Today and Insights have changed), subtitle and promotional text.
@@ -155,7 +157,7 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
   is, and its redesign (the app writes the words, the model only chooses) is the first work of 1.4.0. Not
   chosen: Coach off for new builds; holding 1.3.0. No further audit round on the Coach's word lists; the
   gate's record audit will report R12 at risk there and that is the accepted state, not a blocker he has not
-  seen. His `coach` deploy is still owed before 1.3.0 goes live.
+  seen. His `coach` deploy was done on 2026-12-16.
 - **Not built:** B3 (starter ideas after the first prediction), the plan's first cut; proposed for 1.4.0.
 - **Seen on a screen:** two web playtests (320, 375 and 402 wide, light and dark): the first found five small
   things, the second three; all fixed, the fixes themselves seen only by tests. Screenshots in the git-ignored
