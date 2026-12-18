@@ -4,13 +4,20 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 
 ## 1.3.0: the release gate says NO-GO for the App Store, GO for a production build to TestFlight (2026-12-12)
 
-- **BUILD 30 IS NEEDED, NOT YET BUILT (2026-12-18).** After build 29's checks he asked for Insights' layout
+- **BUILD 30 IS BUILT (2026-12-18): 1.3.0 (30), production, from 17f6534**, id
+  `111642c2-971c-48e9-8e7e-1ec84b9cfa82`,
+  https://expo.dev/accounts/tapjason/projects/calibrate/builds/111642c2-971c-48e9-8e7e-1ec84b9cfa82. He
+  confirmed the exact command ("Yes, build now"). Pre-flight: tree clean but for his two drafts;
+  `check.sh --release` exit 0 (299 suites, 7,932 tests, doctor 20/20, no drift, bundle 7.48 MB, both public
+  pages 200); `tapjason`; the three production env names; no native change or migration since 29. Charged
+  ($3.00 of additional usage this period). No release gate was run on D95 (a layout re-order, no reviewer
+  called). **Next: his `eas submit --id`, then the Insights checks in `docs/HUMAN_VERIFICATION.md`, "Now:
+  1.3.0 (30)". Build 30 replaces 29 as the one to submit.** What led to it: After build 29's checks he asked for Insights' layout
   to change before launch ("Fix the insights layout in the next build. I think this is needed before the actual
   campaign and launch"), then for 2 to 3 designs and a mock A/B test. Done: D95 (c6fa21c), chosen over two
   prototypes by nine simulated users (`docs/design/research/insights-layout-ab-2026-12.md`; branches
   `proto/insights-a`, `-b`, `-c` kept, local); two new playtest profiles (6952e04). Full check passing at
-  c6fa21c (exit 0; 299 suites, 7,932 tests). **Web only: nothing native has seen D95.** Next: his yes to the
-  exact `eas build` command (charged), his `eas submit`, then on the phone Insights only (the chart whole on
+  c6fa21c (exit 0; 299 suites, 7,932 tests). **Web only: nothing native has seen D95.** Then on the phone Insights only (the chart whole on
   the first screen, the points line opening How scoring works, the two chart folds, the count and "More about
   your record" above Share, largest text on the lead line) plus the update over 29. Build 29's GO below stands
   for everything else. The store's Insights screenshot is to be retaken from the new layout. He may still

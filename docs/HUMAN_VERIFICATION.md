@@ -5,7 +5,23 @@ Batch C (every build), D (what changed), the runbook and E (each release), A and
 A box is ticked only when the owner reports it. Past results and retired sections cited elsewhere (C2, the old
 D5–D9 steps) are in git history; results also in `docs/design/OWNER_NOTES.md`.
 
-## Now: 1.3.0 (29), the short list
+## Now: 1.3.0 (30)
+
+From 17f6534, built 2026-12-18 (`111642c2-971c-48e9-8e7e-1ec84b9cfa82`); it replaces 29 as the build to submit.
+The one change since 29 is Insights' layout (D95), so only that and the update are checked. Installed over 29
+**without deleting the app**.
+
+- [ ] 1. **Update:** TestFlight says 1.3.0 (30); predictions, settings and Plus are there.
+- [ ] 2. **Insights opens on the number and the whole chart**, nothing cut off at the bottom of the first screen.
+- [ ] 3. **"On average you're about N points off."** has a small arrow; a tap opens How scoring works.
+- [ ] 4. **"How to read this chart" and "Show the counts"** each have an arrow and open and close on a tap; a tap
+  on a range box still opens History.
+- [ ] 5. **The bottom of the record:** the scored count and "More about your record" sit just above Share; the
+  fold opens; Share still opens.
+
+Not asked (his minimal-list rule): the largest text on the lead line, VoiceOver's reading of it.
+
+## Earlier: 1.3.0 (29), the short list
 
 The owner asked for a minimal list (12-15), no edge cases. Installed over 28 **without deleting the app**.
 **All seven passed, 2026-12-18** (his report: "1-6 pass. 7. Passes too"): the phone's part of the gate is met for
