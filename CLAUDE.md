@@ -307,12 +307,15 @@ See the authoritative section above.
   since the first prediction with a week at least; none under 3): Insights always, Today only within
   three weeks (D63).
 - **Insights' rating** (D76; maths off the main page; grouped, D68): number, bar, "On average you're
-  about 14 points off." (100 − rounded rating, D59), the perfect-calibration short form only in its
-  "can't be told apart" case, "What does this mean?"; then since last week once unlocked at both ends
-  (D37): "About the same" at zero or within the give-or-take, up/down only beyond; then the count.
+  about 14 points off." (100 − rounded rating, D59), which is itself the link to How scoring works once
+  unlocked (D95; "What does this mean?" only while calibrating), the perfect-calibration short form only in
+  its "can't be told apart" case; then since last week once unlocked at both ends (D37): "About the same"
+  at zero or within the give-or-take, up/down only beyond. **The chart comes next** (D95, note #76, chosen
+  by a mock A/B test of three layouts, `docs/design/research/insights-layout-ab-2026-12.md`): its title,
+  the chart, then the counts sentence; the scored count and the fine print close the record, above Share.
   Give-or-take = the bar's band and in the spoken label. No 70/85/90 marks on rating bars (badge bars:
   How scoring works → Badges).
-- **How scoring works → Your rating** (from Today's rating and "What does this mean?"; none while
+- **How scoring works → Your rating** (from Today's rating and Insights' points line, or "What does this mean?" while calibrating; none while
   provisional): full points line, perfect-calibration line, give-or-take, full since-last-week
   (`scoringCopy.ts`). `perfectReference` (D62) simulates the same confidences coming true as said
   (≈85–88 at 20, 92 at 50, 95 at 100; formula and bars unchanged); its verdict never contradicts the

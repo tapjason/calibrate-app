@@ -4,6 +4,17 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 
 ## 1.3.0: the release gate says NO-GO for the App Store, GO for a production build to TestFlight (2026-12-12)
 
+- **BUILD 30 IS NEEDED, NOT YET BUILT (2026-12-18).** After build 29's checks he asked for Insights' layout
+  to change before launch ("Fix the insights layout in the next build. I think this is needed before the actual
+  campaign and launch"), then for 2 to 3 designs and a mock A/B test. Done: D95 (c6fa21c), chosen over two
+  prototypes by nine simulated users (`docs/design/research/insights-layout-ab-2026-12.md`; branches
+  `proto/insights-a`, `-b`, `-c` kept, local); two new playtest profiles (6952e04). Full check passing at
+  c6fa21c (exit 0; 299 suites, 7,932 tests). **Web only: nothing native has seen D95.** Next: his yes to the
+  exact `eas build` command (charged), his `eas submit`, then on the phone Insights only (the chart whole on
+  the first screen, the points line opening How scoring works, the two chart folds, the count and "More about
+  your record" above Share, largest text on the lead line) plus the update over 29. Build 29's GO below stands
+  for everything else. The store's Insights screenshot is to be retaken from the new layout. He may still
+  prefer another design: asked 12-18.
 - **THE GATE IS GO FOR THE APP STORE ON BUILD 29 (2026-12-18).** His phone report on 1.3.0 (29), installed over
   28: all seven of the short list pass (the update kept data, settings and Plus; You's labels; Insights' folds;
   the Badges sentence ends in "category.", the last-line fix's first native look; the digest with the week's

@@ -44,8 +44,8 @@ What `web-playtester` walks; detail and copy: `CLAUDE.md` Feature Modules and Sc
 - **Today** (tab): identity line and rating (or calibrating progress), the reminder ask, what's
   ready to resolve, the streak and trivia rows, the other open predictions (first when nothing is
   ready). The rating, streak and identity line open How scoring works (`scoring`).
-- **Insights** (tab): the rating, bar, one line and "What does this mean?"; the chart; the named
-  pattern; categories with badges; "More about your record", folded; one Share button; the Plus card
+- **Insights** (tab): the rating, bar and one line that opens How scoring works; the chart (D95);
+  the named pattern; categories with badges; "More about your record", folded; one Share button; the Plus card
   for a free user once the rating is unlocked. Calibrating (D85): the progress block, a line, the
   Share button and, from the first scored answer, a fold ("See what's here so far") over chart and
   categories, closed when another tab is chosen.
@@ -233,6 +233,8 @@ wins.
   | `long-time` | The demo data, every category unlocked | Priya, Bex, Seun, Mei |
   | `stress` | 36 open; long, Arabic, Japanese, Ge'ez, Hindi and emoji titles; 8 added categories; 0% and 100% | Dana, Rosa, Amira, Viktor |
   | `years` | A 1,000-day streak: four-digit counts | Piotr, Keisha, Tunde |
+  | `two-sided` | 105 scored, 21 a category: "You’re too sure at 80–100% and too cautious at 40–60%" (rating about 83) | Layout comparisons; Ravi, Tomás, Ben |
+  | `no-lean` | 105 scored, 21 a category: "No clear lean overall yet" (rating about 93) | Layout comparisons; Noor, Destiny, Grace |
 - **A fresh install:** navigate to `http://localhost:8097/favicon.ico` (same origin, app not
   running), then `browser_evaluate`:
   `async () => { const r = await navigator.storage.getDirectory(); await r.removeEntry('expo-sqlite', { recursive: true }).catch(() => {}); localStorage.clear(); return 'cleared'; }`.
