@@ -1,4 +1,6 @@
+import { chartRead, chartReadTitle } from '@/components/stats/chartTakeaway';
 import { todayOwnLine } from '@/components/stats/beforeScoreCopy';
+import { computeCalibration } from '@/engine/calibration';
 import { __setTimeZoneForTests } from '@/engine/localTime';
 import { overallCounts } from '@/engine/patterns';
 import { isSameDayAnswer } from '@/engine/sameDay';
@@ -181,6 +183,33 @@ describe('what each profile is for', () => {
     expect(categories.filter((c) => c.id.startsWith('c-'))).toHaveLength(8);
     expect(categories.some((c) => (c.name ?? '').length === CATEGORY_NAME_MAX)).toBe(true);
     expect(scored(predictions).length).toBeGreaterThanOrEqual(MIN_N_OVERALL);
+  });
+
+  // Three Insights layouts on three reads (2026-12-18): the title through the
+  // real engine and the real title function.
+  describe.each([
+    ['two-sided', /^You’re too sure at 80–100% and too cautious at 40–60%$/],
+    ['no-lean', /^No clear lean/],
+  ] as const)('%s', (id, title) => {
+    const { predictions } = get(id);
+    const s = scored(predictions);
+
+    it('is an unlocked record with no same-day answer and some open ones', () => {
+      expect(predictions.filter(isSameDayAnswer)).toEqual([]);
+      expect(s.length).toBeGreaterThanOrEqual(MIN_N_OVERALL);
+      expect(open(predictions).length).toBeGreaterThan(0);
+      const per = (c: string) => s.filter((p) => p.category === c).length;
+      const gated = ['work', 'health', 'finance', 'social', 'personal'].filter(
+        (c) => per(c) >= MIN_N_CATEGORY,
+      );
+      expect(gated.length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('gives the chart title it exists for', () => {
+      const read = chartRead(computeCalibration(s).buckets);
+      expect(read).not.toBeNull();
+      expect(chartReadTitle(read!)).toMatch(title);
+    });
   });
 
   it('years: a thousand days, one answer each', () => {

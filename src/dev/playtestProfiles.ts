@@ -21,6 +21,8 @@ export type ProfileId =
   | 'so-far'
   | 'threshold'
   | 'long-time'
+  | 'two-sided'
+  | 'no-lean'
   | 'stress'
   | 'years';
 
@@ -103,6 +105,21 @@ export const PLAYTEST_PROFILES: readonly PlaytestProfile[] = [
     id: 'long-time',
     label: 'Five months (the demo record)',
     summary: 'The demo data: about 153 answered over five months, 7 open, every category unlocked.',
+    personas: ['Priya', 'Bex', 'Keisha', 'Seun'],
+  },
+  // Three Insights layouts shown on three different reads (2026-12-18).
+  {
+    id: 'two-sided',
+    label: 'Two-sided read: too sure and too cautious',
+    summary:
+      '105 scored over four months, all five categories; 30 answers at 85–95% with 18 happening and 25 at 45–55% with 20 happening, so the chart reads too sure at 80–100% and too cautious at 40–60%; 4 open.',
+    personas: ['Priya', 'Bex', 'Keisha', 'Seun'],
+  },
+  {
+    id: 'no-lean',
+    label: 'No clear lean: every range inside luck',
+    summary:
+      '105 scored over four months, all five categories; every range with 10 answers sits inside luck, one more than 5 points off, so the chart reads "No clear lean"; 4 open.',
     personas: ['Priya', 'Bex', 'Keisha', 'Seun'],
   },
   {
@@ -511,6 +528,96 @@ function stress(tag: string, userId: string, now: Date): ProfileData {
   return { predictions: rows(tag, userId, now, list), categories };
 }
 
+/**
+ * A four-month unlocked record from a plan of [confidences, answers, yes]
+ * ranges: the yes answers are spread evenly through each range, the answers
+ * are shuffled (seeded) over the days and dealt over the five built-in
+ * categories, each with its own repeating titles. Every answer is logged the
+ * evening before it is due, so none is same-day (D41). Four open ones.
+ */
+const SPREAD_TITLES: Record<Category, readonly string[]> = {
+  work: ['The sprint review stays on Thursday', 'I send the report before noon', 'My manager replies by tonight'],
+  health: ['I run before work', 'I sleep before 11', 'I drink no alcohol today'],
+  finance: ['I spend under 20 on food today', 'The refund lands this week', 'I stay under the weekly budget'],
+  social: ['Ana replies to my message today', 'At least four people come on Saturday', 'I call my sister tonight'],
+  personal: ['I wake up before 8', 'I read for 30 minutes tonight', 'I tidy the desk before bed'],
+};
+
+function spreadRecord(
+  tag: string,
+  userId: string,
+  now: Date,
+  plan: ReadonlyArray<{ confidences: readonly number[]; n: number; yes: number }>,
+  seed: number,
+): ProfileData {
+  const points: Array<{ confidence: number; yes: boolean }> = [];
+  for (const { confidences, n, yes } of plan) {
+    for (let i = 0; i < n; i++) {
+      points.push({
+        confidence: confidences[i % confidences.length],
+        yes: Math.floor(((i + 1) * yes) / n) > Math.floor((i * yes) / n),
+      });
+    }
+  }
+  const rnd = seeded(seed);
+  for (let i = points.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [points[i], points[j]] = [points[j], points[i]];
+  }
+  const cats: Category[] = ['work', 'health', 'finance', 'social', 'personal'];
+  const list: Row[] = points.map((pt, i) => {
+    const category = cats[i % cats.length];
+    const due = 2 + Math.floor((i * 115) / points.length);
+    return {
+      title: SPREAD_TITLES[category][Math.floor(i / cats.length) % 3],
+      category,
+      confidence: pt.confidence,
+      made: due + 1,
+      due,
+      status: pt.yes ? 'resolved_yes' : 'resolved_no',
+    };
+  });
+  list.push({ title: SPREAD_TITLES.health[0], category: 'health', confidence: 70, made: 1, due: 0, status: 'pending' });
+  list.push({ title: SPREAD_TITLES.work[1], category: 'work', confidence: 85, made: 2, due: 0, status: 'pending' });
+  list.push({ title: SPREAD_TITLES.social[1], category: 'social', confidence: 60, made: 2, due: -3, status: 'pending' });
+  list.push({ title: SPREAD_TITLES.finance[2], category: 'finance', confidence: 50, made: 1, due: -6, status: 'pending' });
+  return { predictions: rows(tag, userId, now, list), categories: [] };
+}
+
+/** Too sure at 80–100% (30 at 85–95%, 18 happen) and too cautious at 40–60% (25 at 45–55%, 20 happen). */
+function twoSided(tag: string, userId: string, now: Date): ProfileData {
+  return spreadRecord(
+    tag,
+    userId,
+    now,
+    [
+      { confidences: [10], n: 15, yes: 2 },
+      { confidences: [30], n: 15, yes: 4 },
+      { confidences: [45, 50, 55], n: 25, yes: 20 },
+      { confidences: [65, 70, 75], n: 20, yes: 14 },
+      { confidences: [85, 90, 95], n: 30, yes: 18 },
+    ],
+    23,
+  );
+}
+
+/** Every range with 10 inside luck, the 80–100% one still 7 points off: "No clear lean". */
+function noLean(tag: string, userId: string, now: Date): ProfileData {
+  return spreadRecord(
+    tag,
+    userId,
+    now,
+    [
+      { confidences: [10], n: 15, yes: 2 },
+      { confidences: [30], n: 15, yes: 4 },
+      { confidences: [45, 50, 55], n: 20, yes: 12 },
+      { confidences: [65, 70, 75], n: 25, yes: 15 },
+      { confidences: [85, 90, 95], n: 30, yes: 25 },
+    ],
+    29,
+  );
+}
+
 function years(tag: string, userId: string, now: Date): ProfileData {
   const rnd = seeded(7);
   const confs = [15, 30, 50, 65, 75, 85, 95];
@@ -578,6 +685,10 @@ export function buildProfile(
         })),
         categories: [],
       };
+    case 'two-sided':
+      return twoSided(tag, userId, now);
+    case 'no-lean':
+      return noLean(tag, userId, now);
     case 'stress':
       return stress(tag, userId, now);
     case 'years':
