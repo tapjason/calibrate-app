@@ -41,6 +41,10 @@ function layout(node: ReturnType<typeof render>) {
   });
 }
 
+// The fold chevron's SymbolView carries its Ionicons fallback as an element,
+// which loops back on its owner: left out when a whole tree is printed.
+const dropFallback = (key: string, value: unknown) => (key === 'fallback' ? undefined : value);
+
 describe('CalibrationChart', () => {
   it('renders one point per bucket after layout', () => {
     const view = render(
@@ -243,7 +247,7 @@ describe('CalibrationChart honesty', () => {
       expect(view.queryByTestId(`point-${low}-n`, opts)).toBeNull();
       expect(view.queryByTestId(`point-${low}-n-halo`, opts)).toBeNull();
     }
-    expect(JSON.stringify(view.toJSON())).not.toMatch(/n=\d/);
+    expect(JSON.stringify(view.toJSON(), dropFallback)).not.toMatch(/n=\d/);
   });
 });
 
@@ -362,7 +366,7 @@ describe('CalibrationChart glance line', () => {
         (n: { props: { testID?: string } }) => n.props.testID === 'chart-glance',
       ),
     ).toHaveLength(0);
-    const tree = JSON.stringify(view.toJSON());
+    const tree = JSON.stringify(view.toJSON(), dropFallback);
     const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
     expect(at('chart-glance')).toBeGreaterThan(at('calibration-chart'));
     expect(at('chart-key-toggle')).toBeGreaterThan(at('chart-glance'));
@@ -381,7 +385,7 @@ describe('CalibrationChart glance line', () => {
     fireEvent.press(view.getByTestId('chart-key-toggle'));
     const line = view.getByTestId('chart-glance');
     expect(line.props.children).toBe(holdRanges(GLANCE));
-    const tree = JSON.stringify(view.toJSON());
+    const tree = JSON.stringify(view.toJSON(), dropFallback);
     const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
     expect(at('chart-glance')).toBeGreaterThan(at('chart-key-toggle'));
     expect(at('chart-caption')).toBeGreaterThan(at('chart-glance'));
@@ -476,7 +480,7 @@ describe('CalibrationChart chance capsules', () => {
     fireEvent(view.getByTestId('calibration-chart'), 'layout', {
       nativeEvent: { layout: { width: 346, height: 346 } },
     });
-    const tree = JSON.stringify(view.toJSON());
+    const tree = JSON.stringify(view.toJSON(), dropFallback);
     const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
     expect(at('chance-60')).toBeGreaterThan(-1);
     expect(at('region-label-over')).toBeGreaterThan(at('chance-60'));
@@ -503,7 +507,7 @@ describe('CalibrationChart chance capsules', () => {
       expect(brushHex(word.props.fill)).toEqual(token(ink));
       expect([halo.props.x, halo.props.y]).toEqual([word.props.x, word.props.y]);
     }
-    const tree = JSON.stringify(view.toJSON());
+    const tree = JSON.stringify(view.toJSON(), dropFallback);
     const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
     expect(at('region-label-over-halo')).toBeGreaterThan(at('chance-60'));
     expect(at('region-label-over')).toBeGreaterThan(at('region-label-over-halo'));
@@ -583,7 +587,15 @@ describe('xTickLabel', () => {
     expect(toggle.props.accessibilityRole).toBe('button');
     expect(toggle.props.accessibilityState).toEqual({ expanded: false });
     expect(view.getByText('How to read this chart')).toBeTruthy();
+    // A fold like the app's others: its chevron, down closed and up open.
+    const chev = (id: string) =>
+      view
+        .getByTestId(id)
+        .findAll((n: { props: { name?: { ios?: string } } }) => !!n.props.name?.ios?.startsWith('chevron'))
+        .map((n: { props: { name: { ios: string } } }) => n.props.name.ios);
+    expect(chev('chart-key-toggle')).toContain('chevron.down');
     fireEvent.press(toggle);
+    expect(chev('chart-key-toggle')).toContain('chevron.up');
     expect(view.getByTestId('chart-caption')).toHaveTextContent(/Dashed line: perfectly calibrated/);
     expect(view.getByTestId('chart-key-toggle').props.accessibilityState).toEqual({ expanded: true });
     // Named for what it hides (code review 2026-11-23: "Hide" alone).

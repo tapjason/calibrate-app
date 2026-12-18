@@ -54,8 +54,10 @@ interface CalibrationViewProps {
   /** Open predictions, shown as "on their way" while the rating is provisional. */
   pendingCount?: number;
   /**
-   * Opens "How scoring works" (roadmap step 29), from "What does this mean?"
-   * with the rating (D76), where the person's own lines sit on top.
+   * Opens "How scoring works" (roadmap step 29), where the person's own lines
+   * sit on top: from "What does this mean?" under the progress while the
+   * rating calibrates (D76), and from the line under the unlocked rating,
+   * "On average you're about 14 points off.", with its chevron (D95).
    */
   onExplain?: () => void;
   /**
@@ -156,6 +158,10 @@ interface CalibrationViewProps {
  * While the rating calibrates, only the summary shows; the chart and the
  * badges wait behind one line, and from the first scored answer behind a
  * fold, "See what’s here so far" (owner's note #2).
+ *
+ * Once it unlocks, the chart sits straight under the rating (D95, owner's
+ * note #76): the rating's own line is the way to How scoring works, and the
+ * count and "More about your record" close the record, after the badges.
  */
 export function CalibrationView({
   userStat,
@@ -298,8 +304,9 @@ export function CalibrationView({
           chartNamesLean(takeaway.lean),
         )
       : null;
-  // The one way to the explanation, with the rating (D76; it was "How is
-  // this scored?" under the fine print, and the rating's lines sat here).
+  // The one way to the explanation while the rating calibrates, under the
+  // progress (D76; it was "How is this scored?" under the fine print). Once
+  // it unlocks, the rating's own line is the way there (D95).
   const explain = onExplain ? (
     <Pressable
       onPress={onExplain}
@@ -315,6 +322,31 @@ export function CalibrationView({
       <Icon sf="chevron.right" fallback="chevron-forward" size={14} color={colors.textSecondary} />
     </Pressable>
   ) : null;
+  // The fine print, folded under one line (D62; blind playtest 2026-11-13c,
+  // finding 11: the lines under the rating read as a wall). One tap shows
+  // them all, and each is the line it was. In the summary while the rating
+  // calibrates; at the record's end once it unlocks (D95).
+  const fineFold =
+    finePrint.length > 0 ? (
+      <>
+        {/* One name and its undo (blind playtest 2026-11-13e: "fine print"
+            read as something hidden). */}
+        <FoldToggle
+          label="More about your record"
+          openLabel="Show less"
+          expanded={showFine}
+          onPress={() => setShowFine((v) => !v)}
+          style={styles.foldGap}
+          testID="stats-fine-toggle"
+        />
+        {showFine &&
+          finePrint.map((line) => (
+            <Text key={line.id} style={styles.subtle} testID={line.id}>
+              {line.text}
+            </Text>
+          ))}
+      </>
+    ) : null;
   // A row past its score's gate folds its next-badge line; one that doesn't
   // (before the gate, or at the top badge) keeps the chevron's room only when
   // another row has a chevron. One rule for both (`badgeRowFolds`).
@@ -362,22 +394,45 @@ export function CalibrationView({
               {/* No 70 / 85 / 90 marks, as on Today (record audit 2026-11-23):
                   unlabelled, they read as tiers for the overall rating. */}
               <ScoreBar score={headline.rating} range={ratingRange} testID="stats-score-bar" />
-              {/* One short line and the way to the rest (D76, the owner: "Much
-                  of the score calculation based explanations do not need to be
-                  on the main page next to the score"). The full points line,
-                  the perfect-calibration line, the give-or-take and since last
-                  week in full sit on top of How scoring works. Groups 12 apart
-                  and 4 within (D68), margins on the lines themselves. */}
-              <Text style={styles.lead} testID="stats-rating-meaning">
-                {ratingPointsLine(headline.rating)}
-              </Text>
+              {/* One short line, and the way to the rest (D76, the owner:
+                  "Much of the score calculation based explanations do not
+                  need to be on the main page next to the score"). The full
+                  points line, the perfect-calibration line, the give-or-take
+                  and since last week in full sit on top of How scoring works.
+                  Since D95 (owner's note #76: as little word clutter as
+                  possible between the number and the chart) the line itself
+                  opens it, with a chevron, in place of "What does this
+                  mean?" under it. Groups 12 apart and 4 within (D68). */}
+              {onExplain ? (
+                // Sized by its words and chevron (`alignSelf: 'flex-start'`,
+                // no flex basis); the words shrink and wrap first, so large
+                // text keeps the chevron on the row. Its slop's 8 above and
+                // below reach only the bar's gap and the quiet lines under
+                // it, none of them a button.
+                <Pressable
+                  onPress={onExplain}
+                  accessibilityRole="button"
+                  accessibilityHint="Opens How scoring works"
+                  hitSlop={LINK_SLOP}
+                  style={[styles.explain, styles.leadLink]}
+                  testID="stats-explain"
+                >
+                  <Text style={styles.leadWords} testID="stats-rating-meaning">
+                    {ratingPointsLine(headline.rating)}
+                  </Text>
+                  <Icon sf="chevron.right" fallback="chevron-forward" size={14} color={colors.textSecondary} />
+                </Pressable>
+              ) : (
+                <Text style={styles.lead} testID="stats-rating-meaning">
+                  {ratingPointsLine(headline.rating)}
+                </Text>
+              )}
               {/* Only where the full line says "can't be told apart". */}
               {perfectShort && (
                 <Text style={styles.subtle} testID="stats-perfect">
                   {perfectShort}
                 </Text>
               )}
-              {explain}
               {/* The news (roadmap D37): nothing free showed change over time.
                   Within the give-or-take it is "About the same" (record audit
                   2026-11-23). */}
@@ -388,38 +443,15 @@ export function CalibrationView({
               )}
             </>
           )}
-          {/* While calibrating, the link sits under the progress (D76). */}
-          {headline.provisional && explain}
-          {/* The fine print, folded under one line (D62; blind playtest
-              2026-11-13c, finding 11: the lines under the rating read as a
-              wall). One tap shows them all, and each is the line it was. */}
-          {/* The progress bar already counts resolutions while provisional. */}
-          {!headline.provisional && (
-            // The third group (D68): 12 below the line before it.
-            <Text style={[styles.subtle, styles.groupStart]}>
-              {localCount(userStat.total_resolved)} scored
-              {streak > 0 && streakShown ? `, ${localCount(streak)}-day streak` : ''}
-            </Text>
+          {/* While calibrating, the link sits under the progress (D76), and
+              the fine print under it; the progress bar already counts
+              resolutions, so no count line. */}
+          {headline.provisional && (
+            <>
+              {explain}
+              {fineFold}
+            </>
           )}
-          {/* After the count, so it doesn't read as the count's heading. */}
-          {finePrint.length > 0 && (
-            // One name and its undo (blind playtest 2026-11-13e: "fine
-            // print" read as something hidden).
-            <FoldToggle
-              label="More about your record"
-              openLabel="Show less"
-              expanded={showFine}
-              onPress={() => setShowFine((v) => !v)}
-              style={styles.foldGap}
-              testID="stats-fine-toggle"
-            />
-          )}
-          {showFine &&
-            finePrint.map((line) => (
-              <Text key={line.id} style={styles.subtle} testID={line.id}>
-                {line.text}
-              </Text>
-            ))}
         </View>
       ) : null}
 
@@ -450,39 +482,38 @@ export function CalibrationView({
 
       {showSections && (
         <>
-          {/* Title = takeaway, subtitle = natural frequencies (DESIGN_SYSTEM §7.2). */}
+          {/* Title = takeaway, subtitle = natural frequencies (DESIGN_SYSTEM
+              §7.2). The chart straight under its title, and the subtitle
+              under the chart (D95, owner's note #76), in both states. */}
           <Text accessibilityRole="header" style={styles.chartTitle} testID="chart-takeaway">
             {holdRanges(takeaway.title)}
           </Text>
-          {takeaway.subtitle && (
-            <Text style={styles.chartSubtitle}>{holdRanges(takeaway.subtitle)}</Text>
-          )}
 
           {/* Drawn even when empty: a ghost frame shows what's coming. Its
               "Each dot is one range…" line opens the key here (D94). */}
           <CalibrationChart buckets={calibration.buckets} glanceInKey />
+          {/* Never both: an empty chart has no subtitle. */}
           {calibration.buckets.length === 0 && (
             <Text style={styles.empty}>Answer a prediction and your first dot lands here.</Text>
+          )}
+          {takeaway.subtitle && (
+            <Text style={styles.chartSubtitle} testID="chart-subtitle">
+              {holdRanges(takeaway.subtitle)}
+            </Text>
           )}
 
           <CoverageRow buckets={calibration.buckets} onSelectRange={onSelectRange} />
 
           {calibration.buckets.length > 0 && (
             <>
-              <Pressable
+              <FoldToggle
+                label="Show the counts"
+                openLabel="Hide the counts"
+                expanded={showTable}
                 onPress={() => setShowTable((v) => !v)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: showTable }}
-                // The cross-platform prop as well: react-native-web maps this one (step 96).
-                aria-expanded={showTable}
-                hitSlop={8}
+                style={styles.foldGap}
                 testID="chart-table-toggle"
-                style={styles.tableToggle}
-              >
-                <Text style={styles.tableToggleText}>
-                  {showTable ? 'Hide the counts' : 'Show the counts'}
-                </Text>
-              </Pressable>
+              />
               {showTable &&
                 calibration.buckets.map((b) => (
                   <View key={b.low} style={styles.bucket} testID={`bucket-${b.low}`}>
@@ -598,6 +629,22 @@ export function CalibrationView({
           )}
         </>
       )}
+
+      {/* The count and "More about your record" close the record once the
+          rating unlocks (D95, owner's note #76: the chart under the number,
+          with as few words between them as can be), in their own group after
+          the badges. The fold after the count, so it doesn't read as the
+          count's heading. Its slop reaches neither the last badge row (the
+          count and 20 above it) nor Share (the page's 16 below). */}
+      {userStat && headline && !headline.provisional && (
+        <>
+          <Text style={[styles.subtle, styles.recordEnd]}>
+            {localCount(userStat.total_resolved)} scored
+            {streak > 0 && streakShown ? `, ${localCount(streak)}-day streak` : ''}
+          </Text>
+          {fineFold}
+        </>
+      )}
     </View>
   );
 }
@@ -636,9 +683,19 @@ const styles = StyleSheet.create({
   // and in ink. Scales freely with Dynamic Type, as `subtle` and the chart's
   // subtitle (also `subhead`) do.
   lead: { ...type.subhead, ...lastLineSlack, color: colors.textPrimary, marginTop: space.md },
+  // The lead as the way to How scoring works (D95): `explain`'s row, at the
+  // lead's own 12 below the bar: 8 of margin and the row's own 4 of padding.
+  leadLink: { marginTop: space.sm },
+  // The lead's words in that row: shrink before the chevron does, so large
+  // text wraps them and keeps the chevron on the row (no `flex`: a basis of
+  // 0 squashed text on the iPhone, app-profile §18).
+  leadWords: { ...type.subhead, ...lastLineSlack, color: colors.textPrimary, flexShrink: 1 },
   // The first line of a group under the rating (D68): within a group 4, between 12.
   groupStart: { marginTop: space.md },
   sectionGap: { marginTop: space.xl },
+  // The count, first of the record's last group (D95): set off from the last
+  // badge row above it as a section is.
+  recordEnd: { marginTop: space.xl },
   // A fold's place under the line before it (FoldToggle holds its look).
   foldGap: { marginTop: space.md },
   // Apart from the chart's key above it, which it otherwise read as a line of.
@@ -649,15 +706,9 @@ const styles = StyleSheet.create({
   // Open, the fold keeps the summary's gap before the chart's title.
   earlyOpen: { marginBottom: space.xxxl },
   chartTitle: { ...type.title3, ...lastLineSlack, color: colors.textPrimary, marginBottom: space.xs },
-  chartSubtitle: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary, marginBottom: space.md },
-  tableToggle: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    gap: space.xs,
-    marginTop: space.md,
-    paddingVertical: space.xs,
-  },
+  // Under the chart since D95, spaced as `empty` is: 12 below the chart's
+  // key toggle, and the coverage row's own 12 below it.
+  chartSubtitle: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary, marginTop: space.md },
   // 28 pt at the default text size (a 20 pt line and 4 above and below), and
   // never less below it: 44 with the slop. Sized by its words and chevron
   // (`alignSelf: 'flex-start'`, no flex basis).
@@ -678,7 +729,6 @@ const styles = StyleSheet.create({
   // isn't the fold heading's bold. Both shrink before their chevron does, so
   // large text wraps the words and keeps the chevron on the row.
   linkText: { ...type.subhead, ...lastLineSlack, color: colors.actionText, flexShrink: 1 },
-  tableToggleText: { ...type.subhead, ...lastLineSlack, color: colors.actionText, fontWeight: '600', flexShrink: 1 },
   bucket: {
     borderBottomColor: colors.hairline,
     borderBottomWidth: 1,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedProps,
   useReducedMotion,
@@ -17,6 +17,7 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { haptics } from '@/components/ui/haptics';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { lastLineSlack } from '@/components/ui/lastLineSlack';
@@ -506,19 +507,16 @@ export function CalibrationChart({
 
       {/* The key sits outside the chart's one accessible element, so its
           button stays reachable. */}
-      <Pressable
+      {/* "Hide the key", not "Hide": the open toggle's only name (code
+          review 2026-11-23). */}
+      <FoldToggle
+        label="How to read this chart"
+        openLabel="Hide the key"
+        expanded={showKey}
         onPress={() => setShowKey((v) => !v)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: showKey }}
-        aria-expanded={showKey}
-        hitSlop={8}
         style={styles.keyToggle}
         testID="chart-key-toggle"
-      >
-        {/* "Hide the key", not "Hide": the open toggle's only name (code
-            review 2026-11-23). */}
-        <Text style={styles.keyToggleText}>{showKey ? 'Hide the key' : 'How to read this chart'}</Text>
-      </Pressable>
+      />
       {showKey && (
       <>
       {/* Insights' glance line opens the key, its first line (D94). */}
@@ -561,8 +559,7 @@ const styles = StyleSheet.create({
   // leave a caption's last line undrawn (How scoring works, 1.3.0).
   caption: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, marginTop: 4 },
   glance: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, marginTop: space.xs },
-  keyToggle: { alignSelf: 'flex-start', marginTop: space.xs, paddingVertical: space.xs },
-  keyToggleText: { ...type.subhead, ...lastLineSlack, color: colors.actionText, fontWeight: '600' },
+  keyToggle: { marginTop: space.xs },
 });
 
 /** The connecting line, drawn in by animating its dash offset. */

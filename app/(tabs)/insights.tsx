@@ -108,8 +108,9 @@ export default function InsightsScreen() {
         nextDue={nextDueLine(pending, new Date(), {
           first: (userStat?.total_resolved ?? 0) === 0,
         })}
-        // "What does this mean?": How scoring works with the person's own
-        // lines on top, the ones the rating's block left out (D76).
+        // How scoring works with the person's own lines on top, the ones the
+        // rating's block left out (D76): from "What does this mean?" while
+        // the rating calibrates, from the rating's own line once unlocked (D95).
         onExplain={() => router.push('/scoring?section=rating' as never)}
         // "How badges work": How scoring works at Badges, as from Today's
         // identity line (D94).

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet, type TextStyle } from 'react-native';
 
 import {
@@ -133,30 +133,80 @@ describe('CalibrationView headline', () => {
   });
 });
 
-// Roadmap step 29; D76: one link, "What does this mean?", with the rating.
-describe('CalibrationView — What does this mean?', () => {
-  it('offers the explainer whether or not the rating has unlocked', () => {
-    for (const total_resolved of [8, 40]) {
-      const onExplain = jest.fn();
-      const { getByTestId, getAllByRole, queryByText, unmount } = render(
-        <CalibrationView
-          userStat={userStat({ total_resolved, rating_is_provisional: total_resolved < 20 })}
-          calibration={EMPTY_CAL}
-          categoryStats={[]}
-          nextBadges={{}}
-          onExplain={onExplain}
-        />,
-      );
-      expect(getByTestId('stats-explain')).toHaveTextContent('What does this mean?');
-      expect(getByTestId('stats-explain').props.accessibilityRole).toBe('button');
-      expect(getByTestId('stats-explain').props.accessibilityHint).toBe('Opens How scoring works');
-      // One way to the explanation, not two.
-      expect(getAllByRole('button', { name: /What does this mean\?|How is this scored\?/ })).toHaveLength(1);
-      expect(queryByText('How is this scored?')).toBeNull();
-      fireEvent.press(getByTestId('stats-explain'));
-      expect(onExplain).toHaveBeenCalledTimes(1);
-      unmount();
-    }
+// Roadmap step 29; D76: one link with the rating. While it calibrates, "What
+// does this mean?" under the progress; once it unlocks, the rating's own line
+// (D95, owner's note #76: as few words as can be between number and chart).
+describe('CalibrationView — the way to How scoring works', () => {
+  it('offers "What does this mean?" while the rating calibrates', () => {
+    const onExplain = jest.fn();
+    const { getByTestId, getAllByRole, queryByText } = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 8, rating_is_provisional: true })}
+        calibration={EMPTY_CAL}
+        categoryStats={[]}
+        nextBadges={{}}
+        onExplain={onExplain}
+      />,
+    );
+    expect(getByTestId('stats-explain')).toHaveTextContent('What does this mean?');
+    expect(getByTestId('stats-explain').props.accessibilityRole).toBe('button');
+    expect(getByTestId('stats-explain').props.accessibilityHint).toBe('Opens How scoring works');
+    // One way to the explanation, not two.
+    expect(getAllByRole('button', { name: /What does this mean\?|How is this scored\?/ })).toHaveLength(1);
+    expect(queryByText('How is this scored?')).toBeNull();
+    fireEvent.press(getByTestId('stats-explain'));
+    expect(onExplain).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes the rating’s own line the link once it unlocks, with no "What does this mean?"', () => {
+    const onExplain = jest.fn();
+    const { getByTestId, getAllByRole, queryByText } = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 40, rating_is_provisional: false, calibration_rating: 86 })}
+        calibration={EMPTY_CAL}
+        categoryStats={[]}
+        nextBadges={{}}
+        onExplain={onExplain}
+      />,
+    );
+    expect(queryByText(/What does this mean/)).toBeNull();
+    expect(queryByText('How is this scored?')).toBeNull();
+    const link = getByTestId('stats-explain');
+    // The lead's words, unchanged, inside the button.
+    expect(link).toHaveTextContent('On average you’re about 14 points off.');
+    expect(within(link).getByTestId('stats-rating-meaning')).toHaveTextContent(
+      'On average you’re about 14 points off.',
+    );
+    expect(link.props.accessibilityRole).toBe('button');
+    expect(link.props.accessibilityHint).toBe('Opens How scoring works');
+    expect(link.props.hitSlop).toBe(space.sm);
+    // A link row, as "How badges work" is: its words and a chevron.right.
+    expect(
+      link.findAll((n: { props: { name?: { ios?: string } } }) => n.props.name?.ios === 'chevron.right').length,
+    ).toBeGreaterThan(0);
+    // One way to the explanation, not two.
+    expect(getAllByRole('button', { name: /points off|What does this mean\?/ })).toHaveLength(1);
+    fireEvent.press(link);
+    expect(onExplain).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the rating’s line as plain words with no way to the sheet', () => {
+    const { getByTestId, queryByTestId, queryAllByRole, queryByText } = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 40, rating_is_provisional: false, calibration_rating: 86 })}
+        calibration={EMPTY_CAL}
+        categoryStats={[]}
+        nextBadges={{}}
+      />,
+    );
+    expect(queryByTestId('stats-explain')).toBeNull();
+    expect(queryByText(/What does this mean/)).toBeNull();
+    const lead = getByTestId('stats-rating-meaning');
+    expect(lead).toHaveTextContent('On average you’re about 14 points off.');
+    expect(lead.props.accessibilityRole).toBeUndefined();
+    expect(queryAllByRole('button', { name: /points off/ })).toHaveLength(0);
+    // Set as before: the lead's own 12 below the bar.
+    expect(StyleSheet.flatten(lead.props.style).marginTop).toBe(space.md);
   });
 });
 
@@ -302,8 +352,18 @@ describe('CalibrationView chart section', () => {
       />,
     ));
     expect(queryByTestId('bucket-80')).toBeNull();
+    const chev = () =>
+      getByTestId('chart-table-toggle')
+        .findAll((n: { props: { name?: { ios?: string } } }) => !!n.props.name?.ios?.startsWith('chevron'))
+        .map((n: { props: { name: { ios: string } } }) => n.props.name.ios);
+    expect(getByTestId('chart-table-toggle')).toHaveTextContent('Show the counts');
+    expect(getByTestId('chart-table-toggle').props.accessibilityState).toEqual({ expanded: false });
+    expect(chev()).toContain('chevron.down');
     fireEvent.press(getByTestId('chart-table-toggle'));
     expect(getByTestId('bucket-80')).toBeTruthy();
+    expect(getByTestId('chart-table-toggle')).toHaveTextContent('Hide the counts');
+    expect(getByTestId('chart-table-toggle').props.accessibilityState).toEqual({ expanded: true });
+    expect(chev()).toContain('chevron.up');
   });
 });
 
@@ -1060,8 +1120,10 @@ describe('CalibrationView names every category', () => {
 // playtest rounds, became three groups, 12 apart and 4 within, with what the
 // number means as their lead. D76 (the owner's voice pass, 2026-11-23) took
 // the explanations off the page: one short line, "What does this mean?", the
-// week's news and the count; the rest is on top of How scoring works.
-describe('CalibrationView, the lines under the rating in groups (D68, D76)', () => {
+// week's news and the count; the rest is on top of How scoring works. D95
+// (owner's note #76): the short line is itself the link, and the count and
+// the fine print close the record, so the chart sits under the rating.
+describe('CalibrationView, the lines under the rating in groups (D68, D76, D95)', () => {
   type Shown = { range?: boolean; week?: boolean; perfect?: boolean; rating?: number };
   const unlocked = (rating: number) =>
     userStat({
@@ -1136,7 +1198,11 @@ describe('CalibrationView, the lines under the rating in groups (D68, D76)', () 
     );
     // 84 to 86 is within the give-or-take of 3 (record audit 2026-11-23).
     expect(screen.getByTestId('stats-week-change')).toHaveTextContent('About the same as last week.');
-    expect(screen.getByTestId('stats-explain')).toHaveTextContent('What does this mean?');
+    // The lead is the link (D95), and "What does this mean?" is gone.
+    expect(screen.getByTestId('stats-explain')).toHaveTextContent('On average you’re about 14 points off.');
+    expect(screen.queryByText(/What does this mean/)).toBeNull();
+    // The count, still said, now at the record's end.
+    expect(screen.getByText(/^153 scored/)).toBeTruthy();
     // Each in full on top of How scoring works (ratingDetailLines), not here.
     for (const gone of [
       /Range by range/,
@@ -1173,28 +1239,28 @@ describe('CalibrationView, the lines under the rating in groups (D68, D76)', () 
 
   it('sets 12 before each group and 4 within, with every line shown', () => {
     show();
-    // What the number means: the lead, then the short perfect line, then the
-    // way to the rest.
-    expect(style('stats-rating-meaning').marginTop).toBe(space.md);
-    expect(style('stats-perfect').marginTop).toBe(space.xs);
+    // What the number means: the lead, its own link since D95, 12 below the
+    // bar (on the row, not the words as well), then the short perfect line.
+    // (space.sm of margin and the row's own space.xs of padding make the 12.)
     expect(style('stats-explain').marginTop).toBe(space.sm);
+    expect(style('stats-rating-meaning').marginTop).toBeUndefined();
+    expect(style('stats-perfect').marginTop).toBe(space.xs);
     // The week's news.
     expect(style('stats-week-change').marginTop).toBe(space.md);
-    // The count.
-    expect(countStyle().marginTop).toBe(space.md);
-    expect([space.md, space.xs]).toEqual([12, 4]);
+    // The count opens the record's last group, after the badges (D95).
+    expect(countStyle().marginTop).toBe(space.xl);
+    expect([space.sm, space.md, space.xs, space.xl]).toEqual([8, 12, 4, 20]);
   });
 
   it('closes up when there is no week change', () => {
     show({ week: false });
     expect(screen.queryByTestId('stats-week-change')).toBeNull();
-    expect(countStyle().marginTop).toBe(space.md);
+    expect(countStyle().marginTop).toBe(space.xl);
   });
 
-  it('keeps the link under the lead without the perfect line', () => {
+  it('keeps the week’s news 12 under the lead without the perfect line', () => {
     show({ perfect: false });
     expect(screen.queryByTestId('stats-perfect')).toBeNull();
-    expect(style('stats-rating-meaning').marginTop).toBe(space.md);
     expect(style('stats-explain').marginTop).toBe(space.sm);
     expect(style('stats-week-change').marginTop).toBe(space.md);
   });
@@ -1203,21 +1269,24 @@ describe('CalibrationView, the lines under the rating in groups (D68, D76)', () 
     show({ range: false });
     expect(screen.getByTestId('stats-week-change')).toHaveTextContent('Up 2 since last week.');
     expect(style('stats-week-change').marginTop).toBe(space.md);
-    expect(countStyle().marginTop).toBe(space.md);
+    expect(countStyle().marginTop).toBe(space.xl);
   });
 
-  it('puts the link with the rating, before the news and the count', () => {
+  // D95 (owner's note #76): the lead is the link, the summary ends with the
+  // news, the chart's title follows, and the count and the fine print come
+  // last. The lead's words sit inside their link.
+  it('puts the link in the lead, the chart after the news, and the count and fold last', () => {
     show();
     expect(renderOrder()).toEqual([
       'stats-rating-group',
       'stats-score-bar',
+      'stats-explain',
       'stats-rating-meaning',
       'stats-perfect',
-      'stats-explain',
       'stats-week-change',
+      'chart-takeaway',
       'count',
       'stats-fine-toggle',
-      'chart-takeaway',
     ]);
   });
 
@@ -1226,9 +1295,10 @@ describe('CalibrationView, the lines under the rating in groups (D68, D76)', () 
     expect(screen.getByTestId('stats-rating-meaning')).toHaveTextContent(
       'Your numbers match what happened.',
     );
+    expect(screen.getByTestId('stats-explain')).toHaveTextContent('Your numbers match what happened.');
     expect(style('stats-rating-meaning').fontSize).toBe(type.subhead.fontSize);
     expect(style('stats-rating-meaning').color).toEqual(colors.textPrimary);
-    expect(style('stats-rating-meaning').marginTop).toBe(space.md);
+    expect(style('stats-explain').marginTop).toBe(space.sm);
   });
 
   it('spaces the count the same with the streak hidden in You', () => {
@@ -1240,13 +1310,13 @@ describe('CalibrationView, the lines under the rating in groups (D68, D76)', () 
       show();
       expect(screen.getByText(/^153 scored$/)).toBeTruthy();
       quiet(countStyle());
-      expect(countStyle().marginTop).toBe(space.md);
+      expect(countStyle().marginTop).toBe(space.xl);
     } finally {
       act(() => useSettingsStore.setState({ streakShown: true }));
     }
     try {
       expect(screen.getByText(/^153 scored/)).toHaveTextContent('153 scored, 9-day streak');
-      expect(countStyle().marginTop).toBe(space.md);
+      expect(countStyle().marginTop).toBe(space.xl);
     } finally {
       usePredictionStore.setState({ pending: [], resolved: [] });
     }
@@ -1417,19 +1487,41 @@ describe('CalibrationView — the rating block', () => {
   });
 
   // Code review 2026-11-23: at large text the words wrap before their chevron
-  // is pushed off the row.
+  // is pushed off the row. The lead's words in their link too (D95), with no
+  // `flex` (a basis of 0 squashed text on the iPhone, app-profile §18).
   it('lets the words of each chevron row shrink before the chevron', () => {
-    const { getByText, getByTestId } = render(unlocked());
-    expect(StyleSheet.flatten(getByText('What does this mean?').props.style).flexShrink).toBe(1);
+    const { getByText, getByTestId, unmount } = render(unlocked());
+    const lead = StyleSheet.flatten(getByTestId('stats-rating-meaning').props.style);
+    expect(lead.flexShrink).toBe(1);
+    expect(lead.flex).toBeUndefined();
+    expect(lead.flexBasis).toBeUndefined();
+    expect(lead.flexGrow).toBeUndefined();
+    // The row is sized by its words and chevron.
+    const row = StyleSheet.flatten(getByTestId('stats-explain').props.style);
+    expect(row.alignSelf).toBe('flex-start');
+    expect(row.flexDirection).toBe('row');
+    expect(row.flex).toBeUndefined();
     expect(StyleSheet.flatten(getByText('More about your record').props.style).flexShrink).toBe(1);
     expect(getByTestId('stats-fine-toggle')).toBeTruthy();
+    unmount();
+    // "What does this mean?", while the rating calibrates.
+    const calibrating = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 8 })}
+        calibration={EMPTY_CAL}
+        categoryStats={[]}
+        nextBadges={{}}
+        onExplain={jest.fn()}
+      />,
+    );
+    expect(StyleSheet.flatten(calibrating.getByText('What does this mean?').props.style).flexShrink).toBe(1);
   });
 
-  it('shows "What does this mean?" as a link with a chevron, and the fold with its own', () => {
+  it('shows the lead as a link with a chevron, and the fold with its own', () => {
     const { getByTestId } = render(unlocked());
     const link = getByTestId('stats-explain');
     expect(link.props.accessibilityRole).toBe('button');
-    expect(link).toHaveTextContent('What does this mean?');
+    expect(link).toHaveTextContent('On average you’re about 100 points off.');
     expect(link.findAll((n: { props: { name?: { ios?: string } } }) => n.props.name?.ios === 'chevron.right').length).toBeGreaterThan(0);
     const fold = getByTestId('stats-fine-toggle');
     expect(fold.findAll((n: { props: { name?: { ios?: string } } }) => n.props.name?.ios === 'chevron.down').length).toBeGreaterThan(0);
@@ -1889,12 +1981,47 @@ describe('CalibrationView, the badges’ links (review of D94)', () => {
     expect(view.getByTestId('stats-furthest-off-toggle').props.hitSlop).toBeUndefined();
   });
 
-  it('keeps "What does this mean?" dressed as it was', () => {
-    const view = render(<CalibrationView {...props} onExplain={() => {}} />);
+  it('keeps "What does this mean?" dressed as it was, under the progress', () => {
+    const view = render(
+      <CalibrationView {...props} userStat={userStat({ total_resolved: 12 })} onExplain={() => {}} />,
+    );
+    expect(view.getByTestId('stats-explain')).toHaveTextContent('What does this mean?');
     const s = StyleSheet.flatten(view.getByTestId('stats-explain').props.style);
     expect(s.marginTop).toBe(space.sm);
     expect(s.marginBottom).toBeUndefined();
     expect(s.paddingVertical).toBe(space.xs);
+  });
+
+  // D95: the lead as the link is dressed as "What does this mean?" was, a 44
+  // pt target with its slop, at the lead's own 12 below the bar. Its slop
+  // reaches only the bar's gap above and quiet lines below: no button.
+  it('gives the lead’s link a 44 pt target, 12 under the bar, with no button in its slop', () => {
+    const view = render(
+      <CalibrationView
+        {...props}
+        onExplain={() => {}}
+        perfect={{ typical: 86, low: 80, high: 91 }}
+        weekChange={{ before: 83, now: 86, answered: 6 }}
+      />,
+    );
+    const link = view.getByTestId('stats-explain');
+    const s = StyleSheet.flatten(link.props.style);
+    const slop = link.props.hitSlop as number;
+    expect(slop).toBe(space.sm);
+    expect(s.marginTop).toBe(space.sm);
+    expect(s.marginTop).toBeGreaterThanOrEqual(slop);
+    expect(s.marginBottom).toBeUndefined();
+    expect(s.paddingVertical).toBe(space.xs);
+    expect((s.minHeight as number) + 2 * slop).toBeGreaterThanOrEqual(44);
+    // Its neighbours: the bar above (no button, hidden from VoiceOver), and
+    // the quiet lines under it, none of them a button.
+    const bar = view.getByTestId('stats-score-bar', { includeHiddenElements: true });
+    expect(bar.props.onPress).toBeUndefined();
+    for (const id of ['stats-perfect', 'stats-week-change']) {
+      const line = view.getByTestId(id);
+      expect(line.props.accessibilityRole).toBeUndefined();
+      expect(line.props.onPress).toBeUndefined();
+    }
   });
 
   it('draws Furthest off’s chevron as every other fold’s', () => {
@@ -1974,5 +2101,253 @@ describe('CalibrationView, last lines', () => {
       .filter((t: Instance) => StyleSheet.flatten(t.props.style).paddingBottom !== LAST_LINE_SLACK)
       .map((t: Instance) => t.props.testID ?? t.props.children);
     expect(without).toEqual([]);
+  });
+});
+
+// D95 (owner's note #76, 2026-12-18): "the graph can lie directly under the
+// numbers, so the natural opening of the page has as little word clutter as
+// possible". Once the rating unlocks: the lead is the link to How scoring
+// works, the chart follows the news, its subtitle sits under it, and the
+// count and "More about your record" close the record. While it calibrates,
+// the summary is as it was. No word changes anywhere.
+describe('CalibrationView, the chart under the rating (D95)', () => {
+  type Node = { type?: string; props?: { testID?: string }; children?: (Node | string)[] | null } | string;
+  const textOf = (n: Node): string =>
+    typeof n === 'string' ? n : (n.children ?? []).map(textOf).join('');
+  /** Watched ids in render order; the count line (no testID) as `count`. */
+  const order = (view: ReturnType<typeof render>, countPattern = /^\d+ scored/): string[] => {
+    const ids: string[] = [];
+    const walk = (n: Node | Node[] | null): void => {
+      if (n === null || typeof n === 'string') return;
+      if (Array.isArray(n)) return n.forEach(walk);
+      const id = n.props?.testID;
+      if (id) ids.push(id);
+      else if (n.type === 'Text' && countPattern.test(textOf(n))) ids.push('count');
+      (n.children ?? []).forEach(walk);
+    };
+    walk(view.toJSON() as Node | Node[] | null);
+    return ids;
+  };
+  /**
+   * The node holding `id` as a direct child, in one snapshot of the rendered
+   * tree (`toJSON` builds a new one each call, so compare within one).
+   */
+  const parentOf = (tree: Node | Node[] | null, id: string): Node | null => {
+    let found: Node | null = null;
+    const walk = (n: Node | Node[] | null): void => {
+      if (found || n === null || typeof n === 'string') return;
+      if (Array.isArray(n)) return n.forEach(walk);
+      if ((n.children ?? []).some((c) => typeof c !== 'string' && c.props?.testID === id)) {
+        found = n;
+        return;
+      }
+      (n.children ?? []).forEach(walk);
+    };
+    walk(tree);
+    return found;
+  };
+  const snapshot = (view: ReturnType<typeof render>) => view.toJSON() as Node | Node[] | null;
+  const holds = (n: Node | null, id: string): boolean =>
+    n !== null &&
+    typeof n !== 'string' &&
+    (n.props?.testID === id || (n.children ?? []).some((c) => holds(c as Node, id)));
+
+  /** A range of 12 at 80–100% that leans too sure, so the chart has a subtitle. */
+  const leaning = {
+    low: 80,
+    high: 100,
+    total_resolved: 12,
+    resolved_yes: 7,
+    stated_confidence_mean: 88,
+    actual_rate: 7 / 12,
+    bucket_error: 0.3,
+    direction: 'overconfident' as const,
+    chance_low: 0,
+    chance_high: 1,
+    expected_yes: 0,
+  };
+  const SUBTITLE = holdRanges(
+    'You called 12 things 80–100% likely. 7 happened. You said about 88%; about 60% would have matched.',
+  );
+  const badge = (category: Category, over: Partial<CategoryStat> = {}): CategoryStat => ({
+    user_id: 'u1',
+    category,
+    predictions_made: 30,
+    predictions_resolved: 30,
+    calibration_score: 92,
+    score_is_provisional: false,
+    badge_level: 'forecaster',
+    ...over,
+  });
+  const NEXT = {
+    health: { badge: 'sharp' as const, needResolved: 50, needScore: 85 },
+    work: { badge: 'sharp' as const, needResolved: 50, needScore: 85 },
+  };
+  const unlockedView = (extra: Partial<Parameters<typeof CalibrationView>[0]> = {}) =>
+    render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 153, rating_is_provisional: false, calibration_rating: 86 })}
+        calibration={{ rating: 86, buckets: [leaning] }}
+        categoryStats={[badge('health'), badge('work')]}
+        nextBadges={NEXT}
+        onExplain={() => {}}
+        onExplainBadges={() => {}}
+        weekChange={{ before: 83, now: 86, answered: 6 }}
+        answeredCount={160}
+        skippedCount={2}
+        {...extra}
+      />,
+    );
+
+  it('sets the chart straight under its title, and the subtitle under the chart, before the coverage row', () => {
+    const view = unlockedView();
+    expect(view.getByTestId('chart-subtitle')).toHaveTextContent(SUBTITLE);
+    const ids = order(view);
+    const at = (id: string) => ids.indexOf(id);
+    expect(at('chart-takeaway')).toBeGreaterThan(at('stats-week-change'));
+    expect(at('calibration-chart')).toBeGreaterThan(at('chart-takeaway'));
+    expect(at('chart-subtitle')).toBeGreaterThan(at('calibration-chart'));
+    // After the chart's own key toggle too: it is the chart's.
+    expect(at('chart-subtitle')).toBeGreaterThan(at('chart-key-toggle'));
+    expect(at('coverage-row')).toBeGreaterThan(at('chart-subtitle'));
+    // Nothing of the page's own between the title and the chart.
+    expect(ids.slice(at('chart-takeaway') + 1, at('calibration-chart'))).toEqual([]);
+    // Spaced as `empty` is: 12 below the chart, the coverage row's 12 below it.
+    const sub = StyleSheet.flatten(view.getByTestId('chart-subtitle').props.style);
+    expect(sub.marginTop).toBe(space.md);
+    expect(sub.marginBottom).toBeUndefined();
+    expect(sub.paddingBottom).toBe(LAST_LINE_SLACK);
+    expect(sub.color).toEqual(colors.textSecondary);
+    expect(sub.fontSize).toBe(type.subhead.fontSize);
+    // The title's own 4 is all that parts it from the chart.
+    expect(StyleSheet.flatten(view.getByTestId('chart-takeaway').props.style).marginBottom).toBe(space.xs);
+  });
+
+  it('sets the chart the same way in "See what’s here so far"', () => {
+    const view = early(
+      render(
+        <CalibrationView
+          userStat={userStat({ total_resolved: 12 })}
+          calibration={{ rating: 70, buckets: [leaning] }}
+          categoryStats={[]}
+          nextBadges={{}}
+        />,
+      ),
+    );
+    const ids = order(view);
+    const at = (id: string) => ids.indexOf(id);
+    expect(at('calibration-chart')).toBeGreaterThan(at('chart-takeaway'));
+    expect(at('chart-subtitle')).toBeGreaterThan(at('calibration-chart'));
+    expect(at('coverage-row')).toBeGreaterThan(at('chart-subtitle'));
+  });
+
+  it('keeps the empty chart’s line under the chart, with no subtitle', () => {
+    const view = unlockedView({ calibration: EMPTY_CAL });
+    expect(view.queryByTestId('chart-subtitle')).toBeNull();
+    expect(view.getByText('Answer a prediction and your first dot lands here.')).toBeTruthy();
+  });
+
+  it('ends the summary with the news, and closes the record with the count and the fold after the last badge row', () => {
+    const view = fine(unlockedView());
+    const ids = order(view);
+    const at = (id: string) => ids.indexOf(id);
+    // The summary: rating, bar, the lead as the link, the news; then the chart.
+    const summaryIds = new Set([
+      'stats-rating-group',
+      'stats-score-bar',
+      'stats-explain',
+      'stats-rating-meaning',
+      'stats-perfect',
+      'stats-week-change',
+      'count',
+      'stats-fine-toggle',
+      'chart-takeaway',
+    ]);
+    expect(ids.filter((id) => summaryIds.has(id)).slice(0, 6)).toEqual([
+      'stats-rating-group',
+      'stats-score-bar',
+      'stats-explain',
+      'stats-rating-meaning',
+      'stats-week-change',
+      'chart-takeaway',
+    ]);
+    const lastRow = at('category-work');
+    expect(lastRow).toBeGreaterThan(at('category-health'));
+    expect(at('count')).toBeGreaterThan(lastRow);
+    expect(at('stats-fine-toggle')).toBeGreaterThan(at('count'));
+    expect(at('stats-skipped')).toBeGreaterThan(at('stats-fine-toggle'));
+    // The last of the record: nothing of its own after the fine print.
+    expect(ids[ids.length - 1]).toBe('stats-skipped');
+    // Every line still said, in the words it had.
+    expect(view.getByText(/^153 scored/)).toBeTruthy();
+    expect(view.getByTestId('stats-fine-toggle')).toHaveTextContent('Show less');
+    expect(view.getByTestId('stats-skipped')).toHaveTextContent('2 answers are Can’t tell, so they aren’t scored.');
+    // In the record's own column, not the summary's. (Booleans: a failing
+    // `toBe` on two trees prints them whole.)
+    const tree = snapshot(view);
+    const wrap = parentOf(tree, 'chart-takeaway');
+    expect(wrap).not.toBeNull();
+    expect(parentOf(tree, 'stats-fine-toggle') === wrap).toBe(true);
+    expect(parentOf(tree, 'stats-rating-group') === wrap).toBe(false);
+    expect(holds(parentOf(tree, 'stats-rating-group'), 'stats-fine-toggle')).toBe(false);
+  });
+
+  // Where two targets overlap, iOS gives the touch to the later sibling.
+  it('keeps the moved fold’s 44 pt target clear of the last badge row and of Share', () => {
+    const view = unlockedView();
+    const count = StyleSheet.flatten(view.getByText(/^153 scored/).props.style);
+    const toggle = view.getByTestId('stats-fine-toggle');
+    const t = StyleSheet.flatten(toggle.props.style);
+    const slop = toggle.props.hitSlop as number;
+    expect(slop).toBe(space.sm);
+    // The count, 20 under the last badge row (a button: it folds), then the
+    // fold 12 under the count: the slop reaches neither row nor count.
+    expect(view.getByTestId('category-work').props.accessibilityRole).toBe('button');
+    expect(view.getByTestId('category-work').props.hitSlop).toBeUndefined();
+    expect(count.marginTop).toBe(space.xl);
+    expect(t.marginTop).toBe(space.md);
+    expect(t.marginTop).toBeGreaterThan(slop);
+    // Below it the page's 16 before Share (insights.tsx): more than its slop.
+    expect(t.marginBottom).toBeUndefined();
+    expect(StyleSheet.flatten(view.getByTestId('stats-fine-toggle').props.style).minHeight as number).toBeGreaterThanOrEqual(
+      44 - 2 * slop,
+    );
+  });
+
+  it('leaves the calibrating summary as it was: the link under the progress, then the fold', () => {
+    const view = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 12 })}
+        calibration={{ rating: 70, buckets: [leaning] }}
+        categoryStats={[badge('health', { predictions_resolved: 12, score_is_provisional: true, badge_level: 'guesser' })]}
+        nextBadges={{}}
+        onExplain={() => {}}
+        answeredCount={12}
+      />,
+    );
+    expect(view.getByTestId('stats-explain')).toHaveTextContent('What does this mean?');
+    expect(view.queryByText(/^12 scored/)).toBeNull();
+    // Both in the summary, with the progress, before the calibrating line.
+    const tree = snapshot(view);
+    const summary = parentOf(tree, 'rating-provisional');
+    expect(summary).not.toBeNull();
+    expect(parentOf(tree, 'stats-explain') === summary).toBe(true);
+    expect(parentOf(tree, 'stats-fine-toggle') === summary).toBe(true);
+    expect(holds(summary, 'insights-later')).toBe(false);
+    const ids = order(view);
+    const at = (id: string) => ids.indexOf(id);
+    expect(at('stats-explain')).toBeGreaterThan(at('rating-provisional'));
+    expect(at('stats-fine-toggle')).toBeGreaterThan(at('stats-explain'));
+    expect(at('insights-later')).toBeGreaterThan(at('stats-fine-toggle'));
+    expect(StyleSheet.flatten(view.getByTestId('stats-explain').props.style).marginTop).toBe(space.sm);
+    expect(StyleSheet.flatten(view.getByTestId('stats-fine-toggle').props.style).marginTop).toBe(space.md);
+    // With the fold open, the fine print is still in the summary, and the
+    // badges come after it.
+    early(view);
+    const open = order(view);
+    expect(open.indexOf('stats-fine-toggle')).toBeLessThan(open.indexOf('chart-takeaway'));
+    expect(open.indexOf('category-health')).toBeGreaterThan(open.indexOf('stats-fine-toggle'));
+    const openTree = snapshot(view);
+    expect(parentOf(openTree, 'stats-fine-toggle') === parentOf(openTree, 'rating-provisional')).toBe(true);
   });
 });
