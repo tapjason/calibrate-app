@@ -4,6 +4,17 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 
 ## 1.3.0: the release gate says NO-GO for the App Store, GO for a production build to TestFlight (2026-12-12)
 
+- **THE GATE IS GO FOR THE APP STORE ON BUILD 29 (2026-12-18).** His phone report on 1.3.0 (29), installed over
+  28: all seven of the short list pass (the update kept data, settings and Plus; You's labels; Insights' folds;
+  the Badges sentence ends in "category.", the last-line fix's first native look; the digest with the week's
+  counts, its tap and the Your week row; a due-day reminder and its tap; a Coach request against the function
+  deployed 12-16). Not run on 1.3.0, left off at his request for a minimal list: the largest text, VoiceOver,
+  the offline launch, the digest from a cold start, with the lock on or over an open Share, purchases, the
+  fresh-install run-through. Still his before Add for Review: Apple's processing email, the v2 recording, the
+  policy page live (the main session sets Effective and merges to `master` on his word; he pushes), the demo
+  account re-seeded that day, the version page with build 29. **Open with him:** his note #76 (Insights: the
+  chart straight under the number, explanations out of the way, the Coach higher?); whether it goes into 1.3.0
+  as a build 30 or into the next version is his call, asked 12-18.
 - **BUILD 29 IS BUILT (2026-12-13): 1.3.0 (29), production, from 4d8ff4e**, id
   `5ae9c614-654c-49fa-95d8-d805c901f54c`,
   https://expo.dev/accounts/tapjason/projects/calibrate/builds/5ae9c614-654c-49fa-95d8-d805c901f54c. Pre-flight:

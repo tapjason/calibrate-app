@@ -50,6 +50,7 @@ campaign links are paused at his word (#66).
 | 73 | "In the future we want streaks to be a core part of the app logic, not a supplementary display setting." (12-12) | Open; direction for 1.4.0 or later | Today the streak is derived on read, can be hidden (D59) and gates nothing. Making it core is a `/design` question (what it would drive, and what happens to the hide switch, which then stops being a display setting). Its place on Appearance under "Today" is for 1.3.0 only. |
 | 74 | Badges: "I am rethinking if we need to add more clearer colors for each of the badges, or maybe redefine and reiterate on the design so that they can be more expressive. They don’t need to match the exact app icon." (12-13) | Open; a `/design` question, 1.4.0 | Today a chip is grey for Getting started, Bronze and Silver, gold for Gold, ink for Platinum (DESIGN_SYSTEM §7.4), and the brand has no hue (D33): colour means over, under or on the line. Medal colours would be a new meaning for colour and need a line in DESIGN_SYSTEM §2 first. |
 | 75 | "The Insights tab has WAY too much text. At least separate into categories or collapsible options, you decide based on best judgement please." (12-13) | Built on the branch (89672e3, D94), web only; for build 29 | His call was mine to make (decide and continue): folds, no word changed; on Plus 740 words to 393. Joins #2–#4 and the plain-warm-less-text rule. |
+| 76 | Insights, after build 29's checks: "I am unsure if coach should be higher overall"; "I'm wondering if the collapsed explanations should also be in You -> Help -> How scoring works. Or below at the bottom of the page? That way the graph can lie directly under the numbers so the natural opening of the page has as little word clutter as possible." (12-18) | Open; recommendation given, his call on which version | Recommended: number, bar and one line, then the chart; the explanations in How scoring works behind one link under the chart; his record's own folds (More about your record, Show the counts) under the chart; the Coach stays below the categories (until tapped it is a heading, a disclosure and a button, and it would push the free, per-category read down). No research run: the pattern is the usual one in health and money apps (from the main session's knowledge, not read fresh). |
 
 ## Shipped
 
@@ -100,6 +101,9 @@ deleting the RevenueCat customer resets it).
 7. **1.4.0:** first the Coach's redesign (the app writes the words, the model only chooses), then the rest of the Coach work (#49, #50, #52), then the tab question (#5, #21); streaks as part of the app's logic (#73).
 
 ## Change log
+
+- **2026-12-18:** build 29's seven phone checks pass. New #76 (Insights: the chart under the number, where the
+  explanations live, the Coach's place).
 
 - **2026-12-13:** his report on build 28. #71 reopened: the alignment fix took the labels off every You row
   with a value (a native-only flex trap). New #74 (badge colours), #75 (Insights has too much text). The app
