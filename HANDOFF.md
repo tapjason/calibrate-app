@@ -4,6 +4,9 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 
 ## 1.3.0: the release gate says NO-GO for the App Store, GO for a production build to TestFlight (2026-12-12)
 
+- **BUILD 30 IS UPLOADED (2026-12-18, his `eas submit`)**: submission
+  `f4a4d296-b1c9-48f7-bf26-d3a7d5453c04`, with Apple for processing. Next: his five Insights checks on the
+  phone (`docs/HUMAN_VERIFICATION.md`, "Now: 1.3.0 (30)") and Apple's processing email.
 - **BUILD 30 IS BUILT (2026-12-18): 1.3.0 (30), production, from 17f6534**, id
   `111642c2-971c-48e9-8e7e-1ec84b9cfa82`,
   https://expo.dev/accounts/tapjason/projects/calibrate/builds/111642c2-971c-48e9-8e7e-1ec84b9cfa82. He

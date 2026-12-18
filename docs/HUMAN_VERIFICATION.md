@@ -8,6 +8,7 @@ D5–D9 steps) are in git history; results also in `docs/design/OWNER_NOTES.md`.
 ## Now: 1.3.0 (30)
 
 From 17f6534, built 2026-12-18 (`111642c2-971c-48e9-8e7e-1ec84b9cfa82`); it replaces 29 as the build to submit.
+Uploaded 2026-12-18 by his `eas submit` (submission `f4a4d296-b1c9-48f7-bf26-d3a7d5453c04`).
 The one change since 29 is Insights' layout (D95), so only that and the update are checked. Installed over 29
 **without deleting the app**.
 
