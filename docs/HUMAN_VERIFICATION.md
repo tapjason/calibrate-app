@@ -5,6 +5,25 @@ Batch C (every build), D (what changed), the runbook and E (each release), A and
 A box is ticked only when the owner reports it. Past results and retired sections cited elsewhere (C2, the old
 D5–D9 steps) are in git history; results also in `docs/design/OWNER_NOTES.md`.
 
+## Next: 1.3.0 (31), Insights' rows, counts and folds
+
+**Build 31 does not exist yet**; nothing here has run on a phone or simulator (D96 to D99). To install over 30
+**without deleting the app**.
+
+- [ ] 1. **Update:** TestFlight says 1.3.0 (31); predictions, settings and Plus are there.
+- [ ] 2. **Insights' first screen:** the rating, then a row for each range, 0–20% to 80–100%; above them, "What
+  happened:" names the dot colours you see and no others.
+- [ ] 3. **A tap on a row** opens History at that range.
+- [ ] 4. **"How to read this chart":** the arrow turns and the text fades in; a second tap closes it at once.
+- [ ] 5. **"Show the counts":** all dots or all bars; a range marked "too sure" or "too cautious" has a coloured
+  stretch.
+- [ ] 6. **Largest text:** the rows and the top line of each count are readable, nothing cut off or overlapping.
+- [ ] 7. **Dark:** the rows, the legend and the counts read clearly.
+- [ ] 8. **The Warm-up's result, and trivia's chart** (from 20 trivia answers): dots with no line joining them.
+- [ ] 9. **"Saved, due …":** save a prediction from Log opened off Today (Resolve's "Log it again" from a reminder,
+  with You open): the pill fades in, then out.
+- [ ] 10. **Reduce Motion on**, app restarted: folds and the pill change with no turn or fade.
+
 ## Now: 1.3.0 (30)
 
 From 17f6534, built 2026-12-18 (`111642c2-971c-48e9-8e7e-1ec84b9cfa82`); it replaces 29 as the build to submit.

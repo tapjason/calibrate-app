@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { protoVariant } from '@/components/ui/protoVariant';
-import { colors, space, type } from '@/constants/theme';
+import { colors } from '@/constants/theme';
 
 import type { RangeLean } from './rangeLean';
+
+/** How every range in the counts list is drawn (`countsForm`). */
+export type CountsForm = 'dots' | 'bar';
 
 interface BucketDotsProps {
   /** Resolved in the range. */
@@ -14,75 +15,16 @@ interface BucketDotsProps {
   /** How many the stated confidences expected (engine: BucketStat.expected_yes). */
   expected: number;
   /**
-   * PROTOTYPE (`proto.counts`): the range's lean (`rangeLean`, so none inside
-   * luck or under 10 answers), which colours the gap between what happened
-   * and what was expected.
+   * The lean to colour the gap between what happened and what was expected
+   * by, or null for none: inside luck, under 10 answers (`rangeLean`), and
+   * while the rating calibrates.
    */
-  lean?: RangeLean | null;
-  /**
-   * PROTOTYPE (`proto.counts` = `n`): the list's one drawing (`countsForm`),
-   * null until the list has been measured.
-   */
-  form?: CountsForm | null;
-  /** PROTOTYPE (`proto.counts` = `n`): the list's measured width, which is the row's. */
-  rowWidth?: number;
+  lean: RangeLean | null;
+  /** The list's one drawing, or null until the list has been measured. */
+  form: CountsForm | null;
+  /** The list's measured width, which is every range's. */
+  width: number;
   testID?: string;
-}
-
-/** PROTOTYPE (`proto.counts`): how a range's counts are drawn on its one row. */
-export type CountsForm = 'dots' | 'bar';
-
-/** More than this and each dot stands for several predictions. */
-const MAX_DOTS = 60;
-
-/**
- * One range as an icon array (roadmap D4, DESIGN_SYSTEM §7.2 item 8): a dot per
- * prediction, filled when it happened, hollow when it didn't, and a short
- * upright bar where your own numbers said the filled ones should end. Counts
- * people can see at a glance, which is how most people read a frequency best.
- *
- * Decorative for a screen reader: the sentence beside it says the same.
- */
-export function BucketDots(props: BucketDotsProps) {
-  const variant = protoVariant('counts');
-  if (variant === 'y' || variant === 'z') return <OneRowDots {...props} bar={variant === 'z'} />;
-  if (variant === 'n') {
-    const { form = null, rowWidth = 0 } = props;
-    return <OneRow {...props} form={form ?? 'dots'} width={form === null ? 0 : rowWidth} />;
-  }
-  return <WrappingDots {...props} />;
-}
-
-function WrappingDots({ total, happened, expected, testID }: BucketDotsProps) {
-  const per = Math.max(1, Math.ceil(total / MAX_DOTS));
-  const dots = Math.ceil(total / per);
-  const filled = Math.round(happened / per);
-  const marker = Math.min(dots, Math.max(0, Math.round(expected / per)));
-
-  const items: React.ReactNode[] = [];
-  for (let i = 0; i <= dots; i++) {
-    if (i === marker) {
-      items.push(<View key="marker" style={styles.marker} testID={testID && `${testID}-marker`} />);
-    }
-    if (i < dots) {
-      items.push(
-        <View
-          key={i}
-          style={[styles.dot, i < filled ? styles.on : styles.off]}
-          testID={testID && `${testID}-dot-${i}`}
-        />,
-      );
-    }
-  }
-
-  return (
-    <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={styles.grid} testID={testID}>
-        {items}
-      </View>
-      {per > 1 && <Text style={styles.scale}>Each dot is {per} predictions.</Text>}
-    </View>
-  );
 }
 
 const DOT = 8;
@@ -94,132 +36,87 @@ const BAR_H = 10;
 
 /** How many dots fit on one row beside the marker, each item 3 pt after the last. */
 export function rowCapacity(width: number): number {
-  return Math.max(1, Math.floor((width - MARKER_W) / (DOT + DOT_GAP)));
+  return Math.max(0, Math.floor((width - MARKER_W) / (DOT + DOT_GAP)));
 }
 
 /**
- * PROTOTYPE (`proto.counts` = `n`): one drawing for the whole list. Dots, one
- * per prediction, while every range fits its row; bars for all of them once
- * one doesn't, so two ranges are never drawn two ways. Null while the list's
- * width isn't known.
+ * One drawing for the whole list (roadmap D98, 7 of 9 in the mock test of
+ * 2026-12-23, docs/design/research/chart-ab-2026-12.md): dots, one per
+ * prediction and never one for several, while every range fits a row; bars
+ * for all of them once one doesn't. A list that changed drawing halfway read
+ * as an error. Null while the list's width isn't known.
  */
-export function countsForm(totals: number[], width: number): CountsForm | null {
+export function countsForm(totals: readonly number[], width: number): CountsForm | null {
   if (width <= 0) return null;
   return Math.max(0, ...totals) <= rowCapacity(width) ? 'dots' : 'bar';
 }
 
 /**
- * PROTOTYPE (`proto.counts` = `y`, `z`): the range decides for itself, from its
- * own width. Past what fits, `y` lets a dot stand for several and `z` (`bar`)
- * draws a bar instead.
+ * One range's counts on one row (roadmap D4, D98, DESIGN_SYSTEM §7.2 item 8):
+ * ink for each that happened, hollow for each that didn't, and a short
+ * upright mark where the person's own numbers said the ink should end. Where
+ * the range leans, the stretch between the two takes the lean's colour: too
+ * sure, the ones expected that didn't happen; too cautious, the ones that
+ * happened past what was expected. Nothing else is coloured: happened is a
+ * fact, not a verdict (rule 0.4).
+ *
+ * Decorative for a screen reader: the sentence under it says the same.
  */
-function OneRowDots({ bar, ...range }: BucketDotsProps & { bar: boolean }) {
-  const [width, setWidth] = useState(0);
-  const form = bar && range.total > rowCapacity(width) ? 'bar' : 'dots';
-  return <OneRow {...range} form={form} width={width} onWidth={setWidth} />;
-}
-
-/**
- * PROTOTYPE (`proto.counts`): the range on one row at any count. Either way
- * the gap between what happened and what was expected takes the lean's
- * colour, and nothing else does: happened is ink (rule 0.4).
- */
-function OneRow({
-  total,
-  happened,
-  expected,
-  lean = null,
-  form,
-  width,
-  onWidth,
-  testID,
-}: Omit<BucketDotsProps, 'rowWidth'> & {
-  form: CountsForm;
-  /** 0 until it is measured, and nothing is drawn. */
-  width: number;
-  onWidth?: (width: number) => void;
-}) {
-  const per = Math.max(1, Math.ceil(total / rowCapacity(width)));
-
-  let row: React.ReactNode = null;
-  if (width > 0 && form === 'bar') {
-    row = (
-      <CountBar
-        width={width}
-        happenedShare={happened / total}
-        expectedShare={expected / total}
-        lean={lean}
-        testID={testID}
-      />
-    );
-  } else if (width > 0) {
-    const dots = Math.ceil(total / per);
-    const filled = Math.round(happened / per);
-    const marker = Math.min(dots, Math.max(0, Math.round(expected / per)));
-    const items: React.ReactNode[] = [];
-    for (let i = 0; i <= dots; i++) {
-      if (i === marker) {
-        items.push(<View key="marker" style={styles.marker} testID={testID && `${testID}-marker`} />);
-      }
-      if (i < dots) {
-        const on = i < filled;
-        const short = lean === 'overconfident' && !on && i < marker;
-        const past = lean === 'underconfident' && on && i >= marker;
-        items.push(
-          <View
-            key={i}
-            style={[styles.dot, on ? styles.on : styles.off, short && styles.short, past && styles.past]}
-            testID={testID && `${testID}-dot-${i}`}
-          />,
-        );
-      }
-    }
-    row = (
-      <View style={[styles.grid, styles.oneRow]} testID={testID}>
-        {items}
-      </View>
-    );
-  }
-
+export function BucketDots({ form, testID, ...range }: BucketDotsProps) {
   return (
-    <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {/* Its height is held before the width is known, so nothing under it moves. */}
-      <View
-        style={styles.rowSlot}
-        onLayout={onWidth ? (e) => onWidth(e.nativeEvent.layout.width) : undefined}
-        testID={testID && `${testID}-slot`}
-      >
-        {row}
-      </View>
-      {width > 0 && form === 'dots' && per > 1 && (
-        <Text style={styles.scale}>Each dot is {per} predictions.</Text>
-      )}
+    <View
+      aria-hidden
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      // Its height is held before the width is known, so nothing under it moves.
+      style={styles.slot}
+      testID={testID && `${testID}-slot`}
+    >
+      {form === 'dots' && <CountDots {...range} testID={testID} />}
+      {form === 'bar' && <CountBar {...range} testID={testID} />}
     </View>
   );
 }
 
-/** PROTOTYPE (`proto.counts` = `z`, `n`): the same three facts as the dots, as one bar. */
-function CountBar({
-  width,
-  happenedShare,
-  expectedShare,
-  lean,
-  testID,
-}: {
-  width: number;
-  happenedShare: number;
-  expectedShare: number;
-  lean: RangeLean | null;
-  testID?: string;
-}) {
-  const happenedAt = width * happenedShare;
-  const expectedAt = width * expectedShare;
+type DrawingProps = Omit<BucketDotsProps, 'form'>;
+
+function CountDots({ total, happened, expected, lean, testID }: DrawingProps) {
+  const marker = Math.min(total, Math.max(0, Math.round(expected)));
+  const items: React.ReactNode[] = [];
+  for (let i = 0; i <= total; i++) {
+    if (i === marker) {
+      items.push(<View key="marker" style={styles.marker} testID={testID && `${testID}-marker`} />);
+    }
+    if (i < total) {
+      const on = i < happened;
+      const short = lean === 'overconfident' && !on && i < marker;
+      const past = lean === 'underconfident' && on && i >= marker;
+      items.push(
+        <View
+          key={i}
+          style={[styles.dot, on ? styles.on : styles.off, short && styles.short, past && styles.past]}
+          testID={testID && `${testID}-dot-${i}`}
+        />,
+      );
+    }
+  }
+  return (
+    <View style={styles.dots} testID={testID}>
+      {items}
+    </View>
+  );
+}
+
+/** The same three facts as the dots, as one bar. */
+function CountBar({ total, happened, expected, width, lean, testID }: DrawingProps) {
+  const happenedAt = (width * happened) / total;
+  const expectedAt = (width * expected) / total;
   // Ink to where the happened ones end, or, for an under lean, to the marker,
   // the stretch past it taking the lean's colour. The coloured stretch starts
   // a point under the ink, so no seam shows between them.
   const under = lean === 'underconfident';
   const inkTo = under ? Math.min(happenedAt, expectedAt) : happenedAt;
-  const gapTo = lean === null ? inkTo : Math.max(happenedAt, expectedAt);
+  const gapTo = lean === 'overconfident' ? Math.max(happenedAt, expectedAt) : happenedAt;
   const gapFrom = Math.max(0, inkTo - 1);
   const markerAt = Math.min(width - MARKER_W, Math.max(0, expectedAt - MARKER_W / 2));
   return (
@@ -254,22 +151,20 @@ function CountBar({
 }
 
 const styles = StyleSheet.create({
-  grid: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: DOT_GAP },
+  slot: { minHeight: MARKER_H },
+  dots: { alignItems: 'center', flexDirection: 'row', gap: DOT_GAP },
   dot: { borderRadius: DOT / 2, height: DOT, width: DOT },
   // Ink, not a calibration hue: happened is a fact, not a verdict (rule 0.4).
   on: { backgroundColor: colors.textPrimary },
   off: { borderColor: colors.controlBorder, borderWidth: 1.5 },
-  // Shape, not colour, sets it apart: an upright bar among round dots. Not
-  // brand indigo, which marks actions and never data (rule 0.6).
-  marker: { backgroundColor: colors.textSecondary, borderRadius: 1, height: MARKER_H, width: MARKER_W },
-  // PROTOTYPE from here to `barCut`.
-  oneRow: { flexWrap: 'nowrap' },
-  rowSlot: { minHeight: MARKER_H },
   // The gap in the lean's colour: missing ones, expected and hollow, or extra
   // ones, past the marker and filled.
   short: { borderColor: colors.overMark, borderWidth: 2 },
   shortFill: { backgroundColor: colors.overMark },
   past: { backgroundColor: colors.underMark },
+  // Shape, not colour, sets it apart: an upright bar among round dots. Not
+  // ink, which marks what happened.
+  marker: { backgroundColor: colors.textSecondary, borderRadius: 1, height: MARKER_H, width: MARKER_W },
   bar: { height: MARKER_H },
   barOutline: {
     borderColor: colors.controlBorder,
@@ -297,5 +192,4 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
   },
-  scale: { ...type.caption, color: colors.textTertiary, marginTop: space.xs },
 });

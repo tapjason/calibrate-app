@@ -102,6 +102,11 @@ deleting the RevenueCat customer resets it).
 
 ## Change log
 
+- **2026-12-23:** his answers: B into 1.3.0 ("poor UI choices as blocking"), the joining line off, a palette
+  test, the chevron cue liked. Built: D96 (rows), D97 (fold cue, the Saved pill), D98 (counts list), D99 (no
+  range palette; the legend names the dot colours), after a second mock A/B round. Waiting on him: the palette
+  result, a build 31, the medal meaning line.
+
 - **2026-12-22:** he asked for three chart options with A/B tests, colour on the range counts and counts
   list with a condensed view, badge alternatives, category colours and fold motion. Prototyped and tested
   (`research/chart-ab-2026-12.md`): the row-by-row chart first for 8 of 9 simulated users. Waiting on his

@@ -138,7 +138,8 @@ said, 50% right → 84, under Gold's 85); absolute drops about a point per point
 | Multi-bucket | errors 0.05 (n=20), 0.20 (n=10), 0.35 (n=20) | — | weighted mean 0.20 | 80 |
 | Weighting matters | errors 0.05 (n=50), 0.45 (n=1) | — | weighted mean 0.0578 | 94.2 (unweighted it was 75) |
 
-Perfect calibration is the chart's diagonal; above it is underconfident, below overconfident.
+Perfect calibration is the scatter's diagonal: above it is underconfident, below overconfident. On Insights'
+rows (D96) it is the dot on the tick: right of it is underconfident, left overconfident.
 
 ### Brier score (secondary, D24)
 ```
@@ -155,7 +156,8 @@ same". After a tie or loss, one sentence on what it measures (D61). Copy: `brier
 ### Leans: one rule everywhere (D35)
 Over or under only when the share that happened is outside the central 80% of what luck gives a
 perfectly calibrated person at that count and confidence (`chanceRange`, `LEAN_MASS`) **and** more than
-5 points off (`classifyDirection`; exactly 5 = calibrated). Chart dots and grey bars, month summaries,
+5 points off (`classifyDirection`; exactly 5 = calibrated). Dots and grey bars on Insights' rows (D96) and on the
+Warm-up's and trivia's scatter, the counts list, month summaries,
 Wrapped, trivia, the Warm-up and the Coach context all use it. **No lean mark under 10** (D58,
 `MIN_N_BAND`): no lean word, a grey dot (Warm-up too; explained under "How to read this chart", D76),
 ⬜ in the text share, whose squares appear once a range has 10, with a key (D59): "Low to high: 🟩 no clear lean · 🟧 too sure · 🟦 too cautious · ⬜ under 10 answers". The category card
@@ -312,7 +314,7 @@ See the authoritative section above.
   its "can't be told apart" case; then since last week once unlocked at both ends (D37): "About the same"
   at zero or within the give-or-take, up/down only beyond. **The chart comes next** (D95, note #76, chosen
   by a mock A/B test of three layouts, `docs/design/research/insights-layout-ab-2026-12.md`): its title,
-  the chart, then the counts sentence; the scored count and the fine print close the record, above Share.
+  the chart (rows, D96), then the counts sentence; the scored count and the fine print close the record, above Share.
   Give-or-take = the bar's band and in the spoken label. No 70/85/90 marks on rating bars (badge bars:
   How scoring works → Badges).
 - **How scoring works → Your rating** (from Today's rating and Insights' points line, or "What does this mean?" while calibrating; none while
@@ -323,11 +325,24 @@ See the authoritative section above.
   both; above, that luck can do that too.
 - **Folds** (D94, note #75; no word changed): on Insights the badges intro is a "How badges work" link, a
   category row's next-badge line opens on a tap of the row, and Trends' five lists are closed folds; one
-  fold component (`src/components/ui/FoldToggle.tsx`).
+  fold component (`src/components/ui/FoldToggle.tsx`). **Its cue** (D97, 1.3.0): the chevron turns and what opens
+  fades in; closing is instant, no height animates, nothing moves under Reduce Motion (DESIGN_SYSTEM §6.1, `disclose`).
 - **Fine print** (D62), folded under "More about your record": Brier (from 50), Can't tell count (also at zero, from the first answer, D57, D59), same-day, deleted, late-change and moved counts.
-- **Chart**: axis titles "What you said" / "What happened", no n labels, a caption whenever a dot shows
-  (D85; Warm-up and trivia too; on Insights inside "How to read this chart", D94); zone words when empty or once a range has 10 (D63; the Warm-up's when
-  its verdict leans). Title (D57, `chartReadTitle`): leaning ranges first, both sides when both (D37),
+- **Chart: rows** (D96, 1.3.0, chosen by a mock A/B test, `docs/design/research/chart-ab-2026-12.md`): one row per
+  confidence range, all five always (an empty one dashed, "none"): a tick for what you said, a dot for what happened in
+  the lean rule's colour, the grey luck bar, a bar joining tick and dot, the count ("40 of 61"), and under a leaning row
+  "too sure" / "too cautious". A row with answers opens its range in History; under the counts sentence, "Tap a range…"
+  and, with nothing scored under 40%, the note that the rating doesn't cover it. The legend names only the dot colours
+  drawn (D99). While calibrating the dots keep their colours, but no row or legend says a lean. Ranges have no palette of
+  their own (D99): position, label and order say which.
+- **"Show the counts"** (D98): per range the figures and one drawing for the whole list, a dot per prediction while
+  every range fits a row, else a bar for every range, never a dot for several. Where the range leans, the stretch
+  between what happened and the expected mark takes the lean's colour, its words beside the range; neither while
+  calibrating.
+- **The scatter** stays on the Warm-up and trivia, with no line joining its dots (D96: read as a trend over time): axis
+  titles "What you said" / "What happened", no n labels, a caption under it whenever a dot shows (D85); zone words when
+  empty or once a range has 10 (D63; the Warm-up's when its verdict leans).
+- **Chart title** (D57, `chartReadTitle`): leaning ranges first, both sides when both (D37),
   never "no lean" while a range of 10+ leans; inside luck, "No clear lean at …" when 5+ points off,
   "well calibrated" only under 5 (`closeToSaid`, shared with recaps). Subtitle: expected count; for a
   leaning range, what would have matched (to 5).
@@ -603,7 +618,7 @@ trivia rows paired, the sign-in nudge after (D68).
 | Log (sheet) | Title, confidence, due date, category | Free |
 | Prediction (sheet) | Open, not due: details, Edit, Delete, Answer it now (D25) | Free |
 | Resolve (sheet) | Yes / No + reflection | Free |
-| Insights (tab) | Curve, categories, badges, Coach cards | Free (Coach = Plus) |
+| Insights (tab) | Chart (a row per range, D96), categories, badges, Coach cards | Free (Coach = Plus) |
 | Share / Wrapped (sheet) | Identity card, weekly/yearly recap | Free |
 | History (tab) | Open first, then all past, filterable (D26) | Free |
 | Paywall | Plans, trial, restore | — |

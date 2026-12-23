@@ -27,6 +27,12 @@ export const LUCK_PAINT = {
   strokeWidth: 1,
 } as const;
 
+/** How tall a range's track is, a leaning range's word and all. */
+export function trackHeight(bucket: BucketStat | undefined, scale: number, leanWord: boolean): number {
+  const word = leanWord && bucket && rangeLean(bucket) ? type.caption.lineHeight : 0;
+  return Math.ceil(TRACK_HEIGHT * scale) + Math.ceil(word * scale);
+}
+
 /** Where a percentage sits along a track this wide. */
 export function trackX(percent: number, width: number): number {
   return INSET + (percent / 100) * (width - 2 * INSET);
@@ -82,7 +88,7 @@ export function RangeTrack({ bucket: b, width, scale, leanWord, testID }: RangeT
   const luckWidth = Math.max(CAPSULE, luckTo - luckFrom);
 
   return (
-    <Svg width={width} height={band + (lean ? Math.ceil(type.caption.lineHeight * scale) : 0)}>
+    <Svg width={width} height={trackHeight(b, scale, leanWord)}>
       <Rect
         testID={`${testID}-luck`}
         x={(luckFrom + luckTo) / 2 - luckWidth / 2}

@@ -79,3 +79,51 @@ Noor B A C T · Destiny B C A T · Grace B C A T.
 Simulated readers: every word of a screenshot is read, times are guesses, nine answers are hypotheses. Nothing
 native, no large text, no VoiceOver; dark and the colour-blind filter on the demo record only. The fold
 recordings are about 17 frames a second from the web build.
+
+## The second round, 2026-12-23: a palette for the ranges, and the counts list
+
+**The owner's answers (12-22):** B goes into 1.3.0 ("poor UI choices as blocking at this point"); the joining
+line comes off; "it is a good design choice to add color coding for the dots. The color range spectrum for
+confidence ranges should also be clearer and use a common palette which signifies range, run AB testing and UI
+research"; he likes the chevron cue and asked where else such a cue fits.
+
+**Research (design-analyst).** Lightness carries order and hue carries kind; hue here is already the lean, so
+only lightness is free. Three five-step ramps were measured against the lean marks with an approximate script
+(Machado simulation, OKLab × 100; not the project's validator; pass 8 colour-blind, 15 normal): an ink ramp
+(worst 4.1, its mid steps 1–3 from the under-10 grey), a plum ramp (6.8), viridis (2.1; three of its five steps
+are lean hues). None passes. Recommended: no range palette.
+
+**The test.** Same method as the first round (nine simulated users, three records, neutral letters, rotated
+order, Sam's set filtered), five arms on the row chart: no palette; a 4 pt bar at each row's edge in an ink
+ramp, a plum ramp, viridis; and no range colour but a key line for the dot colours.
+
+| | Dot-colour key | No palette | Ink bar | Plum bar | Viridis bar |
+|---|---|---|---|---|---|
+| Ranked first | **7** | 2 | 0 | 0 | 0 |
+| Ranked last | 0 | 0 | 0 | 0 | **9** |
+| Points (4 / 3 / 2 / 1 / 0) | **34** | 29 | 16 | 11 | 0 |
+| Understood, 1 to 5 (mean) | **4.2** | 3.7 | 3.2 | 3.0 | 2.3 |
+| Clutter, 1 calm to 5 crowded (mean) | 3.6 | **1.9** | 2.7 | 3.1 | 4.1 |
+
+Rankings (K key, N none, I ink, P plum, V viridis): Priya K N I P V · Tomás K N P I V · Sam K N I P V ·
+Ben N K I P V · Ravi K N I P V · Rosa N K I P V · Noor K N I P V · Destiny K N I P V · Grace K N P I V.
+
+- **Viridis:** read as grades by all nine (yellow a warning on 0–20%, green "good", blue "too cautious"); a
+  blue bar beside a green dot. **Ink and plum:** "darker is more serious", "more answers" or "how sure",
+  nobody certain; the black bar looked like the "what you said" tick (Ben, Ravi, Noor); Sam's filtered plum
+  read as blue, "too cautious".
+- **The key:** the only arm that says what green and grey mean; without it green was read as "good" or
+  "correct" (Tomás: "which overstates it"). Its faults: two identical grey dots, "what happened" and "under 10
+  answers" (8 of 9); entries for colours not on the chart (4); two lines of key before the chart.
+- **Counts list** (one row of scaled dots / dots then bars / one drawing per list): first 2 / 0 / **7**.
+  "Each dot is 2" can't show 53 or 61; a list that changes drawing halfway reads as an error.
+
+**Built from it (D98, D99):** no range palette; the legend's second line, "What happened:", names only the dot
+colours drawn (so no duplicate grey dot and no unused entries), once the rating is unlocked; the counts list is
+one drawing per list with the gap to the expected mark in the lean's colour. The trimmed legend is the winning
+arm with its faults removed and was not itself shown to a panel.
+
+**Motion (design-analyst).** The same cue on every fold and on the "Saved, due …" pill (built, D97). Later,
+after a look on the phone: a sliding highlight on segments, Save's enabling, rows appearing under a switch,
+Coach cards arriving. Not: Resolve's lines (a badge taken back never animates; Yes and No identical), chips,
+link rows, the confidence control, the paywall's price, the lock.

@@ -1,121 +1,157 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { colors } from '@/constants/theme';
 
-import { BucketDots, countsForm, rowCapacity } from './BucketDots';
+import { BucketDots, countsForm, rowCapacity, type CountsForm } from './BucketDots';
+import type { RangeLean } from './rangeLean';
 
 const hidden = { includeHiddenElements: true } as const;
+/** The counts list on an iPhone 17 (402 pt) and a 320 pt phone, less the page's 16 either side. */
+const WIDTH = 370;
+const NARROW = 288;
 
-// Roadmap D4: a range as an icon array, with the expected count marked.
-describe('BucketDots', () => {
-  it('draws a dot per prediction, filled for each that happened', () => {
-    render(<BucketDots total={5} happened={2} expected={3.5} testID="d" />);
-    const fill = (i: number) =>
-      StyleSheet.flatten(screen.getByTestId(`d-dot-${i}`, hidden).props.style).backgroundColor;
-    expect(fill(0)).toBeDefined();
-    expect(fill(1)).toBeDefined();
-    expect(fill(2)).toBeUndefined();
-    expect(screen.queryByTestId('d-dot-5', hidden)).toBeNull();
+interface Range {
+  total: number;
+  happened: number;
+  expected: number;
+  lean?: RangeLean | null;
+  form?: CountsForm | null;
+  width?: number;
+}
+const show = ({ lean = null, form = 'dots', width = WIDTH, ...range }: Range) =>
+  render(<BucketDots {...range} lean={lean} form={form} width={width} testID="d" />);
+const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id, hidden).props.style);
+/** The drawing's pieces, in the order they sit in the row. */
+const pieces = (): string[] =>
+  screen.getByTestId('d', hidden).props.children.map((c: { props: { testID?: string } }) => c.props.testID);
+const dotsDrawn = () => pieces().filter((id) => id.startsWith('d-dot-')).length;
+
+// Roadmap D98: the list is drawn one way, chosen by its fullest range.
+describe('countsForm', () => {
+  it.each([
+    ['an iPhone 17', WIDTH, 33],
+    ['a 320 pt phone', NARROW, 26],
+  ])('is dots up to the last count that fits a row on %s, and bars from the next', (_phone, width, fits) => {
+    expect(rowCapacity(width)).toBe(fits);
+    // The row itself: 8 pt dots, a 2 pt marker, 3 pt between each two.
+    const row = (dots: number) => dots * 8 + 2 + dots * 3;
+    expect(row(fits)).toBeLessThanOrEqual(width);
+    expect(row(fits + 1)).toBeGreaterThan(width);
+    expect(countsForm([3, fits, 1], width)).toBe('dots');
+    // One range past a row turns the whole list to bars.
+    expect(countsForm([3, fits + 1, 1], width)).toBe('bar');
   });
 
-  it('puts the marker after the expected count', () => {
-    render(<BucketDots total={5} happened={2} expected={3.5} testID="d" />);
-    const grid = screen.getByTestId('d', hidden);
-    const ids = grid.props.children.map((c: { props: { testID?: string } }) => c.props.testID);
-    // round(3.5) = 4: after the fourth dot.
-    expect(ids.indexOf('d-marker')).toBe(4);
-  });
-
-  it('lets each dot stand for several when there are many', () => {
-    render(<BucketDots total={120} happened={70} expected={80} testID="d" />);
-    expect(screen.queryByTestId('d-dot-59', hidden)).toBeTruthy();
-    expect(screen.queryByTestId('d-dot-60', hidden)).toBeNull();
-    expect(screen.getByText('Each dot is 2 predictions.', hidden)).toBeTruthy();
-  });
-
-  it('is hidden from screen readers', () => {
-    render(<BucketDots total={3} happened={1} expected={2} testID="d" />);
-    expect(screen.queryByTestId('d')).toBeNull();
+  it('waits for the list’s width', () => {
+    expect(countsForm([3, 4], 0)).toBeNull();
   });
 });
 
-// PROTOTYPE (`proto.counts`), removed with the variants.
-describe('BucketDots, the prototype drawings', () => {
-  const world = globalThis as { localStorage?: unknown };
-  const before = world.localStorage;
-  const ask = (variant: string) => {
-    world.localStorage = { getItem: (k: string) => (k === 'proto.counts' ? variant : null) };
-  };
-  afterEach(() => {
-    world.localStorage = before;
-  });
-  const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id, hidden).props.style);
-  const measure = (width: number) =>
-    fireEvent(screen.getByTestId('d-slot', hidden), 'layout', { nativeEvent: { layout: { width } } });
-  const WIDTH = 370;
-
-  it('picks one drawing for the list: dots while every range fits a row, bars once one does not', () => {
-    const fits = rowCapacity(WIDTH);
-    expect(countsForm([3, fits], WIDTH)).toBe('dots');
-    expect(countsForm([3, fits + 1], WIDTH)).toBe('bar');
-    expect(countsForm([3, fits], 0)).toBeNull();
+// Roadmap D4: a range as an icon array, with the expected count marked.
+describe('BucketDots as dots', () => {
+  it('draws one dot per prediction, filled ink for each that happened', () => {
+    show({ total: 33, happened: 20, expected: 24 });
+    expect(dotsDrawn()).toBe(33);
+    expect(flat('d-dot-19').backgroundColor).toBe(colors.textPrimary);
+    expect(flat('d-dot-20').backgroundColor).toBeUndefined();
+    expect(flat('d-dot-20').borderColor).toBe(colors.controlBorder);
+    // On one row: it never wraps.
+    expect(flat('d').flexWrap).toBeUndefined();
   });
 
-  it('n: draws the list’s choice, and nothing until the list is measured', () => {
-    ask('n');
-    const view = render(<BucketDots total={6} happened={2} expected={5} lean="overconfident" testID="d" />);
-    expect(screen.queryByTestId('d', hidden)).toBeNull();
+  it('puts the marker after the expected count', () => {
+    show({ total: 5, happened: 2, expected: 3.5 });
+    // round(3.5) = 4: after the fourth dot.
+    expect(pieces().indexOf('d-marker')).toBe(4);
+  });
 
-    view.rerender(
-      <BucketDots total={6} happened={2} expected={5} lean="overconfident" form="dots" rowWidth={WIDTH} testID="d" />,
-    );
-    expect(screen.getByTestId('d-dot-5', hidden)).toBeTruthy();
-    expect(flat('d-dot-4').borderColor).toBe(colors.overMark);
-    expect(flat('d-dot-5').borderColor).toBe(colors.controlBorder);
+  it('too sure: colours the edge of each one expected that didn’t happen', () => {
+    show({ total: 12, happened: 4, expected: 10.8, lean: 'overconfident' });
+    // Ink for the four; the seven to the marker short; the last only missed.
+    expect(flat('d-dot-3')).toMatchObject({ backgroundColor: colors.textPrimary });
+    for (const i of [4, 10]) {
+      expect(flat(`d-dot-${i}`).borderColor).toBe(colors.overMark);
+      expect(flat(`d-dot-${i}`).backgroundColor).toBeUndefined();
+    }
+    expect(flat('d-dot-11').borderColor).toBe(colors.controlBorder);
+  });
 
-    // Six would fit a row; the list has one that doesn't.
-    view.rerender(
-      <BucketDots total={6} happened={2} expected={5} lean="overconfident" form="bar" rowWidth={WIDTH} testID="d" />,
-    );
+  it('too cautious: fills in colour each that happened past what was expected', () => {
+    show({ total: 12, happened: 11, expected: 7.2, lean: 'underconfident' });
+    expect(flat('d-dot-6').backgroundColor).toBe(colors.textPrimary);
+    for (const i of [7, 10]) expect(flat(`d-dot-${i}`).backgroundColor).toBe(colors.underMark);
+    expect(flat('d-dot-11').backgroundColor).toBeUndefined();
+    expect(flat('d-dot-11').borderColor).toBe(colors.controlBorder);
+  });
+
+  it('colours no dot without a lean, however far apart the two are', () => {
+    show({ total: 9, happened: 2, expected: 8 });
+    for (let i = 0; i < 9; i++) {
+      const dot = flat(`d-dot-${i}`);
+      if (i < 2) expect(dot.backgroundColor).toBe(colors.textPrimary);
+      else expect(dot.borderColor).toBe(colors.controlBorder);
+    }
+  });
+});
+
+describe('BucketDots as a bar', () => {
+  it('draws the share that happened in ink on a hollow bar, with no dots', () => {
+    show({ total: 61, happened: 40, expected: 53, form: 'bar' });
     expect(screen.queryByTestId('d-dot-0', hidden)).toBeNull();
-    expect(flat('d-happened').width).toBeCloseTo((WIDTH * 2) / 6);
-    expect(flat('d-gap').backgroundColor).toBe(colors.overMark);
+    expect(flat('d-happened')).toMatchObject({ backgroundColor: colors.textPrimary, left: 0 });
+    expect(flat('d-happened').width).toBeCloseTo((WIDTH * 40) / 61);
+    expect(screen.queryByTestId('d-gap', hidden)).toBeNull();
   });
 
-  it('n and z: cuts the bar a point either side of the expected marker', () => {
-    // An under lean's expected count sits on or past the ink; with none, on it.
-    const bar = () => {
-      const cut = flat('d-cut');
-      expect(cut.backgroundColor).toBe(colors.canvas);
-      expect(cut.paddingHorizontal).toBe(1);
-      expect(flat('d-marker')).toMatchObject({ backgroundColor: colors.textSecondary, width: 2 });
-      // The marker itself stays centred on the expected share.
-      expect((cut.left as number) + 1 + 1).toBeCloseTo((WIDTH * 30) / 60);
-    };
-    ask('n');
-    const view = render(
-      <BucketDots total={60} happened={40} expected={30} form="bar" rowWidth={WIDTH} testID="d" />,
-    );
-    bar();
-    view.unmount();
-
-    ask('z');
-    render(<BucketDots total={60} happened={40} expected={30} testID="d" />);
-    measure(WIDTH);
-    bar();
+  it('too sure: colours from what happened to what was expected', () => {
+    show({ total: 61, happened: 40, expected: 53, lean: 'overconfident', form: 'bar' });
+    const gap = flat('d-gap');
+    expect(gap.backgroundColor).toBe(colors.overMark);
+    // A point under the ink, so no seam shows.
+    expect(gap.left).toBeCloseTo((WIDTH * 40) / 61 - 1);
+    expect((gap.left as number) + (gap.width as number)).toBeCloseTo((WIDTH * 53) / 61);
+    expect(flat('d-happened').width).toBeCloseTo((WIDTH * 40) / 61);
   });
 
-  it('y and z: still decide a range at a time', () => {
-    ask('y');
-    const view = render(<BucketDots total={60} happened={40} expected={30} testID="d" />);
-    measure(WIDTH);
-    expect(screen.getByText('Each dot is 2 predictions.', hidden)).toBeTruthy();
-    view.unmount();
+  it('too cautious: ink to what was expected, and colour for the rest that happened', () => {
+    show({ total: 40, happened: 36, expected: 28, lean: 'underconfident', form: 'bar' });
+    const gap = flat('d-gap');
+    expect(gap.backgroundColor).toBe(colors.underMark);
+    expect(flat('d-happened').width).toBeCloseTo((WIDTH * 28) / 40);
+    expect((gap.left as number) + (gap.width as number)).toBeCloseTo((WIDTH * 36) / 40);
+  });
 
-    ask('z');
-    render(<BucketDots total={6} happened={4} expected={3} testID="d" />);
-    measure(WIDTH);
-    expect(screen.getByTestId('d-dot-5', hidden)).toBeTruthy();
+  it('cuts the bar a point either side of the expected marker', () => {
+    show({ total: 60, happened: 40, expected: 30, form: 'bar' });
+    const cut = flat('d-cut');
+    expect(cut.backgroundColor).toBe(colors.canvas);
+    expect(cut.paddingHorizontal).toBe(1);
+    expect(flat('d-marker')).toMatchObject({ backgroundColor: colors.textSecondary, width: 2 });
+    // The marker itself stays centred on the expected share.
+    expect((cut.left as number) + 1 + 1).toBeCloseTo((WIDTH * 30) / 60);
+  });
+});
+
+describe('BucketDots, either way', () => {
+  it('draws nothing until the list is measured, at the height it keeps', () => {
+    const view = show({ total: 6, happened: 2, expected: 5, form: null, width: 0 });
+    expect(screen.queryByTestId('d', hidden)).toBeNull();
+    const height = flat('d-slot').minHeight as number;
+    for (const form of ['dots', 'bar'] as const) {
+      view.rerender(
+        <BucketDots total={6} happened={2} expected={5} lean={null} form={form} width={WIDTH} testID="d" />,
+      );
+      expect(screen.getByTestId('d', hidden)).toBeTruthy();
+      // Its tallest piece in both.
+      expect(flat('d-marker').height).toBe(height);
+      expect(flat('d-slot').minHeight).toBe(height);
+    }
+  });
+
+  it.each(['dots', 'bar'] as const)('is hidden from screen readers as %s', (form) => {
+    show({ total: 3, happened: 1, expected: 2, form });
+    expect(screen.queryByTestId('d')).toBeNull();
+    expect(screen.getByTestId('d', hidden)).toBeTruthy();
   });
 });

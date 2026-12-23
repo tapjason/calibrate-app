@@ -3,13 +3,11 @@ import { StyleSheet } from 'react-native';
 
 import { LAST_LINE_SLACK } from '@/components/ui/lastLineSlack';
 import { holdRanges } from '@/components/ui/holdRanges';
-import { contrastRatio } from '@/constants/contrast';
 import { colors, DISPLAY_MAX_SCALE, palettes, type Palette } from '@/constants/theme';
 import { MIN_N_BAND, type BucketStat } from '@/types';
 
 import { describeCalibrationCurve } from './chartDescription';
 import { rangeMarkColor } from './rangeLean';
-import { rangeSwatch } from './protoRangePalette';
 import { RangeRows, rowLayout, scaleLabels } from './RangeRows';
 
 const opts = { includeHiddenElements: true };
@@ -119,6 +117,28 @@ describe('RangeRows, the five ranges', () => {
     expect(screen.getByTestId('range-row-80-count')).toHaveTextContent('40 of 61');
     expect(screen.getByTestId('range-row-60-count')).toHaveTextContent('1,204 of 1,310');
     expect(screen.getByTestId('range-row-0-count')).toHaveTextContent('none');
+  });
+
+  // The range and the count sit on the track's own line in every row, and the
+  // track the same way down it, whether or not a word sits under the track.
+  it.each([0.82, 1, 1.35, 1.6])('sets each row’s track, range and count on one line at %s× text', (size) => {
+    fontScale = size;
+    show(MIXED);
+    // The band never goes under 20, though the words can.
+    const band = Math.ceil(20 * Math.max(size, 1));
+    const top = (low: number) => StyleSheet.flatten(props(`range-row-${low}`).style).paddingTop;
+    /** The nearest box around a text that centres it. */
+    const centring = (id: string) => {
+      let node = screen.getByTestId(id).parent!;
+      while (StyleSheet.flatten(node.props.style)?.justifyContent !== 'center') node = node.parent!;
+      return StyleSheet.flatten(node.props.style);
+    };
+    for (const low of RANGES) {
+      expect(top(low)).toBe(top(0));
+      expect(centring(`range-row-${low}-label`).minHeight).toBe(band);
+      expect(centring(`range-row-${low}-count`).minHeight).toBe(band);
+    }
+    for (const b of MIXED) expect(Number(props(`range-row-${b.low}-happened`).cy)).toBe(band / 2);
   });
 
   it('is 44 pt tall at least, answered or not', () => {
@@ -295,24 +315,86 @@ describe('RangeRows with its lean words held back', () => {
 describe('RangeRows, the legend', () => {
   const swatch = (id: string) => StyleSheet.flatten(screen.getByTestId(id, opts).props.style);
 
-  it('names the upright mark, the dot and the grey bar, each drawn as in the rows', () => {
+  /** One bucket whose dot is of each kind; the engine leans the grey one too. */
+  const KIND = {
+    calibrated: bucket({ low: 40 }),
+    overconfident: bucket({ low: 80, direction: 'overconfident' }),
+    underconfident: bucket({ low: 60, direction: 'underconfident' }),
+    few: bucket({ low: 20, direction: 'overconfident', total_resolved: MIN_N_BAND - 1 }),
+  };
+  type Kind = keyof typeof KIND;
+  /** The entries under "What happened:", in order: each dot's colour, then its words. */
+  const entries = () =>
+    screen.queryAllByTestId(/^range-rows-legend-mark-/, opts).map((e) => {
+      const [dot, words] = e.props.children;
+      return [StyleSheet.flatten(dot.props.style).backgroundColor, words.props.children];
+    });
+  const ENTRY: Record<Kind, [string, string]> = {
+    calibrated: [colors.calibratedMark, 'no clear lean'],
+    overconfident: [colors.overMark, 'too sure'],
+    underconfident: [colors.underMark, 'too cautious'],
+    few: [colors.textSecondary, 'under 10 answers'],
+  };
+  const ORDER: Kind[] = ['calibrated', 'overconfident', 'underconfident', 'few'];
+  /** Every combination of the four kinds, but none of them. */
+  const COMBINATIONS = Array.from({ length: 15 }, (_, i) => ORDER.filter((_kind, bit) => (i + 1) & (1 << bit)));
+
+  it('names the upright mark and the grey bar, each drawn as in the rows', () => {
     show(MIXED);
-    const legend = screen.getByTestId('range-rows-legend');
-    expect(legend).toHaveTextContent('what you saidwhat happenedwithin luck');
+    expect(screen.getByTestId('range-rows-legend')).toHaveTextContent(/^what you saidwithin luckWhat happened:/);
     expect(swatch('range-rows-legend-said')).toMatchObject({ backgroundColor: colors.textPrimary, width: 2 });
+    expect(screen.getByTestId('range-rows-legend-luck', opts)).toBeTruthy();
+  });
+
+  // D99, the second test of 2026-12-23: only a key in words said what a green
+  // or grey dot means, and an entry for a colour not on the chart was noise.
+  it.each(COMBINATIONS.map((kinds) => [kinds.join(', '), kinds] as const))(
+    'names the dots’ colours in the rows and no other: %s',
+    (_name, kinds) => {
+      // Given low to high, whatever the legend's order.
+      show(kinds.map((k) => KIND[k]).sort((a, b) => a.low - b.low));
+      expect(entries()).toEqual(kinds.map((k) => ENTRY[k]));
+      // The dot in the row is the dot in the legend.
+      for (const k of kinds) {
+        expect(brushHex(props(`range-row-${KIND[k].low}-happened`).fill)).toEqual(token(keyOf(ENTRY[k][0])));
+      }
+      // No second grey dot, "what happened" beside "under 10 answers" (8 of 9 testers).
+      expect(screen.queryByTestId('range-rows-legend-happened', opts)).toBeNull();
+    },
+  );
+
+  it('names a colour once, however many ranges draw it', () => {
+    show([0, 20, 40, 60, 80].map((low) => bucket({ low })));
+    expect(entries()).toEqual([ENTRY.calibrated]);
+  });
+
+  it('keeps each dot with its words, wrapping between them', () => {
+    show(MIXED);
+    expect(swatch('range-rows-legend-marks').flexWrap).toBe('wrap');
+    for (const kind of ORDER) {
+      expect(swatch(`range-rows-legend-mark-${kind}`)).toMatchObject({ flexDirection: 'row', maxWidth: '100%' });
+      expect(swatch(`range-rows-legend-mark-${kind}`).flexWrap).toBeUndefined();
+    }
+  });
+
+  it.each([
+    ['while the rating calibrates', MIXED, false, 'what you saidwhat happenedwithin luck'],
+    ['with no answers', [], true, 'what you saidwhat happened'],
+    ['with no answers while it calibrates', [], false, 'what you saidwhat happened'],
+  ] as const)('names a plain dot and no colour %s', (_case, buckets, leanWords, words) => {
+    show([...buckets], { leanWords });
+    const legend = screen.getByTestId('range-rows-legend');
+    expect(legend).toHaveTextContent(words);
+    expect(screen.queryByTestId('range-rows-legend-marks', opts)).toBeNull();
+    expect(entries()).toEqual([]);
     // No lean's colour, and not the black that matched no dot (3 of 9 testers).
     expect(swatch('range-rows-legend-happened')).toMatchObject({
       backgroundColor: colors.textSecondary,
       height: 10,
       width: 10,
     });
-    expect(screen.getByTestId('range-rows-legend-luck', opts)).toBeTruthy();
-  });
-
-  it('leaves the grey bar out while none is drawn', () => {
-    show([]);
-    expect(screen.getByTestId('range-rows-legend')).toHaveTextContent('what you saidwhat happened');
-    expect(screen.queryByTestId('range-rows-legend-luck', opts)).toBeNull();
+    // The grey bar only where one is drawn.
+    expect(screen.queryByTestId('range-rows-legend-luck', opts) !== null).toBe(buckets.length > 0);
   });
 
   it('carries the chart’s whole description, which the rows’ box can’t', () => {
@@ -466,78 +548,6 @@ describe('RangeRows, its key', () => {
     fireEvent.press(screen.getByTestId('chart-key-toggle'));
     expect(screen.getByTestId('chart-glance')).toBeTruthy();
     expect(screen.queryByTestId('chart-caption')).toBeNull();
-  });
-});
-
-// PROTOTYPE (`proto.palette`), removed with the variants.
-describe('RangeRows, the range palettes and the colour key (prototype)', () => {
-  const world = globalThis as { localStorage?: unknown };
-  const before = world.localStorage;
-  const ask = (variant: string | null) => {
-    world.localStorage = { getItem: (k: string) => (k === 'proto.palette' ? variant : null) };
-  };
-  afterEach(() => {
-    world.localStorage = before;
-  });
-  const flat = (id: string) => StyleSheet.flatten(props(id).style);
-
-  it.each([null, 'n'])('draws as built with %s', (variant) => {
-    ask(variant);
-    show(MIXED);
-    expect(screen.queryByTestId('range-row-80-swatch', opts)).toBeNull();
-    expect(screen.queryByTestId('range-rows-colour-key', opts)).toBeNull();
-    expect(flat('range-rows-grid')).toMatchObject({ left: 74, width: 237 });
-  });
-
-  it.each(['p1', 'p2', 'p3'])('%s: a square-ended bar on all five rows, its room out of the track', (variant) => {
-    ask(variant);
-    show(MIXED);
-    for (const low of RANGES) {
-      const swatch = rangeSwatch(low, 'light');
-      const bar = flat(`range-row-${low}-swatch`);
-      expect(bar).toMatchObject({ backgroundColor: swatch?.fill, bottom: 8, left: 0, top: 8, width: 4 });
-      expect(bar.borderRadius).toBeUndefined();
-      expect(bar.borderWidth).toBe(low < 40 ? 1 : undefined);
-    }
-    // 4 and 8 before the label; the track and its grid lose the same 12.
-    expect(flat('range-rows-grid')).toMatchObject({ left: 86, width: 225 });
-    expect(flat('range-rows-scale').marginLeft).toBe(86);
-    // Never the dot.
-    expect(brushHex(props('range-row-80-happened').fill)).toEqual(token('overMark'));
-    expect(brushHex(props('range-row-80-said').fill)).toEqual(token('textPrimary'));
-  });
-
-  it.each(['p1', 'p2', 'p3'])('%s: outlines the two steps nearest the page, light and dark', (variant) => {
-    ask(variant);
-    for (const scheme of ['light', 'dark'] as const) {
-      const steps = RANGES.map((low) => ({ low, ...rangeSwatch(low, scheme)! }));
-      const nearest = [...steps]
-        .sort((a, b) => contrastRatio(a.fill, palettes[scheme].canvas) - contrastRatio(b.fill, palettes[scheme].canvas))
-        .slice(0, 2)
-        .map((s) => s.low)
-        .sort((a, b) => a - b);
-      expect(steps.filter((s) => s.outline).map((s) => s.low)).toEqual(nearest);
-    }
-  });
-
-  it('k: names the dots’ colours in the text share’s order, out of VoiceOver’s way', () => {
-    ask('k');
-    show(MIXED);
-    const key = () => screen.getByTestId('range-rows-colour-key', opts);
-    expect(key()).toHaveTextContent('no clear leantoo suretoo cautiousunder 10 answers');
-    expect(screen.queryByTestId('range-rows-colour-key')).toBeNull();
-    expect(screen.queryByTestId('range-row-80-swatch', opts)).toBeNull();
-    screen.unmount();
-    // The whole set from the first range with 10, whichever colours it draws.
-    show([bucket({ low: 40, total_resolved: MIN_N_BAND })]);
-    expect(key()).toHaveTextContent('no clear leantoo suretoo cautiousunder 10 answers');
-    screen.unmount();
-    // Under 10 everywhere, only what is drawn; nothing with no answers.
-    show([bucket({ low: 80, total_resolved: MIN_N_BAND - 1, direction: 'overconfident' })]);
-    expect(key()).toHaveTextContent('under 10 answers');
-    screen.unmount();
-    show([]);
-    expect(screen.queryByTestId('range-rows-colour-key', opts)).toBeNull();
   });
 });
 

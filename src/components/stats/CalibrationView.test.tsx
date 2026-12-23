@@ -463,108 +463,164 @@ describe('CalibrationView, the rows’ lean words', () => {
   });
 });
 
-// PROTOTYPE (`proto.palette`), removed with the variants.
-describe('CalibrationView, the range palette in the counts list (prototype)', () => {
+// D98: the counts list, drawn one way for every range, the gap between what
+// happened and what was expected in the lean's colour.
+describe('CalibrationView, the counts list', () => {
   const HIDDEN = { includeHiddenElements: true } as const;
-  const world = globalThis as { localStorage?: unknown };
-  const before = world.localStorage;
-  afterEach(() => {
-    world.localStorage = before;
-  });
-  const open = (keys: Record<string, string>) => {
-    world.localStorage = { getItem: (k: string) => keys[k] ?? null };
+  /** Buckets from [confidence, answers, of those that happened]. */
+  const from = (ranges: [number, number, number][]) =>
+    computeCalibrationPoints(
+      ranges.flatMap(([confidence, n, yes]) => Array.from({ length: n }, (_, i) => ({ confidence, yes: i < yes }))),
+    ).buckets;
+  const UNLOCKED = { total_resolved: 40, rating_is_provisional: false, calibration_rating: 70 };
+  const open = (
+    ranges: [number, number, number][],
+    { stat = UNLOCKED, width = 370 }: { stat?: Partial<UserStat>; width?: number | null } = {},
+  ) => {
     const view = render(
       <CalibrationView
-        userStat={userStat({ total_resolved: 20, rating_is_provisional: false, calibration_rating: 90 })}
-        calibration={{
-          rating: 90,
-          buckets: computeCalibrationPoints(
-            [30, 90].flatMap((confidence) => Array.from({ length: 10 }, (_, i) => ({ confidence, yes: i < confidence / 10 }))),
-          ).buckets,
-        }}
+        userStat={userStat(stat)}
+        calibration={{ rating: 70, buckets: from(ranges) }}
         categoryStats={[]}
         nextBadges={{}}
       />,
     );
+    if (stat.rating_is_provisional !== false) early(view);
+    // Measured before the fold is opened: there is nothing to wait for then.
+    if (width !== null) {
+      fireEvent(view.getByTestId('counts-measure'), 'layout', { nativeEvent: { layout: { width } } });
+    }
     fireEvent.press(view.getByTestId('chart-table-toggle'));
     return view;
   };
-  const row = (view: ReturnType<typeof open>, low: number) =>
+  const flat = (view: ReturnType<typeof render>, id: string) =>
+    StyleSheet.flatten(view.getByTestId(id, HIDDEN).props.style);
+  /** Every text of a range in order, its held dashes and spaces plain. */
+  const words = (view: ReturnType<typeof render>, id: string) =>
     view
-      .getByTestId(`bucket-${low}`)
-      .findAll((n: Node) => typeof n.type === 'string' && /-(swatch|mark)$/.test(n.props.testID ?? ''))
-      .map((n: Node) => n.props.testID);
+      .getByTestId(id)
+      .findAll((n: Node) => n.type === 'Text')
+      .map((n: Node) => [n.props.children].flat(9).join('').replace(/\u2060/g, '').replace(/\u00a0/g, ' '))
+      .join('|');
+  /** Too sure at 80–100%, too cautious at 40–60%, no lean at 60–80%, and 4 answers at 20–40%. */
+  const FOUR: [number, number, number][] = [
+    [30, 4, 0],
+    [50, 12, 11],
+    [70, 10, 7],
+    [90, 12, 4],
+  ];
 
-  it('puts a 10 pt square before each range, and the lean’s round mark after it', () => {
-    const view = open({ 'proto.palette': 'p1', 'proto.counts': 'n' });
-    expect(row(view, 80)).toEqual(['bucket-80-swatch', 'bucket-80-mark']);
-    const square = (low: number) =>
-      StyleSheet.flatten(view.getByTestId(`bucket-${low}-swatch`, HIDDEN).props.style);
-    expect(square(80)).toMatchObject({ height: 10, width: 10 });
-    expect(square(80).borderRadius).toBeUndefined();
-    expect(square(80).borderWidth).toBeUndefined();
-    expect(square(20)).toMatchObject({ borderColor: colors.textTertiary, borderWidth: 1 });
+  it.each([
+    [370, 33],
+    [288, 26],
+  ])('at %i pt: dots for every range up to %i in one, bars for every range past it', (width, fits) => {
+    const dots = open([[70, fits, 20], [90, 4, 3]], { width });
+    for (const [low, n] of [[60, fits], [80, 4]]) {
+      expect(dots.getByTestId(`bucket-${low}-dots-dot-${n - 1}`, HIDDEN)).toBeTruthy();
+      expect(dots.queryByTestId(`bucket-${low}-dots-happened`, HIDDEN)).toBeNull();
+    }
+    dots.unmount();
+    const bars = open([[70, fits + 1, 20], [90, 4, 3]], { width });
+    for (const low of [60, 80]) {
+      expect(bars.getByTestId(`bucket-${low}-dots-happened`, HIDDEN)).toBeTruthy();
+      expect(bars.queryByTestId(`bucket-${low}-dots-dot-0`, HIDDEN)).toBeNull();
+    }
   });
 
-  it.each([{}, { 'proto.palette': 'n' }, { 'proto.palette': 'k' }])('puts none with %j', (keys) => {
-    expect(row(open(keys as Record<string, string>), 80)).toEqual([]);
+  it('never has a dot stand for several', () => {
+    for (const n of [20, 40, 153]) {
+      const view = open([[70, n, Math.floor(n / 2)]]);
+      expect(view.queryByText(/each dot is/i, HIDDEN)).toBeNull();
+      view.unmount();
+    }
   });
-});
 
-// PROTOTYPE (`proto.counts` = `n`), removed with the variants.
-describe('CalibrationView, the counts list drawn one way (prototype)', () => {
-  const HIDDEN = { includeHiddenElements: true } as const;
-  const world = globalThis as { localStorage?: unknown };
-  const before = world.localStorage;
-  afterEach(() => {
-    world.localStorage = before;
+  it('holds each row’s height until the list is measured', () => {
+    const view = open(FOUR, { width: null });
+    expect(view.queryByTestId('bucket-80-dots', HIDDEN)).toBeNull();
+    const height = flat(view, 'bucket-80-dots-slot').minHeight;
+    expect(height).toBeGreaterThan(0);
+    fireEvent(view.getByTestId('counts-measure'), 'layout', { nativeEvent: { layout: { width: 370 } } });
+    expect(view.getByTestId('bucket-80-dots', HIDDEN)).toBeTruthy();
+    expect(flat(view, 'bucket-80-dots-slot').minHeight).toBe(height);
   });
-  const open = (counts: [number, number][]) => {
-    const buckets = computeCalibrationPoints(
-      counts.flatMap(([confidence, n]) =>
-        Array.from({ length: n }, (_, i) => ({ confidence, yes: i % 2 === 0 })),
+
+  it('heads each range with its dot’s colour, its lean in words from 10 answers, and its count', () => {
+    const view = open(FOUR);
+    const mark = (low: number) => flat(view, `bucket-${low}-mark`);
+    expect(mark(80)).toMatchObject({ backgroundColor: colors.overMark, height: 8, width: 8, borderRadius: 4 });
+    expect(mark(40).backgroundColor).toBe(colors.underMark);
+    expect(mark(60).backgroundColor).toBe(colors.calibratedMark);
+    expect(mark(20).backgroundColor).toBe(colors.textSecondary);
+
+    const over = view.getByTestId('bucket-80-lean');
+    expect(over).toHaveTextContent('too sure');
+    expect(StyleSheet.flatten(over.props.style)).toMatchObject({
+      color: colors.overText,
+      fontSize: type.caption.fontSize,
+      fontWeight: '600',
+    });
+    const under = view.getByTestId('bucket-40-lean');
+    expect(under).toHaveTextContent('too cautious');
+    expect(StyleSheet.flatten(under.props.style).color).toBe(colors.underText);
+    // Inside luck, and under 10: no words.
+    for (const low of [20, 60]) expect(view.queryByTestId(`bucket-${low}-lean`)).toBeNull();
+
+    // The header, then the numbers on a line of their own, then the sentence.
+    expect(words(view, 'bucket-80')).toBe(
+      '80–100%|too sure|n=12|said 90%, happened 33%, chance 75–100%|4 of 12 happened; your numbers expected about 11.',
+    );
+  });
+
+  it.each([
+    ['dots', FOUR],
+    ['bars', [...FOUR.slice(0, 2), [70, 40, 28], FOUR[3]] as [number, number, number][]],
+  ])('colours the gap of a leaning range only, in %s', (drawing, ranges) => {
+    const view = open(ranges);
+    /** Every lean colour a range's drawing uses. */
+    const hues = (low: number) => [
+      ...new Set(
+        view
+          .getByTestId(`bucket-${low}-dots`, HIDDEN)
+          .findAll((n: Node) => typeof n.type === 'string')
+          .flatMap((n: Node) => {
+            const s = StyleSheet.flatten(n.props.style) ?? {};
+            return [s.backgroundColor, s.borderColor];
+          })
+          .filter((c: unknown) => c === colors.overMark || c === colors.underMark || c === colors.calibratedMark),
       ),
-    ).buckets;
-    const view = early(render(
-      <CalibrationView
-        userStat={userStat({ total_resolved: 12 })}
-        calibration={{ rating: 70, buckets }}
-        categoryStats={[]}
-        nextBadges={{}}
-      />,
-    ));
-    fireEvent.press(view.getByTestId('chart-table-toggle'));
-    return view;
-  };
-
-  it('draws every range as a bar once one is past a row, and every one as dots while all fit', () => {
-    world.localStorage = { getItem: (k: string) => (k === 'proto.counts' ? 'n' : null) };
-    const layout = { nativeEvent: { layout: { width: 370 } } };
-    const long = open([[70, 40], [90, 4]]);
-    expect(long.queryByTestId('bucket-80-dots', HIDDEN)).toBeNull();
-    fireEvent(long.getByTestId('counts-measure'), 'layout', layout);
-    for (const low of [60, 80]) {
-      expect(long.getByTestId(`bucket-${low}-dots-happened`, HIDDEN)).toBeTruthy();
-      expect(long.queryByTestId(`bucket-${low}-dots-dot-0`, HIDDEN)).toBeNull();
-      expect(long.getByTestId(`bucket-${low}-mark`, HIDDEN)).toBeTruthy();
-    }
-    long.unmount();
-
-    const short = open([[70, 12], [90, 4]]);
-    fireEvent(short.getByTestId('counts-measure'), 'layout', layout);
-    for (const low of [60, 80]) {
-      expect(short.getByTestId(`bucket-${low}-dots-dot-0`, HIDDEN)).toBeTruthy();
-      expect(short.queryByTestId(`bucket-${low}-dots-happened`, HIDDEN)).toBeNull();
-    }
+    ];
+    expect(view.queryByTestId('bucket-80-dots-dot-0', HIDDEN) !== null).toBe(drawing === 'dots');
+    expect(hues(80)).toEqual([colors.overMark]);
+    expect(hues(40)).toEqual([colors.underMark]);
+    expect(hues(60)).toEqual([]);
+    expect(hues(20)).toEqual([]);
   });
 
-  it('draws and measures as 1.3.0 does with no variant asked for', () => {
-    const view = open([[70, 40], [90, 4]]);
-    expect(view.queryByTestId('counts-measure')).toBeNull();
-    expect(view.queryByTestId('bucket-60-mark', HIDDEN)).toBeNull();
-    // Dots at once, wrapping, one per prediction.
-    expect(view.getByTestId('bucket-60-dots-dot-39', HIDDEN)).toBeTruthy();
-    expect(view.getByTestId('bucket-80-dots-dot-3', HIDDEN)).toBeTruthy();
+  // The rows' gate: the title withholds a lean until the rating unlocks.
+  it.each([
+    ['dots', FOUR],
+    ['bars', [...FOUR.slice(0, 2), [70, 40, 28], FOUR[3]] as [number, number, number][]],
+  ])('while the rating calibrates, keeps the mark’s colour and says and colours no lean, in %s', (drawing, ranges) => {
+    const view = open(ranges, { stat: { total_resolved: 12 } });
+    expect(flat(view, 'bucket-80-mark').backgroundColor).toBe(colors.overMark);
+    expect(flat(view, 'bucket-40-mark').backgroundColor).toBe(colors.underMark);
+    for (const low of [20, 40, 60, 80]) {
+      expect(view.queryByTestId(`bucket-${low}-lean`)).toBeNull();
+      const list = view.getByTestId(`bucket-${low}-dots`, HIDDEN);
+      expect(view.queryByTestId(`bucket-${low}-dots-dot-0`, HIDDEN) !== null).toBe(drawing === 'dots');
+      for (const n of list.findAll((c: Node) => typeof c.type === 'string')) {
+        const s = StyleSheet.flatten(n.props.style) ?? {};
+        for (const hue of [colors.overMark, colors.underMark]) {
+          expect(s.backgroundColor).not.toBe(hue);
+          expect(s.borderColor).not.toBe(hue);
+        }
+      }
+    }
+    // The numbers are all still there.
+    expect(words(view, 'bucket-80')).toBe(
+      '80–100%|n=12|said 90%, happened 33%, chance 75–100%|4 of 12 happened; your numbers expected about 11.',
+    );
   });
 });
 
@@ -942,6 +998,7 @@ describe('CalibrationView counts', () => {
     expect(getByTestId('bucket-60-expected')).toHaveTextContent(
       '10 of 12 happened; your numbers expected 8 or 9.',
     );
+    fireEvent(getByTestId('counts-measure'), 'layout', { nativeEvent: { layout: { width: 370 } } });
     expect(getByTestId('bucket-60-dots', { includeHiddenElements: true })).toBeTruthy();
   });
 });

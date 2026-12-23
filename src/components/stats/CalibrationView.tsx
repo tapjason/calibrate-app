@@ -7,9 +7,8 @@ import { badgeRowFolds, CategoryBadge } from '@/components/stats/CategoryBadge';
 import { chartTakeaway, rangeLabel } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
 import { lowRangeNote, TAP_RANGE_HINT } from '@/components/stats/coverageCopy';
-import { rangeSwatch } from '@/components/stats/protoRangePalette';
 import { RangeRows } from '@/components/stats/RangeRows';
-import { LEAN_WORDS, rangeLean, rangeMarkColor } from '@/components/stats/rangeLean';
+import { LEAN_TEXT, LEAN_WORDS, rangeLean, rangeMarkColor } from '@/components/stats/rangeLean';
 import { furthestOffDetail, furthestOffLine } from '@/components/stats/patternCopy';
 import { firstLookLine } from '@/components/stats/beforeScoreCopy';
 import {
@@ -32,8 +31,6 @@ import { Icon } from '@/components/ui/Icon';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { lastLineSlack } from '@/components/ui/lastLineSlack';
-import { protoVariant } from '@/components/ui/protoVariant';
-import { useAppearance } from '@/components/ui/useAppearance';
 import { colors, space, tabularNums, type } from '@/constants/theme';
 import type { BrierEdge, CategoryMiss, WeekChange } from '@/store/statsStore';
 import { categoryTitle, useCategoryStore } from '@/store/categoryStore';
@@ -41,6 +38,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import {
   BRIER_MIN_N,
   MIN_N_OVERALL,
+  type BucketStat,
   type CalibrationResult,
   type Category,
   type CategoryCounts,
@@ -209,14 +207,9 @@ export function CalibrationView({
   const headline = ratingHeadline(userStat);
   const [showTable, setShowTable] = useState(false);
   const [showFine, setShowFine] = useState(false);
-  // PROTOTYPE (`proto.counts`): every way of drawing the counts marks each
-  // range; `n` picks one drawing for the list from its width, measured once.
-  const countsVariant = protoVariant('counts');
-  const marksCounts = countsVariant === 'y' || countsVariant === 'z' || countsVariant === 'n';
+  // One drawing for every range in the counts list, from its width (D98).
   const [countsWidth, setCountsWidth] = useState(0);
-  const oneForm = countsForm(calibration.buckets.map((b) => b.total_resolved), countsWidth);
-  // PROTOTYPE (`proto.palette`): the range's swatch, light or dark.
-  const scheme = useAppearance();
+  const countsDrawing = countsForm(calibration.buckets.map((b) => b.total_resolved), countsWidth);
   // What would have matched, behind a tap on the furthest-off line (D76).
   const [showFurthest, setShowFurthest] = useState(false);
   // While the rating calibrates, the chart and the badges wait behind one
@@ -544,69 +537,53 @@ export function CalibrationView({
                 style={styles.foldGap}
                 testID="chart-table-toggle"
               />
+              {/* The list's width, once for every range, and out here so it is
+                  known before the fold is first opened: no height of its own. */}
+              <View
+                onLayout={(e) => setCountsWidth(e.nativeEvent.layout.width)}
+                testID="counts-measure"
+              />
               <FoldBody expanded={showTable}>
-                {countsVariant === 'n' && (
-                  <View
-                    onLayout={(e) => setCountsWidth(e.nativeEvent.layout.width)}
-                    testID="counts-measure"
-                  />
-                )}
                 {calibration.buckets.map((b) => {
-                  const lean = rangeLean(b);
-                  const swatch = rangeSwatch(b.low, scheme);
+                  // The title's rule, as the rows': before the unlock the mark
+                  // keeps its colour and nothing names or colours a lean.
+                  const lean = calibrating ? null : rangeLean(b);
                   return (
                     <View key={b.low} style={styles.bucket} testID={`bucket-${b.low}`}>
                       <View style={styles.bucketRow}>
-                        {/* PROTOTYPE (`proto.palette`): the range's own colour. */}
-                        {swatch && (
-                          <View
-                            aria-hidden
-                            style={[
-                              styles.bucketSwatch,
-                              { backgroundColor: swatch.fill },
-                              swatch.outline && { borderColor: swatch.outline, borderWidth: 1 },
-                            ]}
-                            testID={`bucket-${b.low}-swatch`}
-                          />
-                        )}
-                        {/* PROTOTYPE (`proto.counts`): the range's dot on the
-                            chart, and its lean in words. */}
-                        {marksCounts && (
-                          <View
-                            aria-hidden
-                            style={[styles.bucketMark, { backgroundColor: rangeMarkColor(b) }]}
-                            testID={`bucket-${b.low}-mark`}
-                          />
-                        )}
-                        <Text style={styles.bucketLabel}>{rangeLabel(b)}</Text>
-                        {marksCounts && lean && (
-                          <Text
-                            style={[
-                              styles.bucketLean,
-                              lean === 'overconfident' ? styles.bucketOver : styles.bucketUnder,
-                            ]}
-                            testID={`bucket-${b.low}-lean`}
-                          >
-                            {LEAN_WORDS[lean]}
-                          </Text>
-                        )}
-                        <Text style={styles.bucketDetail}>
-                          said {Math.round(b.stated_confidence_mean)}%, happened{' '}
-                          {Math.round(b.actual_rate * 100)}%
-                          {/* The grey capsule's range, in numbers (roadmap D4). */}
-                          {holdRanges(`, chance ${Math.round(b.chance_low * 100)}–${Math.round(b.chance_high * 100)}%`)}
-                        </Text>
+                        <View style={styles.bucketName}>
+                          <View style={styles.bucketRange}>
+                            <View
+                              aria-hidden
+                              style={[styles.bucketMark, { backgroundColor: rangeMarkColor(b) }]}
+                              testID={`bucket-${b.low}-mark`}
+                            />
+                            <Text style={styles.bucketLabel}>{rangeLabel(b)}</Text>
+                          </View>
+                          {lean && (
+                            <Text
+                              style={[styles.bucketLean, { color: LEAN_TEXT[lean] }]}
+                              testID={`bucket-${b.low}-lean`}
+                            >
+                              {LEAN_WORDS[lean]}
+                            </Text>
+                          )}
+                        </View>
                         <Text style={styles.bucketCount}>n={b.total_resolved}</Text>
                       </View>
-                      {/* The same range as dots (roadmap D4): filled happened,
-                          the bar is where your numbers said they'd stop. */}
+                      {/* A line of its own: beside the lean's words it ran to
+                          four lines at 320 pt. The grey capsule's range closes
+                          it, in numbers (roadmap D4). */}
+                      <Text style={styles.bucketDetail} testID={`bucket-${b.low}-detail`}>
+                        {holdRanges(bucketDetail(b))}
+                      </Text>
                       <BucketDots
                         total={b.total_resolved}
                         happened={b.resolved_yes}
                         expected={b.expected_yes}
                         lean={lean}
-                        form={oneForm}
-                        rowWidth={countsWidth}
+                        form={countsDrawing}
+                        width={countsWidth}
                         testID={`bucket-${b.low}-dots`}
                       />
                       <Text style={styles.bucketExpected} testID={`bucket-${b.low}-expected`}>
@@ -814,28 +791,36 @@ const styles = StyleSheet.create({
     gap: space.xs,
     paddingVertical: space.sm,
   },
-  bucketRow: {
-    flexDirection: 'row',
+  bucketRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
+  // Takes the row's free room, so the count sits at its right edge; large text
+  // drops the lean's words under the range, whole.
+  bucketName: {
     alignItems: 'center',
-    justifyContent: 'space-between',
+    columnGap: space.sm,
+    flexDirection: 'row',
+    flexGrow: 1,
+    flexShrink: 1,
+    flexWrap: 'wrap',
   },
+  bucketRange: { alignItems: 'center', flexDirection: 'row', gap: space.xs },
   bucketExpected: { ...type.caption, ...lastLineSlack, fontWeight: '400', color: colors.textSecondary },
-  bucketLabel: { ...type.footnote, ...lastLineSlack, fontWeight: '500', color: colors.textPrimary, width: 64 },
-  bucketSwatch: { height: 10, marginRight: 6, width: 10 },
-  bucketMark: { borderRadius: 4, height: 8, marginRight: 6, width: 8 },
-  bucketLean: { ...type.caption, ...lastLineSlack, fontWeight: '600', flexShrink: 1, marginRight: space.sm },
-  bucketOver: { color: colors.overText },
-  bucketUnder: { color: colors.underText },
-  bucketDetail: { ...type.footnote, ...lastLineSlack, flex: 1, color: colors.textSecondary },
+  bucketLabel: { ...type.footnote, ...lastLineSlack, fontWeight: '500', color: colors.textPrimary },
+  bucketMark: { borderRadius: 4, height: 8, width: 8 },
+  bucketLean: { ...type.caption, ...lastLineSlack, fontWeight: '600' },
+  bucketDetail: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
   bucketCount: {
     ...type.caption,
     ...tabularNums,
     ...lastLineSlack,
     color: colors.textTertiary,
-    width: 40,
-    textAlign: 'right',
   },
 });
+
+/** "said 87%, happened 66%, chance 82–92%" */
+function bucketDetail(b: BucketStat): string {
+  const chance = `${Math.round(b.chance_low * 100)}–${Math.round(b.chance_high * 100)}%`;
+  return `said ${Math.round(b.stated_confidence_mean)}%, happened ${Math.round(b.actual_rate * 100)}%, chance ${chance}`;
+}
 
 /**
  * "2 answers were Can't tell, so they aren't scored." (roadmap D34), and

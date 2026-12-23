@@ -2,16 +2,30 @@
 
 What a new session needs to pick up the work. Overwritten each PR; the history is in git.
 
-## Open with the owner (2026-12-22): Insights' chart, counts, folds, badges, category colours
+## Built for a build 31 (2026-12-23): Insights' rows, the counts list, the fold cue (D96 to D99)
 
-- Branch `claude/hopeful-fermat-x4fwpe` (pushed; builder/1.3.0 plus prototypes). His message of 12-22 asked for
-  three chart options with A/B testing, colour on the range counts and counts list, a condensed counts view,
-  badge alternatives, category colours and fold motion. **Nothing is decided or built for release.**
-- Findings and recommendations: `docs/design/research/chart-ab-2026-12.md`; every capture and two recordings:
-  `docs/design/research/chart-ab-2026-12/review.html`. Mock A/B, nine simulated users: the row-by-row chart
-  (B) first for 8 of 9, today's chart last for 7.
-- Prototypes sit behind `protoVariant` (development web builds only, off by default; full check passing, 299
-  suites, 7,932 tests). **Remove the switch and the unchosen designs before any build**; `rangeLean.ts` stays.
+- Branch `claude/hopeful-fermat-x4fwpe` (pushed): builder/1.3.0 plus this work. **Build 30 is still the one with
+  Apple; none of this is in it. A build 31 is needed and waits on his confirmation of the exact command.**
+- His words, 12-22: "Build B to go into 1.3.0 ... i view poor UI choices as blocking at this point"; the joining
+  line may go; a palette for the ranges, with A/B testing and research; "I do like the chevron cue".
+- **D96:** Insights' chart is rows, one per range (`RangeRows.tsx`); the scatter stays on the Warm-up and trivia
+  without its joining line. **D97:** a fold's chevron turns and what it opens fades in; the "Saved, due …" pill
+  fades; no height animation. **D98:** the counts list is one drawing per list, the gap to the expected mark in
+  the lean's colour. **D99:** no palette for the ranges; the legend names the dot colours drawn. Decided by the
+  main session on the tests he asked for; **he has not yet seen the palette result or the final counts list**.
+- Evidence: `docs/design/research/chart-ab-2026-12.md` (two mock A/B rounds, nine simulated users each) and
+  `chart-ab-2026-12/review.html` with every capture and three recordings.
+- Full check: see the line below. One suite is flaky under load here and on build 30's code alike
+  (`src/supabase/auth.localOnly.test.ts`, "a refresh started later", 1 failure in 8 runs on 8c21959).
+- **Web only: nothing native has seen any of it.** No review was called. His phone list:
+  `docs/HUMAN_VERIFICATION.md`, "Next: 1.3.0 (31)". The store's Insights screenshot is to be retaken.
+- Not built, his call: a line per medal saying what it means (How scoring works → Badges; wording to the record
+  auditor first); category colours (recommended no); the later motion cues (segments, Save, switch rows).
+- Left: "See what’s here so far" turns its chevron but its content does not fade (a wrapper there breaks a D95
+  layout test); `FoldBody`'s `fades` prop is unused; a pressed row is `surfaceSunken` under lean marks for a
+  moment; the folded key explains the colours while calibrating though the legend withholds them (as the old
+  chart's key did); the same record can be dots at 402 pt and bars at 320 pt; `scripts/web-serve.sh stop`
+  leaves Expo running on Linux (`docs/tooling-notes.md`).
 - The 12-18 test's captures (`.tooling/ab95/`) and the review recordings are git-ignored on his machine; a
   cloud session cannot show them.
 

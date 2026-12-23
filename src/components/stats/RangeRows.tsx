@@ -12,18 +12,15 @@ import Svg, { Rect } from 'react-native-svg';
 
 import { localCount } from '@/components/ui/count';
 import { lastLineSlack } from '@/components/ui/lastLineSlack';
-import { protoVariant } from '@/components/ui/protoVariant';
-import { useAppearance } from '@/components/ui/useAppearance';
 import { colors, DISPLAY_MAX_SCALE, radius, space, tabularNums, type } from '@/constants/theme';
-import { MIN_N_BAND, type BucketStat } from '@/types';
+import type { BucketStat } from '@/types';
 
 import { describeCalibrationCurve } from './chartDescription';
 import { ChartKey } from './ChartKey';
 import { ROWS_GLANCE, rowsCaption } from './chartKeyCopy';
 import { rangeLabel } from './chartTakeaway';
-import { rangeSwatch } from './protoRangePalette';
-import { LEAN_WORDS, rangeMarkColor, rangeReadWords } from './rangeLean';
-import { LUCK_PAINT, RangeTrack, TICK_WIDTH, TRACK_HEIGHT, trackX } from './RangeTrack';
+import { MARK_COLOR, MARK_WORDS, rangeMark, rangeReadWords, type RangeMark } from './rangeLean';
+import { LUCK_PAINT, RangeTrack, TICK_WIDTH, TRACK_HEIGHT, trackHeight, trackX } from './RangeTrack';
 
 interface RangeRowsProps {
   /** Non-empty buckets. Empty renders the five dashed rows: what's coming. */
@@ -31,9 +28,10 @@ interface RangeRowsProps {
   /** Opens the predictions behind a range (roadmap step 51), by its lower edge. */
   onSelectRange?: (low: number) => void;
   /**
-   * Whether a row says its read, under the track and aloud. False while the
-   * rating calibrates, when the title withholds a lean ("Your chart so far"):
-   * the row says no more than it, and the dot keeps its colour (D58).
+   * Whether a row says its read, under the track and aloud, and the legend
+   * names the dots' colours. False while the rating calibrates, when the title
+   * withholds a lean ("Your chart so far"): the rows and the legend say no
+   * more than it, and the dot keeps its colour (D58).
    */
   leanWords?: boolean;
 }
@@ -52,8 +50,10 @@ const MIN_TRACK = 120;
 /** A figure of a scale label at 12 pt, "%" as wide, and room either side. */
 const SCALE_FIGURE = 7.2;
 const SCALE_ROOM = 4;
-/** PROTOTYPE (`proto.palette`): the range's colour at the row's leading edge. */
-const SWATCH_WIDTH = 4;
+/** A row's least height, a full target. */
+const MIN_ROW = 44;
+/** The legend's order for the dots' colours, the text share's (D59). */
+const MARK_ORDER: readonly RangeMark[] = ['calibrated', 'overconfident', 'underconfident', 'few'];
 
 /** Where a row's pieces go, by the chart's width and the text's scale. */
 export interface RowLayout {
@@ -130,17 +130,18 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
   const scale = Math.min(Math.max(fontScale, 1), DISPLAY_MAX_SCALE);
   const byLow = new Map(buckets.map((b) => [b.low, b]));
   const figures = Math.max(4, ...buckets.map((b) => countText(b).length - ' of '.length));
-  // PROTOTYPE (`proto.palette`): a swatch and its gap before the label, in
-  // the track's room; none, and no room taken, with no palette asked for.
-  const scheme = useAppearance();
-  const inset = rangeSwatch(0, scheme) ? SWATCH_WIDTH + GAP : 0;
-  const layout = rowLayout(
-    width - inset,
-    scale,
-    Math.ceil((figures * COUNT_FIGURE + COUNT_OF) * scale),
-  );
-  const trackLeft = inset + layout.lead + GAP;
+  const layout = rowLayout(width, scale, Math.ceil((figures * COUNT_FIGURE + COUNT_OF) * scale));
+  const trackLeft = layout.lead + GAP;
   const measured = layout.track > 0;
+  // The band every row's marks share, and the same room over it in all five:
+  // centred in its row, the band of a row with a word under it sat nearer the
+  // row above (the chart test of 2026-12-23).
+  const band = Math.ceil(TRACK_HEIGHT * scale);
+  const bandTop = Math.max(space.xs, Math.floor((MIN_ROW - band) / 2));
+  // The dots' colours in words, only the ones in the rows (D99): green read as
+  // "good" with no key, and an entry for a colour not on the chart as noise.
+  const drawn = new Set(leanWords ? buckets.map(rangeMark) : []);
+  const marks = MARK_ORDER.filter((mark) => drawn.has(mark));
 
   return (
     <View
@@ -157,25 +158,41 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
         accessibilityLabel={describeCalibrationCurve(buckets)}
         testID="range-rows-legend"
       >
-        <View style={styles.legendItem}>
-          <View style={styles.legendTick} testID="range-rows-legend-said" />
-          <Text style={styles.legendText}>what you said</Text>
-        </View>
-        <View style={styles.legendItem}>
-          <View style={styles.legendDot} testID="range-rows-legend-happened" />
-          <Text style={styles.legendText}>what happened</Text>
-        </View>
-        {/* Only once one is drawn. */}
-        {buckets.length > 0 && (
+        <View style={styles.legendLine}>
           <View style={styles.legendItem}>
-            <Svg width={18} height={8} testID="range-rows-legend-luck">
-              <Rect x={0.5} y={0.5} width={17} height={7} rx={3.5} {...LUCK_PAINT} />
-            </Svg>
-            <Text style={styles.legendText}>within luck</Text>
+            <View style={styles.legendTick} testID="range-rows-legend-said" />
+            <Text style={styles.legendText}>what you said</Text>
+          </View>
+          {/* A grey dot is "under 10 answers" once the colours are named, so
+              then the line below says what a dot is instead. */}
+          {marks.length === 0 && (
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, styles.legendDotPlain]} testID="range-rows-legend-happened" />
+              <Text style={styles.legendText}>what happened</Text>
+            </View>
+          )}
+          {/* Only once one is drawn. */}
+          {buckets.length > 0 && (
+            <View style={styles.legendItem}>
+              <Svg width={18} height={8} testID="range-rows-legend-luck">
+                <Rect x={0.5} y={0.5} width={17} height={7} rx={3.5} {...LUCK_PAINT} />
+              </Svg>
+              <Text style={styles.legendText}>within luck</Text>
+            </View>
+          )}
+        </View>
+        {marks.length > 0 && (
+          <View style={styles.legendLine} testID="range-rows-legend-marks">
+            <Text style={styles.legendText}>What happened:</Text>
+            {marks.map((mark) => (
+              <View key={mark} style={styles.legendItem} testID={`range-rows-legend-mark-${mark}`}>
+                <View style={[styles.legendDot, { backgroundColor: MARK_COLOR[mark] }]} />
+                <Text style={styles.legendText}>{MARK_WORDS[mark]}</Text>
+              </View>
+            ))}
           </View>
         )}
       </View>
-      {protoVariant('palette') === 'k' && <ColourKey buckets={buckets} />}
 
       <View>
         {/* The scale's lines, behind every row and through the gaps between
@@ -203,21 +220,10 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
               {b ? countText(b) : 'none'}
             </Text>
           );
-          const swatch = rangeSwatch(low, scheme);
           const content = (
-            <>
-              {swatch && (
-                <View
-                  style={[
-                    styles.swatch,
-                    { backgroundColor: swatch.fill },
-                    swatch.outline && { borderColor: swatch.outline, borderWidth: 1 },
-                  ]}
-                  testID={`${id}-swatch`}
-                />
-              )}
-              <View style={[styles.row, swatch && { paddingLeft: inset }]}>
-                <View style={{ width: layout.lead }}>
+            <View style={styles.row}>
+              <View style={{ width: layout.lead }}>
+                <View style={[styles.onBand, { minHeight: band }]}>
                   <Text
                     style={styles.label}
                     numberOfLines={1}
@@ -226,24 +232,26 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
                   >
                     {label}
                   </Text>
-                  {layout.stacked && count}
                 </View>
-                {measured ? (
-                  <View aria-hidden={Platform.OS === 'web'}>
-                    <RangeTrack
-                      bucket={b}
-                      width={layout.track}
-                      scale={scale}
-                      leanWord={leanWords}
-                      testID={id}
-                    />
-                  </View>
-                ) : (
-                  <View style={styles.trackPending} />
-                )}
-                {!layout.stacked && <View style={{ width: layout.after - GAP }}>{count}</View>}
+                {layout.stacked && count}
               </View>
-            </>
+              {measured ? (
+                <View aria-hidden={Platform.OS === 'web'}>
+                  <RangeTrack
+                    bucket={b}
+                    width={layout.track}
+                    scale={scale}
+                    leanWord={leanWords}
+                    testID={id}
+                  />
+                </View>
+              ) : (
+                <View style={[styles.trackPending, { height: trackHeight(b, scale, leanWords) }]} />
+              )}
+              {!layout.stacked && (
+                <View style={[styles.onBand, { minHeight: band, width: layout.after - GAP }]}>{count}</View>
+              )}
+            </View>
           );
 
           // An empty range has nothing behind it to open.
@@ -255,7 +263,7 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
                 onPress={() => onSelectRange(low)}
                 accessibilityRole="button"
                 accessibilityLabel={`${spokenRow(label, b, leanWords)} Show them.`}
-                style={({ pressed }) => [styles.target, pressed && styles.pressed]}
+                style={({ pressed }) => [styles.target, { paddingTop: bandTop }, pressed && styles.pressed]}
               >
                 {content}
               </Pressable>
@@ -265,7 +273,7 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
             <View
               key={low}
               testID={id}
-              style={styles.target}
+              style={[styles.target, { paddingTop: bandTop }]}
               accessible
               accessibilityRole="text"
               accessibilityLabel={b ? spokenRow(label, b, leanWords) : `${label}: none`}
@@ -301,42 +309,6 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
   );
 }
 
-/** PROTOTYPE (`proto.palette` = `k`): each dot colour's words, in the text share's order (D59). */
-const COLOUR_KEY = [
-  { color: colors.calibratedMark, words: 'no clear lean' },
-  { color: colors.overMark, words: LEAN_WORDS.overconfident },
-  { color: colors.underMark, words: LEAN_WORDS.underconfident },
-  { color: colors.textSecondary, words: `under ${MIN_N_BAND} answers` },
-] as const;
-
-/**
- * PROTOTYPE (`proto.palette` = `k`): what the dots' colours mean, in view
- * under the legend. The whole set once a range has 10 answers, else only what
- * is drawn. Hidden from VoiceOver: the fold's key says it in words.
- */
-function ColourKey({ buckets }: { buckets: readonly BucketStat[] }) {
-  const whole = buckets.some((b) => b.total_resolved >= MIN_N_BAND);
-  const drawn = new Set(buckets.map(rangeMarkColor));
-  const shown = COLOUR_KEY.filter((k) => whole || drawn.has(k.color));
-  if (shown.length === 0) return null;
-  return (
-    <View
-      style={styles.legend}
-      aria-hidden
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      testID="range-rows-colour-key"
-    >
-      {shown.map(({ color, words }) => (
-        <View key={words} style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: color }]} />
-          <Text style={styles.legendText}>{words}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 /** "40 of 61". */
 function countText(b: BucketStat): string {
   return `${localCount(b.resolved_yes)} of ${localCount(b.total_resolved)}`;
@@ -360,29 +332,26 @@ const styles = StyleSheet.create({
   // Capped as the scatter is, for a tablet or a wide web window; from the
   // left, as the title above it.
   wrap: { maxWidth: 480, width: '100%' },
-  legend: {
-    columnGap: space.lg,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginVertical: space.xs,
-    rowGap: space.xs,
-  },
+  legend: { gap: space.xs, marginVertical: space.xs },
+  // Wraps between its items: a dot never leaves its words.
+  legendLine: { columnGap: space.lg, flexDirection: 'row', flexWrap: 'wrap', rowGap: space.xs },
   legendItem: { alignItems: 'center', flexDirection: 'row', gap: space.xs, maxWidth: '100%' },
   legendTick: { backgroundColor: colors.textPrimary, height: 14, width: TICK_WIDTH },
+  legendDot: { borderRadius: radius.pill, height: 10, width: 10 },
   // Grey, the colour a dot has before it can say anything: black matched no
   // dot in the rows (the chart test of 2026-12-22).
-  legendDot: { backgroundColor: colors.textSecondary, borderRadius: radius.pill, height: 10, width: 10 },
+  legendDotPlain: { backgroundColor: colors.textSecondary },
   legendText: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, flexShrink: 1 },
   grid: { bottom: 0, position: 'absolute', top: 0 },
   gridLine: { backgroundColor: colors.hairline, bottom: 0, position: 'absolute', top: 0, width: 1 },
-  target: { borderRadius: radius.sm, justifyContent: 'center', minHeight: 44, paddingVertical: space.xs },
+  // The row's `paddingTop` sets its band; under a word, only this much more.
+  target: { borderRadius: radius.sm, minHeight: MIN_ROW, paddingBottom: space.xs },
   pressed: { backgroundColor: colors.surfaceSunken },
-  // PROTOTYPE: square ends, the row's height less 8 at the top and bottom.
-  swatch: { bottom: space.sm, left: 0, position: 'absolute', top: space.sm, width: SWATCH_WIDTH },
-  // From the top: the range and the count stay level with the marks when a
-  // word sits under them.
+  // From the top, where the marks' band is: a word may sit under them.
   row: { alignItems: 'flex-start', flexDirection: 'row', gap: GAP },
-  trackPending: { flexGrow: 1, height: TRACK_HEIGHT },
+  // The range and the count, centred on the band and not on the row.
+  onBand: { justifyContent: 'center' },
+  trackPending: { flexGrow: 1 },
   label: {
     ...type.subhead,
     ...lastLineSlack,
@@ -392,7 +361,6 @@ const styles = StyleSheet.create({
     lineHeight: TRACK_HEIGHT,
   },
   count: { ...type.footnote, ...lastLineSlack, ...tabularNums, color: colors.textSecondary },
-  // Beside the track, centred on the marks' own line.
   countBeside: { lineHeight: TRACK_HEIGHT, textAlign: 'right' },
   countNone: { color: colors.textTertiary },
   scaleLabel: {

@@ -42,10 +42,66 @@
 <body>
 <main>
 <h1>Insights chart: three designs and a mock A/B test</h1>
-<p class="sub">2026-12-22 · prototypes on branch <code>claude/hopeful-fermat-x4fwpe</code> (commit 8872753), web build at 402 × 874 · nothing here has run on an iPhone</p>
+<p class="sub">2026-12-22 and 12-23 · branch <code>claude/hopeful-fermat-x4fwpe</code>, web build at 402 × 874 · nothing here has run on an iPhone</p>
 
 <p class="lead">Nine simulated users saw today's chart and three new designs. Eight of nine ranked <b>B, "said and happened, row by row"</b> first; seven of nine ranked today's chart last.</p>
 
+<h2 style="border-top:0;padding-top:0;margin-top:28px">Update, 2026-12-23: what is now built for 1.3.0</h2>
+<p>You chose B for 1.3.0, asked for the joining line to go, for a palette test, and liked the chevron cue. This is the release code as it renders in the web build. No iPhone or simulator has seen it, and it needs a build 31.</p>
+<div class="row">
+  <figure><img src="final-long-time-402-light-chart.webp" alt="Final rows, one-sided record"><figcaption><b>The rows, final.</b> An upright mark for what you said that stays visible on the dot; grid lines every 20%; the legend names the grey shape and the dot colours on this chart.</figcaption></figure>
+  <figure><img src="final-two-sided-402-light-chart.webp" alt="Final rows, two-sided record"><figcaption>Two-sided record.</figcaption></figure>
+  <figure><img src="final-no-lean-402-light-chart.webp" alt="Final rows, no-lean record"><figcaption>No clear lean: one colour, one legend entry.</figcaption></figure>
+  <figure><img src="final-two-sided-402-dark-chart.webp" alt="Final rows, dark"><figcaption>Dark.</figcaption></figure>
+  <figure><img src="final-long-time-320-light-chart.webp" alt="Final rows at 320 points"><figcaption>320 pt wide.</figcaption></figure>
+  <figure><img src="final-so-far-402-light-early-chart.webp" alt="Final rows while calibrating"><figcaption>Before the rating unlocks: no lean words, the plain legend.</figcaption></figure>
+</div>
+<div class="row">
+  <figure class="wide"><img src="final-long-time-402-light-counts.webp" alt="Final counts list as bars"><figcaption><b>The counts list, final.</b> One drawing per list: bars for every range once one range passes a row. The orange stretch is what you expected that didn't happen.</figcaption></figure>
+  <figure class="wide"><img src="final-two-sided-402-light-counts.webp" alt="Final counts list as dots"><figcaption>Dots, one per prediction, when every range fits a row.</figcaption></figure>
+  <figure class="wide"><img src="final-two-sided-402-dark-counts.webp" alt="Final counts list, dark"><figcaption>Dark.</figcaption></figure>
+  <figure class="wide"><video src="fold-final.mp4" controls muted loop playsinline></video><figcaption><b>The fold cue, final.</b> The chevron turns, the opened text fades in, closing is instant, nothing changes height by animation.</figcaption></figure>
+</div>
+
+<h3>The palette test (five arms, nine simulated users)</h3>
+<div class="tabs" id="rec2">
+  <button data-r="two" aria-pressed="true">Two-sided lean</button>
+  <button data-r="long" aria-pressed="false">One-sided lean</button>
+  <button data-r="no" aria-pressed="false">No clear lean</button>
+  <button data-r="two-dark" aria-pressed="false">Dark</button>
+  <button data-r="long-cvd" aria-pressed="false">Red-green colour-blind view</button>
+</div>
+<div class="row" id="pals">
+  <figure><img data-v="n" alt="No palette"><figcaption><b>No palette.</b></figcaption></figure>
+  <figure><img data-v="k" alt="Dot-colour key"><figcaption><b>Dot-colour key.</b> No range colour; a line naming the dot colours.</figcaption></figure>
+  <figure><img data-v="p1" alt="Graphite bar"><figcaption><b>Graphite ramp</b> as a bar at each row's edge.</figcaption></figure>
+  <figure><img data-v="p2" alt="Plum bar"><figcaption><b>Plum ramp.</b></figcaption></figure>
+  <figure><img data-v="p3" alt="Viridis bar"><figcaption><b>Viridis spectrum.</b></figcaption></figure>
+</div>
+<div class="tablewrap"><table>
+<tr><th></th><th class="n">Dot-colour key</th><th class="n">No palette</th><th class="n">Graphite bar</th><th class="n">Plum bar</th><th class="n">Viridis bar</th></tr>
+<tr><td>Ranked first</td><td class="n win">7</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>Ranked last</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">9</td></tr>
+<tr><td>Points (4 / 3 / 2 / 1 / 0)</td><td class="n win">34</td><td class="n">29</td><td class="n">16</td><td class="n">11</td><td class="n">0</td></tr>
+<tr><td>Understood, 1 lost to 5 clear (mean)</td><td class="n win">4.2</td><td class="n">3.7</td><td class="n">3.2</td><td class="n">3.0</td><td class="n">2.3</td></tr>
+<tr><td>Clutter, 1 calm to 5 crowded (mean)</td><td class="n">3.6</td><td class="n win">1.9</td><td class="n">2.7</td><td class="n">3.1</td><td class="n">4.1</td></tr>
+</table></div>
+<ul>
+<li><b>A colour for each range misleads.</b> All nine read the viridis bars as grades: yellow as a warning on 0–20%, green as "good", blue as "too cautious". Graphite and plum read as "darker is more serious" or "more answers"; nobody was sure they meant the range. Through the colour-blind filter the plum bars looked blue.</li>
+<li><b>What people were missing was the meaning of the dot colours.</b> Without the key, green was read as "good" or "correct", which overstates "no clear lean". The key's faults: two identical grey dots (8 of 9) and entries for colours not on the chart (4).</li>
+<li><b>Counts list:</b> 7 of 9 put "one drawing per list" first, 2 the row of scaled dots, none the mix of dots and bars.</li>
+</ul>
+<div class="box"><p><span class="tag">Built</span>No range palette. The legend's second line, "What happened:", names only the dot colours on the chart, with no duplicate grey dot. That trimmed line is the winning arm with its faults removed; it was not itself shown to the panel.</p></div>
+
+<h3>Where else the small cue fits</h3>
+<div class="tablewrap"><table>
+<tr><th>Verdict</th><th>Where</th></tr>
+<tr><td><b>Built now</b></td><td>Every fold (counts, chart key, More about your record, Furthest off, each category row's next-badge line, Trends' five lists) and the "Saved, due …" pill.</td></tr>
+<tr><td>Later, after a look on the phone</td><td>A sliding highlight on segmented tabs (Share, sign-in), the Save button's enabling, rows appearing under a switch, Coach cards arriving, list rows after a save or answer.</td></tr>
+<tr><td>No</td><td>Resolve's after-answer lines (a badge taken back must never animate; Yes and No identical), chips, link rows, the confidence control, the paywall's price, the lock cover.</td></tr>
+</table></div>
+
+<h2>The first round, 2026-12-22</h2>
 <div class="box">
 <p><b>About the earlier 1.3.0 captures.</b> The screenshots from the 12-18 layout test (<code>.tooling/ab95/</code>) and the App Review recordings (<code>screenshots/store/preview/</code>) are git-ignored files on your own computer. They are not in the repository, so this cloud session could not open them. The 12-18 test made no screen recordings. Everything on this page was captured fresh today from the 1.3.0 code, and a copy is now committed beside this page so it is not lost again.</p>
 </div>
@@ -68,10 +124,10 @@
 
 <h3>The whole first screen (demo record)</h3>
 <div class="row">
-  <figure><img src="ctl-long-first.png" alt="Today's first screen"><figcaption><b>Today</b></figcaption></figure>
-  <figure><img src="a-long-first.png" alt="A first screen"><figcaption><b>A</b></figcaption></figure>
-  <figure><img src="b-long-first.png" alt="B first screen"><figcaption><b>B</b>: the categories header reaches the first screen</figcaption></figure>
-  <figure><img src="c-long-first.png" alt="C first screen"><figcaption><b>C</b></figcaption></figure>
+  <figure><img src="ctl-long-first.webp" alt="Today's first screen"><figcaption><b>Today</b></figcaption></figure>
+  <figure><img src="a-long-first.webp" alt="A first screen"><figcaption><b>A</b></figcaption></figure>
+  <figure><img src="b-long-first.webp" alt="B first screen"><figcaption><b>B</b>: the categories header reaches the first screen</figcaption></figure>
+  <figure><img src="c-long-first.webp" alt="C first screen"><figcaption><b>C</b></figcaption></figure>
 </div>
 
 <h3>Result</h3>
@@ -116,17 +172,17 @@
 
 <h2>2. Range chips carrying the dot's colour</h2>
 <div class="row">
-  <figure class="wide"><img src="ctl-long-chart.png" alt="Plain chips"><figcaption><b>Plain</b> (today)</figcaption></figure>
-  <figure class="wide"><img src="chips-long-chart.png" alt="Chips with lean marks"><figcaption><b>Marked.</b> A dot in each chip in its chart dot's colour; grey under 10 answers.</figcaption></figure>
+  <figure class="wide"><img src="ctl-long-chart.webp" alt="Plain chips"><figcaption><b>Plain</b> (today)</figcaption></figure>
+  <figure class="wide"><img src="chips-long-chart.webp" alt="Chips with lean marks"><figcaption><b>Marked.</b> A dot in each chip in its chart dot's colour; grey under 10 answers.</figcaption></figure>
 </div>
 <p><b>5 prefer marked, 4 prefer plain.</b> All nine guessed what the dot means, but the four who preferred plain had real objections: colour alone with no word or shape (Sam, Ravi, Grace) and "it grades each range" (Noor). If B is built the chips go away and each row carries its own colour and word, which answers both objections. If the scatter stays, add the marks together with one key line.</p>
 
 <h2>3. The counts list</h2>
 <div class="row">
-  <figure class="wide"><img src="ctl-long-counts.png" alt="Counts today"><figcaption><b>K, today.</b> Dots wrap to a second row past about 33.</figcaption></figure>
-  <figure class="wide"><img src="cy-long-counts.png" alt="Counts, one row of dots"><figcaption><b>L, one row of dots.</b> Scaled to fit; the gap to what you expected is coloured; "too sure" in words.</figcaption></figure>
-  <figure class="wide"><img src="cz-long-counts.png" alt="Counts, bar past one row"><figcaption><b>M, a bar past one row.</b> Dots while they fit, an exact bar when they don't.</figcaption></figure>
-  <figure class="wide"><img src="cz-two-counts.png" alt="Counts on the two-sided record"><figcaption>The two-sided record: blue for the answers past what you expected.</figcaption></figure>
+  <figure class="wide"><img src="ctl-long-counts.webp" alt="Counts today"><figcaption><b>K, today.</b> Dots wrap to a second row past about 33.</figcaption></figure>
+  <figure class="wide"><img src="cy-long-counts.webp" alt="Counts, one row of dots"><figcaption><b>L, one row of dots.</b> Scaled to fit; the gap to what you expected is coloured; "too sure" in words.</figcaption></figure>
+  <figure class="wide"><img src="cz-long-counts.webp" alt="Counts, bar past one row"><figcaption><b>M, a bar past one row.</b> Dots while they fit, an exact bar when they don't.</figcaption></figure>
+  <figure class="wide"><img src="cz-two-counts.webp" alt="Counts on the two-sided record"><figcaption>The two-sided record: blue for the answers past what you expected.</figcaption></figure>
 </div>
 <div class="tablewrap"><table>
 <tr><th></th><th class="n">K, today</th><th class="n">L, one row of dots</th><th class="n">M, bar past one row</th></tr>
@@ -162,12 +218,19 @@
 </main>
 <script>
   const imgs = document.querySelectorAll('#charts img');
-  const set = (r) => imgs.forEach((i) => { i.src = i.dataset.v + '-' + r + '-chart.png'; });
+  const set = (r) => imgs.forEach((i) => { i.src = i.dataset.v + '-' + r + '-chart.webp'; });
   document.querySelectorAll('#rec button').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('#rec button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     set(b.dataset.r);
   }));
   set('long');
+  const pimgs = document.querySelectorAll('#pals img');
+  const pset = (r) => pimgs.forEach((i) => { i.src = 'pal-' + i.dataset.v + '-' + r + '-chart.webp'; });
+  document.querySelectorAll('#rec2 button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#rec2 button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    pset(b.dataset.r);
+  }));
+  pset('two');
 </script>
 </body>
 </html>

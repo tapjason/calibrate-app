@@ -41,7 +41,7 @@ export function scatterCaption(buckets: readonly Answers[]): string {
   );
 }
 
-/** The rows' key, its first line: the two marks the legend names. */
+/** The rows' key, its first line: the mark for what was said, and the dot. */
 export const ROWS_GLANCE =
   'Each row is one range, like 60–80%. The line marks what you said on average; the dot, how often it happened.';
 

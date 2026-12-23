@@ -122,6 +122,8 @@ fix. Add one when a quirk costs time; the stories are in git.
 - **`stop` can miss the server** (the pid Git Bash records isn't the node process): it says "nothing of ours" and
   the old bundle keeps serving. Check `Get-CimInstance Win32_Process -Filter "Name='node.exe'"`; ending it needs
   the owner. Meanwhile `PORT=<free port> bash scripts/web-serve.sh start`.
+- **In a Linux cloud session `stop` ends only the parent process:** `start` then says "already running" and serves
+  the old bundle. End the `expo start --web --port 8097` process by its pid before restarting (the script wants a fix).
 - **Typed routes stub:** an edit under `app/` while the server runs rewrites `.expo/types/router.d.ts` as an
   816-byte stub and `tsc` fails on typed routes. Finish the `app/` edits, restart, load http://localhost:8097/
   once, wait for the file to be about 6 KB, check again.
