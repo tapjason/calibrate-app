@@ -5,6 +5,7 @@ import { useCsvExport } from '@/components/settings/useCsvExport';
 import { trendRowRead } from '@/components/stats/trendsCopy';
 import { monthsOnFileWords } from '@/components/stats/wholeMonthsSince';
 import { Button } from '@/components/ui/Button';
+import { FoldBody } from '@/components/ui/FoldBody';
 import { FOLD_HIT_SLOP, FoldToggle } from '@/components/ui/FoldToggle';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { lastLineSlack } from '@/components/ui/lastLineSlack';
@@ -433,7 +434,9 @@ function Section({
   return (
     <View style={styles.section}>
       <FoldToggle label={title} expanded={open} onPress={() => setOpen((v) => !v)} testID={testID} />
-      {open && children}
+      <FoldBody expanded={open} style={styles.sectionBody}>
+        {children}
+      </FoldBody>
     </View>
   );
 }
@@ -466,6 +469,8 @@ const styles = StyleSheet.create({
   // the export button, which has no slop).
   folds: { rowGap: 2 * FOLD_HIT_SLOP },
   section: { gap: 4 },
+  // The section's own gap, kept between the rows inside the fold's body.
+  sectionBody: { gap: 4 },
   row: {
     flexDirection: 'row',
     gap: space.md,

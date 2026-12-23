@@ -21,10 +21,11 @@ import InsightsScreen from '../../../app/(tabs)/insights';
 
 import { INSIGHTS_SO_FAR_PATH } from './insightsRoute';
 
-jest.mock('react-native-reanimated', () => ({
-  ...jest.requireActual('react-native-reanimated'),
-  useReducedMotion: () => true,
-}));
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual('react-native-reanimated');
+  // The folds draw with its default export (D97), which a bare spread loses.
+  return { __esModule: true, ...actual, default: actual.default, useReducedMotion: () => true };
+});
 jest.mock('@/components/stats/PlusTeaser', () => {
   const { Text: T } = jest.requireActual<typeof import('react-native')>('react-native');
   return { PlusTeaser: () => <T testID="plus-teaser">plus</T> };

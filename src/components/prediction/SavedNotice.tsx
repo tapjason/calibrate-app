@@ -1,5 +1,14 @@
 import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { colors, elevation, radius, space, type } from '@/constants/theme';
 
@@ -10,6 +19,8 @@ export const SAVED_NOTICE_MS = 3500;
  * "Saved." and the screen change don't cut it off (code review 2026-11-12).
  */
 export const SAVED_NOTICE_ANNOUNCE_MS = 700;
+/** How long the sign takes to fade in, and out again, inside its own time (D97). */
+export const SAVED_NOTICE_FADE_MS = 180;
 
 /**
  * "Saved, due tomorrow." over the tab a Log sheet closed back to, when that
@@ -19,7 +30,8 @@ export const SAVED_NOTICE_ANNOUNCE_MS = 700;
  * playtests 2026-11-12c and -12d: a save from Insights or History closed to an
  * unchanged screen, and four testers didn't know whether it had worked.
  * Not pressable and not in the way: it sits above the tab bar and goes by
- * itself; VoiceOver hears it once.
+ * itself; VoiceOver hears it once. Under Reduce Motion it comes and goes with
+ * no fade.
  */
 export function SavedNotice({
   text,
@@ -31,7 +43,18 @@ export function SavedNotice({
   bottom: number;
   onDone: () => void;
 }) {
+  const fades = !useReducedMotion();
+  const shown = useSharedValue(fades ? 0 : 1);
   useEffect(() => {
+    if (fades) {
+      const fadeTo = (opacity: number) =>
+        withTiming(opacity, { duration: SAVED_NOTICE_FADE_MS, easing: Easing.out(Easing.cubic) });
+      // Gone as `onDone` takes it away.
+      shown.value = withSequence(
+        fadeTo(1),
+        withDelay(SAVED_NOTICE_MS - 2 * SAVED_NOTICE_FADE_MS, fadeTo(0)),
+      );
+    }
     const said = setTimeout(
       () => AccessibilityInfo.announceForAccessibility(text),
       SAVED_NOTICE_ANNOUNCE_MS,
@@ -41,12 +64,13 @@ export function SavedNotice({
       clearTimeout(said);
       clearTimeout(t);
     };
-  }, [text, onDone]);
+  }, [text, onDone, fades, shown]);
+  const fade = useAnimatedStyle(() => ({ opacity: shown.value }));
 
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
-      style={[styles.wrap, { bottom }]}
+      style={[styles.wrap, { bottom }, fade]}
       testID="saved-notice"
       // Announced above; the view itself stays out of the reading order.
       accessibilityElementsHidden
@@ -55,7 +79,7 @@ export function SavedNotice({
       <View style={styles.pill}>
         <Text style={styles.text}>{text}</Text>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

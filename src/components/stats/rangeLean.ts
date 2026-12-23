@@ -34,6 +34,12 @@ export const LEAN_WORDS: Record<RangeLean, string> = {
   underconfident: 'too cautious',
 };
 
+/** A lean word's own colour: the mark's side, at text contrast (DESIGN_SYSTEM §2.3). */
+export const LEAN_TEXT: Record<RangeLean, string> = {
+  overconfident: colors.overText,
+  underconfident: colors.underText,
+};
+
 /** What a range's mark says, in the same words, or null while it is grey. */
 export function rangeReadWords(range: RangeRead): string | null {
   if (range.total_resolved < MIN_N_BAND) return null;

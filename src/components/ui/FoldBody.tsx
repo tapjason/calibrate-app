@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -8,82 +8,70 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { protoVariant } from '@/components/ui/protoVariant';
+/** How long what a fold holds takes to fade in (D97). */
+export const FOLD_FADE_MS = 180;
 
 interface FoldBodyProps {
   expanded: boolean;
+  /**
+   * False where the body can also come into view with nobody opening the fold
+   * (the record landing once it is read). True when left out.
+   */
+  fades?: boolean;
+  /**
+   * The gap its children had from the container around the fold, where that
+   * container set one: they sit in a view of their own here.
+   */
+  style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }
 
-const OPEN_MS = 220;
-const CLOSE_MS = 180;
-/** Two frames past the close, so what's unmounted is already out of sight. */
-const UNMOUNT_AFTER_MS = CLOSE_MS + 34;
-
 /**
- * What a fold opens onto (PROTOTYPE, `proto.fold`): shown or not mounted at
- * all, as it is today; with `anim`, its height and opacity run between the
- * two. Under Reduce Motion it is today's either way.
+ * What a fold opens onto (D97), beside `FoldToggle` and `FoldChevron`: all
+ * there at once when it opens, fading in where it stands, and gone at once
+ * when it closes, so nothing half shut lingers for VoiceOver. Open the first
+ * time it is drawn, it is shown as it is: nobody has just opened it. Under
+ * Reduce Motion it never fades.
+ *
+ * Its height never moves: a height between two would be a fraction of a point
+ * far down a long page, where iOS can leave a line undrawn (`lastLineSlack`).
  */
-export function FoldBody({ expanded, children }: FoldBodyProps) {
-  const reduceMotion = useReducedMotion();
-  if (protoVariant('fold') === 'anim' && !reduceMotion) {
-    return <MovingFoldBody expanded={expanded}>{children}</MovingFoldBody>;
-  }
-  return expanded ? <>{children}</> : null;
-}
-
-/**
- * The body laid out at its own height, out of flow (Yoga squashes an in-flow
- * child of a short wrapper, app-profile §18), inside a wrapper as tall as the
- * part of it that shows. The wrapper keeps following the body's height once
- * open, so there is no switch back to an automatic height at the end: on web
- * Reanimated writes to the element itself, and a style taken away again would
- * stay behind on it.
- */
-function MovingFoldBody({ expanded, children }: FoldBodyProps) {
-  // Mounted while open and until a close has played out, never while closed.
-  const [mounted, setMounted] = useState(expanded);
-  const [measured, setMeasured] = useState(false);
-  const bodyHeight = useSharedValue(0);
-  const shown = useSharedValue(expanded ? 1 : 0);
-  if (expanded && !mounted) setMounted(true);
-
+export function FoldBody({ expanded, fades = true, style, children }: FoldBodyProps) {
+  const seenClosed = useRef(!expanded);
   useEffect(() => {
-    if (!expanded) {
-      shown.value = withTiming(0, { duration: CLOSE_MS, easing: Easing.out(Easing.cubic) });
-      const timer = setTimeout(() => setMounted(false), UNMOUNT_AFTER_MS);
-      return () => clearTimeout(timer);
-    }
-    // The first opening waits for the body's height; a later one starts from
-    // the last height, and follows the new one as it lands.
-    if (measured) {
-      shown.value = withTiming(1, { duration: OPEN_MS, easing: Easing.out(Easing.cubic) });
-    }
-  }, [expanded, measured, shown]);
-
-  const style = useAnimatedStyle(() => ({
-    height: bodyHeight.value * shown.value,
-    opacity: shown.value,
-  }));
-
-  if (!mounted) return null;
+    if (!expanded) seenClosed.current = true;
+  }, [expanded]);
+  if (!expanded) return null;
   return (
-    <Animated.View style={[styles.clip, style]}>
-      <View
-        style={styles.body}
-        onLayout={(e: LayoutChangeEvent) => {
-          bodyHeight.value = e.nativeEvent.layout.height;
-          setMeasured(true);
-        }}
-      >
-        {children}
-      </View>
-    </Animated.View>
+    <OpenBody fades={fades && seenClosed.current} style={style}>
+      {children}
+    </OpenBody>
   );
 }
 
-const styles = StyleSheet.create({
-  clip: { overflow: 'hidden' },
-  body: { left: 0, position: 'absolute', right: 0, top: 0 },
-});
+/**
+ * Mounted afresh by each opening, so each fade starts from nothing. The view
+ * carries only an opacity: no height, no flex and nothing clipped, so a column
+ * of children lies in it as it lay in the parent, and iOS draws their text in
+ * the same frames.
+ */
+function OpenBody({
+  fades,
+  style,
+  children,
+}: {
+  fades: boolean;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const reduceMotion = useReducedMotion();
+  const moves = fades && !reduceMotion;
+  const shown = useSharedValue(moves ? 0 : 1);
+  useEffect(() => {
+    if (moves) {
+      shown.value = withTiming(1, { duration: FOLD_FADE_MS, easing: Easing.out(Easing.cubic) });
+    }
+  }, [moves, shown]);
+  const fade = useAnimatedStyle(() => ({ opacity: shown.value }));
+  return <Animated.View style={style ? [style, fade] : fade}>{children}</Animated.View>;
+}

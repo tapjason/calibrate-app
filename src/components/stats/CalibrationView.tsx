@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { BucketDots } from '@/components/stats/BucketDots';
+import { BucketDots, countsForm } from '@/components/stats/BucketDots';
 import { brierLine } from '@/components/stats/brierLine';
-import { CalibrationChart } from '@/components/stats/CalibrationChart';
 import { badgeRowFolds, CategoryBadge } from '@/components/stats/CategoryBadge';
 import { chartTakeaway, rangeLabel } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
-import { CoverageRow } from '@/components/stats/CoverageRow';
+import { lowRangeNote, TAP_RANGE_HINT } from '@/components/stats/coverageCopy';
+import { rangeSwatch } from '@/components/stats/protoRangePalette';
+import { RangeRows } from '@/components/stats/RangeRows';
 import { LEAN_WORDS, rangeLean, rangeMarkColor } from '@/components/stats/rangeLean';
 import { furthestOffDetail, furthestOffLine } from '@/components/stats/patternCopy';
 import { firstLookLine } from '@/components/stats/beforeScoreCopy';
@@ -32,6 +33,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { protoVariant } from '@/components/ui/protoVariant';
+import { useAppearance } from '@/components/ui/useAppearance';
 import { colors, space, tabularNums, type } from '@/constants/theme';
 import type { BrierEdge, CategoryMiss, WeekChange } from '@/store/statsStore';
 import { categoryTitle, useCategoryStore } from '@/store/categoryStore';
@@ -153,10 +155,9 @@ interface CalibrationViewProps {
 }
 
 /**
- * Calibration visualization. The hero is the calibration curve (stated vs.
- * actual, with a dashed perfect-calibration diagonal); below it each
- * non-empty bucket gets a row with the exact stated/actual numbers and the
- * sample size that point is built from.
+ * Calibration visualization. The hero is the chart, a row a range (what was
+ * said against what happened, D96); below it each non-empty bucket gets a row
+ * with the exact stated/actual numbers and the sample size it is built from.
  *
  * While the rating calibrates, only the summary shows; the chart and the
  * badges wait behind one line, and from the first scored answer behind a
@@ -208,11 +209,14 @@ export function CalibrationView({
   const headline = ratingHeadline(userStat);
   const [showTable, setShowTable] = useState(false);
   const [showFine, setShowFine] = useState(false);
-  // PROTOTYPE (`proto.counts`): either way of drawing the counts marks each range.
+  // PROTOTYPE (`proto.counts`): every way of drawing the counts marks each
+  // range; `n` picks one drawing for the list from its width, measured once.
   const countsVariant = protoVariant('counts');
-  const marksCounts = countsVariant === 'y' || countsVariant === 'z';
-  // PROTOTYPE (`proto.chart`): designs b and c hold the ranges' counts themselves.
-  const chartVariant = protoVariant('chart');
+  const marksCounts = countsVariant === 'y' || countsVariant === 'z' || countsVariant === 'n';
+  const [countsWidth, setCountsWidth] = useState(0);
+  const oneForm = countsForm(calibration.buckets.map((b) => b.total_resolved), countsWidth);
+  // PROTOTYPE (`proto.palette`): the range's swatch, light or dark.
+  const scheme = useAppearance();
   // What would have matched, behind a tap on the furthest-off line (D76).
   const [showFurthest, setShowFurthest] = useState(false);
   // While the rating calibrates, the chart and the badges wait behind one
@@ -287,6 +291,7 @@ export function CalibrationView({
     [fontScale],
   );
   const takeaway = chartTakeaway(calibration.buckets, headline?.provisional ?? true);
+  const uncovered = lowRangeNote(calibration.buckets);
   // The furthest-off category's badge and score, as its row prints them.
   const furthestStat = furthestOff
     ? categoryStats.find((c) => c.category === furthestOff.category)
@@ -498,13 +503,13 @@ export function CalibrationView({
             {holdRanges(takeaway.title)}
           </Text>
 
-          {/* Drawn even when empty: a ghost frame shows what's coming. Its
-              "Each dot is one range…" line opens the key here (D94). */}
-          <CalibrationChart
+          {/* A row a range (D96), drawn even when empty: five dashed rows
+              show what's coming. Its key folds under it (D94). No row says a
+              lean while the title holds it back. */}
+          <RangeRows
             buckets={calibration.buckets}
-            glanceInKey
-            variant={chartVariant}
             onSelectRange={onSelectRange}
+            leanWords={!calibrating}
           />
           {/* Never both: an empty chart has no subtitle. */}
           {calibration.buckets.length === 0 && (
@@ -516,8 +521,17 @@ export function CalibrationView({
             </Text>
           )}
 
-          {chartVariant !== 'b' && chartVariant !== 'c' && (
-            <CoverageRow buckets={calibration.buckets} onSelectRange={onSelectRange} />
+          {/* The range chips' two lines, now the rows show each range and
+              its count (D96). */}
+          {onSelectRange && calibration.buckets.length > 0 && (
+            <Text style={styles.chartNote} testID="coverage-tap-hint">
+              {TAP_RANGE_HINT}
+            </Text>
+          )}
+          {uncovered && (
+            <Text style={styles.chartNote} testID="coverage-note">
+              {uncovered}
+            </Text>
           )}
 
           {calibration.buckets.length > 0 && (
@@ -531,11 +545,30 @@ export function CalibrationView({
                 testID="chart-table-toggle"
               />
               <FoldBody expanded={showTable}>
+                {countsVariant === 'n' && (
+                  <View
+                    onLayout={(e) => setCountsWidth(e.nativeEvent.layout.width)}
+                    testID="counts-measure"
+                  />
+                )}
                 {calibration.buckets.map((b) => {
                   const lean = rangeLean(b);
+                  const swatch = rangeSwatch(b.low, scheme);
                   return (
                     <View key={b.low} style={styles.bucket} testID={`bucket-${b.low}`}>
                       <View style={styles.bucketRow}>
+                        {/* PROTOTYPE (`proto.palette`): the range's own colour. */}
+                        {swatch && (
+                          <View
+                            aria-hidden
+                            style={[
+                              styles.bucketSwatch,
+                              { backgroundColor: swatch.fill },
+                              swatch.outline && { borderColor: swatch.outline, borderWidth: 1 },
+                            ]}
+                            testID={`bucket-${b.low}-swatch`}
+                          />
+                        )}
                         {/* PROTOTYPE (`proto.counts`): the range's dot on the
                             chart, and its lean in words. */}
                         {marksCounts && (
@@ -572,6 +605,8 @@ export function CalibrationView({
                         happened={b.resolved_yes}
                         expected={b.expected_yes}
                         lean={lean}
+                        form={oneForm}
+                        rowWidth={countsWidth}
                         testID={`bucket-${b.low}-dots`}
                       />
                       <Text style={styles.bucketExpected} testID={`bucket-${b.low}-expected`}>
@@ -636,11 +671,11 @@ export function CalibrationView({
                 {/* The app's fold chevron, as on every other fold. */}
                 <FoldChevron expanded={showFurthest} testID="stats-furthest-off-chevron" />
               </Pressable>
-              {showFurthest && (
+              <FoldBody expanded={showFurthest}>
                 <Text style={styles.patternDetail} testID="stats-furthest-off-detail">
                   {holdRanges(furthestOffDetail(furthestOff, furthestBadge))}
                 </Text>
-              )}
+              </FoldBody>
             </>
           )}
           {/* When a first badge can come (roadmap D36) is the intro's second
@@ -748,8 +783,11 @@ const styles = StyleSheet.create({
   earlyOpen: { marginBottom: space.xxxl },
   chartTitle: { ...type.title3, ...lastLineSlack, color: colors.textPrimary, marginBottom: space.xs },
   // Under the chart since D95, spaced as `empty` is: 12 below the chart's
-  // key toggle, and the coverage row's own 12 below it.
+  // key toggle.
   chartSubtitle: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary, marginTop: space.md },
+  // The lines under the subtitle, quieter than it: 8 apart, and 12 before the
+  // counts' fold (`foldGap`).
+  chartNote: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, marginTop: space.sm },
   // 28 pt at the default text size (a 20 pt line and 4 above and below), and
   // never less below it: 44 with the slop. Sized by its words and chevron
   // (`alignSelf: 'flex-start'`, no flex basis).
@@ -783,6 +821,7 @@ const styles = StyleSheet.create({
   },
   bucketExpected: { ...type.caption, ...lastLineSlack, fontWeight: '400', color: colors.textSecondary },
   bucketLabel: { ...type.footnote, ...lastLineSlack, fontWeight: '500', color: colors.textPrimary, width: 64 },
+  bucketSwatch: { height: 10, marginRight: 6, width: 10 },
   bucketMark: { borderRadius: 4, height: 8, marginRight: 6, width: 8 },
   bucketLean: { ...type.caption, ...lastLineSlack, fontWeight: '600', flexShrink: 1, marginRight: space.sm },
   bucketOver: { color: colors.overText },

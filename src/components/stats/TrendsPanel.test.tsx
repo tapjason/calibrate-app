@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 
+import { FoldChevron } from '@/components/ui/FoldChevron';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { colors, space, type } from '@/constants/theme';
 import { __setFileExportDepsForTests, type FileExportDeps } from '@/export/file';
@@ -921,7 +922,8 @@ describe('TrendsPanel — each section a fold (D94)', () => {
       fireEvent.press(screen.getByTestId(id));
       expect(screen.getByTestId(id).props.accessibilityState).toEqual({ expanded: true });
       expect(screen.getByTestId(id)).toHaveTextContent(NAMES[id]);
-      expect(chevron(id, 'chevron.up')).toBe(true);
+      // The one down chevron, turned (D97; the turn is FoldChevron's test).
+      expect(screen.getByTestId(id).findByType(FoldChevron).props.expanded).toBe(true);
       expect(screen.getByTestId(INSIDE[id])).toBeTruthy();
       // Right under its name, before the next fold.
       const order = ids();
@@ -937,6 +939,20 @@ describe('TrendsPanel — each section a fold (D94)', () => {
       expect(screen.getByTestId(id).props.accessibilityState).toEqual({ expanded: false });
       expect(screen.queryByTestId(INSIDE[id])).toBeNull();
     }
+  });
+
+  // D97: the fold's body is a view of its own, so the section's gap is set in it too.
+  it('keeps the rows of an open section as far apart as the section sets', () => {
+    seed({ resolved: full() });
+    render(<TrendsPanel />);
+    fireEvent.press(screen.getByTestId('trends-fold-months'));
+    const gaps = screen
+      .getByTestId('trends-panel')
+      .findAll((n: { type: unknown; props: { style?: unknown } }) => n.type === 'View')
+      .map((n: { props: { style?: ViewStyle } }) => StyleSheet.flatten(n.props.style) ?? {})
+      .filter((s: ViewStyle) => s.gap === 4 && s.flexDirection !== 'row');
+    // The five sections, and the open one's body.
+    expect(gaps).toHaveLength(FOLDS.length + 1);
   });
 
   it('closes every section when Insights is left, and keeps them while it stays in view', () => {

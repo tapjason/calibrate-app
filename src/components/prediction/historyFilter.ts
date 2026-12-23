@@ -24,7 +24,7 @@ export function parseRangeParam(value: unknown): number | null {
   return RANGE_LOWS.includes(low) ? low : null;
 }
 
-/** "80–100%", as the chart, the coverage row and Resolve write a range. */
+/** "80–100%", as the chart and Resolve write a range. */
 export function rangeText(low: number): string {
   return `${low}–${low + 20}%`;
 }

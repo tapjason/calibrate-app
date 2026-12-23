@@ -1,6 +1,8 @@
 import { fireEvent, render } from '@testing-library/react-native';
+import { Polyline } from 'react-native-svg';
 
 import { CalibrationChart, xTickLabel } from '@/components/stats/CalibrationChart';
+import { FoldChevron } from '@/components/ui/FoldChevron';
 import { haptics } from '@/components/ui/haptics';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { palettes, svgFontFamily, type Palette } from '@/constants/theme';
@@ -151,16 +153,22 @@ describe('CalibrationChart geometry', () => {
     expect(small).toBeCloseTo(5.2, 1); // 4 + (2/10)*6
   });
 
-  it('draws a connecting line only when there is more than one bucket', () => {
-    const single = render(<CalibrationChart buckets={[bucket({ low: 0 })]} />);
-    layout(single);
-    expect(single.queryByTestId('calibration-curve-line')).toBeNull();
-
-    const multi = render(
-      <CalibrationChart buckets={[bucket({ low: 0 }), bucket({ low: 80, high: 100 })]} />,
-    );
-    layout(multi);
-    expect(multi.queryByTestId('calibration-curve-line')).toBeTruthy();
+  // Roadmap D96: six of nine testers read the joining line as a trend over
+  // time (the chart test of 2026-12-22).
+  it('joins no dots with a line, still or drawing in', () => {
+    for (const animateIn of [false, true]) {
+      const view = render(
+        <CalibrationChart
+          animateIn={animateIn}
+          buckets={[bucket({ low: 0 }), bucket({ low: 40 }), bucket({ low: 80, high: 100 })]}
+        />,
+      );
+      layout(view);
+      expect(view.getByTestId('point-40')).toBeTruthy();
+      expect(view.UNSAFE_queryAllByType(Polyline)).toHaveLength(0);
+      expect(view.queryByTestId('calibration-curve-line')).toBeNull();
+      view.unmount();
+    }
   });
 });
 
@@ -171,7 +179,6 @@ describe('CalibrationChart honesty', () => {
     layout(view);
     expect(view.getByTestId('region-over')).toBeTruthy();
     expect(view.getByTestId('region-under')).toBeTruthy();
-    expect(view.queryByTestId('calibration-curve-line')).toBeNull();
   });
 
   it('colours each dot by the side the engine put it on', () => {
@@ -376,38 +383,10 @@ describe('CalibrationChart glance line', () => {
     const view = render(<CalibrationChart buckets={[]} />);
     expect(view.queryByTestId('chart-glance')).toBeNull();
   });
-
-  // D94: Insights puts it in the key, its first line; the Warm-up and trivia
-  // keep it under the chart (the default).
-  it('opens the key instead when asked, its first line, the words unchanged', () => {
-    const view = render(<CalibrationChart buckets={[bucket({ low: 60 })]} glanceInKey />);
-    expect(view.queryByTestId('chart-glance')).toBeNull();
-    fireEvent.press(view.getByTestId('chart-key-toggle'));
-    const line = view.getByTestId('chart-glance');
-    expect(line.props.children).toBe(holdRanges(GLANCE));
-    const tree = JSON.stringify(view.toJSON(), dropFallback);
-    const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
-    expect(at('chart-glance')).toBeGreaterThan(at('chart-key-toggle'));
-    expect(at('chart-caption')).toBeGreaterThan(at('chart-glance'));
-    // Still outside the chart's one image element.
-    expect(
-      view.getByTestId('calibration-chart').findAll(
-        (n: { props: { testID?: string } }) => n.props.testID === 'chart-glance',
-      ),
-    ).toHaveLength(0);
-    fireEvent.press(view.getByTestId('chart-key-toggle'));
-    expect(view.queryByTestId('chart-glance')).toBeNull();
-    view.unmount();
-
-    // In the key, it still waits for a dot.
-    const empty = render(<CalibrationChart buckets={[]} glanceInKey />);
-    fireEvent.press(empty.getByTestId('chart-key-toggle'));
-    expect(empty.queryByTestId('chart-glance')).toBeNull();
-  });
 });
 
 describe('CalibrationChart reveal', () => {
-  it('still renders every dot and the line when animating in', () => {
+  it('still renders every dot when animating in', () => {
     const view = render(
       <CalibrationChart
         animateIn
@@ -415,7 +394,6 @@ describe('CalibrationChart reveal', () => {
       />,
     );
     layout(view);
-    expect(view.getByTestId('calibration-curve-line')).toBeTruthy();
     expect(view.getByTestId('point-20')).toBeTruthy();
     expect(view.getByTestId('point-80')).toBeTruthy();
   });
@@ -435,8 +413,9 @@ describe('CalibrationChart reveal haptic', () => {
     const view = render(<CalibrationChart buckets={buckets} animateIn />);
     layout(view);
 
-    // Line 400 ms, then dots 60 ms apart, each fading for 200 ms: 720 ms.
-    jest.advanceTimersByTime(719);
+    // Dots 60 ms apart, each fading for 200 ms: 320 ms. (The line that drew
+    // first, for 400 ms, went with D96.)
+    jest.advanceTimersByTime(319);
     expect(reveal).not.toHaveBeenCalled();
     jest.advanceTimersByTime(1);
     expect(reveal).toHaveBeenCalledTimes(1);
@@ -587,7 +566,8 @@ describe('xTickLabel', () => {
     expect(toggle.props.accessibilityRole).toBe('button');
     expect(toggle.props.accessibilityState).toEqual({ expanded: false });
     expect(view.getByText('How to read this chart')).toBeTruthy();
-    // A fold like the app's others: its chevron, down closed and up open.
+    // A fold like the app's others: its one down chevron, turned while open
+    // (D97; the turn is FoldChevron's test).
     const chev = (id: string) =>
       view
         .getByTestId(id)
@@ -595,7 +575,7 @@ describe('xTickLabel', () => {
         .map((n: { props: { name: { ios: string } } }) => n.props.name.ios);
     expect(chev('chart-key-toggle')).toContain('chevron.down');
     fireEvent.press(toggle);
-    expect(chev('chart-key-toggle')).toContain('chevron.up');
+    expect(view.getByTestId('chart-key-toggle').findByType(FoldChevron).props.expanded).toBe(true);
     expect(view.getByTestId('chart-caption')).toHaveTextContent(/Dashed line: perfectly calibrated/);
     expect(view.getByTestId('chart-key-toggle').props.accessibilityState).toEqual({ expanded: true });
     // Named for what it hides (code review 2026-11-23: "Hide" alone).

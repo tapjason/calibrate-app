@@ -33,4 +33,23 @@ describe('FoldToggle', () => {
     expect(row.marginTop).toBe(space.md);
     expect(row.minHeight).toBe(44 - 2 * FOLD_HIT_SLOP);
   });
+
+  // D97: the chevron's turn is decoration; the state is said by the button.
+  it('says expanded or collapsed, and names its undo, the moment it changes', () => {
+    const toggle = (expanded: boolean) => (
+      <FoldToggle
+        label="More about your record"
+        openLabel="Show less"
+        expanded={expanded}
+        onPress={() => {}}
+        testID="fold"
+      />
+    );
+    const view = render(toggle(false));
+    expect(screen.getByTestId('fold').props.accessibilityState).toEqual({ expanded: false });
+    expect(screen.getByTestId('fold')).toHaveTextContent('More about your record');
+    view.rerender(toggle(true));
+    expect(screen.getByTestId('fold').props.accessibilityState).toEqual({ expanded: true });
+    expect(screen.getByTestId('fold')).toHaveTextContent('Show less');
+  });
 });
