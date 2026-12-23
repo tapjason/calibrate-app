@@ -50,9 +50,17 @@ const crypto = jest.requireMock('expo-crypto') as {
   digestStringAsync: jest.Mock;
 };
 
-/** Waits (a few turns of the event loop at most) until `done` holds. */
+/** The ceiling of a wait, as Testing Library's is under load (jest/setupWaits.js). */
+const UNTIL_MS = 5000;
+
+/**
+ * Waits on the clock until `done` holds. The library starts its refresh from
+ * a timer, and 200 turns of the event loop could pass before a busy machine's
+ * clock let that timer fire (2026-12-23). Real timers only.
+ */
 async function until(done: () => boolean): Promise<void> {
-  for (let i = 0; i < 200 && !done(); i += 1) await new Promise((r) => setImmediate(r));
+  const giveUpAt = Date.now() + UNTIL_MS;
+  while (!done() && Date.now() < giveUpAt) await new Promise((r) => setTimeout(r, 5));
   if (!done()) throw new Error('the condition never held');
 }
 

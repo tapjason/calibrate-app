@@ -40,7 +40,6 @@ describe('resolveRunStore (step 179)', () => {
     stored = { ...run, startedAt: '2026-11-13T10:00:00.000Z' };
     await useResolveRunStore.getState().hydrate(now);
     expect(useResolveRunStore.getState().run).toBeNull();
-    expect(useResolveRunStore.getState().hydrated).toBe(true);
     expect(stored).toBeNull();
   });
 });
@@ -60,7 +59,6 @@ describe('resolveRunStore, the edges (code review, step 179)', () => {
       },
     });
     await useResolveRunStore.getState().hydrate(now);
-    expect(useResolveRunStore.getState().hydrated).toBe(true);
     expect(useResolveRunStore.getState().run).toBeNull();
     await Promise.resolve();
     expect(stored).toBeNull();

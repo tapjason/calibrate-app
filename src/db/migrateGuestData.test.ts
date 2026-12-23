@@ -10,7 +10,6 @@ import {
   deletePrediction,
   insertPrediction,
   listDeletions,
-  listPendingDeletions,
   listPendingPredictions,
 } from './predictions';
 import {
@@ -21,7 +20,7 @@ import {
   setRefileCounted,
 } from './predictions';
 import { upsertUserStat, getUserStat, upsertCategoryStat } from './stats';
-import { createTestDb } from './testing';
+import { createTestDb, listPendingDeletions } from './testing';
 
 const p = (overrides: Partial<Prediction> = {}): Prediction => ({
   id: 'p',

@@ -17,8 +17,8 @@ import { expectedPhrase } from './expectedPhrase';
 
 // Moved to the engine in 1.3.0 (design §3.1) so Furthest off and the Coach's
 // context read a lean the same way; re-exported so no caller changes.
-export { bothSides, chartRead, closeToSaid, headlineRange, pooledAnswers, recordRead } from '@/store/read';
-export type { ChartRead, PooledAnswers, RecordRead } from '@/store/read';
+export { chartRead, closeToSaid, headlineRange, pooledAnswers, recordRead } from '@/store/read';
+export type { RecordRead } from '@/store/read';
 
 /**
  * Resolutions a single bucket needs before its direction is named. The

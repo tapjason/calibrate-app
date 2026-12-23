@@ -26,8 +26,8 @@ const later = (ms: number) =>
     jest.advanceTimersByTime(ms);
   });
 
-const fold = (expanded: boolean, props: { fades?: boolean } = {}) => (
-  <FoldBody expanded={expanded} {...props}>
+const fold = (expanded: boolean) => (
+  <FoldBody expanded={expanded}>
     <Text testID="held">Held</Text>
   </FoldBody>
 );
@@ -76,12 +76,6 @@ describe('FoldBody', () => {
     view.rerender(fold(false));
     view.rerender(fold(true));
     expect(opacity()).toBe(0);
-  });
-
-  it('comes into view with no fade where the caller says nobody opened it', () => {
-    const view = render(fold(false, { fades: false }));
-    view.rerender(fold(true, { fades: false }));
-    expect(opacity()).toBe(1);
   });
 
   it('never fades under Reduce Motion', () => {

@@ -380,16 +380,6 @@ export function __setDepsForTests(next: Deps | null): void {
   }
 }
 
-/**
- * The default local hour a reminder fires on its due day (roadmap D9, decided
- * 2026-10-05). Due dates are stored at 12:00 local, and a reminder at noon
- * asked "Did it happen?" about "I'll finish the report by Friday" before
- * Friday was over. The evening is when most of a day's outcomes are known.
- * Since D38 (2026-11-01) the person can pick another time in You
- * (`settingsStore.dueReminderTime`, 7:00 PM by default).
- */
-export const REMINDER_HOUR = 19;
-
 /** When a prediction's reminder fires: its due day, at the chosen local time. */
 export function reminderTimeFor(
   dueIso: string,

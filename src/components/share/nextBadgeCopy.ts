@@ -19,8 +19,6 @@ export interface BadgeProgress {
   category: Category;
   /** The tier being worked toward, drawn as a blueprint emblem. */
   badge: BadgeLevel;
-  /** Display label of the badge being worked toward, e.g. "Bronze". */
-  badgeLabel: string;
   /**
    * The recap card's words: "To reach Bronze or higher in health: 3 more
    * scored answers". Led by "To reach", since on a shared card a line led by
@@ -100,7 +98,6 @@ export function nextBadgeProgress(
     return {
       category: stat.category,
       badge: next.badge,
-      badgeLabel,
       // Today (D76). The first badge is named as the first, not as "Bronze
       // or higher": at 20 a category can go straight to Silver.
       line: scoreShort
@@ -150,7 +147,6 @@ export function nextBadgeProgress(
     return {
       category: stat.category,
       badge: next.badge,
-      badgeLabel,
       // Today (D76): "with room to spare" carries the low end; the rule and
       // the give-or-take are at Badges, where the line's tap goes.
       line: `${badgeLabel} in ${categoryLabel(stat.category)} needs a score that clears ${next.needScore} with room to spare. You’re at ${now}.`,

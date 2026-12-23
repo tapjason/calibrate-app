@@ -828,7 +828,7 @@ function bucketDetail(b: BucketStat): string {
  * The rating counts Yes and No only, so a habit of parking misses as skips
  * would flatter it unseen; said beside it, it can't.
  */
-export function skippedLine(skipped: number, _scored?: number): string {
+export function skippedLine(skipped: number): string {
   // No "of N": skips plus scored answers left out same-day ones, a total
   // that matched no screen (record audit, 2026-11-09).
   // Present tense: a Can't tell can still be answered for a week

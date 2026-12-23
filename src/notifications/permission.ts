@@ -14,12 +14,11 @@ import { activateDigest } from './digest';
 import { refreshNotificationPermission } from './permissionState';
 import {
   reminderPermission,
-  reminderTimeFor,
   requestReminderPermission,
   type ReminderPermission,
 } from './scheduler';
 
-export { reminderPermission, reminderTimeFor, type ReminderPermission };
+export { reminderPermission, type ReminderPermission };
 
 /**
  * Show the system alert; on a yes, start reminders and the weekly digest.

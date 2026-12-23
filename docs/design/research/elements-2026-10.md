@@ -1,64 +1,17 @@
-> **Raw research, 2026-10-06.** How the best-reviewed apps near Calibrate's category
-> choose their UI elements, what their reviewers reward and punish, and what that
-> means for Calibrate. Decisions drawn from it live in
-> [`../UI_ROADMAP.md`](../UI_ROADMAP.md) (steps 79–81, decisions D15 and D16) and
-> [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) (§7.20 and §7.21); where they differ,
-> those files win.
-
 # Choosing UI elements: what the top-reviewed apps do (October 2026)
 
-The earlier rounds ([`market.md`](market.md), [`visual-language.md`](visual-language.md),
-[`patterns.md`](patterns.md)) chose Calibrate's *look* and designed its surfaces. This
-round asks a narrower question: when an app rated 4.7 or higher picks a control (a tab,
-a slider, a sheet, a settings row, a confirmation), what does it pick, and what do its
-reviewers say about the result?
+Compacted 2026-12-23; the full text (rating table, keyword patterns) is in git at 7bb80c9. Decisions live in
+[`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §7.20–7.21 and [`../UI_ROADMAP.md`](../UI_ROADMAP.md) (steps 79–81, D15, D16), which win.
 
 ## 0. Method
 
-Four sources, gathered 2026-10-06.
+Gathered 2026-10-06: eighteen apps rated 4.7–4.95 in the US App Store (Headspace, Finch, Clue, Oura, Structured, Flighty, Todoist,
+Day One, WHOOP, Rise, Daylio, stoic., How We Feel, Things 3, Streaks, Bevel, Gentler Streak, (Not Boring) Habits); the first six
+store screenshots of 17; up to 500 recent US reviews each, **8,057 reviews** (4,899 five-star, 1,874 one- or two-star), matched
+against keyword patterns, so mentions, not sentiment; and the literature and HIG.
 
-1. **Eighteen apps** in or near Calibrate's space (self-tracking, journaling, health
-   scores, planners), all rated 4.7–4.95 in the US App Store. Ratings come from
-   Apple's public iTunes Lookup API on the day (table below).
-2. **Their App Store screenshots**: the first six of each, 17 apps viewed (Headspace
-   was not). Screenshots are marketing frames, so they show what each developer chose
-   to lead with, not every screen.
-3. **Their written reviews**: up to 500 of the most recent US reviews per app from the
-   public customer-reviews RSS feed, **8,057 reviews** in all (4,899 five-star, 1,874
-   one- or two-star, 1,284 in between). Each review's title and text were matched
-   against keyword patterns (appendix). Crude by design: it counts mentions, not
-   sentiment, in English, from the US store only.
-4. **The literature and the platform**: Chen et al. 2021 (the largest study of
-   UI-related app reviews), Khalid et al. 2015, Apple's HIG pages (read as their JSON
-   on the day), and three Nielsen Norman Group articles.
-
-| App | Category | Rating | Ratings | Reviews read | 5★ / 1–2★ among them |
-|---|---|---|---|---|---|
-| Headspace | Health & Fitness | 4.84 | 973,819 | 100 | 11 / 65 |
-| Finch: Self-Care Pet | Health & Fitness | 4.95 | 760,376 | 500 | 399 / 42 |
-| Clue | Health & Fitness | 4.76 | 405,134 | 500 | 164 / 219 |
-| Oura | Health & Fitness | 4.86 | 309,089 | 450 | 171 / 183 |
-| Structured | Productivity | 4.79 | 167,145 | 500 | 315 / 100 |
-| Flighty | Travel | 4.85 | 155,636 | 500 | 385 / 71 |
-| Todoist | Productivity | 4.80 | 129,550 | 500 | 299 / 125 |
-| Day One | Health & Fitness | 4.83 | 118,450 | 500 | 301 / 117 |
-| WHOOP | Health & Fitness | 4.81 | 84,768 | 500 | 280 / 140 |
-| Rise | Health & Fitness | 4.73 | 71,220 | 500 | 242 / 200 |
-| Daylio | Lifestyle | 4.77 | 61,914 | 500 | 423 / 29 |
-| stoic. | Health & Fitness | 4.82 | 35,888 | 500 | 335 / 82 |
-| How We Feel | Health & Fitness | 4.87 | 29,930 | 500 | 429 / 20 |
-| Things 3 | Productivity | 4.82 | 27,995 | 250 | 157 / 46 |
-| Streaks | Health & Fitness | 4.81 | 27,350 | 500 | 256 / 125 |
-| Bevel | Health & Fitness | 4.85 | 16,880 | 500 | 307 / 130 |
-| Gentler Streak | Health & Fitness | 4.71 | 8,823 | 500 | 260 / 134 |
-| (Not Boring) Habits | Health & Fitness | 4.78 | 6,236 | 257 | 165 / 46 |
-
-**The first finding is in this table.** Every app sits at 4.7 or above, yet only 61%
-of the recent *written* reviews are five-star and 23% are one or two. Written reviews
-lean angry; most of the stars come from people who rate without writing. The likely
-source (an inference, not measured here) is the system's rating prompt, which asks
-people mid-use and takes a star in one tap (§3.10). These apps don't hold 4.8 by
-avoiding complaints; they hold it by hearing from the satisfied majority too.
+**Written reviews lean angry:** only 61% are five-star and 23% one or two, though every app rates 4.7+. The stars come from people
+who rate without writing, likely through the system prompt (an inference; §3.10).
 
 ## 1. What reviewers reward and punish
 
@@ -215,10 +168,6 @@ point (a tinted "+" opening a sheet).
 - NN/g, Bottom sheets: "provide a clear Close button (usually styled as an X or the
   word Close) at the top of bottom sheets rather than relying exclusively on the grab
   handle."
-- **Calibrate:** the Resolve sheet (single and run) has no visible close until an
-  answer is given: on iOS the grabber and a swipe, on web nothing but the browser's
-  Back. Share and How scoring works close only with a full-width **Done** at the
-  bottom of a long scroll. → Step 79.
 
 ### 3.6 Settings
 
@@ -230,10 +179,6 @@ point (a tinted "+" opening a sheet).
   subviews, use a disclosure indicator." HIG, Settings: "Minimize the number of
   settings you offer", and "prefer letting people modify task-specific options without
   going to your settings area".
-- **Calibrate:** each Settings row puts a capsule button at its trailing edge (Sign in,
-  See Plus, Read), so the screen shows three outlined buttons beside three switches,
-  and only the capsule is tappable. That is the "design specification" kind of
-  complaint in Chen et al. (a familiar platform pattern done differently). → Step 80.
 
 ### 3.7 Destructive confirmations
 
@@ -242,10 +187,6 @@ point (a tinted "+" opening a sheet).
   prominence, people sometimes choose a primary button without reading it first."
   HIG, Alerts: "Always use the title 'Cancel' for a button that cancels"; Cancel
   belongs at the bottom of a stack.
-- **Calibrate:** the Erase / Delete account screen leads with a filled red **Erase
-  everything** capsule, the most prominent control in the app's palette, for its one
-  irreversible action. → Step 81: an outlined capsule with a destructive label, Cancel
-  beneath it, so nothing on the screen is a filled primary.
 
 ### 3.8 Scores
 
@@ -280,8 +221,6 @@ point (a tinted "+" opening a sheet).
   with the average holding at about 4.84; the other app's average rose.
 - `expo-store-review` wraps the system prompt (`requestReview()`); its docs say not to
   call it from a button, only after a signature interaction.
-- **Calibrate never asks.** Its stars would come only from people who go to the store
-  unprompted, the population §0 shows skews negative. → Decision **D15**.
 
 ## 4. What this means for Calibrate
 
@@ -298,27 +237,6 @@ point (a tinted "+" opening a sheet).
 | R9 | Delight is the most lopsided praise, and it comes from character and physical completion | §1.2 | Supports building FUTURE_UI B1 (checkpoint celebration) when a device is available; no change now |
 | R10 | Customisation and dark mode lean positive (2.3×); Chen's "customization" reviews are requests (0.22) | §1, §2 | Evidence added to **D7** (dark mode) and to Plus's card themes |
 | R11 | Keep: labelled chips and pills, the slider with ±5, segmented Share tabs, the bullet bar | §3.3, §3.4, §3.8 | No change; DESIGN_SYSTEM §7.20 records why |
-
-## Appendix: theme patterns
-
-Case-insensitive, matched against title and text. A review counts once per theme.
-
-| Theme | Pattern (abridged) |
-|---|---|
-| Easy / intuitive | easy, easily, intuitive, effortless, user-friendly |
-| Simple / clean / minimal | simple, simplicity, minimal(ist), clean, uncluttered, straightforward, no fluff |
-| Quick / few taps | quick(ly), fast, in seconds, one tap, few taps |
-| Looks | beautiful, gorgeous, aesthetic, design(ed), interface, ui, pretty, cute, adorable, sleek, elegant |
-| Charts / insights / data | chart(s), graph(s), stats, statistics, insight(s), trend(s), pattern(s), data |
-| Widgets / Watch | widget(s), apple watch, watch app, lock screen |
-| Customisation | dark mode, theme(s), customise/customize…, personalise… |
-| Notifications | notification(s), reminder(s), remind(s) |
-| Fun / delight | fun, satisfying, delight(ful), haptic(s), animation(s), motivating/motivation |
-| Confusing | cluttered, confusing/confused, hard to find/use/navigate, too many taps/steps, unintuitive, buried, overwhelming, complicated |
-| UI changed | redesign(ed), new design/layout/ui/look, latest/recent/last/new update, used to be, old version/design, bring back, was better |
-| Money | paywall, subscribe/subscription, premium, price, expensive, free trial, pay for, money |
-| Bugs | crash…, bug(s), buggy, glitch…, sync…, lost my data/entries/progress, freeze… |
-| Privacy | privacy, private |
 
 ## Sources
 

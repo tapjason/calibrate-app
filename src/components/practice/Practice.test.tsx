@@ -33,7 +33,7 @@ const today = () => usePracticeStore.getState().today();
 
 beforeEach(async () => {
   setDbForTests(await createTestDb());
-  usePracticeStore.setState({ facts: FACTS, answers: [], hydrated: true });
+  usePracticeStore.setState({ facts: FACTS, answers: [] });
 });
 
 afterEach(() => {

@@ -93,11 +93,8 @@ function summary(buckets: BucketStat[]): WrappedSummary {
     start: '2026-01-01T06:00:00.000Z',
     end: '2027-01-01T05:59:59.999Z',
     resolved,
-    hit_rate: yes / resolved,
-    mean_confidence: 68,
     happened: yes,
     expected: (68 * resolved) / 100,
-    score: 90,
     direction: 'calibrated',
     score_is_provisional: false,
     categories: [],
@@ -130,10 +127,7 @@ describe('wrappedStory verdict', () => {
   });
 
   it('keeps the averages line when every solid bucket is calibrated', () => {
-    const story = wrappedStory({
-      ...summary([bucket(60, 20, 14, 70), bucket(80, 20, 18, 88)]),
-      mean_confidence: 79,
-    });
+    const story = wrappedStory(summary([bucket(60, 20, 14, 70), bucket(80, 20, 18, 88)]));
     expect(story.verdict).toBe(
       'This year, you ran well calibrated — 79% confident on average, and 80% happened.',
     );
@@ -193,7 +187,7 @@ describe('wrappedStory verdict', () => {
     expect(buckets.every((b) => b.direction === 'calibrated')).toBe(true);
     // D76 (the voice pass, 2026-11-23): "This week, no clear lean. You said
     // about 70%, and 66% happened."
-    expect(wrappedStory({ ...summary(buckets), mean_confidence: 76.8 }).verdict).toBe(
+    expect(wrappedStory(summary(buckets)).verdict).toBe(
       'This year, no clear lean. You said about 77%, and 73% happened.',
     );
   });
@@ -232,7 +226,6 @@ describe('wrappedStory verdict, by recordRead', () => {
     const hit = points.filter((pt) => pt.yes).length / points.length;
     return {
       ...summary(buckets),
-      mean_confidence: mean,
       direction: classifyDirection(mean, hit, points.length),
     };
   };
@@ -304,7 +297,6 @@ describe('wrappedStory verdict, the D89 fixtures', () => {
     return {
       ...summary(buckets),
       span,
-      mean_confidence: mean,
       direction: classifyDirection(mean, hit, points.length),
     };
   };
@@ -521,11 +513,10 @@ describe('wrappedShareText', () => {
     resolved: 4,
     happened: 3,
     expected: 2.95,
-    mean_confidence: 73.75,
     score_is_provisional: true,
     categories: [
-      { category: 'health', resolved: 3, score: 80, direction: 'calibrated' },
-      { category: 'c-trips', resolved: 1, score: 85, direction: 'calibrated' },
+      { category: 'health', resolved: 3, score: 80 },
+      { category: 'c-trips', resolved: 1, score: 85 },
     ],
     boldest_hit: answered(85, 'resolved_yes', 'Ship the beta'),
     biggest_miss: answered(70, 'resolved_no', 'Call Ana back'),
@@ -534,7 +525,6 @@ describe('wrappedShareText', () => {
   const badge: BadgeProgress = {
     category: 'health',
     badge: 'tracker',
-    badgeLabel: 'Bronze',
     text: 'To reach Bronze or higher in health: 17 more scored answers',
     line: '17 more scored answers to your first badge in health.',
     progress: 3 / 20,

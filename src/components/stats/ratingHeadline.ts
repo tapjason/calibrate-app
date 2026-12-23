@@ -8,25 +8,20 @@
 import { weekChangeLine, weekChangeWithinGiveOrTake } from '@/components/stats/patternCopy';
 import { localCount } from '@/components/ui/count';
 import type { WeekChange } from '@/store/statsStore';
-import { MIN_N_OVERALL, type PerfectReference, type RatingRange, type UserStat } from '@/types';
+import type { PerfectReference, RatingRange, UserStat } from '@/types';
 
 export type RatingHeadline =
   | { provisional: false; rating: number }
-  | { provisional: true; remaining: number };
+  | { provisional: true };
 
 /**
  * `null`   → no stats yet (render a placeholder).
- * provisional → `remaining` resolutions still needed before the score unlocks.
+ * provisional → show progress, never the number.
  * else     → `rating`, the rounded headline number.
  */
 export function ratingHeadline(userStat: UserStat | null): RatingHeadline | null {
   if (!userStat) return null;
-  if (userStat.rating_is_provisional) {
-    return {
-      provisional: true,
-      remaining: Math.max(0, MIN_N_OVERALL - userStat.total_resolved),
-    };
-  }
+  if (userStat.rating_is_provisional) return { provisional: true };
   return { provisional: false, rating: Math.round(userStat.calibration_rating) };
 }
 

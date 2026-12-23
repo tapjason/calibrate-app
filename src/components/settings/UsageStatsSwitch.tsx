@@ -20,8 +20,6 @@ interface UsageStatsSwitchProps {
   noteOn: string;
   /** What it says while they are off; the same line when left out. */
   noteOff?: string;
-  /** The line's size: the Warm-up's `footnote`, or a larger `subhead`. */
-  size?: 'footnote' | 'subhead';
   /**
    * "Usage stats" shown as the row's title, with the switch on its line and
    * the line under both, as You's switch rows are (the sign-in screen, 1.1.2:
@@ -69,7 +67,6 @@ interface UsageStatsSwitchProps {
 export function UsageStatsSwitch({
   noteOn,
   noteOff = noteOn,
-  size = 'footnote',
   titled = false,
   holdHeight = 'always',
   rowStyle,
@@ -82,7 +79,6 @@ export function UsageStatsSwitch({
   const note = on ? noteOn : noteOff;
   const change = (next: boolean) => void setOn(next);
 
-  const lineStyle = size === 'subhead' ? styles.subhead : styles.footnote;
   // The longer of the two lines, which holds the height; null when they are one.
   const longer = noteOn === noteOff ? null : noteOn.length >= noteOff.length ? noteOn : noteOff;
   const longerShown = longer === note;
@@ -96,13 +92,13 @@ export function UsageStatsSwitch({
 
   const line =
     reserve === null ? (
-      <Text style={lineStyle} testID={`${testID}-note`}>
+      <Text style={styles.footnote} testID={`${testID}-note`}>
         {note}
       </Text>
     ) : (
       <>
         <Text
-          style={[lineStyle, !reserveShown && styles.invisible]}
+          style={[styles.footnote, !reserveShown && styles.invisible]}
           testID={reserveShown ? `${testID}-note` : `${testID}-spacer`}
           aria-hidden={!reserveShown}
           accessibilityElementsHidden={!reserveShown}
@@ -111,7 +107,7 @@ export function UsageStatsSwitch({
           {reserve}
         </Text>
         {!reserveShown && (
-          <Text style={[lineStyle, styles.over]} testID={`${testID}-note`}>
+          <Text style={[styles.footnote, styles.over]} testID={`${testID}-note`}>
             {note}
           </Text>
         )}
@@ -155,7 +151,7 @@ export function UsageStatsSwitch({
         </>
       ) : (
         <>
-          <View style={[styles.cell, { marginTop: (SWITCH_HEIGHT - lineStyle.lineHeight) / 2 }]}>
+          <View style={[styles.cell, { marginTop: (SWITCH_HEIGHT - styles.footnote.lineHeight) / 2 }]}>
             {line}
           </View>
           {toggle}
@@ -198,7 +194,6 @@ const styles = StyleSheet.create({
   // Its first line centred on the switch (marginTop, from the line's height).
   cell: { flex: 1 },
   footnote: { ...type.footnote, color: colors.textSecondary },
-  subhead: { ...type.subhead, color: colors.textSecondary },
   // The longer line while the shorter is said: it keeps its space, unseen.
   invisible: { opacity: 0 },
   // The shorter line, over the top of the longer one's space.

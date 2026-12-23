@@ -61,11 +61,6 @@ export async function readAtStake(userId: string): Promise<AtStake> {
   };
 }
 
-/** Whether anything would be lost: the person has to be asked first. */
-export function anythingAtStake(atStake: AtStake): boolean {
-  return atStake.unsynced > 0 || atStake.localCategories > 0 || atStake.rows.size > 0;
-}
-
 /**
  * Whether what the person agreed to lose (`agreed`) covers what is at stake
  * `now`: neither count is higher, and every dirty row now was in `agreed` with

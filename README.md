@@ -157,9 +157,9 @@ Edge Function deploys, secrets and verification steps are in [`supabase/README.m
 
 ## Current Status
 
-Every feature in the spec is built (steps 1–187, listed in [`docs/design/BUILT_LOG.md`](./docs/design/BUILT_LOG.md)): the offline Log → Resolve → Stats loop, the calibration engine, the Warmup, share cards and Calibration Wrapped, notifications, Supabase auth and sync, account deletion, the Coach, billing and the paywall, the Plus tier (Coach, Trends, card themes), daily practice and the app lock. Design rules are in [`docs/design/DESIGN_SYSTEM.md`](./docs/design/DESIGN_SYSTEM.md); open design decisions in [`docs/design/UI_ROADMAP.md`](./docs/design/UI_ROADMAP.md).
+Every feature in the spec is built (listed in [`docs/design/BUILT_LOG.md`](./docs/design/BUILT_LOG.md)): the offline Log → Resolve → Stats loop, the calibration engine, the Warmup, share cards and Calibration Wrapped, notifications, Supabase auth and sync, account deletion, the Coach, billing and the paywall, the Plus tier (Coach, Trends, card themes), daily practice and the app lock. Design rules are in [`docs/design/DESIGN_SYSTEM.md`](./docs/design/DESIGN_SYSTEM.md); open design decisions in [`docs/design/UI_ROADMAP.md`](./docs/design/UI_ROADMAP.md).
 
-**The first TestFlight build (1.0.0, build 2) is on the owner's iPhone.** What remains before the App Store is mostly checks on the phone ([`docs/HUMAN_VERIFICATION.md`](./docs/HUMAN_VERIFICATION.md), [`docs/TESTFLIGHT_PLAN.md`](./docs/TESTFLIGHT_PLAN.md)), App Store Connect, and the open items and decisions in [`docs/SHIP_READINESS.md`](./docs/SHIP_READINESS.md) "Open work".
+**Fairly Sure is live on the App Store.** The current release state, what is built but unshipped and the owner's next steps are in [`HANDOFF.md`](./HANDOFF.md); phone checks in [`docs/HUMAN_VERIFICATION.md`](./docs/HUMAN_VERIFICATION.md); open pre-launch items and decisions in [`docs/SHIP_READINESS.md`](./docs/SHIP_READINESS.md) "Open work".
 
 ---
 

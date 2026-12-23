@@ -1,138 +1,26 @@
 # Blind playtest, 2026-11-13b: a fortnight in the app
 
-Raw findings, 2026-11-13. This is the nineteenth round:
-- four diaries, each on a different rhythm, with the clock moved between sittings;
-- four single sittings aimed at open decisions, each starting with three minutes and no task.
+Compacted 2026-12-23; the full text is in git at 7bb80c9. Findings below are verbatim and keep their numbers.
 
-Measures are kept from round 18, plus a `Tomorrow 0–10` after every diary sitting. Eight people
-new to rounds 17–18. The plan, cast and criteria are in [`round-plans.md`](round-plans.md#round-19).
+Raw findings, not decisions. Round 19: four diaries with the clock moved between sittings, four single sittings aimed at open decisions (plan: [`round-plans.md`](round-plans.md#round-19)). Build `818eb35` (step 174); `49ed17d` from run 8. Median 6 (three keep, five unsure), UMUX-Lite 63.5 (round 18: 72.9). AI agents playing people.
 
-These are what the testers saw, checked against the code; they are not decisions. **AI agents
-playing people:** the numbers compare tasks and people. They aren't benchmarks against real users.
-Where they differ, `CLAUDE.md`, `DESIGN_SYSTEM.md` and `UI_ROADMAP.md` win.
-
-## Method
-
-- **Build:** `builder/step-173-owner-picks` at `818eb35` (step 174 served). From run 8, `49ed17d`
-  was served (the round's first fixes).
-- **The diaries:**
-  - Grace: Monday morning, Tuesday evening, then 16 days away.
-  - Yusuf: across midnight. Friday 23:50, Saturday 07:10, Saturday 23:55.
-  - Priya: Sunday, Wednesday, the next Sunday.
-  - Hannah: days 0, 2 and 5, with Reduce Motion.
-  - The same agent continued after the main session moved the clock.
-- **The single sittings:**
-  - Rosa: sharing before 20 answers.
-  - Elena: privacy on a long record.
-  - Tunde: an old phone on prepaid data. CPU 4× slower, about 1.6 Mbps at 150 ms, 320 × 568.
-  - Min-jun (the wildcard): a dyslexic teenager with a stylus.
-- **Profiles that fit the person:** five fresh installs. Priya and Elena on `long-time`, Tunde on
-  `return`.
-- **Locales:** en-GB (Grace, Yusuf, Priya, Hannah), en-US (Rosa), en-DE (Elena), en-NG (Tunde),
-  en-KR (Min-jun), each with its own time zone set before seeding.
-- **The wildcard's draw** (`random.SystemRandom`): 13–17, dyslexic reader, East Asia, thinks in
-  "7 in 10", motor (one hand, stylus), recovery and habits, in school, privacy-minded, a family
-  member installed it. Crossing time zones became on a bus (round 18 had the traveller). New §10
-  row: Min-jun.
-- **Bugs fixed during the round:**
-  - `49ed17d`, after runs 1–4: the Due line into view; "about it" for one; the rating line once
-    per answer run; the rest-day line says when none are left.
-  - After run 8: the Erase confirmation's list; the Warm-up's +5 held level. Not yet seen in the
-    web build: these two.
-
-## The persona table
-
-| # | Persona | Stage, screen, stand-ins | Verdict | Score | UMUX-Lite | Trust (numbers / fair / act) |
-|---|---|---|---|---|---|---|
-| 1 | Grace, 58, baker, plain reader (diary) | fresh, +1 day, +16 days; 375 light, en-GB | keep for now | 6 | 66.7 | 4 / 5 / 2 |
-| 2 | Yusuf, 30, night baker (diary) | fresh, across midnight; 402 dark, en-GB | unsure | 6 | 66.7 | 4 / 4 / 2 |
-| 3 | Priya, 45, product director (diary) | five months, Sundays; 440 light, en-GB | keep (Sundays) | 7 | 75 | 4 / 4 / 4 |
-| 4 | Hannah, 30, long COVID (diary) | fresh, days 0, 2, 5; 390 light, Reduce Motion | keep | 7 | 75 | 4 / 4 / 3 |
-| 5 | Rosa, 24, social-media manager | fresh, 402 light, en-US | unsure | 5 | 58.3 | 4 / 4 / 2 |
-| 6 | Elena, 52, data-protection lawyer | five months, 375 dark, en-DE | unsure | 5 | 58.3 | 4 / 4 / 3 |
-| 7 | Tunde, 24, delivery rider | back after 3 weeks, **320 × 568**, CPU 4×, slow network, en-NG | unsure | 6 | 58.3 | 4 / 3 / 3 |
-| 8 | Min-jun, 16, dyslexic, stylus (wildcard) | fresh, 390 dark, en-KR, Seoul | unsure | 6 | 50 | 3 / 4 / 2 |
-
-- **Scores:** median 6, mean 6.0. Three keep, five unsure. Round 18: median 7, seven keep.
-- **UMUX-Lite:** mean 63.5. Round 18: 72.9. Ease held (5–6 everywhere); "meets my requirements"
-  fell (3–5), and the single sittings aimed at open decisions pulled it down: sharing, privacy,
-  a slow phone, a habit tracker it isn't.
-- **Trust:**
-  - "I trust the numbers": 4 in seven runs; Min-jun 3, with nothing shown yet;
-  - "It treats me fairly": 4.0;
-  - "I'd change what I do because of it": 2.6, the lowest item again.
-- **What made people act**, again a count of their own record on Log: Priya dropped 85 to 55 on
-  "10 of 22" in finance; Tunde thought twice about his 80% for Arsenal on "17 of 25".
-
-## The diaries: Tomorrow, per sitting
-
-| Diary | Sitting 1 | Sitting 2 | Sitting 3 | Words |
+| Run | Persona | Stage, screen, stand-ins | Verdict | Score |
 |---|---|---|---|---|
-| Grace | 7 | 6 | 4 | Painless, Polite, Patient |
-| Yusuf | 6 | 6 | 5 | Literal, Nagging, Day-shaped |
-| Priya | 4 | 5 | 3 | Honest, Useful-ish, Sobering |
-| Hannah | 7 | 6 | 8 | Gentle, Kind, Patient |
+| 1 | Grace, 58, baker, plain reader (diary) | fresh, +1, +16 days; 375 light | keep for now | 6 |
+| 2 | Yusuf, 30, night baker (diary) | fresh, across midnight; 402 dark | unsure | 6 |
+| 3 | Priya, 45, product director (diary) | five months, Sundays; 440 light | keep | 7 |
+| 4 | Hannah, 30, long COVID (diary) | fresh, days 0, 2, 5; 390 light, Reduce Motion | keep | 7 |
+| 5 | Rosa, 24, social-media manager | fresh, 402 light | unsure | 5 |
+| 6 | Elena, 52, data-protection lawyer | five months, 375 dark | unsure | 5 |
+| 7 | Tunde, 24, delivery rider | back after 3 weeks, 320, CPU 4×, slow network | unsure | 6 |
+| 8 | Min-jun, 16, dyslexic, stylus (wildcard) | fresh, 390 dark, Seoul | unsure | 6 |
 
-- Three of four curves fall by the third sitting. The fall is in what there is to come back for,
-  not in ease:
-  - Grace: "about 3 months" to any read.
-  - Yusuf: predictions turning ready at midnight, hours early.
-  - Priya: a 151-day streak gone without a word.
-- Hannah's rose: the streak switched off, "isn't a mistake" on a bad day, nothing asked of her.
-  The one drop in her sittings was the recap calling her 40% walk the "surest thing that didn't".
-- Round 18's diary (Bea) said the same: kind at every return, little to care about before 20.
-
-## How sure of what they understood
-
-There were 24 comprehension answers (Elena and Tunde gave 1–5, mapped onto 50–100%). People were
-on average **76% sure, and 22 of 24 were right.**
-- **Confidently wrong:** none. **Wrong:** Rosa on the squares, 25% sure: she guessed Wordle (green
-  right, orange wrong). They mean no clear lean, too sure, too cautious.
-- **Can't be known from the app:** Elena's last answer (1 of 5) and Min-jun's third (65%) both
-  turned on what the phone shows someone else, the lock screen included. Nothing in the app says.
-- Three other answers sat at 65% or less (Hannah, Rosa, Elena).
-
-## Task success: expected against actual
-
-| Task kind | Expect → SEQ (runs) | Errors |
-|---|---|---|
-| Answering what's due | 6 → 7 (Grace, Yusuf, Priya, Hannah, Tunde) | Yusuf 1 (no "not yet") |
-| Logging one or a few | 5–6 → 6 (six runs) | Grace 1 (web date box) |
-| The Warm-up | 4–5 → 5 (Grace, Yusuf, Hannah) | 0; Min-jun skipped at question 3 |
-| Turning down the streak | 3 → 6 (Hannah) | 0 |
-| Catching up after two or three weeks | 5–6 → 5–7 (Grace, Priya, Tunde) | 0 |
-| "Is it any good / what does it say" | 3–5 → 4–6 (Grace, Yusuf, Priya, Hannah) | 0 |
-| Fixing a prediction's words, with a reload | 5 → 6 (Min-jun) | 0 (the unsaved edit lost) |
-| Something to post or show | 3–4 → **1–3** (Rosa, Tunde, Min-jun) | Rosa gave up (the squares) |
-| Where the data is and what's sent | 4 → 4–5 (Elena, Min-jun) | 1 each (the policy 404) |
-| A reminder that doesn't show my words | 3–4 → **2–3** (Elena, Min-jun) | Min-jun gave up |
-| Data and battery on prepaid | 3 → **3** (Tunde, gave up) | 0 |
-
-- **Better than expected:** turning down the streak, answering, logging in batches, coming back.
-- **Under 5, or given up:** sharing (three runs), the lock screen (two), data and battery,
-  "is it any good" at its low end.
-
-## Did step 174 land
-
-| Change | Who | Landed? |
-|---|---|---|
-| The first category tap takes | Grace, Hannah, Min-jun, Rosa | yes, every time |
-| The streak row opens Your streak | Grace, Hannah, Min-jun | yes. Hannah found the switch through it; Min-jun found it a wall |
-| The answer run starts at the top | Priya, Tunde, Grace | no complaints |
-| Coverage note says scored answers | Grace, Hannah | read; "under 40%" still trips on a 40% call (third run) |
-| "Tracker or higher" | Rosa, Tunde, Min-jun | read without a misreading |
-
-## What held up
-
-- **Answering.** "Calm, no fireworks" (Grace); "quiet and fair, no confetti" (Hannah). "Isn't a
-  mistake" took the sting out of a hard No.
-- **Coming back.** Grace after 16 days and Tunde after three weeks: Welcome back, Answer all,
-  late answers counted.
-- **"Times in 10."** Grace, Hannah and Min-jun named it unprompted.
-- **"Save, due Sunday" and "Save and log another"** (Hannah, Tunde, Min-jun).
-- **Offline by default.** "Not signed in. Your predictions live only on this phone" was
-  Min-jun's best sentence; logging and deleting sent nothing (Elena checked the network).
-- **Korean titles** worked everywhere (Min-jun).
+- **"Tomorrow 0–10" per sitting:** Grace 7, 6, 4; Yusuf 6, 6, 5; Priya 4, 5, 3; Hannah 7, 6, 8. Three of four fall by the third, for lack of anything to come back for, not ease. Hannah's rose with the streak off and "isn't a mistake".
+- **Trust:** "I trust the numbers" 4 in seven runs; "I'd change what I do because of it" 2.6, the lowest. What moved people was their own count on Log (Priya 85 → 55 on "10 of 22").
+- **Comprehension:** 22 of 24 right at 76% average confidence; none confidently wrong.
+- **Under 5 or given up:** something to post or show (1–3), a reminder that doesn't show my words (2–3), data and battery on prepaid (3). Better than expected: turning down the streak (3 → 6), answering, coming back.
+- **Step 174** landed: first category tap, the streak row opening Your streak, the run starting at the top. "Under 40%" still trips on a 40% call.
+- **Held up:** answering, coming back after weeks, "times in 10", "Save, due Sunday", "Save and log another", offline by default, Korean titles.
 
 ## Ranked findings
 
@@ -317,20 +205,3 @@ on average **76% sure, and 22 of 24 were right.**
     wanted Health kept. D59 starts the form over. **Needs the owner.**
 34. **Words read twice:** "calibrating" against "calculated", "scored" against "stored" (run 8);
     "call" for a guess (run 1).
-
-### Web-only, so not ranked
-
-- "Sharing isn't available on this device" (runs 5, 7) and the page scrolling the card away after
-  it: the web has no share sheet.
-- No practice-reminder offer under a finished practice (run 1): it waits on notification
-  permission, which the web build doesn't have.
-- The slider ignoring the arrow keys (run 7): on the phone it's the VoiceOver adjustable.
-- Open time of 10–17 s under a 4× CPU throttle (run 7): a dev bundle, not the release build.
-  The real iPhone SE timing is for `/device-check`.
-- History's filter chips running off the right edge at 320 (run 7): one deliberately scrolling
-  row (`history.tsx`), not a break.
-- The ISO date box under Pick a date (runs 1, 4).
-- Prices in dollars (run 3).
-- Small targets measured in the browser (run 8): the "+" is drawn at 32 but has a 44 pt target
-  (`LogButton`'s `hitSlop`); the digest's day chips and History's "All" are 36 high, which is
-  `docs/app-profile.md` §18's web-measure trap. Worth a stylus try on the phone.

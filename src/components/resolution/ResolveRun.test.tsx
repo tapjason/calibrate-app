@@ -267,7 +267,7 @@ describe('ResolveRun across a reload', () => {
     const killed = storedRun;
     first.unmount();
     storedRun = killed;
-    useResolveRunStore.setState({ run: null, hydrated: false });
+    useResolveRunStore.setState({ run: null });
     await useResolveRunStore.getState().hydrate();
 
     render(<ResolveRun onClose={jest.fn()} />);

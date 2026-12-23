@@ -30,7 +30,6 @@ export interface WrappedCategory {
   category: Category;
   resolved: number;
   score: number;
-  direction: Direction;
 }
 
 /**
@@ -56,8 +55,6 @@ export interface WrappedSummary {
   end: string;
 
   resolved: number;
-  hit_rate: number; // resolved_yes / resolved, 0–1
-  mean_confidence: number; // 0–100
   /** How many came in: resolved_yes in the window. */
   happened: number;
   /**
@@ -67,14 +64,12 @@ export interface WrappedSummary {
    * small window can show it without a verdict (DESIGN_SYSTEM §7.14).
    */
   expected: number;
-  score: number; // calibration score over the window
   direction: Direction;
 
   /**
-   * True while `resolved` is under MIN_N_OVERALL. The score is still computed
-   * — a trend needs it — but the UI must not headline it (CLAUDE.md). Most
-   * weekly recaps will be provisional, which is correct: a week is rarely
-   * twenty resolutions, and the weekly story is the activity, not a number.
+   * True while `resolved` is under MIN_N_OVERALL. Most weekly recaps will be
+   * provisional, which is correct: a week is rarely twenty resolutions, and
+   * the weekly story is the activity, not a number.
    */
   score_is_provisional: boolean;
 
@@ -206,15 +201,10 @@ function rollUpCategories(preds: readonly Prediction[]): WrappedCategory[] {
   const out: WrappedCategory[] = [];
   for (const [category, list] of byCategory) {
     const { rating } = computeCalibrationPoints(toPoints(list));
-    const meanConfidence =
-      list.reduce((s, p) => s + p.confidence, 0) / list.length;
-    const hitRate =
-      list.filter((p) => p.status === 'resolved_yes').length / list.length;
     out.push({
       category,
       resolved: list.length,
       score: rating,
-      direction: classifyDirection(meanConfidence, hitRate, list.length),
     });
   }
 
@@ -280,11 +270,8 @@ function busiestBucket(buckets: readonly BucketStat[]): WrappedReceipt | null {
  */
 const emptyBody = () => ({
   resolved: 0,
-  hit_rate: 0,
-  mean_confidence: 0,
   happened: 0,
   expected: 0,
-  score: 0,
   direction: 'calibrated' as Direction,
   score_is_provisional: true,
   categories: [] as WrappedCategory[],
@@ -340,7 +327,7 @@ export function buildWrapped(
 
   if (preds.length === 0) return { span, start, end, ...emptyBody() };
 
-  const { rating, buckets } = computeCalibrationPoints(toPoints(preds));
+  const { buckets } = computeCalibrationPoints(toPoints(preds));
   const confidenceSum = preds.reduce((s, p) => s + p.confidence, 0);
   const meanConfidence = confidenceSum / preds.length;
   const happened = preds.filter((p) => p.status === 'resolved_yes').length;
@@ -351,11 +338,8 @@ export function buildWrapped(
     start,
     end,
     resolved: preds.length,
-    hit_rate: hitRate,
-    mean_confidence: meanConfidence,
     happened,
     expected: expectedCount(preds),
-    score: rating,
     direction: classifyDirection(meanConfidence, hitRate, preds.length),
     score_is_provisional: preds.length < MIN_N_OVERALL,
     categories: rollUpCategories(preds),

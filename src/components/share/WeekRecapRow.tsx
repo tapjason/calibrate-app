@@ -10,7 +10,6 @@ interface WeekRecapRowProps {
   /** The announced week's counts (`useAnnouncedWeek`), the week card's while it shows. */
   week: Pick<WeekTally, 'scored' | 'happened' | 'expected'>;
   onOpen: () => void;
-  testID?: string;
 }
 
 /**
@@ -21,7 +20,7 @@ interface WeekRecapRowProps {
  * A symbol already in the app's set: History's look back,
  * `clock.arrow.circlepath` (the calendar one has a "+", which reads as add).
  */
-export function WeekRecapRow({ week, onOpen, testID = 'week-recap-row' }: WeekRecapRowProps) {
+export function WeekRecapRow({ week, onOpen }: WeekRecapRowProps) {
   return (
     <DailyRow
       onPress={onOpen}
@@ -31,7 +30,7 @@ export function WeekRecapRow({ week, onOpen, testID = 'week-recap-row' }: WeekRe
       title={WEEK_ROW_TITLE}
       detail={weekRowDetail(week)}
       style={styles.row}
-      testID={testID}
+      testID="week-recap-row"
     />
   );
 }

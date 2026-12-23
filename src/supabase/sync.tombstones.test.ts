@@ -40,11 +40,10 @@ import {
   insertPrediction,
   isDeletedHere,
   listDeletions,
-  listPendingDeletions,
   listPendingTombstonesSettled,
   resolvePrediction,
 } from '@/db/predictions';
-import { createTestDb } from '@/db/testing';
+import { createTestDb, listPendingDeletions } from '@/db/testing';
 import { __resetAgeStoreForTests, useAgeStore } from '@/store/ageStore';
 import type { PendingTombstone, Prediction, PredictionWireRow } from '@/types';
 

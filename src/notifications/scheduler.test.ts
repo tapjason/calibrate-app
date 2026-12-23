@@ -26,7 +26,6 @@ import {
   dismissDeliveredNotifications,
   dismissDeliveredReminderWords,
   initNotifications,
-  REMINDER_HOUR,
   reminderTimeFor,
   reminderPermission,
   remindersShowWords,
@@ -1192,7 +1191,6 @@ describe('scheduler: launch-time reconcile', () => {
 describe('reminderTimeFor (roadmap D9)', () => {
   it('fires at 19:00 local on the due day', () => {
     expect(reminderTimeFor('2099-06-01T12:00:00.000Z').toISOString()).toBe('2099-06-01T19:00:00.000Z');
-    expect(REMINDER_HOUR).toBe(19);
   });
 
   it('keeps the due day even when the stored time is early in it', () => {

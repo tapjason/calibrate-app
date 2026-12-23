@@ -10,7 +10,6 @@ import {
   GOOGLE_UNAVAILABLE,
   hasAppleIdentity,
   hasGoogleIdentity,
-  passwordMeetsRules,
   passwordRules,
   passwordRulesError,
   readAuthRedirect,
@@ -207,7 +206,6 @@ describe('passwordRules', () => {
 
   it('meets nothing when empty', () => {
     expect(passwordRules('')).toEqual(none);
-    expect(passwordMeetsRules('')).toBe(false);
   });
 
   it('checks each rule on its own', () => {
@@ -225,11 +223,10 @@ describe('passwordRules', () => {
       lower: true,
       digit: true,
     });
-    expect(passwordMeetsRules('Abcdefg1')).toBe(true);
-    expect(passwordMeetsRules('Abcdef1')).toBe(false);
-    expect(passwordMeetsRules('abcdefg1')).toBe(false);
-    expect(passwordMeetsRules('ABCDEFG1')).toBe(false);
-    expect(passwordMeetsRules('Abcdefgh')).toBe(false);
+    expect(passwordRulesError('Abcdef1')).not.toBeNull();
+    expect(passwordRulesError('abcdefg1')).not.toBeNull();
+    expect(passwordRulesError('ABCDEFG1')).not.toBeNull();
+    expect(passwordRulesError('Abcdefgh')).not.toBeNull();
   });
 
   // ASCII on purpose: Supabase's "Lowercase, uppercase letters and digits"
@@ -238,7 +235,6 @@ describe('passwordRules', () => {
     expect(passwordRules('ÉÉÉÉÉÉÉÉ')).toEqual({ ...none, length: true });
     expect(passwordRules('ßßßßßßßß')).toEqual({ ...none, length: true });
     expect(passwordRules('１２３４５６７８')).toEqual({ ...none, length: true });
-    expect(passwordMeetsRules('Éßcdefg１')).toBe(false);
     expect(passwordRulesError('Éßcdefg１')).toBe(
       'Your password needs an uppercase letter and a number.',
     );

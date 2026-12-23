@@ -18,8 +18,6 @@ import { categoryLabel } from '@/store/categoryStore';
 
 export interface TrackRecord {
   text: string;
-  /** Which history it reads: this category's, or everything when that's thin. */
-  scope: 'category' | 'overall';
 }
 
 function happened(b: BucketStat): string {
@@ -56,14 +54,14 @@ export function trackRecordLine(
     categoryBucket &&
     categoryBucket.total_resolved >= MIN_BUCKET_N_FOR_VERDICT
   ) {
-    return { scope: 'category', text: line(categoryBucket, category) };
+    return { text: line(categoryBucket, category) };
   }
   if (overallBucket && overallBucket.total_resolved >= MIN_BUCKET_N_FOR_VERDICT) {
-    return { scope: 'overall', text: line(overallBucket, null) };
+    return { text: line(overallBucket, null) };
   }
   if (overallBucket && overallBucket.total_resolved >= TRACK_RECORD_MIN_N) {
     // "Early days." (D76): it was "Too few to read yet."
-    return { scope: 'overall', text: `${line(overallBucket, null)} Early days.` };
+    return { text: `${line(overallBucket, null)} Early days.` };
   }
   return null;
 }

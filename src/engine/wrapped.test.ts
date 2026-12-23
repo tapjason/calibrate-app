@@ -149,8 +149,7 @@ describe('buildWrapped', () => {
     // 10 at 80% confidence, 5 right → confident and half wrong.
     const w = buildWrapped(run(10, 5), 'week', NOW);
     expect(w.resolved).toBe(10);
-    expect(w.mean_confidence).toBe(80);
-    expect(w.hit_rate).toBe(0.5);
+    expect(w.happened).toBe(5);
     expect(w.direction).toBe('overconfident');
   });
 
@@ -217,12 +216,6 @@ describe('buildWrapped', () => {
     });
   });
 
-  it('still computes the score while provisional, for trend use', () => {
-    const w = buildWrapped(run(4, 2), 'week', NOW);
-    expect(w.score_is_provisional).toBe(true);
-    expect(w.score).toBeGreaterThan(0);
-  });
-
   it('ranks categories by calibration, best first', () => {
     const w = buildWrapped(
       [
@@ -235,7 +228,6 @@ describe('buildWrapped', () => {
       NOW,
     );
     expect(w.categories.map((c) => c.category)).toEqual(['health', 'finance']);
-    expect(w.categories[1].direction).toBe('overconfident');
   });
 
   it('picks the boldest call that landed and the one that did not', () => {

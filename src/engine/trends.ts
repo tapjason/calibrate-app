@@ -45,8 +45,6 @@ export interface PeriodStat {
   resolved: number;
   /** Calibration score for the period, 0–100. Meaningless if provisional. */
   score: number;
-  mean_confidence: number;
-  hit_rate: number;
   direction: Direction;
   /** True while `resolved` < MIN_N_PERIOD — do not headline the score. */
   provisional: boolean;
@@ -63,8 +61,6 @@ export interface CategoryTrend {
   category: Category;
   resolved: number;
   score: number;
-  mean_confidence: number;
-  hit_rate: number;
   /** The pooled answers' lean: the read when no range leans on its own. */
   direction: Direction;
   /**
@@ -82,8 +78,6 @@ export interface CategoryTrend {
 export interface CoverageStat {
   /** Buckets with at least one resolution, out of five. */
   buckets_used: number;
-  /** buckets_used / 5, 0–1. */
-  coverage: number;
   /** Bucket lower bounds with no resolutions at all, ascending. */
   empty_buckets: number[];
   /**
@@ -104,8 +98,6 @@ export interface HorizonStat {
   horizon: Horizon;
   resolved: number;
   score: number;
-  mean_confidence: number;
-  hit_rate: number;
   /** The pooled answers' lean: the read when no range leans on its own. */
   direction: Direction;
   /** The horizon's non-empty ranges, ascending, for its read (as a category's). */
@@ -124,13 +116,11 @@ export interface CorrectionRow {
   category: Category;
   low: number;
   high: number;
-  /** Mean stated confidence in the band, 0–100. */
-  stated_mean: number;
   /** How often it happened, 0–1. */
   actual_rate: number;
   resolved: number;
   happened: number;
-  /** |stated_mean/100 − actual_rate|, the engine's bucket error. */
+  /** The engine's bucket error: |mean stated confidence/100 − actual_rate|. */
   error: number;
   direction: Direction;
 }
@@ -205,8 +195,6 @@ function monthKey(iso: string): string {
 
 function summarize(points: CalibrationPoint[]): {
   score: number;
-  mean_confidence: number;
-  hit_rate: number;
   direction: Direction;
   buckets: BucketStat[];
 } {
@@ -216,8 +204,6 @@ function summarize(points: CalibrationPoint[]): {
   const hitRate = points.filter((pt) => pt.yes).length / points.length;
   return {
     score: rating,
-    mean_confidence: meanConfidence,
-    hit_rate: hitRate,
     direction: classifyDirection(meanConfidence, hitRate, points.length),
     buckets,
   };
@@ -324,7 +310,6 @@ export function confidenceCoverage(resolved: readonly Prediction[]): CoverageSta
 
   return {
     buckets_used: used.size,
-    coverage: used.size / BUCKET_COUNT,
     empty_buckets: empty,
     middle_share: yesNo.length === 0 ? 0 : middle / yesNo.length,
   };
@@ -427,7 +412,6 @@ export function correctionTable(
           category,
           low: b.low,
           high: b.high,
-          stated_mean: b.stated_confidence_mean,
           actual_rate: b.actual_rate,
           resolved: b.total_resolved,
           happened: b.resolved_yes,
@@ -466,7 +450,6 @@ export function correctionLead(resolved: readonly Prediction[]): CorrectionRow |
     category: miss.category,
     low: range.low,
     high: range.high,
-    stated_mean: range.stated_confidence_mean,
     actual_rate: range.actual_rate,
     resolved: range.total_resolved,
     happened: range.resolved_yes,

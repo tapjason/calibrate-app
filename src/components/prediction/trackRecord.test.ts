@@ -21,7 +21,6 @@ function bucket(low: number, n: number, yes: number): BucketStat {
 describe('trackRecordLine (roadmap step 19)', () => {
   it("reads the category's own band first", () => {
     expect(trackRecordLine('finance', bucket(60, 12, 7), bucket(60, 52, 30))).toEqual({
-      scope: 'category',
       text: '12 scored finance calls at 60–80% so far. 7 happened.',
     });
   });
@@ -29,14 +28,12 @@ describe('trackRecordLine (roadmap step 19)', () => {
   // Roadmap D29: no category is chosen at first, so the line reads every one.
   it('reads every category while none is chosen', () => {
     expect(trackRecordLine(null, bucket(60, 12, 7), bucket(60, 52, 30))).toEqual({
-      scope: 'overall',
       text: '52 scored calls at 60–80% so far. 30 happened.',
     });
   });
 
   it('falls back to every category while this one is thin', () => {
     expect(trackRecordLine('finance', bucket(60, 4, 1), bucket(60, 52, 30))).toEqual({
-      scope: 'overall',
       text: '52 scored calls at 60–80% so far. 30 happened.',
     });
   });
@@ -45,7 +42,6 @@ describe('trackRecordLine (roadmap step 19)', () => {
   // vanished below 10 (blind playtest 2026-11-10, runs 5 and 6).
   it('shows every category from 5, saying it is early days (D76)', () => {
     expect(trackRecordLine('finance', bucket(40, 3, 1), bucket(40, 9, 4))).toEqual({
-      scope: 'overall',
       text: '9 scored calls at 40–60% so far. 4 happened. Early days.',
     });
     expect(trackRecordLine(null, null, bucket(40, 5, 2))?.text).toBe(

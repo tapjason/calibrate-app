@@ -53,7 +53,7 @@ const FACTS: PracticeFacts = {
 
 beforeEach(async () => {
   setDbForTests(await createTestDb());
-  usePracticeStore.setState({ facts: FACTS, answers: [], hydrated: true });
+  usePracticeStore.setState({ facts: FACTS, answers: [] });
   jest.mocked(useReducedMotion).mockReturnValue(false);
   mockBack.mockClear();
 });

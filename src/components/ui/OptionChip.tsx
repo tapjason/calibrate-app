@@ -5,19 +5,11 @@ import { colors, radius, space, type } from '@/constants/theme';
 
 interface OptionChipProps {
   title: string;
-  /** A second line under the title ("8:00 AM" under "With coffee"). */
-  subtitle?: string;
   /** The chosen one of its group. */
   active: boolean;
   disabled?: boolean;
   /** Two to a row, for four choices. */
   half?: boolean;
-  /**
-   * The chip sits on a `surfaceSunken` card (the offer under a finished
-   * practice): an unchosen chip's edge takes `textTertiary`, since
-   * `controlBorder` is 2.93:1 on the sunken fill in light (step 195).
-   */
-  onSunken?: boolean;
   onPress: () => void;
   testID: string;
 }
@@ -32,11 +24,9 @@ interface OptionChipProps {
  */
 export function OptionChip({
   title,
-  subtitle,
   active,
   disabled,
   half,
-  onSunken = false,
   onPress,
   testID,
 }: OptionChipProps) {
@@ -45,12 +35,11 @@ export function OptionChip({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="radio"
-      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      accessibilityLabel={title}
       {...chosenProps('radio', active, !!disabled)}
       style={({ pressed }) => [
         styles.chip,
         half && styles.half,
-        onSunken && styles.chipOnSunken,
         active && styles.chipActive,
         // A chosen chip keeps an ink fill while pressed: the sunken press
         // under its white label read 1.2:1 (step 195).
@@ -59,7 +48,6 @@ export function OptionChip({
       testID={testID}
     >
       <Text style={[styles.title, active && styles.titleActive]}>{title}</Text>
-      {subtitle && <Text style={[styles.subtitle, active && styles.subtitleActive]}>{subtitle}</Text>}
     </Pressable>
   );
 }
@@ -90,11 +78,7 @@ const styles = StyleSheet.create({
   },
   chipPressed: { backgroundColor: colors.surfaceSunken },
   chipActivePressed: { backgroundColor: colors.actionPressed, borderColor: colors.actionPressed },
-  // On a sunken card: 4.66:1 there in light, 4.92:1 in dark (theme.test.ts).
-  chipOnSunken: { borderColor: colors.textTertiary },
   half: { flexBasis: '40%' },
   title: { ...type.subhead, color: colors.textPrimary, fontWeight: '500' },
   titleActive: { color: colors.onAction, fontWeight: '700' },
-  subtitle: { ...type.caption, color: colors.textSecondary },
-  subtitleActive: { color: colors.onAction },
 });

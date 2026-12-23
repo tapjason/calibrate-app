@@ -82,23 +82,20 @@ function quantile(sorted: readonly number[], q: number): number {
 }
 
 /**
- * The middle `mass` of a statistic over bootstrap resamples of `items`.
+ * The middle RATING_RANGE_MASS of a statistic over bootstrap resamples of `items`.
  * Generic so the engine can hand it the calibration score without a cycle.
  * Null for no items.
  */
 export function bootstrapRange<T>(
   items: readonly T[],
   statistic: (sample: readonly T[]) => number,
-  opts: { resamples?: number; mass?: number; seed?: number } = {},
 ): { low: number; high: number } | null {
   if (items.length === 0) return null;
-  const resamples = opts.resamples ?? RATING_RESAMPLES;
-  const mass = opts.mass ?? RATING_RANGE_MASS;
-  const random = seeded(opts.seed ?? 0x9e3779b9);
+  const random = seeded(0x9e3779b9);
 
   const values: number[] = [];
   const sample: T[] = new Array(items.length);
-  for (let r = 0; r < resamples; r++) {
+  for (let r = 0; r < RATING_RESAMPLES; r++) {
     for (let i = 0; i < items.length; i++) {
       sample[i] = items[Math.floor(random() * items.length)]!;
     }
@@ -106,28 +103,26 @@ export function bootstrapRange<T>(
   }
   values.sort((a, b) => a - b);
   return {
-    low: quantile(values, (1 - mass) / 2),
-    high: quantile(values, (1 + mass) / 2),
+    low: quantile(values, (1 - RATING_RANGE_MASS) / 2),
+    high: quantile(values, (1 + RATING_RANGE_MASS) / 2),
   };
 }
 
 /**
- * The median and middle `mass` of a statistic over simulated outcomes: each
- * item comes true with its own probability, `resamples` times over (D62).
+ * The median and middle RATING_RANGE_MASS of a statistic over simulated
+ * outcomes: each item comes true with its own probability, RATING_RESAMPLES
+ * times over (D62).
  * Seeded, so the same data gives the same answer. Null for no items.
  */
 export function simulatedRange(
   probabilities: readonly number[],
   statistic: (outcomes: readonly boolean[]) => number,
-  opts: { resamples?: number; mass?: number; seed?: number } = {},
 ): { median: number; low: number; high: number } | null {
   if (probabilities.length === 0) return null;
-  const resamples = opts.resamples ?? RATING_RESAMPLES;
-  const mass = opts.mass ?? RATING_RANGE_MASS;
-  const random = seeded(opts.seed ?? 0x85ebca6b);
+  const random = seeded(0x85ebca6b);
   const values: number[] = [];
   const outcomes: boolean[] = new Array(probabilities.length);
-  for (let r = 0; r < resamples; r++) {
+  for (let r = 0; r < RATING_RESAMPLES; r++) {
     for (let i = 0; i < probabilities.length; i++) {
       outcomes[i] = random() < probabilities[i]!;
     }
@@ -136,8 +131,8 @@ export function simulatedRange(
   values.sort((a, b) => a - b);
   return {
     median: quantile(values, 0.5),
-    low: quantile(values, (1 - mass) / 2),
-    high: quantile(values, (1 + mass) / 2),
+    low: quantile(values, (1 - RATING_RANGE_MASS) / 2),
+    high: quantile(values, (1 + RATING_RANGE_MASS) / 2),
   };
 }
 

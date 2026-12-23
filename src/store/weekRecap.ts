@@ -21,8 +21,7 @@ import {
   digestWeeksAfter,
   nextWeekRecap,
 } from '@/engine/digestWeek';
-import { weekTally } from '@/engine/wrapped';
-import type { DigestWeek, Prediction, WeekRecap, WeekTally } from '@/types';
+import type { DigestWeek, Prediction, WeekRecap } from '@/types';
 
 import {
   digestScheduleOf,
@@ -89,9 +88,4 @@ export function digestWeeksAhead(
   return digestWeeksAfter(digestScheduleOf(settings), now, count);
 }
 
-/** A given week's counts (`weekTally`): scored, happened and expected in `[weekStart, weekEnd)`. */
-export function weekTallyFor(answers: readonly Prediction[], week: DigestWeek): WeekTally {
-  return weekTally(answers, week);
-}
-
-export type { DigestWeek, WeekRecap, WeekTally };
+export type { WeekRecap };

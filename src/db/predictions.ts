@@ -824,17 +824,6 @@ export async function countUnsyncedForAccounts(): Promise<number> {
   return Number(row?.n ?? 0);
 }
 
-/** Deletions not yet pushed for `userId`, oldest first (roadmap D25). */
-export async function listPendingDeletions(userId: string): Promise<string[]> {
-  const rows = await getDb().all<{ id: string }>(
-    `SELECT id FROM prediction_deletions
-       WHERE user_id = ? AND pushed_at IS NULL
-       ORDER BY deleted_at ASC`,
-    [userId],
-  );
-  return rows.map((r) => r.id);
-}
-
 /**
  * `listDirtyPredictions`, read once every queued transaction has settled
  * (review round 5), for the push. On the one connection an unqueued read
@@ -949,23 +938,13 @@ export async function markOffsetBackfillDone(userId: string): Promise<void> {
 }
 
 /**
- * `listPendingDeletions`, read once every queued transaction has settled,
- * for pushing deletions: a delete that rolls back is never sent. The same
- * ids and the same errors as `listPendingDeletions`. Never call it inside a
- * `withTransaction` callback.
- */
-export async function listPendingDeletionsSettled(userId: string): Promise<string[]> {
-  return await afterQueuedTransactions(() => listPendingDeletions(userId));
-}
-
-/**
  * The deletions not yet pushed for `userId`, oldest first, each with when it
  * was made, what it deleted and the version this phone last synced
  * (`PendingTombstone`: the status and `resolved_at` of this phone's copy,
  * review round 7; and of the version it last pushed or pulled, SQLite
- * migration 023), read as `listPendingDeletionsSettled` reads. For the
- * deletion push, which must remove from the server only what this phone held
- * (`tombstoneCovers`): a row that is open, or an answer (Yes, No or Can't
+ * migration 023), read once every queued transaction has settled: a delete
+ * that rolls back is never sent. For the deletion push, which must remove
+ * from the server only what this phone held (`tombstoneCovers`): a row that is open, or an answer (Yes, No or Can't
  * tell) with the status and the same `resolved_at` instant of either copy.
  * Each status is null when there is no such copy (a tombstone from before
  * 021 has neither, and reads as "deleted open", an open row only; one from

@@ -1,132 +1,21 @@
-> **Raw findings, 2026-11-08 (second round that day).** A functional web pass and
-> five blind playtests of the web build after step 160 (`builder/playtest-limits`,
-> 2771319), again aimed at the UI's limits: 200% text, the narrowest and widest
-> iPhones, very long names and notes, empty and extreme states (a fresh install
-> and a 1,001-day streak with 1,000 answers), rapid and double taps, offline and
-> slow network, back/forward, keyboard-only and screen-reader order. The testers
-> were told to be as judgemental as possible. Where they differ, `CLAUDE.md`,
-> `DESIGN_SYSTEM.md` and `UI_ROADMAP.md` win.
+# Blind playtests, 2026-11-08 (b): limits after step 160
 
-# Blind playtests (November 2026, eighth round: limits after step 160)
+Compacted 2026-12-23; the full text is in git at 7bb80c9. Findings below are verbatim and keep their numbers.
 
-## Method
+Raw findings, not decisions. A functional web pass and five blind runs on the web build after step 160 (`2771319`), aimed at the UI's limits: 200% text (CSS `zoom`, which doesn't raise `fontScale`), the narrowest and widest iPhones, very long names and notes, a fresh install and a 1,001-day streak with 1,000 answers, rapid taps, offline and slow network, keyboard-only and screen-reader order.
 
-Same as `playtest-2026-11-04.md`: each blind run was a fresh agent with only the
-Playwright browser tools, no repo and no docs, given a persona, tasks and a fixed
-report format, one after another in one browser. Before them, `web-playtester`
-ran a functional pass (the step 160 checks, then a fresh install). Screenshots
-are in `.playwright-mcp/playtest-2026-11-08b/` (gitignored).
+| Run | Persona | Start | Screen | Score, in a line |
+|---|---|---|---|---|
+| — | `web-playtester` | demo data, long names; fresh | 320–956, zoom 1.5 and 2 | Broken only at zoom 2, both stand-in effects; step 160's checks held |
+| 1 | Dana, 31, QA engineer | fresh | 320 × 568, 440 × 956, landscape, light | 6: sturdy, but duplicates, a split emoji, an undone Can't tell, 45 categories nobody can delete |
+| 2 | Walt, 67, macular degeneration, largest text | extreme record | 375 × 812 dark, zoom 2 and 1.5 | 5 (8 at normal size): the sums add up; the chart turns to mush |
+| 3 | Rosa, 24, jokey emoji categories | demo | 440, 320, landscape, light | 6: her categories can't go on her card; names chopped at 320 |
+| 4 | Kofi, 45, blind, keyboard and screen reader | run 3's data | 390 × 844, Reduce Motion | 5 (mostly web-only): good labels, focus lost after every button |
+| 5 | Priya, 45, product director, three years of data | extreme record | 402, 320, landscape, light | 6: every number has receipts; two lines contradict each other on where she's weakest |
 
-Start states, prepared by the main session between runs:
+**Web-only, not ranked:** the ±5 covering the number at zoom 2 (a device check is owed, finding 15); focus, Escape and Space; no live regions; the Unmatched Route page; landscape (the app is portrait only).
 
-- **Fresh install** (run 1): SQLite's OPFS file removed from a same-origin
-  static page.
-- **Extreme record** (runs 2 and 5): a fresh install, the Warmup, then 1,000
-  predictions inserted through the dev bundle's module registry, one logged on
-  each of the last 1,000 days and answered the next (overconfident at 85–95%),
-  every 50th title at the 200-character limit, every 97th note at the
-  500-character limit, every 37th "Can't tell", plus three open ones logged
-  today. Streak 1,001, two rest days saved. Run 2 also kept run 1's 45 junk
-  categories. The script is `.playwright-mcp/seed-extreme.js` (gitignored);
-  its titles and notes are cut at exactly 200 and 500 characters, so a word
-  cut short at the end of one is the script's, not the app's.
-- **Demo data** (runs 3 and 4): a fresh install, the Warmup, then `/dev/seed`.
-  Run 4 kept run 3's twenty jokey categories.
-
-Offline and slow network were checked by the main session (the blind agent
-can't switch the network). A prediction saved with the network off is there
-after a reload, the tabs work offline, and RevenueCat fails silently. A cold
-load on a throttled link (1.5 s latency, 50 KB/s) took 66 s, but that's the
-multi-megabyte development web bundle; the iPhone app ships its JS in the app.
-Not signed in, so no sync was exercised.
-
-Stand-ins: large text through CSS `zoom` 2 and 1.5. Zoom halves the layout
-width and **does not raise `fontScale`**, so layouts that switch on
-`fontScale` (the confidence control's steppers, above 1.15) never switch on
-web. Screen reader through the accessibility tree, keyboard only.
-
-**Web-only, so not ranked below** (checked against the code and
-`docs/tooling-notes.md`):
-
-- **The confidence control's −5/+5 covering the number at zoom 2 and 1.5**
-  (`web-playtester`, Walt). `ConfidenceControl` puts the steppers below the
-  readout when `fontScale > 1.15`. Zoom keeps `fontScale` at 1, so they stay
-  inline. A device check is still owed (finding 15).
-- **Focus and keyboard (Kofi):**
-  - hidden tab screens in the Tab order, and focus left on the old screen;
-  - focus dropped to `body` after a sheet opens;
-  - Escape closes nothing, and Space does nothing on radios and checkboxes;
-  - the date field won't take typing, and the slider won't take focus;
-  - every heading is `h1`.
-- **"Zero live regions"** (Kofi). `announceForAccessibility` does nothing on
-  web. On iOS the app announces "Saved.", Resolve's recorded and changed
-  answers, and Categories' renames and additions (step 160).
-- **The framework's "Unmatched Route" page and its sitemap** listing
-  `dev/seed` (Dana). Web only. The dev routes redirect home in a release
-  build.
-- **Development-build only:** the 5–15 s cold-load spinner. A double-click on
-  a button also selects nearby text.
-- **The test setup, not the app:** Back from Today landed on the Warmup
-  (Priya), because that browser tab had just been through the Warmup. A
-  1,001-day user never has it in their history.
-- **Web stand-ins for native controls:**
-  - the time inputs overflowing their card at zoom 2;
-  - "Share as text" and Export giving no feedback;
-  - the white scrollbar strip in dark mode.
-- **Landscape:**
-  - the layout stretching across 956 wide;
-  - the Save bar covering the slider;
-  - the chart being taller than the screen;
-  - the recap preview at 7 px.
-
-  `app.json` locks the app to portrait. This also means step 160's
-  landscape card fix (finding 8 of the last round) covers a case the iPhone
-  can't reach, unless iPad or a portrait-unlock is ever added.
-
-| # | Persona | Start | Screen | Verdict | Score |
-|---|---|---|---|---|---|
-| — | `web-playtester` (functional) | Demo data plus long names, then a fresh install | 320, 375, 440 and 956 wide, zoom 1.5 and 2, both appearances | BROKEN at zoom 2 (the confidence control and the chart labels, both stand-in effects), no app-code console errors, the step 160 checks held | — |
-| 1 | Dana, 31, QA engineer | Fresh install | 320 × 568, 440 × 956, 956 × 440, light | "Annoyingly sturdy where it counts, but I still made duplicates, broke an emoji in half, undid a Can't tell by tapping a button and filled my phone with 45 categories I can't ever delete" | 6/10 |
-| 2 | Walt, 67, macular degeneration, largest text | Extreme record, plus 45 junk categories | 375 × 812, dark, zoom 2 and 1.5 | "Every one of my thousand answers is there and the sums add up, but at my size the chart turns to mush and the settings break 'Notifications' in half" | 5/10 (8 at normal size) |
-| 3 | Rosa, 24, social-media manager, jokey emoji categories | Demo data | 440 × 956, 320 × 568, 956 × 440, light | "My categories are finally my vibe, but I can't put them on my card, the card won't show my emoji, and on a small phone my Categories screen chops every name in half" | 6/10 |
-| 4 | Kofi, 45, blind, keyboard and screen reader | Run 3's data | 390 × 844, light, Reduce Motion | "Labels better than most I audit, but focus falls to the bottom of the page after every button and nothing tells me what happened" | 5/10 (mostly web-only) |
-| 5 | Priya, 45, product director, three years of data | Extreme record | 402 × 874, then 320 × 568 and 956 × 440, light | "Every number has its receipts, but after three years it can't tell me whether I've got better unless I pay, and two of its own lines contradict each other about where I'm weakest" | 6/10 |
-
-**What held up.**
-
-- **The record reconciled to the unit** across Today, Insights, History, the
-  filters, the range drill-down and the recaps:
-  - 1,002 answered = 973 scored + 27 Can't tell + 2 same-day;
-  - the chart columns and the category rows both sum to 973;
-  - the 80–100% filter shows 311 answered, 11 not scored, so 300.
-- **No verdict appeared without its counts.** Two opposite verdicts did
-  (finding 8).
-- **Every text limit is stated when it bites and holds.** Title 200, note
-  500, category name 24, each with "n of max, the most it takes".
-- **Input attacks held.** Spaces-only titles are blocked with a reason;
-  pasted line breaks fold; an 80-character word wraps; Hebrew, Arabic, CJK,
-  emoji-only and ZWJ names render everywhere. Duplicate category names are
-  blocked whatever the case or spacing. The last category can't be hidden,
-  and the app says why.
-- **Rapid input held.**
-  - Ordinary double taps and double Enter never doubled Save, Yes, Change
-    answer, Resolve all or category Add.
-  - 15 to 24 fast tab switches always ended on the right tab.
-  - A reload mid-sheet restores the sheet.
-  - Bad deep links get a page with a Close.
-- **Step 160 held in the functional pass:**
-  - category names keep to one line with an ellipsis;
-  - the practice row and badge pills wrap at zoom 2;
-  - Categories fits at 320;
-  - History's strip keeps its place on an empty filter;
-  - Log shows "N more";
-  - Pick a date's maximum works, and dates show their year;
-  - the last-category notes and Can't tell's label are in place.
-- **Copy held up with the harshest testers.** Same-day and early-answer
-  warnings come before the answer. Old answers explain why they're locked.
-  Badge rows read as sentences. The chart's text alternative was "the best
-  I've heard in a consumer app" (Kofi). Priya called Insights' range-to-History
-  drill-down the best moment of her session.
+**Held up:** the record reconciled to the unit everywhere (1,002 answered = 973 scored + 27 Can't tell + 2 same-day); no verdict without its counts, though two opposite verdicts did appear (finding 8); every text limit is stated and holds; odd input, other scripts and rapid taps held; same-day and early-answer warnings come before the answer.
 
 ## Ranked findings
 

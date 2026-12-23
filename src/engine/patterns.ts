@@ -25,17 +25,8 @@ import { coachLean, recordRead, type CoachLean } from './read';
 // classifyDirection lives in ./direction so the calibration core can label
 // each bucket with it; re-exported here for existing callers.
 export { classifyDirection } from './direction';
-// The Coach's luck gate (1.3.0, A2), for the context builder and validators.
-export {
-  DRIFT_LUCK_K,
-  driftBeyondLuck,
-  driftClearsLuck,
-  PATTERN_MIN_GAP,
-  PATTERN_MIN_N,
-  WEEKDAY_LUCK_K,
-  weekdayClearsLuck,
-} from './patternLuck';
-export type { CoachLean, CoachRead } from './read';
+// The Coach's luck gate (1.3.0, A2), as the app applies it.
+export { driftClearsLuck, weekdayClearsLuck } from './patternLuck';
 
 /** Predictions that count: yes/no outcomes only (skips/pending excluded). */
 function isYesNo(p: Prediction): boolean {
@@ -45,7 +36,6 @@ function isYesNo(p: Prediction): boolean {
 export interface DayOfWeekStat {
   day: number; // 0 = Sunday … 6 = Saturday, the device's local weekday of resolved_at
   resolved: number; // yes/no count on that weekday
-  hit_rate: number; // resolved_yes / resolved, 0–1
   score: number; // calibration score (0–100) for that weekday's predictions
 }
 
@@ -70,7 +60,6 @@ export function dayOfWeekAccuracy(
 
   const out: DayOfWeekStat[] = [];
   for (const [day, preds] of byDay) {
-    const yes = preds.filter((p) => p.status === 'resolved_yes').length;
     const { rating } = computeCalibrationPoints(
       preds.map((p) => ({
         confidence: p.confidence,
@@ -80,7 +69,6 @@ export function dayOfWeekAccuracy(
     out.push({
       day,
       resolved: preds.length,
-      hit_rate: yes / preds.length,
       score: rating,
     });
   }

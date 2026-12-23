@@ -1,190 +1,26 @@
 # Blind playtest, 2026-11-13 (fifth): appeal on step 178, a diversified cast
 
-Raw findings, 2026-11-13. The testers are AI agents playing people, so their scores, prices and
-"disappointed" answers show where groups part ways and which words land or sting; nobody's price
-or "disappointed" is a forecast. Where they differ, `CLAUDE.md`, `DESIGN_SYSTEM.md` and
-`UI_ROADMAP.md` win.
+Compacted 2026-12-23; the full text is in git at 7bb80c9. Findings below are verbatim and keep their numbers.
 
-Round 22, the sixth appeal round. Plan: [`round-plans.md`](round-plans.md#round-22). Build:
-`builder/step-178-owner-picks` at `cc1235d` (step 178, D62).
+Raw findings, not decisions. Round 22, the sixth appeal round, on step 178 (D62, `cc1235d`); plan: [`round-plans.md`](round-plans.md#round-22). AI agents playing people. Median 7 (mean 6.6); five keep, three unsure; one very disappointed.
 
-## Method
-
-- **Health check:** `web-playtester` passed every start state at 390 × 844: a fresh install
-  through the Warm-up, the "While you wait" row and the Warm-up result row on Today, the friend
-  fold, the five profiles, "Use another number" end to end, hiding the words, Plus. No console
-  errors from app code.
-- **The cast:** six drawn at random across every §10 axis with a step 178 feature each, two cast
-  to fill the appeal rules (L1 and L2, a family install, a bettor). All eight new to the cast. The
-  draws and their fixes are in the plan.
-- **Between runs:** the page closed, the database and localStorage cleared, the locale and time
-  zone set through CDP, a clock installed before seeding, the profile loaded, and from run 2 the
-  history replaced so a back press can't reach the seed page.
-- **Stand-ins:** Voice Control as names only (run 1); fatigue as slow reading (run 2); page zoom
-  1.25 (runs 3, 7); `prefers-contrast: more` (run 4); the accessibility tree and keyboard only
-  (run 6); a slow phone and data (run 8, CPU 4× and slow 3G, which the tester never felt: not
-  verified).
-- **Harness incidents:** run 1's back press reached `/dev/seed` (fixed for runs 2–8); in run 4
-  the page went blank mid-run and came back without the clock and time zone, so its streak read
-  1 instead of 6 after that (not ranked); the `return` profile already has an unlocked rating, so
-  Tharani met the perfect line, not the first look; the demo records don't fit runs 4 and 6
-  (an office worker's predictions on a 16- and a 17-year-old's phone).
-
-| # | Persona | Age | Tech | Region | Language | Arrival | Stage (profile) | Screen | Locale, zone |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | Shigeru, retired actuary, camera shop, Osaka | 68 | L3 | East Asia (modesty) | fluent second | a podcast | a daily habit (`habit`) | 390 × 844 light, Voice Control | en-JP, Tokyo, 21:30 |
-| 2 | Tharani, data-science student after burnout, Colombo | 31 | L5 | South Asia | careful third | an article | back after three weeks (`return`) | 440 × 956 light, fatigue | en-LK, Colombo, 23:50 |
-| 3 | Dawit, actuarial student, Dublin, Eritrean-born | 21 | L3 | UK and Ireland | careful third | his sister | one from unlocking (`threshold`) | 402 × 874 light, zoom 1.25 | en-IE, Dublin |
-| 4 | Nafisa, Class 10, Dhaka | 16 | L4 | South Asia | dyslexic | a podcast | first week (`first-week`) | 320 × 568 light, more contrast | en-BD, Dhaka, 19:40 |
-| 5 | Rêbaz, junior civil engineer, Erbil | 24 | L4 | Middle East | careful third | a friend's card | fresh | 440 × 956 dark | en-IQ, Baghdad, 23:40 |
-| 6 | Jaylen, high-school senior, blind, Sacramento | 17 | L3 | US | native | his debate coach | five months (`long-time`) | 390 × 844 dark, screen reader | en-US, Los Angeles |
-| 7 | Yolanda, fruit stall, Lima | 54 | L1 | Latin America | plain-language (Spanish) | her nephew | fresh | 375 × 812 light, zoom 1.25 | es-PE, Lima, 07:30 |
-| 8 | Wanjiru, two matatus, bets on football, Nairobi | 47 | L2 | Sub-Saharan Africa | fluent second | App Store search | fresh | 375 × 812 dark, slow phone | en-KE, Nairobi, 20:15 |
-
-## The persona table
-
-| # | Persona | Verdict | Score | Five-second | If it disappeared |
+| Run | Persona | Age, tech, arrival | Stage (profile) | Screen | Verdict (if it disappeared) |
 |---|---|---|---|---|---|
-| 1 | Shigeru | keep: "It counts honestly, it is modest about small samples, and it showed me my '90% I will walk' is really nearer 77%." | 7 | yes | somewhat |
-| 2 | Tharani | keep: "It didn't punish me for disappearing and it tells me the truth about my 90%s, but at midnight it talks too much and it ate my words once." | 7 | yes | somewhat |
-| 3 | Dawit | keep: "It's honest with me even on a lazy morning, and it wrote my Tigrinya without breaking." | 7 | yes | somewhat |
-| 4 | Nafisa | unsure: "'Words hidden, open it to see them' is basically an invitation for Rafi, so I'd only write boring things in it." | 6 | maybe | somewhat |
-| 5 | Rêbaz | keep: "I'll keep it until I beat Saman's 84." | 7 | yes | somewhat |
-| 6 | Jaylen | keep: "It tells me I'm cocky at the top end with actual receipts, and it doesn't talk down to me. Now make it say something when I tap Yes." | 7 | yes | **very** |
-| 7 | Yolanda | unsure: "El jueguito me gustó, saqué 10 de 10, pero todo está en inglés y lo de los dólares me asusta." | 6 | yes | somewhat |
-| 8 | Wanjiru | unsure: "It's not tips, it's a mirror for my 'sure'. I'll keep it until Saturday night." | 6 | maybe | not |
+| 1 | Shigeru, retired actuary, Osaka | 68, L3, podcast | `habit` | 390 light, Voice Control | keep, 7 (somewhat) |
+| 2 | Tharani, data-science student, Colombo, burnout | 31, L5, article | `return` | 440 light, fatigue | keep, 7 (somewhat): "it ate my words once" |
+| 3 | Dawit, actuarial student, Dublin (Eritrean-born) | 21, L3, sister | `threshold` | 402 light, zoom 1.25 | keep, 7 (somewhat) |
+| 4 | Nafisa, Class 10, Dhaka, dyslexic | 16, L4, podcast | `first-week` | 320 light, more contrast | unsure, 6 (somewhat): hidden words invite her brother |
+| 5 | Rêbaz, junior civil engineer, Erbil | 24, L4, friend's card | fresh | 440 dark | keep, 7 (somewhat) |
+| 6 | Jaylen, high-school senior, Sacramento, blind | 17, L3, debate coach | `long-time` | 390 dark, screen reader | keep, 7 (**very**) |
+| 7 | Yolanda, fruit stall, Lima | 54, L1, nephew | fresh | 375 light, zoom 1.25 | unsure, 6 (somewhat) |
+| 8 | Wanjiru, two matatus, bets on football, Nairobi | 47, L2, App Store | fresh | 375 dark, slow phone | unsure, 6 (not): "a mirror for my 'sure'", not tips |
 
-**Overall:** median 7 (mean 6.6). Five keep, three unsure, nobody leaves. One "very
-disappointed", the first in any appeal round (Jaylen, five months in: "five months of receipts").
-
-**Against round 21** (median 6.5, seven keep, all somewhat): with a record, four of four keep
-again; fresh installs fell back to one of three (round 21: three of four), and both L1–L2 runs are
-unsure.
-
-## Usability
-
-| Task kind | 1 Shigeru | 2 Tharani | 3 Dawit | 4 Nafisa | 5 Rêbaz | 6 Jaylen | 7 Yolanda | 8 Wanjiru |
-|---|---|---|---|---|---|---|---|---|
-| First look | done 6 | done 6 | done 6 | wrong turn 4 (a cousin's week) | wrong turn 4 (Saman's 84) | done 6 | done 5 | done 6 |
-| What it asks first, or what's due | done 6 | done 6 | done 7 | — | done 6 | — | done 5 | done 6 |
-| A prediction from their life | done 6 | — | done 5 (Tigrinya, own category) | done 5 (own category) | done 6 | — | done 6 | done 5 (own category) |
-| Recovery: another number | done 6 | **wrong turn 3** (typed words lost) | — | done 5 | — | — | — | done 5 |
-| Findability | done 5 (perfect line), 5 (hide) | done 4 (perfect line), 6 (note) | **wrong turn 4** (the badge) | **gave up 3** (hide own category) | done 5 (friend fold) | done 6 (perfect line, fine print), **3** (badge changes) | done 7 (Warm-up result again) | **3** (what it's good for) |
-| Show or tell | done 4 | done | done 5 | done 5 | done 5 | done 5 | done 5 | done 5 |
-| Keep or pay | 6 | 5 | 6 | 4 | 6 | 6 | 4 | 6 |
-
-**Gave up:** one (Nafisa, hiding her own category's name). **Under 5 on ease:**
-- **Hiding from someone with the phone:** Nafisa 3, Shigeru 5.
-- **What it's for, to a bettor:** Wanjiru 3.
-- **Badge changes:** Dawit 4 (on the unlocking answer), Jaylen 3 (a week's changes).
-- **Rewording, then another number:** Tharani 3.
-- **What now, after the first save:** Yolanda 4.
-- **The rest:** Saman's message (Rêbaz 4), a shared week (Nafisa 4), the perfect line (Tharani
-  4), the paywall (Nafisa 4, Yolanda 4), showing a grandson (Shigeru 4).
-
-**Expectation mismatches named by two or more runs:**
-- Edit "won't change the number" and then "can still use another number": read as a no and a
-  yes (Shigeru, Nafisa, Wanjiru); "a change on the day it was made isn't counted": counted as what
-  (Nafisa, Wanjiru).
-- Hide the words still shows the person's own category off the cards (Shigeru, Nafisa), and one
-  tap shows everything.
-- How scoring works is a wall where a short answer was wanted (Tharani, Dawit, Rêbaz, Yolanda,
-  Wanjiru).
-- ±5 taps to a high number (Shigeru, Dawit, Nafisa, Rêbaz).
-
-## Comprehension
-
-Twenty-three of 24 end answers right, one partly (Nafisa couldn't say what the trial turns into:
-the web build shows no trial).
-- **The perfect line**, all four who met it: Shigeru ("95, not 100, is the realistic best for my
-  sample; the part beyond those ~5 points of luck is real"), Tharani, Dawit ("at 20 answers it
-  can't tell me apart from perfect"), Jaylen ("about 8 of the 13 points I'm missing are on me").
-- **Another number:** Shigeru, Nafisa and Wanjiru each said the first was replaced and not
-  counted.
-- **The badge on a miss:** Dawit ("I earned it by being honest, not by running"); Tharani smiled
-  at it.
-- **First look:** Dawit, "the raw count… the rating sorts my answers into ranges".
-- **The friend's card:** Rêbaz decoded Saman's squares and his 84, but only after How scoring
-  works.
-
-## Appeal
-
-| # | 5-sec | Low (where) | High (where) | Ease | Appeal | Five words | Disappointed | Post | Pay |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 Shigeru | yes | −1 (perfect line beside "give or take 10"; the card) | +2 (practice) | 5.0 | 5.0 | Honest, Respectful, Trustworthy, Calm, Clever | somewhat | nothing online; the warm-up card to his grandson in person | ~¥1,000 a year |
-| 2 Tharani | yes | −2 (typed words lost) | +2 (a badge on a miss) | 4.25 | 5.0 | Honest, Respectful, Calm, Too technical, Useful | somewhat | privately to her friend | ~LKR 1,500 |
-| 3 Dawit | yes | 0 (the miss, fairly) | +2 (unlock, insights, his Tigrinya saved, the week recap) | 5.0 | 5.0 | Honest, Clever, Calm, Respectful, Useful | somewhat | to his sister on WhatsApp | €0–10 |
-| 4 Nafisa | maybe | −2 (one tap reveals) | +2 (practice) | 4.5 | 4.25 | Honest, Clever, Useful, Respectful, Cold | somewhat | the warm-up card to her best friend | 200–300 taka |
-| 5 Rêbaz | yes | 0 | +1 (quiz, first save, card) | 5.25 | 5.25 | Honest, Clever, Useful, Fun, Too technical | somewhat | the warm-up card to the group, as a reply | 5–10k IQD |
-| 6 Jaylen | yes | −1 (the Brier line) | +2 (first screen) | 4.75 | 5.25 | Honest, Clever, Useful, Respectful, Too technical | **very** | the card in the debate group chat | ~$15; parents would pay |
-| 7 Yolanda | yes | −2 (the paywall) | +2 (10 of 10; the card) | 4.25 | 5.0 | Fun, Kind, Clever, Honest, Too technical | somewhat | the warm-up card on Facebook | 0 (10 soles in Spanish) |
-| 8 Wanjiru | maybe | −1 (Insights; "luck") | +2 (the card) | 4.5 | 4.5 | Honest, Clever, Respectful, Calm, Too technical | not | the warm-up card to her brother and family | ~KSh 1,000 |
-
-Ease 4.7 and appeal 4.9 on average (round 21: 4.6 and 4.7). Boring–exciting is again the lowest
-pair, 3–5 (mean 3.9).
-
-**Split it.**
-- **Tech literacy.**
-  - L1–L2 (Yolanda, Wanjiru): both unsure (round 21: two of three kept for now).
-  - L3 (Shigeru, Dawit, Jaylen): all keep.
-  - L4 (Nafisa, Rêbaz): one each.
-  - L5 (Tharani): keep.
-- **Stage.**
-  - With a record (Shigeru, Tharani, Dawit, Jaylen): four of four keep, one very disappointed.
-  - First week (Nafisa): unsure.
-  - Fresh (Rêbaz, Yolanda, Wanjiru): one of three keeps (round 21: three of four).
-- **Age.** The teenagers split: Jaylen keeps (very disappointed), Nafisa is unsure (privacy at
-  home). The over-65 keeps.
-- **Arrival.** The friend's card (Rêbaz) keeps, to "beat" the friend; App Store search for a
-  "prediction app" (Wanjiru) found something else and is unsure.
-- **Culture.** The modest (Shigeru, Tharani) share privately or in person only: "'Forecaster in
-  health' is boasting, and it is my health."
-- **Money.** Nobody would pay today's price. Offers ran from nothing to about $15 a year (Jaylen,
-  whose parents would pay).
-
-**The mood curve.**
-- **Peaks:** the practice (Shigeru, Nafisa +2, Wanjiru +1); the Warm-up result and its card
-  (Yolanda, Wanjiru +2); a badge earned on a miss (Tharani +2); the unlock (Dawit +2).
-- **Dips in three or more runs:** How scoring works and Insights as walls of text (Tharani,
-  Rêbaz, Yolanda, Wanjiru); hiding that doesn't hide (Shigeru 0, Nafisa −2). The paywall dipped
-  only for the prepaid L1 (Yolanda −2).
-- **Smiles:** "A week is too short for a verdict" (Shigeru); "5 or 6 times in 10" (five runs);
-  the "⚽ Football" example and "It rains here tomorrow" (Rêbaz, Wanjiru, Yolanda); Tigrinya and
-  Sorani rendered whole (Dawit, Rêbaz); "Show the counts" read as a table (Jaylen).
-
-**The words.** Honest 8, Clever 7, Respectful 6, Too technical 5, Useful 5, Calm 4.
-
-## Step 178, judged by new eyes
-
-- **Worked:**
-  - **The perfect line:** all four who met it understood it, and nobody read it as a second score.
-    Dawit: "it didn't oversell me." Jaylen found it on the first try.
-  - **"Use another number":** found by everyone who needed it, 5–6 on ease, the first one gone.
-  - **The Warm-up result on Today:** Yolanda, interrupted on it, found it again in one tap (7).
-  - **The first look:** Dawit read it as counts, not a rating.
-  - **Notes after an answer:** Tharani and Dawit both added one (6).
-  - **Badge news on the recap:** the only place Jaylen learned "New this week: Sharp in health".
-  - **"New badge:" on a miss:** "it really does reward honesty" (Tharani).
-  - **The new starter ideas and the "⚽ Football" placeholder:** smiles in three runs.
-- **Half worked:**
-  - **Hide the words:** hides the cards, but not the person's own category elsewhere, and a tap
-    shows all (finding 1).
-  - **The friend fold:** found, but it explains the squares, not the score (finding 9).
-  - **The fine print:** found by Jaylen; "Hide the fine print" is a second name (finding 12).
-  - **The badge line:** its sentence runs into the tagline with no full stop (finding 13).
-- **Not met:** a late rewording counted (no open prediction due tomorrow in the profiles); the
-  habit tip on a repeat; the trial button (the web build shows no trial).
-
-## What held up
-
-- **The core loop for people with a record:** four of four keep, and comprehension is near
-  perfect; "Answered 22 times before: happened 17 of 22" moved Shigeru's number, as it did in
-  earlier rounds.
-- **Interruptions:** every reload or pause kept the person's place and work (the Log draft, the
-  run's answers, the Warm-up result).
-- **Other scripts:** Tigrinya (Ge'ez), Sorani (right to left) and Spanish dates rendered whole.
-- **Honesty lands:** "Honest" from all eight, "a 60% call that doesn't happen isn't a mistake"
-  quoted in three runs.
+- **Ease under 5:** hiding from someone with the phone (Nafisa gave up, 3), what it's for to a bettor (3), badge changes (3–4), rewording then another number (3). Comprehension 23 of 24.
+- **Splits.** With a record four of four keep; fresh one of three; both L1–L2 unsure. The modest share privately only. Nobody pays today's price.
+- **Dips:** How scoring works and Insights as walls of text (4); hiding that doesn't hide (2). **Peaks:** practice, the Warm-up result and card, a badge earned on a miss, the unlock. Boring–exciting the lowest pair.
+- **Words:** Honest 8, Clever 7, Respectful 6, Too technical 5, Useful 5.
+- **Step 178.** Worked: the perfect line (nobody read a second score), "Use another number", the Warm-up result on Today, the first look, notes after an answer, badge news on the recap, "New badge:" on a miss. Half: Hide the words (finding 1), the friend fold explaining squares but not the score (finding 9), the fine print's two names (finding 12), the badge line's missing full stop (finding 13).
+- **Held up:** "Answered 22 times before: happened 17 of 22" moved Shigeru's number; interruptions; Tigrinya, Sorani and Spanish dates.
 
 ## Ranked findings
 
@@ -295,21 +131,3 @@ pair, 3–5 (mean 3.9).
     - "chance 82–92%" in the counts table, and "Each dot is 2 predictions" for a screen reader
       (run 6).
     - The Warm-up called a 9 of 10 luck, which stung (run 8; D36's rule, worded by D61).
-
-### Web-only, so not ranked
-
-"Share as text" and the share sheet (runs 3, 4, 5, 6, 7, 8); no announcement after Yes or No and
-focus not moving into sheets (run 6; `announceForAccessibility` and focus are native, profile
-§18); the chart read as an unnamed image with doubled n= labels (run 6; the component carries a
-label); the month-first date box (runs 2, 3, 4); USD with no trial on the paywall (runs 4, 7, 8;
-the web build has test plans and no eligibility check); the due-day reminder line on a
-prediction's details is hidden on web, which is where Yolanda looked for "how will I be asked"
-(run 7); nested switches in the tree (run 6); the development-only test-data row in You (runs 5, 8;
-`__DEV__`).
-
-### Not verified (iPhone only)
-
-VoiceOver announcements after an answer, a badge change and a share; focus into sheets; Voice
-Control's name matching; Dynamic Type at the largest sizes (runs used page zoom); the trial
-button, eligibility and local prices; notifications at 19:00; a slow phone (the throttle didn't
-take).

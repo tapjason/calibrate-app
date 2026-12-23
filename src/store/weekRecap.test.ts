@@ -17,7 +17,6 @@ import {
   announcedWeekRecap,
   digestWeeksAhead,
   nextDigestRecap,
-  weekTallyFor,
   type DigestSettings,
 } from './weekRecap';
 
@@ -121,7 +120,6 @@ describe('the scheduler’s reads', () => {
     const recap = nextDigestRecap(answers, wednesday);
     expect(recap).toEqual({ ...WEEK_DEC_13, scored: 1, happened: 1, expected: 0.75 });
     expect(digestWeeksAhead(4, wednesday)[0]).toEqual(WEEK_DEC_13);
-    expect(weekTallyFor(answers, WEEK_DEC_13)).toEqual({ scored: 1, happened: 1, expected: 0.75 });
 
     // When the moment passes, the row reads the same window and counts.
     const sundayEvening = new Date('2026-12-13T18:00:00.000Z');

@@ -253,24 +253,6 @@ describe('warmupStore', () => {
     expect(useWarmupStore.getState().index).toBe(0);
   });
 
-  it('restart clears progress but keeps the stored record', async () => {
-    await useWarmupStore.getState().answer(0, 80);
-    await useWarmupStore.getState().answer(1, 80);
-
-    useWarmupStore.getState().restart();
-
-    expect(useWarmupStore.getState().index).toBe(0);
-    expect(useWarmupStore.getState().result).toBeNull();
-    expect(await getWarmupRecord()).not.toBeNull();
-  });
-
-  it('restart drops the answers kept so far', async () => {
-    await useWarmupStore.getState().answer(0, 80);
-    useWarmupStore.getState().restart();
-    await new Promise((r) => setTimeout(r, 0));
-    expect(await getWarmupProgress()).toBeNull();
-  });
-
   it('retake wipes the stored record and resets', async () => {
     await useWarmupStore.getState().answer(0, 80);
     await useWarmupStore.getState().answer(1, 80);

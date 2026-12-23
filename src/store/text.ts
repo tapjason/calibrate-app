@@ -3,4 +3,4 @@
 // components reach the engine's helpers without importing the engine
 // (src/components/layering.test.ts) or a store they don't otherwise need.
 
-export { fitEdit, fitGraphemes, graphemeLength, unitBackstop } from '@/engine/graphemes';
+export { fitEdit, graphemeLength, unitBackstop } from '@/engine/graphemes';

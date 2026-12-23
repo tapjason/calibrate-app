@@ -632,7 +632,7 @@ export function wrappedBadgeChanges(
  * Re-exported so Layer 6 never imports the engine directly. The decision is
  * produced here by `coverageNudgeNow()`; the type travels with it.
  */
-export type { CoverageGap, CoverageNudgeDecision, WrappedSpan, WrappedSummary };
+export type { CoverageNudgeDecision, WrappedSpan };
 
 /**
  * "Since last week" (roadmap D37): the rating now against a week ago, from

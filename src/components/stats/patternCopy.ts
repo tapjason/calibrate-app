@@ -27,9 +27,9 @@ export function furthestOffLine(
   miss: CategoryMiss,
   /** The name the line leads with; its title. */
   name: string = categoryTitle(miss.category),
-  /** The name inside the sentence, as a sentence has it ("finance"). */
-  word: string = categoryLabel(miss.category),
 ): string {
+  // The name inside the sentence, as a sentence has it ("finance").
+  const word = categoryLabel(miss.category);
   const lead = `Furthest off: ${name}.`;
   switch (miss.kind) {
     case 'range': {

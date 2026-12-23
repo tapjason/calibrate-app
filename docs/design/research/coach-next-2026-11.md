@@ -1,11 +1,10 @@
-# Coach context, Coach cards and the start survey: design pass for the releases after 1.1.3
+# Coach context, Coach cards and a Coach focus: design pass (2026-11-29)
 
-> **Status: proposed, not decided** (design-analyst on Fable at high effort, 2026-11-29, for the owner's notes #49, #50, #52).
-> D81–D83 below are proposals; none is in UI_ROADMAP §2 until the owner decides. Its simulation figures are the analyst's own
-> scratch re-implementation, not the engine's code: reproduce them before deciding D81 (a).
+Compacted 2026-12-23; the full text is in git at 7bb80c9.
 
-
-Read-only; no files written. Nothing here belongs in 1.1.3. I saw #45 (new screenshots as a gate on 1.1.3, then the campaign) already recorded in `C:\Users\13233\Documents\Projects\calibrate-app\docs\design\OWNER_NOTES.md` (row 45, release plan step 2, change log 2026-11-29). The six-frame set has no Coach frame, so nothing below disturbs it; the optional frame 7 (Coach panel) would go stale once the cards change.
+> **Status:** for owner notes #49, #50, #52. D81 (a), the luck gate, was built in 1.3.0 as D93, with the simulation redone on the
+> engine's code (`design-1.3.0-leans-coach-2026-12.md`, A2). **D81 (b), D82 and D83 are still proposals**, not in UI_ROADMAP §2
+> until the owner decides. Costs are estimates.
 
 ## The short version
 
@@ -19,15 +18,7 @@ Three things I found that the brief didn't ask about:
 - **The free sample card promises what the real Coach can't say.** `coachSample` in `src/components/stats/patternCopy.ts` writes "Your 60–80% calls came true less often than you said: 12 of 21." The real context has no ranges and no happened counts, and both validators drop a count beside "came true".
 - **The 1.1.3 suggestion names a number the slider can't give.** "Try a number closer to 48%" uses the whole-percent rate; Log moves in steps of 5, and Insights says "About 45% would have matched." (`matchedPercent`).
 
----
-
 ## Q1. What more of the person's numbers should the Coach get?
-
-```
-Question: Give the Coach more of the person's own computed numbers so its cards read as personal
-(owner notes #38, #49), without any typed words (D73). Evidence named: the owner's reading of the
-demo account's cards; no playtest or live data, and the 1.1.3 live call hasn't been judged yet.
-```
 
 ### Candidates, ranked
 
@@ -44,19 +35,6 @@ demo account's cards; no playtest or live data, and the 1.1.3 live call hasn't b
 | 9 | Repeat-prediction outcomes (D32) | Counts are honest, but the card is about one prediction the Coach can't name, derived from the title. Strains "Coach reads your numbers, not your predictions." Log already shows it free at the moment the evidence says it works. | Medium. | **Closer to identifying an item than anything today.** | Don't build |
 | 10 | Streak or pace | Not calibration. The streak can be hidden (D59); a Coach card would break that switch, and invites cheer or guilt. | Low. | Usage behaviour, not a statistic. | Don't build |
 
-### What each would let a card say
-
-1. "When you say 80–100%, it happens about 6 times in 10: 13 of your 21." Suggestion: "Next time something feels that sure, try a number closer to 60%."
-2. "You said about 85% on your finance calls, and 9 of 21 happened."
-3. Same card as 2, but it is first because Insights' own line is "Furthest off: finance", and the suggestion reads "closer to 45%".
-4. Fewer cards, not new ones: "Your work score improved 6 points" stops appearing unless the change is beyond luck.
-5. "In finance it's the calls you're surest about: at 80–100%, 6 of 20 happened."
-6. "Your calls due the next day hold up. The ones due a month out came true 11 times in 24, against about 75% said."
-7. "About the same as last week." (already on Insights).
-8. "Your numbers tell apart what happens from what doesn't." (needs R10 changed).
-9. "One prediction you've logged 12 times happened 5 times." (reads as watching).
-10. "You've answered on 6 days this week." (cheerleading).
-
 ### How to add them without another seven review rounds
 
 `supabase/functions/coach/contract.ts` is 2,092 lines and `src/ai/coachValidate.ts` 1,776, in lockstep; rounds 5 to 7 were all about attributing free-text numbers. Two ways to add fact kinds:
@@ -66,27 +44,11 @@ demo account's cards; no playtest or live data, and the 1.1.3 live call hasn't b
 
 Compatibility either way: new data goes in new optional fields, never new pattern kinds (an old server answers 400 to an unknown kind; it silently ignores unknown fields). Deploy the function first. Older builds send the old context, so the model never sees the new facts for them.
 
-| Option | What changes | Record (R ids) | Persona served / risked | iOS fit | Cost (estimate) | Downside | Your call? |
-|---|---|---|---|---|---|---|---|
-| Keep as is | Nothing; judge the 1.1.3 prompt on the live call | R12 risk stays (drift, weekday) | Risks Priya, Katrin, Victoria (want where they're off, with counts) | n/a | 0 | The ceiling the owner already hit | — |
-| **Gate first, then 1–3** | Server gate now; ranges, counts, lead, matched number in a later build | R2, R4, R11, R12 hold and R12 improves | Serves Priya, Katrin, Destiny ("7 in 10"); Tomás and Wen get fewer overclaims | HIG Generative AI: "showing them what's shared" needs the disclosure updated | L, Opus at xhigh, owner-called review with `record-auditor` | Policy text must change first | Yes |
-| Everything (1–6) | Adds category ranges and horizon | R4 under strain from many cells | Serves Katrin; risks Noor (more verdicts) | Same | XL | More false leans turned into advice | No, not yet |
-
 **Recommendation.** Gate the drift and weekday on the server first; it needs only the owner's deploy. Then build 1, 2 and 3 together as "context v2", after the privacy policy's §3 is rewritten, because its enumerated list stops being true the moment a range is sent. I'd change this if the live call on 1.1.3 shows the cards already read as personal (then stop at the gate), or if a builder's estimate shows evidence-by-reference costs more than free text.
-
-**Proposed decision row**
 
 | D81 | What the Coach is given | (a) A drift is cited only beyond its give-or-take, and the weakest weekday only when it is beyond what the worst of seven would be by luck, or not at all; server validator first. Re-opens the 2026-11-19 floor of 20. (b) The context gains the chart's overall ranges with their counts (each from 20 answers), each category's happened count, `lead` (Insights' furthest-off, built-ins only) and `would_have_matched` in steps of 5. Not adopted: Brier (R10), repeat outcomes, streak. Later: category ranges, time horizon. | Changes what leaves the phone, so the privacy policy §3, `APP_PRIVACY.md` and the Coach's disclosure change first; (a) removes cards people see today. |
 
----
-
 ## Q2. How should Coach cards look?
-
-```
-Question: Make Coach insights cleaner, card-based and able to stand out from the minimalist app,
-with Airbnb's cards as the reference (owner note #50). Evidence named: the owner's taste on the
-demo account; no playtest finding against today's §7.13 card.
-```
 
 Today's card (`src/components/stats/CoachPanel.tsx`): white surface, hairline, 16 pt radius; category in small grey, the evidence figure in `title2` with its label, the message, the suggestion in grey. What transfers from Airbnb is the grammar, not the photos: a picture on top, one bold line, quiet lines under it, one small badge, soft depth instead of a border.
 
@@ -101,19 +63,9 @@ Today's card (`src/components/stats/CoachPanel.tsx`): white surface, hairline, 1
 
 **Where "standing out" belongs: the share card and the You profile card, not the Coach card.** The share card is free, leaves the app, is the growth engine, and already keeps its own fixed palette (§2.5), so it can be expressive without touching D33. The Coach card is seen by Plus, signed-in, opted-in people only; a loud paid card beside quiet free numbers reads as an ad. For 1.2.0's You page, the profile summary can be the identity card itself, drawn in its Midnight palette, with the one Share button under it. Check it in dark: Midnight on the dark canvas is about 1.1:1 and needs its hairline.
 
-**Proposed decision row**
-
 | D82 | How a Coach card looks | Direction A: an app-drawn mark of said against happened as the card's top, an app-written headline in counts, the message, "Next time" as its own row; the lead card full, the rest compact; lean colours on `surface` only, each with its word; the AI chip and the "It can be wrong." line stay. The sample card in the Plus teaser uses the same component, still labelled a sample. The share card and the You profile card carry the expressive treatment in their own palettes. Not adopted: an ink-filled card, a hue for AI. | The owner reviews a mock first (#50); it replaces §7.13's layout; the sample card's look is store-adjacent. |
 
----
-
 ## Q3. The start survey and Coach focus
-
-```
-Question: A brief survey at the start ("how well do you know yourself", "areas to improve"), with
-the Coach guiding by that focus (owner note #52, "an additional feature"). No problem or evidence
-is named: it is an idea, not a response to a finding.
-```
 
 **What the evidence says.**
 
@@ -136,28 +88,7 @@ The Warm-up already is the self-assessment: it shows said against right on ten q
 
 **Recommendation.** The focus as a setting, shipped only together with context v2, because a setting with no effect is a broken promise. Smallest version worth shipping: the row, the key, one prompt line. I'd drop it if `coach_requested` shows few Plus users ask the Coach at all, if the policy check says the key reopens D73's question, or if the live call shows 1.1.3 already leads with what he cares about. I'd reconsider a Day-0 ask only if live data shows Warm-up finishers not logging a first prediction; then it is a logging aid, not a survey.
 
-**Proposed decision row**
-
 | D83 | A Coach focus, not a start survey | No survey before or after the Warm-up. One optional "Focus" row on the Plus page (None to start) and the same choice when Coach is first turned on; kept on the phone only; a built-in category's id goes to the Coach as `focus`, an added category's never. The Coach leads with it when it has something past its thresholds and otherwise says what it still needs. The self-assessment compared with the record is parked in `FUTURE_UI.md`. | A new thing sent to the Coach (policy text, D73's closed question); it is the first self-declared item in the context. |
-
----
-
-## Order against the planned releases
-
-| When | What | Needs |
-|---|---|---|
-| 1.1.3 | Nothing from here. The live call on the demo account judges the prompt pass. | His call, then the screenshots (#45) |
-| After that, server only | D81 (a): gate the drift and weekday | His deploy of `coach` |
-| 1.2.0, the You page | D82: card direction A on today's context, with app-drawn counts; the profile card as the share card; the sample card on the same component | His review of the mock |
-| With or after 1.3.0 | D81 (b) context v2, and D83's focus in the same build. After 1.3.0's chart axes ("What you said", "What happened"), so range cards use the chart's new words. | Policy text first; an owner-called review |
-| Later, on evidence | Category ranges, time horizon, the parked self-assessment | Live Coach usage |
-
-## API questions (for platform-api-checker)
-
-- Does the Chat Completions call to `gpt-4o-mini` support strict structured outputs (`response_format: json_schema`) so a `fact` reference can be an enum, and is the model still off OpenAI's deprecation list today?
-- Do Supabase Edge Function body and time limits leave room if the context and prompt grow (the function caps the body at 8,000 bytes and the call at 10 s; the prompt is already 7,615 characters)?
-- Does RN 0.83's native `boxShadow` render the `e1` level on iOS in dark, or does depth there need a surface step instead?
-- Does an inline `react-native-svg` mark inside a card behave under Fabric at the largest Dynamic Type sizes?
 
 ## Policy questions (for policy-auditor)
 
@@ -182,26 +113,3 @@ The Warm-up already is the self-assessment: it shows said against right on ten q
 - https://www.cyclingweekly.com/news/strava-says-its-new-ai-feature-is-not-a-novelty-but-i-think-its-pointless — AI summaries of personal numbers criticised as generic (secondary, opinion).
 - https://www.wareable.com/news/oura-advisor-puts-ai-coaching-on-hand — Oura's "60 percent use it multiple times a week" (secondary, the vendor's own claim).
 - https://designcompass.org/en/2023/11/09/airbnb-2023-winter-update — Airbnb's card and badge treatment (secondary).
-
-Repo files this rests on: `C:\Users\13233\Documents\Projects\calibrate-app\COACH_AGENT.md`, `C:\Users\13233\Documents\Projects\calibrate-app\src\ai\coachContext.ts`, `C:\Users\13233\Documents\Projects\calibrate-app\supabase\functions\coach\contract.ts`, `C:\Users\13233\Documents\Projects\calibrate-app\src\engine\patterns.ts`, `C:\Users\13233\Documents\Projects\calibrate-app\src\engine\trends.ts`, `C:\Users\13233\Documents\Projects\calibrate-app\src\components\stats\CoachPanel.tsx`, `C:\Users\13233\Documents\Projects\calibrate-app\src\components\stats\patternCopy.ts`, `C:\Users\13233\Documents\Projects\calibrate-app\docs\design\DESIGN_SYSTEM.md`, `C:\Users\13233\Documents\Projects\calibrate-app\docs\PRIVACY_POLICY.md`, `C:\Users\13233\Documents\Projects\calibrate-app\docs\design\YOU_REDESIGN.md`.
-
-## Needs you
-
-- [ ] **Gate the drift and weekday (D81 a)?** It removes cards the Coach shows today and re-opens the 2026-11-19 floor. By: before the campaign sends new Plus users to the Coach.
-- [ ] **Approve context v2's contents (D81 b)**, knowing the privacy policy §3 must be rewritten first. By: before 1.3.0 is scoped.
-- [ ] **Card direction (D82):** A on a mock, and whether the You profile card becomes the share card. By: with the 1.2.0 You mock he's already reviewing.
-- [ ] **The survey (D83):** accept "a focus setting, no start survey", or ask for the Day-0 version against this advice. By: before context v2 is built, since the key rides with it.
-- [ ] **Brier in the Coach:** only if he wants R10 changed; I recommend not.
-- [ ] **His live call on the 1.1.3 Coach** decides how much of Q1 is still needed. By: now; everything else waits on it.
-
-## Not verified
-
-- Every cost and size above is an estimate; no builder has scoped any of it.
-- The simulation figures come from my own scratch re-implementation (perfect calibration, uniform 55–95% mix, 5,000 to 20,000 runs), not from the engine's code or tests. `record-auditor` should reproduce them with `computeCalibrationPoints` before D81 (a) is decided.
-- I didn't read the validators end to end. Whether "furthest off" or "biggest gap" wording is already checked against Insights' line is unknown.
-- I didn't check whether `furthestOffCategory` on Insights is fed scored answers only at every call site; `statsStore.ts` line 377 passes `resolved`, whose filtering I didn't trace.
-- Evidence-by-reference being cheaper than free-text validation is my judgment.
-- The Zell and Krizan and Wilding figures were read from search summaries and abstracts, not the papers. The bias-blind-spot and temporal-distance literature I had in mind wasn't checked and isn't relied on.
-- No Airbnb design specification was read; the card grammar is from secondary write-ups.
-- How any card looks on the iPhone: depth in dark, the mark at the largest Dynamic Type, VoiceOver reading the picture as one element, and whether three taller cards make Insights too long. Only a development build or the simulator shows these.
-- No persona was played; the persona columns are reasoning from `docs/app-profile.md` §10.

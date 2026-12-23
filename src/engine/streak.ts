@@ -51,7 +51,7 @@ import {
 
 import { localDayNumber, localMidnight, localParts } from './localTime';
 
-export { REST_DAY_EVERY, REST_DAYS_MAX, STREAK_CHECKPOINTS, STREAK_DAY_MIN };
+export { REST_DAY_EVERY, REST_DAYS_MAX, STREAK_DAY_MIN };
 
 const YEAR = 365;
 const LAST_LISTED = STREAK_CHECKPOINTS[STREAK_CHECKPOINTS.length - 1];

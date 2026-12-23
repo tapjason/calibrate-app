@@ -1,67 +1,8 @@
 # Design pass: 1.3.0 items B1 ("So far" on Today) and B2 (the weekly recap is announced)
 
-design-analyst, 2026-12-10, branch builder/1.2.1, read-only. Nothing here is decided. Every figure I reasoned
-to is marked **estimate**; nothing was run on a phone or a simulator. Next free decision number: D90.
+Compacted 2026-12-23; the full text is in git at 7bb80c9.
 
-Contents: 1. What exists today (code facts) · 2. B1 · 3. B2 · 4. Sources · 5. Needs you · 6. Not verified
-
----
-
-## 1. What exists today (read from the code)
-
-### Today between the first answer and 20 scored answers
-
-`app/(tabs)/index.tsx` renders, in order: `WelcomeBackCard` (after 14 idle days) · the hero · `ReminderPrompt`
-· "Ready to answer" (+ Answer all N) · the daily rows (`StreakLine`, `PracticeCard`, `BackupNudge`) · "Next 7
-days" · "Later". With nothing ready the daily rows come after the open lists (D48).
-
-While `userStat.rating_is_provisional`, the hero is `UnlockProgress`
-(`src/components/stats/UnlockProgress.tsx`), one `accessible` element with role `progressbar`:
-
-| Scored answers | What prints | Source |
-|---|---|---|
-| 0, something open | "Calibrating" · above the bar, `headline`: "Your first answer lands tomorrow evening. 20 scored answers unlock your score." · the 20-segment bar · nothing under | `firstAnswerLead` (`dueGroups.ts`), D30, D76 |
-| 0, nothing open (or only same-day / Can't tell answered) | "Calibrating" · bar · "20 more scored answers unlock your score." | `UnlockProgress` |
-| 1 to 9 | "Calibrating" · bar · "16 more scored answers unlock your score. The next one comes due in 3 days." ("One is ready to answer now." / nothing if nothing is open) · the pace line only if the unlock is within 21 days | `nextDueLine`, `todayEstimateLine` (D53, D63 b) |
-| 10 to 19 | the same, plus "First look: you said about 75%, and 6 of your 12 scored predictions happened. Too early to rate." | `firstLookLine` (`beforeScoreCopy.ts`, D62 c) |
-| 20 | the rated hero (identity line, bar, number, one-line read); Resolve's milestone card said "Your calibration score is unlocked" / "20 scored answers in. Here’s your rating. It’s rough for now and settles as you answer more." | `MilestoneCard.tsx` |
-
-Facts that matter for the design:
-- The counts are already scored-only: `userStat.total_resolved` and `statsStore.overallCounts` are computed over
-  `scoredOnly(answered)` (`statsStore.ts` lines 317, 379), so same-day answers and Can't tell are out (R5).
-- The block is not tappable on Today. The rated hero is (it opens How scoring works).
-- So from answer 1 to answer 9 the only words of the person's own on Today are a countdown and a due date.
-
-### What Insights' fold holds (D85)
-
-`CalibrationView.tsx`: while calibrating, the same `UnlockProgress` (with `firstLook`, the pace line always),
-"What does this mean?", then "Your chart and badges show up here once your score unlocks." and, once there is
-one scored answer (`canPeek`), the toggle "See what’s here so far" / "Hide what’s here so far". Open, it shows
-the chart (grey dots under 10 in a range, D58) and the category rows with D53's plain counts ("You said about
-85%, and 7 of 9 scored predictions happened. Too early to read."). `showEarly` is local state, reset when
-another tab is chosen (`focused` false), not when a sheet covers Insights.
-
-### The digest, the recap and the tap
-
-- **Digest** (`src/notifications/digest.ts`, `copy.ts`): ONE repeating request, identifier
-  `calibrate-weekly-digest`, trigger `WEEKLY` (weekday, hour, minute from `digestDay` / `digestTime`), title
-  "Your week ahead", body `digestBody(pendingCount)` ("3 predictions are open." / "1 prediction is open." / "No
-  open predictions. What do you think will happen this week?"), `data: { kind: 'digest' }`, category
-  `calibrate-weekly-digest` with placeholder "Weekly check-in", `interruptionLevel: 'passive'`. It is set again
-  only when the open count, the switches, or the day or time change. Because it repeats, whatever body it
-  holds fires every week until the app next runs.
-- **Tap** (`scheduler.ts` `pathFor`): a reminder opens `/resolve/<id>`, `kind: 'practice'` opens `/practice`,
-  anything else (the digest) returns null: the app opens where it was. Cold starts go through
-  `routeFromLaunchNotification`; responses are de-duplicated on `request.identifier`
-  (`routedResponseIdentifiers`).
-- **Recap window** (`src/engine/wrapped.ts`): `weekWindow(now)` = [now − 7 × 24 h, now], rolling.
-  `statsStore.wrappedSummary` passes `scoredOnly(resolved)`; `inWindow` filters Yes/No by `resolved_at`.
-  `wrappedBadgeChanges` uses the same start. `WrappedPanel` builds it on render with `new Date()`.
-- **Share sheet** (`app/share/index.tsx`) already accepts `/share?tab=week`; nothing passes it since 1.2.0.
-- You → Notifications says under the Weekly digest switch (`youCopy.ts` `DIGEST_LINE`): "How many are open,
-  never their words, once a week." That sentence becomes untrue if the digest says more.
-
----
+Written 2026-12-10, built in 1.3.0 (D91, D92). Where `design-1.3.0-audit-rulings-2026-12.md` differs, it wins (B1: "You expected about N" from 5, no bare hit count; B2: the strict, fixed week). Section numbers are the original's.
 
 ## 2. B1. Something of yours on Today before the score exists
 
@@ -119,86 +60,6 @@ reads as a hit rate, the alternative from 5 is the recap's form with Log's own c
 happened. You expected about 5. Early days." I do not recommend it for 1 to 4 (a comparison from a handful,
 D18).
 
-### Text sketches of Today, Option A (375 wide, default text)
-
-State 0 (unchanged)
-```
-Today                                  ( + )
-Calibrating
-Your first answer lands tomorrow evening.
-20 scored answers unlock your score.
-[┄░░░░░░░░░░░░░░░░░░░]
-( Want a nudge at 7 PM on the day it's due? )
-Next 7 days                                1
-  Finish the report by Friday          70%
-( streak row )
-( While you wait: today's trivia )
-```
-1 scored
-```
-Calibrating
-So far: 1 scored. It happened.             ›
-[▮┄┄░░░░░░░░░░░░░░░░░]
-19 more scored answers unlock your score.
-A first look comes at 10.
-```
-2 to 9 scored, one ready
-```
-Calibrating
-So far: 4 scored, 3 happened.              ›
-[▮▮▮▮┄┄░░░░░░░░░░░░░░]
-16 more scored answers unlock your score.
-A first look comes at 10.
-Ready to answer                            1
-  Gym three times this week            60%
-( streak row )  ( trivia row )
-Next 7 days                                1
-```
-10 to 19 scored
-```
-Calibrating
-First look: you said about 75%, and 6 of
-your 12 scored predictions happened. Too
-early to rate.                             ›
-[▮▮▮▮▮▮▮▮▮▮▮▮┄┄░░░░░░]
-8 more scored answers unlock your score.
-The next one comes due in 3 days.
-At your recent pace, about 9 days (around Dec 22).
-```
-The unlocking answer: Resolve's card as today; Today comes back as the rated hero.
-
-A quiet day (nothing due, nothing answered lately, 4 scored)
-```
-Calibrating
-So far: 4 scored, 3 happened.              ›
-[▮▮▮▮┄░░░░░░░░░░░░░░░]
-16 more scored answers unlock your score.
-A first look comes at 10.
-Next 7 days                                1
-  Dentist under an hour         due in 3 days
-( streak: One prediction today makes it 5 )
-( Today's trivia )
-```
-Said plainly: on a quiet day Option A shows the same line as yesterday. It makes what the person has visible
-every day; it does not make something new every day. What is new on such a day is still trivia (not theirs)
-and, on the digest day, B2's "Your week" row. A line that changes daily is Option B, with the record risk
-above; I would look at it again only if day-7 numbers show the quiet day still empties out.
-
-### Text sketch of Today, Option B (the hero unchanged, a row among the daily rows)
-
-```
-Calibrating
-[▮▮▮▮┄░░░░░░░░░░░░░░░]
-16 more scored answers unlock your score. The next one comes due in 3 days.
-Next 7 days                                1
-( streak row )
-So far                                     ›
-At 60–80%, 3 of your 4 calls happened. Too early to read.
-( Today's trivia )
-```
-By state: 0, no row; 1, "1 scored. It happened."; 2 to 4, the overall count only; 5 to 19, one fact a day in
-turn (overall, the busiest range, the busiest category), each with "Too early to read."; from the unlock, gone.
-
 ### The tap (Option A)
 
 - The own line is a row with a trailing `chevron.right` from the first scored answer (the same condition as
@@ -219,36 +80,6 @@ already carries the person's own week-one counts ("4 predictions scored. 3 happe
 free and shareable; B2 is what brings people to it. A third week-one surface is D6 / A11's scope call, and C2
 (a counted link on the shares that exist) is worth more first.
 
-### VoiceOver, 320 wide, the largest text
-
-- **Spoken.** Today the block is one stop. With the row it must become three, or the row is unreachable (an
-  `accessible` parent swallows its children on iOS, and the web test will not show it): header "Calibrating";
-  button "So far: 4 scored, 3 happened." with the hint "Shows your chart and categories so far"; progress bar
-  "16 more scored answers unlock your score, 2 on the way. A first look comes at 10." with the same
-  `accessibilityValue` (0 to 20). On Insights and You, where no row is passed, the block stays one stop.
-- **320 wide.** "So far: 4 scored, 3 happened." in `headline` is about 250 pt (**estimate**) against 266 pt
-  beside a chevron column: one line, just. Hold "4 scored" and "3 happened" together with no-break spaces
-  (§7.9, "what reads as one never splits") and align the chevron to the first line, not the block's centre
-  (profile §18's trap). Set the long First look in `subhead` ink, not `headline`, or it runs to four lines.
-- **Largest text.** Apple's table puts Headline and Body at 53 pt at AX5 (the brief's "5.3 times" is probably
-  this 53 pt; I found no 5.3 in the repo). At 375 the own line wraps to 3 or 4 lines (**estimate** 190 to 250
-  pt more than today), all by word. The one hazard is "happened." at 53 pt semibold, about 270 pt
-  (**estimate**): at 320 beside a chevron column it is wider than the line and would break inside the word,
-  the "Calibratin / g" bug of note #43. Put the chevron inline after the text, or stack above 1.6 times, and
-  check on the large-text stand-in. Apple: "keep primary elements toward the top of a view even when the font
-  size is very large", which the own line above the bar does.
-- Only the phone shows: the order of the three stops, the real largest size, and the tab switch landing with
-  the fold open.
-
-### iOS fit (HIG)
-
-- Tab bars are for navigation and keep each section's state; a row that moves to another tab is ordinary
-  (Insights already sends people to History for a range). The HIG page says nothing against it.
-- Typography: "aim to display as much useful text at the largest accessibility font size as you do at the
-  largest standard font size"; nothing here truncates.
-- No Liquid Glass (content, not navigation), no new hue (ink text, `textSecondary` caption), the SF Symbol
-  `chevron.right` already in use.
-
 ### Rules check (B1, Option A)
 
 - §5: R2, R4, R5, R9 hold as in the table; R8 / D23 hold with the hit-count question for the record-auditor;
@@ -257,27 +88,6 @@ free and shareable; B2 is what brings people to it. A third week-one surface is 
 - §6: nothing paywalled, nothing routes to the paywall. §7: counts before verdicts, no exclamation, no " · ".
   §8: no id, key or migration. DESIGN_SYSTEM §0: one hero (the bar), ink only.
 - D18 / D20: the line reads the answers, never the person; no score. D27: no tier named. D41: "scored".
-
-### Build notes (B1)
-
-- **Layers and files.** mobile-ui only: `src/components/stats/beforeScoreCopy.ts` (`soFarLine(counts)`: null
-  at 0 and from 10), `src/components/stats/UnlockProgress.tsx` (an optional own-line row with `onPress`, the
-  three-stop split only when it is passed, the step sentence), `app/(tabs)/index.tsx` (pass them; `nextDue`
-  null on Today while n is 1 to 9 if the step is kept), `app/(tabs)/insights.tsx` and
-  `src/components/stats/CalibrationView.tsx` (open the fold from the param). No engine or store change.
-  Model: Opus (it prints counts of what is scored); Sonnet would do for the Insights param alone.
-- **Tests.** `beforeScoreCopy.test.ts`: every n from 0 to 20; h = 0 and h = n; never "%", never a lean word,
-  never a range under 10; null with only same-day or Can't tell answers. `UnlockProgress.test.tsx`: the row is
-  outside the `accessible` group; the progress bar keeps its value and "on the way"; no row on Insights and
-  You. `TodayScreen.test.tsx`: states 0, 1, 4, 12 and unlocked; a same-day answer leaves the line unchanged;
-  the tap navigates. `InsightsScreen.test.tsx`: the param opens the fold once and is cleared; a tab change
-  still closes it; a sheet over Insights does not.
-- **The three likeliest mistakes.** (1) Counting from `resolved.length` or History's "answered" instead of
-  the scored counts, so a same-day answer shows as "1 scored" and the line disagrees with the bar (R5, R11).
-  (2) Putting the tappable row inside the `accessible` progress bar: fine on web, unreachable with VoiceOver.
-  (3) The `early` param sticking, so the fold opens on every visit (against D85), or clearing it in a way that
-  closes the fold under a sheet.
-- **Policy.** Nothing new leaves the phone or appears on the lock screen.
 
 ### Recommendation (B1)
 
@@ -288,25 +98,6 @@ itself, make a quiet day new. What would change this: the record-auditor ruling 
 hero rewards correctness (then the "You expected about N. Early days." form from 5, or "4 scored" alone);
 real day-7 data showing the quiet day still loses people (then Option B's changing line, with its caveats);
 or the owner wanting the next-due sentence kept (then no named step, which is also the plan's first cut).
-
-### Proposed decision row (B1)
-
-| D90 | Something of yours on Today before the score | **Proposed 2026-12-10** (design pass for 1.3.0 B1; extends D30, D53, D62 c, D85, none reopened). While calibrating, the block's own line above the bar says what has landed: from the first scored answer "So far: 4 scored, 3 happened." ("So far: 1 scored. It happened." / "It didn’t happen."), from 10 the first look in the same place, words unchanged. Counts of scored answers only; no percentage under 10, no range, no lean word, no score. The line is a row that opens Insights with "See what’s here so far" open. Under the bar, 1 to 9: "16 more scored answers unlock your score. A first look comes at 10." in place of the next-due sentence, which the list under it says. Only 10 is named. No new row, no change to the week-one card. | The owner: the words, and the next-due sentence leaving Today at 1 to 9 (D76 copy). The record-auditor: whether a hit count alone on the hero is within R8. The phone: VoiceOver's three stops and the largest text. |
-
-### API questions (B1, for platform-api-checker)
-
-- expo-router on SDK 55: does `router.navigate('/insights?early=1')` from the Today tab deliver the param to
-  an already-mounted tab screen, and does `navigation.setParams({ early: undefined })` clear it without
-  remounting (History's `range` is the precedent, set from Insights)?
-- React Native 0.83 on iOS: with a header, a `Pressable` (button) and an `accessible` progress-bar group as
-  siblings under a non-accessible parent, is the VoiceOver order the visual order?
-
-### Policy questions (B1, for policy-auditor)
-
-- None expected. Confirm only that a "So far" line is not an "advanced analytics" claim that the Plus table
-  would then contradict.
-
----
 
 ## 3. B2. The weekly recap is announced
 
@@ -471,43 +262,6 @@ start, above. (Its "calibration score" wording is C1's.)
 - D38 (day and time), D31 (the digest switch governs it), D64, D79, D87 hold as stated. DESIGN_SYSTEM §7.15's
   table and `DIGEST_LINE` need the new rows.
 
-### Build notes (B2)
-
-- **core-domain** (Opus): `src/engine/wrapped.ts`: `digestMoment`, the announced week, `weekWindow` taking
-  the anchor, a week tally `{ scored, happened }`; `src/store/statsStore.ts` `wrappedSummary` and
-  `wrappedBadgeChanges` take the digest's day and time (or a new `weekRecapFor`). About 80 to 100 lines
-  (**estimate**).
-- **services** (Opus): `src/notifications/copy.ts` (title and body by n, h, open, lock),
-  `src/notifications/digest.ts` (the plan, the triggers, the lock and answered-list subscriptions, cancelling
-  all K when off), `src/notifications/scheduler.ts` (`pathFor` for `recap`, the de-duplication key). About 200
-  lines changed (**estimate**).
-- **mobile-ui** (Sonnet is enough once the helpers exist): a `WeekRecapRow` beside
-  `src/components/practice/PracticeCard.tsx`, `app/(tabs)/index.tsx`, `src/components/share/WrappedPanel.tsx`
-  (pass the day and time), `src/components/settings/youCopy.ts` (`DIGEST_LINE`). About 120 lines (**estimate**).
-- **Tests.** Engine: `digestMoment` on the day before and after the time, and across both clock changes; weeks
-  tile; inside the period the start is anchored and outside it the window is the rolling one; the tally leaves
-  out same-day answers and Can't tell. Copy: a grid over n, h, open and the lock; every body ≤ 80; no "%", no
-  category, no tier word; n = 0 never prints a zero. Digest: the plan is K one-shots and no repeating trigger;
-  only the first carries the sentence; a new plan after an answer, a correction, a deletion, a pull, the lock,
-  a new day or time, and a return to the front after a fire; off cancels all K; two plans finishing out of
-  order leave the newer one; the old repeating request is replaced. Scheduler: `recap` opens
-  `/share?tab=week`, no `recap` opens nothing; two weeks' taps in one session both route. UI: the row's hours;
-  digest off and notifications off still show it; n = 0 hides it. One reconciliation test: at a fixed clock the
-  sentence, the row and the card give the same two numbers.
-- **The three likeliest mistakes.** (1) Leaving a repeating trigger, or not planning again after a correction,
-  a deletion or a pull, so "This week: 5 scored" fires for a week in which nothing, or something else, was
-  scored. (2) Counting the week from every answer, or by due date or `created_at`, instead of scored answers
-  by `resolved_at` in the announced window: a same-day answer gets announced (R5) and the three surfaces
-  disagree (R11). (3) The tap: the digest's repeating identifier already in `routedResponseIdentifiers`, so the
-  second week's tap in a long-lived session goes nowhere; or the push made before the navigator is mounted on
-  a cold start instead of through `routeFromLaunchNotification`.
-- **Policy.** Nothing new leaves the phone. The lock screen gains two counts (none with the app lock on, as
-  proposed); the line under the Weekly digest switch, and any policy or support text that describes the
-  digest, change with it.
-- **Only the phone shows**: that the old repeating request is really replaced, delivery at the passive level,
-  what the lock screen shows with previews on and off, the cold-start route into the sheet, the route behind
-  the app lock. A `/device-check` list is needed; the simulator delivers no notifications.
-
 ### Recommendation (B2)
 
 Build Option A. The sentence is the cheapest way to tell someone who is not looking at the app that the recap
@@ -519,39 +273,6 @@ the window) in 1.3.0 and the sentence in the next build: B is a strict subset of
 What would change the recommendation: the platform-api-checker finding that a dated one-shot cannot be relied
 on, or the owner wanting the digest to repeat for ever (then no sentence can go in the notification without
 going stale, and B is the answer).
-
-### Proposed decision row (B2)
-
-| D91 | The weekly recap is announced | **Proposed 2026-12-10** (design pass for 1.3.0 B2; extends D31, D38, D42, D79, D87, none reopened). "Your week" is the week ending at the digest's day and time, whether or not the digest is on. When it has a scored answer, the digest says "This week: 5 scored, 3 happened." before the open count (one: "1 prediction scored."; with the app lock on: "Your week is ready."), titled "Your week", at most 80 characters; never a rating, lean, badge, category or word; a week with nothing scored says nothing. Its tap opens Share on "This week". Today shows a "Your week" row above the streak from the digest moment to the end of the next day. For that time the recap starts where the announced week started; otherwise it is the last seven days. The digest is set as dated notifications, the next four, so its sentence can never fire twice; it stops four weeks after the app was last opened. | The owner: four weeks (or another number), the row's lifetime (that day, or through the next), the lock wording, the strings and the new line under the Weekly digest switch. The policy-auditor: outcome counts on the lock screen. The phone: delivery, the lock screen, the tap. |
-
-### API questions (B2, for platform-api-checker)
-
-- expo-notifications on SDK 55, iOS: is a `DATE` trigger a calendar trigger or a time interval? Does it keep
-  its wall-clock time across a time-zone or clock change? Is a `CALENDAR` trigger with year, month, day, hour,
-  minute and `repeats: false` the safer one-shot, and does it accept `interruptionLevel: 'passive'`?
-- Does scheduling with the identifier of a pending repeating request replace it (the current code relies on
-  this for the body)? Does it also remove an already delivered notification with that identifier from
-  Notification Center?
-- The 64 pending requests: is it documented for `UNUserNotificationCenter`, which ones are kept past it, and
-  does the app need a guard now that the digest takes K (a reminder takes one per open prediction, the trial
-  notice one)?
-- Does `getLastNotificationResponseAsync` return a digest's `data` on a cold start, and can `/share?tab=week`
-  (a `formSheet`) be pushed from `routeFromLaunchNotification` as `/practice` is?
-- Is `AppState` "active" a safe trigger for planning in L5 (`permissionState.ts` already listens), or should
-  the digest reuse that listener?
-
-### Policy questions (B2, for policy-auditor)
-
-- Outcome counts ("5 scored, 3 happened") in a notification body: within HIG's "avoid including sensitive,
-  personal, or confidential information" and the app's own promises? Is the lock-on wording needed, enough, or
-  more than needed?
-- The privacy policy §5 and the support page were changed for D87: do they describe the digest as "how many
-  are open"? If so they change with `DIGEST_LINE` (and A4's in-app notice may then be owed).
-- The reminder ask says "Plus a quiet weekly summary. Nothing else.": still accurate with the recap sentence?
-- No new data leaves the phone and no new permission is asked: confirm nothing in App Privacy changes.
-- Guideline 4.5.4 is about push notifications and these are local: confirm the sentence is not "promotion".
-
----
 
 ## 4. Sources
 
@@ -585,35 +306,3 @@ going stale, and B is the answer).
   2020 on reminders, primary), `docs/design/research/feature-levels-2026-12.md` rows 2, 9, 13b, 13c and its
   Liu, Torous et al. 2025 entry (read there through a secondary write-up), and `UnlockProgress.tsx`'s Nunes
   and Drèze 2006 note.
-
-## 5. Needs you
-
-- [ ] B1: the So far words, and whether the next-due sentence leaves Today from 1 to 9 scored answers to make
-  room for "A first look comes at 10." — it edits D76's line — before B1 is briefed.
-- [ ] B1: call the record-auditor on one question: is "4 scored, 3 happened" alone on the hero a hit rate that
-  R8 rules out? — only you call reviews — before B1 is briefed.
-- [ ] B2: how many weeks the digest keeps coming after the app was last opened (recommended four; today it
-  never stops) — it trades a return path against unwanted notifications — before the scheduler brief.
-- [ ] B2: the "Your week" row for the digest day only (the plan) or through the next day (recommended) —
-  before the UI brief.
-- [ ] B2: the strings: the title "Your week", the bodies, the lock-on body, and the new line under the Weekly
-  digest switch — decided copy is yours — before the services brief.
-- [ ] B2: Option A, or the in-app-only Option B if the scheduler work cannot be checked on your phone by about
-  22 December — a date call.
-- [ ] Both: D90 and D91 are drafts; they need your yes to enter UI_ROADMAP §2.
-
-## 6. Not verified
-
-- Every number above is an estimate unless a source is cited beside it: line counts, widths in points, heights
-  at the largest text, timings, the 30 pt a small phone loses.
-- Nothing was run: no test, no web build, no simulator, no phone. How either change feels on the iPhone,
-  VoiceOver's order, real Dynamic Type, notification delivery, the lock screen (including what a locked Face
-  ID phone previews), the cold-start route and the replacement of the old repeating digest are all unseen.
-- That either change moves retention: the playtest figures are AI agents, and the app has no day-7 baseline.
-- The 64-request limit's exact rule (a forum summary, not documentation), how expo-notifications' `DATE`
-  trigger behaves across a time-zone change, and whether a re-used identifier clears a delivered notification:
-  API questions, not answered here.
-- The privacy policy and support page text about the digest: not opened in this pass.
-- The brief's "5.3 times" text size: not found in the repo; I reasoned at Apple's 53 pt for AX5.
-- Apple's HIG pages were read through their JSON feed; the Screen Time guide and the Apple forum thread only
-  through search summaries.

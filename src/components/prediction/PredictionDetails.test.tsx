@@ -10,11 +10,10 @@ import {
   getPrediction,
   insertPrediction,
   listDeletions,
-  listPendingDeletions,
   listPendingTombstonesSettled,
   upsertPredictionFromRemote,
 } from '@/db/predictions';
-import { createTestDb } from '@/db/testing';
+import { createTestDb, listPendingDeletions } from '@/db/testing';
 import { useAuthStore } from '@/store/authStore';
 import { usePredictionStore } from '@/store/predictionStore';
 import { useSettingsStore } from '@/store/settingsStore';

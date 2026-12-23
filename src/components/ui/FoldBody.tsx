@@ -14,11 +14,6 @@ export const FOLD_FADE_MS = 180;
 interface FoldBodyProps {
   expanded: boolean;
   /**
-   * False where the body can also come into view with nobody opening the fold
-   * (the record landing once it is read). True when left out.
-   */
-  fades?: boolean;
-  /**
    * The gap its children had from the container around the fold, where that
    * container set one: they sit in a view of their own here.
    */
@@ -36,14 +31,14 @@ interface FoldBodyProps {
  * Its height never moves: a height between two would be a fraction of a point
  * far down a long page, where iOS can leave a line undrawn (`lastLineSlack`).
  */
-export function FoldBody({ expanded, fades = true, style, children }: FoldBodyProps) {
+export function FoldBody({ expanded, style, children }: FoldBodyProps) {
   const seenClosed = useRef(!expanded);
   useEffect(() => {
     if (!expanded) seenClosed.current = true;
   }, [expanded]);
   if (!expanded) return null;
   return (
-    <OpenBody fades={fades && seenClosed.current} style={style}>
+    <OpenBody fades={seenClosed.current} style={style}>
       {children}
     </OpenBody>
   );

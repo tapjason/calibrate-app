@@ -53,7 +53,7 @@ export function __setResolveRunPersistenceForTests(next: ResolveRunPersistence |
     throw new Error('__setResolveRunPersistenceForTests is only allowed when NODE_ENV=test');
   }
   persistence = next ?? defaultPersistence();
-  useResolveRunStore.setState({ run: null, hydrated: false });
+  useResolveRunStore.setState({ run: null });
 }
 
 /** A stored run still worth resuming: recent, and of the right shape. */
@@ -70,7 +70,6 @@ export function freshRun(raw: unknown, now: Date): KeptRun | null {
 
 interface ResolveRunState {
   run: KeptRun | null;
-  hydrated: boolean;
   /** Load a stored run, dropping one too old to resume. */
   hydrate: (now?: Date) => Promise<void>;
   /** A run opened with this queue (and these answered, when resumed). */
@@ -101,7 +100,6 @@ function write(run: KeptRun | null): void {
 
 export const useResolveRunStore = create<ResolveRunState>((set, get) => ({
   run: null,
-  hydrated: false,
 
   hydrate: async (now = new Date()) => {
     try {
@@ -114,8 +112,6 @@ export const useResolveRunStore = create<ResolveRunState>((set, get) => ({
       // eslint-disable-next-line no-console
       console.warn('[resolve-run] load failed:', e);
       write(null);
-    } finally {
-      set({ hydrated: true });
     }
   },
 

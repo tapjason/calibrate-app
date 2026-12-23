@@ -38,7 +38,6 @@ describe('nextBadgeProgress', () => {
     expect(progressFor([stat('health', 17, 60)])).toEqual({
       category: 'health',
       badge: 'tracker',
-      badgeLabel: 'Bronze',
       text: 'To reach Bronze or higher in health: 3 more scored answers',
       line: '3 more scored answers to your first badge in health.',
       progress: 17 / 20,
@@ -94,7 +93,6 @@ describe('nextBadgeProgress', () => {
     expect(progressFor([stat('work', 25, 64.8)])).toEqual({
       category: 'work',
       badge: 'forecaster',
-      badgeLabel: 'Silver',
       text: 'To reach Silver in work: a score above 70 at its low end (now 65)',
       line: "Silver in work needs a score that clears 70 with room to spare. You’re at 65.",
       progress: null,

@@ -9,16 +9,7 @@
 import type { WarmupAnswer, WarmupResult } from '@/types';
 
 import { computeCalibrationPoints } from './calibration';
-import { classifyDirection, LEAN_MASS } from './direction';
-
-/**
- * The share of chance outcomes a Warmup result may land in and still be called
- * luck: the central 80%. Ten answers move accuracy in steps of 10 points, so a
- * bare ±5 rule called a lean on 47–73% of perfectly calibrated people
- * (research/day0-2026-10.md §2). Since D35 (2026-11-01) this is the one rule
- * everywhere, not the Warmup's own.
- */
-export const WARMUP_LEAN_MASS = LEAN_MASS;
+import { classifyDirection } from './direction';
 
 const EMPTY: WarmupResult = {
   answered: 0,
@@ -32,7 +23,7 @@ const EMPTY: WarmupResult = {
 /**
  * Score a completed Warmup quiz. Reuses the bucketed MAE engine for the
  * mini-score and chart. The direction names a lean only when accuracy falls
- * outside the central WARMUP_LEAN_MASS of what a perfectly calibrated person
+ * outside the central LEAN_MASS of what a perfectly calibrated person
  * at the mean stated confidence would get from this many answers; inside it,
  * `calibrated` means "no clear lean" (roadmap D18 (2)). The binomial at the
  * mean is wider than the exact spread of mixed confidences (Σp(1−p) is at most

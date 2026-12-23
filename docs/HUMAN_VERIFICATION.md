@@ -1,9 +1,11 @@
 # Fairly Sure — Human Verification Checklist
 
-The owner's checks, in two parts. **This build**: replaced by `/device-check` with each build. **Standing**:
+Compacted 2026-12-23; the full text is in git at 7bb80c9.
+
+The owner's checks, in two parts. **This build** (the top lists): replaced by `/device-check` with each build. **Standing**:
 Batch C (every build), D (what changed), the runbook and E (each release), A and B (setup).
-A box is ticked only when the owner reports it. Past results and retired sections cited elsewhere (C2, the old
-D5–D9 steps) are in git history; results also in `docs/design/OWNER_NOTES.md`.
+A box is ticked only when the owner reports it. Retired sections cited elsewhere (C2, the old
+D5–D9 steps) are in git history.
 
 ## Next: 1.3.0 (31), Insights' rows, counts and folds
 
@@ -41,173 +43,30 @@ The one change since 29 is Insights' layout (D95), so only that and the update a
 
 Not asked (his minimal-list rule): the largest text on the lead line, VoiceOver's reading of it.
 
-## Earlier: 1.3.0 (29), the short list
+## Not run yet on 1.3.0
 
-The owner asked for a minimal list (12-15), no edge cases. Installed over 28 **without deleting the app**.
-**All seven passed, 2026-12-18** (his report: "1-6 pass. 7. Passes too"): the phone's part of the gate is met for
-build 29. With it came a new note on Insights' layout (OWNER_NOTES #76).
+Left off the short lists at his request (12-15); none is a new failure.
 
-- [x] 1. **Update kept everything** (D13): TestFlight says 1.3.0 (29); predictions, settings and Plus are there.
-- [x] 2. **You:** Notifications, Appearance and Privacy each show a label and a value (default text size).
-- [x] 3. **Insights:** scrolls normally; a category row and a Trends list open and close on a tap.
-- [x] 4. **Last line of text:** You → Help → How scoring works → Badges: the opening sentence ends in "category."
-- [x] 5. **Your week:** answer Yes or No to a prediction logged on an earlier day; then You → Notifications, the
-  digest to today, a few minutes ahead; close the app. The digest gives the week's counts, its tap opens Share on
-  This week, and Today has a "Your week" row. (No scored answer before the digest's moment: no row, by design.)
-- [x] 6. **Due-day reminder** (D1): with a prediction due today and the reminder time a few minutes ahead, it
-  arrives, and its tap opens the question.
+- [ ] The largest text; VoiceOver (the So far line, the "Your week" row, the "What changed" notice).
+- [ ] The offline launch, signed in (D8).
+- [ ] The digest's tap from a cold start, with the lock on (the words and Unlock first), with Share open on Card;
+  previews hidden.
+- [ ] Purchases (D2), the interrupted purchase ("If Apple charged you, tap Restore purchases.") and the offline
+  restore ("Restore didn’t go through. Try again in a moment.") included. No real purchase has run on these words.
+- [ ] Batch C on a fresh install. Last: deleting the app ends the update checks.
 
-- [x] 7. **Coach** (Plus, signed in; the new `coach` was deployed 12-16): Get feedback gives cards whose numbers
-  match Insights, or says there is nothing to add (D7).
-Left off this list on purpose, not run on 1.3.0: the largest text, VoiceOver, the offline launch, the digest from
-a cold start, with the lock on or over an open Share, purchases, and Batch C's fresh-install run-through.
+## Past results
 
-## Earlier: 1.3.0 (27), (28), and what was open on them
-
-TestFlight, from 9dc7231, installed over the earlier app. His report of 2026-12-12 (checks 1 to 4 of the
-session's list; 5 to 13 not reported yet):
-
-- [x] The "What changed" sheet on updating: pass (12-12). His note: "the paragraph should be more organized,
-  right now it just looks like a flood of text."
-- [x] You says "Fairly Sure 1.3.0": pass (12-12).
-- [x] The digest arrives at its set time (12-12). With no scored answer in the week it was the plain digest
-  ("3 predictions are open."), and its tap opened the app on Today, as designed. After he answered an open
-  prediction early, the next digest's tap opened Share on This week (his screenshot, 19:51: "1 scored", "You
-  said 80–100% once. It happened."). The Privacy row read "Passcode on" at 19:42; he did not say whether
-  Unlock came first.
-- [ ] The "Your week" row on Today and its tap: not reported (his streak row was off).
-- [ ] The digest's tap with Share open on Card; from a cold start; with the lock on (the words and Unlock
-  first); previews hidden.
-- [ ] What leaves this phone, signed in and out; Rate Fairly Sure; Share as text; the largest text; VoiceOver
-  on the row.
-- **A bug he found** (screenshot, 19:42, dark): on You, the values "On", "System" and "Passcode on" are not
-  against the chevron. Fixed in 7121294.
-- **On the development build, 7121294's JS (2026-12-12):** the values against the arrows: pass ("Alignment
-  against arrows passes"). The "What changed" sheet as a lead line, three points and two short lines: "a
-  little more organized than before, so pass for now". "Streak and daily goal" on Appearance: seen; he asked
-  whether it belongs there or in a new category of feature settings. None of this is in a TestFlight build
-  yet.
-
-**Build 28** (from 8584344, uploaded 2026-12-12) replaces 27 and is the one to check and submit. Still open on
-it: the unticked boxes above; the three fixes in the real build (values against the arrows on You; the streak
-switch under "Today" on Appearance and gone from Notifications); D13 (data, settings and Plus kept over 27);
-D8 (icon to Today three times; signed in and offline, his own Today in about 2 s); D1 (a due-day reminder on
-time, its tap opens the question); D11 (Save Image is a crisp picture); D7 once `coach` is deployed; Batch C
-last, since deleting the app ends the update checks.
-
-**Build 29** (from 4d8ff4e, built 2026-12-13, `5ae9c614-654c-49fa-95d8-d805c901f54c`) replaces 28, which
-must not be submitted. He uploaded it (12-13) and installs it **over 28 without deleting** (D13).
-First on it: You's labels beside their values (default and an accessibility text size); Insights' folds (a
-row tap doesn't fight scrolling; closed on return, no gap); How scoring works → Badges, the opening sentence
-ends in "category." (the last-line fix, never yet seen native); then the open items listed for build 28.
-
-**His report on build 28 (2026-12-13; the session's list, A to G):**
-
-- **Opening it: empty until he signed in** ("opening the app shows a completely empty dialogue, so I have to
-  log in for the data to load"). His screenshot (13:55) shows Notifications "Not allowed yet" and "Lock off":
-  iOS had forgotten the notification permission and the app its settings, which is what a deleted and
-  reinstalled app looks like, not an update. **He confirmed it (12-13): "I deleted and reinstalled build 28, so
-  that’s probably why the data was completely fresh."** So this was a fresh install working as designed, and
-  **D13 (data kept over an update) is still to be run**, on build 29 over 28.
-- **FAIL: You's rows with a value have no label** (Notifications, Appearance, Privacy; Fairly Sure Plus once
-  it has a value). The values sit against the chevrons. 7121294's fix; see `app-profile.md` §18.
-- Pass: no streak switch on Notifications; icon to Today three times; What leaves this phone signed in and
-  out; Rate Fairly Sure; Share as text; Save Image.
-- **No "Your week" row** on Today. "The digests look fine but I was unable to test every edge case." Which
-  digest he got (the week's counts or the open count) is not known yet (asked); the row follows only a digest
-  with the week's counts.
-- Assumed, not run: the largest text, VoiceOver, a due-day reminder, the offline launch. Not reported: the
-  Coach's numbers against Insights, the fresh-install run-through.
-- His notes: badge colours (#74); Insights has far too much text (#75).
-- **Cloud simulator, the fixed code (3f426b4), 12-13:** labels on You's rows with a value, light, dark and at
-  an accessibility text size; Insights' folds. Layout only; the phone is still to confirm both on build 29.
-  One defect seen: the last word of the Badges section's opening sentence in How scoring works is not drawn.
-
-## Earlier: 1.2.1 (26)
-
-**Approved, 2026-12-10** (his report: "Approved phone checks"; no per-check detail). Asked of this build: Batch
-C; D2 with an interrupted purchase ("If Apple charged you, tap Restore purchases."), a restore while offline
-("Restore didn’t go through. Try again in a moment.") and a restore online; D13 over 1.2.0; D8. The list below
-is 1.2.0's and stands for what 1.2.1 did not change.
-
-## This build: 1.2.0 (24)
-
-**Passed, 2026-12-07** (his report; boxes below left as written). Note for later builds: the paywall offers
-Annual's free month only to an Apple ID Apple calls eligible (D62); an ID that has subscribed before sees
-no trial at all. To see it again: OWNER_NOTES #35.
-
-### If you only have ten minutes
-
-- [ ] **1. You's pages.** Every row opens a page with "‹ You" ("‹ Categories" on a category); swipe back works;
-  the tab bar stays; the You tab returns to the top.
-- [ ] **2. Categories.** Swipe left: Hide. Edit: a minus per row; Hidden's plus restores; the last shown can't
-  hide. Add "Test", open it: "Delete category", "Nothing is filed under it.", an alert, gone.
-- [ ] **3. Appearance.** Dark on a light iPhone: all dark at once, and after a force-quit (a light splash is fine),
-  alerts, pickers, keyboard and share sheet too. Light, the same. System follows the iPhone.
-- [ ] **4. Manage subscription** (Plus, not Lifetime) opens Apple's sheet in the app; Restore answers under it.
-- [ ] **5. Allowed later.** Notifications off in iOS Settings. Tap You → Notifications' switch: iOS Settings
-  opens. Allow, come back (no restart): switch on, rows shown, a reminder set a few minutes ahead arrives.
-- [ ] **6. Words in reminders.** "Show the prediction in reminders" starts off: "Its words will be on your lock
-  screen." On: "Each shows your prediction and your number." A reminder: "Did it happen", your words, "· You said
-  70%", no Happened / Didn't; a tap opens it.
-- [ ] **7. Words and the lock.** Lock with Face ID on: "Not while the app lock is on."; the next reminder has no
-  words; a delivered one is gone. Privacy says reminders never show words while the lock is on.
-- [ ] **8. Category card.** One sentence under "Calibration …/100" ("I’m overconfident at 80–100%." on the demo),
-  no marks. Post, Story, every theme: nothing clipped; Save Image matches.
-- [ ] **9. Largest text** (Settings → Accessibility → Display & Text Size → Larger Text, all the way): tabs whole;
-  "Calibrating" and "New prediction" unbroken; "70%" on one line; "Gold in health" wraps between words; You and
-  Notifications unclipped.
-
-### Notifications
-
-- [ ] **10. Never asked** (fresh install): the switch shows iOS's alert.
-- [ ] **11. Off and on.** Due today: off in iOS Settings, back, move the time, on, back: one reminder, at the new
-  time.
-- [ ] **12. No doubles.** Words on, force-quit and reopen twice before the time: one reminder, with words.
-- [ ] **13. Words off, new words.** Off while one shows: it leaves the lock screen and Notification Centre; the next
-  reads "Your prediction from <day> · You said 70%". Reworded (words on): new words show.
-- [ ] **14. Hidden previews** (Show Previews: Never): iOS's generic text only.
-
-### Insights and Share
-
-- [ ] **15. New user.** Fresh install, not signed in, Warm-up, one prediction: "Calibrating", the bar, "Your chart
-  and badges show up here once your score unlocks.", Share; no chart, no Plus card.
-- [ ] **16. The fold.** After a scored answer, "See what’s here so far" opens, "Hide what’s here so far" closes. Share opened and
-  closed (or swiped down) leaves it open; Today and back closes it.
-- [ ] **17. The chart.** "What happened" above the left edge, clear of "100"; "What you said" below; "Each dot is
-  one range…" under it; no "n=". Warm-up result too.
-- [ ] **18. Share.** One Share button, above the Plus card; This week second; Share as text keeps the squares.
-
-### You
-
-- [ ] **19. Summary.** Rating or "Calibrating", streak, badges and who's signed in match Today. Row values
-  follow changes. "Streak and daily goal" (last on Notifications) hides Today's streak row.
-- [ ] **20. Pages.** Lock and Lock after; Help rows; Export; Usage stats; the Plus page's Coach (AI) with "a
-  third-party AI service" under it.
-- [ ] **21. A category.** Rename on Return; grid emoji at once; a typed emoji; Choose a picture crops square; Use
-  the default. Log under "Test", come back: only Hide.
-- [ ] **22. Account.** Sign in, Sign out (confirmed), Delete account or Erase work. Footer "Fairly Sure 1.2.0".
-  Curly apostrophes in "Can’t tell", "Didn’t happen".
-- [ ] **23. Under 13** (if there's time): D4 on the new You.
-
-### Build 24's fixes
-
-- [ ] **24. Emoji edges.** On a category's page, tap the right edge of an emoji cell, then the gap between two:
-  the edge picks that cell, the gap picks nothing. The grid sits centred in its card.
-- [ ] **25. Back controls.** You's top page has no "‹" at the top left. A pushed page's "‹ You" is easy to hit and
-  swipe-back still works.
-- [ ] **26. Sheets.** Log, Share, trivia and the paywall: the × sits on the title's line; Resolve, details and How
-  scoring works: the × at the same height as on Log. Largest text: titles clear of the ×.
-- [ ] **27. Small layout.** Categories → Edit: no "New category" row. "Hidden" and "Icon" headings line up with the
-  text under the cards. Notifications' time rows even, labels like the switches'. Resolve's "Can’t tell" note
-  centred under it. Today's "Today’s goal" on one line.
-- [ ] **28. Reminder rewording** (words on): reword a prediction due today and wait for its reminder without
-  force-quitting: the new words, once.
-- [ ] **29. Trends** (Plus, on a record still calibrating): counts only, "Scores by month show up here once your
-  score unlocks and a month holds 20."; no score, no "better calibrated" line. On the demo: rows like "84, give
-  or take 7, overconfident at 80–100%".
-
-Optional: VoiceOver on Categories' actions (D14).
+- **1.3.0 (29):** all seven checks passed, 2026-12-18 ("1-6 pass. 7. Passes too"): the update over 28 kept
+  everything, You's labels and values, Insights' folds, the Badges sentence's last word ("category."), the digest's
+  counts, tap and "Your week" row, a due-day reminder, the Coach's numbers.
+- **1.3.0 (28), 2026-12-13:** failed on You's rows with no label (fixed in 5849c74); never to be submitted. Passed: icon
+  to Today three times, What leaves this phone signed in and out, Rate Fairly Sure, Share as text, Save Image. The app
+  opened empty because he had deleted and reinstalled it.
+- **1.3.0 (27), 2026-12-12:** passed: the "What changed" sheet, the version, the digest on time.
+- **1.2.1 (26):** "Approved phone checks", 2026-12-10, no per-check detail; never submitted.
+- **1.2.0 (24):** all 29 checks passed, 2026-12-07 ("the fixes all pass"). The paywall offers Annual's free month only to
+  an Apple ID Apple calls eligible (D62); to see it again: OWNER_NOTES #35.
 
 ## Batch C — App run-through (every build)
 
@@ -275,7 +134,7 @@ Agents run `eas build` only on the owner's yes to the exact command, never `eas 
 4. **Build** (you confirm): `npx eas build --profile production --platform ios`.
 5. **Submit** (you): `npx eas submit --profile production --platform ios --id <build id> --non-interactive`.
 6. **TestFlight:** install once processed; delete a development build first (same bundle id, same data).
-7. **Check:** This build, Batch C, the Batch D rows that apply; the upload email for a privacy-manifest warning.
+7. **Check:** this build's list, Batch C, the Batch D rows that apply; the upload email for a privacy-manifest warning.
 8. **Ship:** Batch E.
 
 ## Batch E — Ship
@@ -327,8 +186,8 @@ first).
 ## Decisions only you can make
 
 Open; the rest are decided (`docs/design/OWNER_NOTES.md`):
-- **1.2.0:** the optional seventh screenshot (`07-you`).
-- **After 1.2.0:** the Coach's next step (D81–D83); Insights as a tab (#5, #21); a due-today prediction (#17).
+- **Store:** the optional seventh screenshot (`07-you`).
+- **1.4.0:** the Coach's next step (D81–D83); Insights as a tab (#5, #21); a due-today prediction (#17).
 - **From data:** the Warm-up's length (#53). **To revisit:** the badge bars' difficulty (D62).
 - **Legal:** counsel on the under-13 rule (D70). **Markets:** the EU and UK stay off (`SHIP_READINESS.md`
   decision 5).
