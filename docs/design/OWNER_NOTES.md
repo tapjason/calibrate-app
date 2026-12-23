@@ -102,6 +102,11 @@ deleting the RevenueCat customer resets it).
 
 ## Change log
 
+- **2026-12-22:** he asked for three chart options with A/B tests, colour on the range counts and counts
+  list with a condensed view, badge alternatives, category colours and fold motion. Prototyped and tested
+  (`research/chart-ab-2026-12.md`): the row-by-row chart first for 8 of 9 simulated users. Waiting on his
+  calls; nothing built for release.
+
 - **2026-12-18 (later):** #76 built as D95 after three designs and a mock A/B test; he asked that UI design
   work always get one ("run AB tests always for UI").
 

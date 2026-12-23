@@ -2,6 +2,19 @@
 
 What a new session needs to pick up the work. Overwritten each PR; the history is in git.
 
+## Open with the owner (2026-12-22): Insights' chart, counts, folds, badges, category colours
+
+- Branch `claude/hopeful-fermat-x4fwpe` (pushed; builder/1.3.0 plus prototypes). His message of 12-22 asked for
+  three chart options with A/B testing, colour on the range counts and counts list, a condensed counts view,
+  badge alternatives, category colours and fold motion. **Nothing is decided or built for release.**
+- Findings and recommendations: `docs/design/research/chart-ab-2026-12.md`; every capture and two recordings:
+  `docs/design/research/chart-ab-2026-12/review.html`. Mock A/B, nine simulated users: the row-by-row chart
+  (B) first for 8 of 9, today's chart last for 7.
+- Prototypes sit behind `protoVariant` (development web builds only, off by default; full check passing, 299
+  suites, 7,932 tests). **Remove the switch and the unchosen designs before any build**; `rangeLean.ts` stays.
+- The 12-18 test's captures (`.tooling/ab95/`) and the review recordings are git-ignored on his machine; a
+  cloud session cannot show them.
+
 ## 1.3.0: the release gate says NO-GO for the App Store, GO for a production build to TestFlight (2026-12-12)
 
 - **BUILD 30 IS UPLOADED (2026-12-18, his `eas submit`)**: submission

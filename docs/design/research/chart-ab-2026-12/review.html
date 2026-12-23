@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Insights chart: three designs and a mock A/B test</title>
+<meta name="claude:search" content="A review page for a phone app's Insights chart. It shows today's calibration chart beside three prototype designs on three records, a mock A/B test's results from nine simulated users, variants of a counts list and range chips, two screen recordings of a fold opening, and recommendations on badges, category colours and fold motion. Screenshots in a scrolling gallery with tables.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink:#15171b; --sub:#4b4f58; --line:#dde0e5; --bg:#f3f4f6; --card:#fff; --over:#b84e00; --under:#006c9e; --ok:#00785a; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#f2f3f5; --sub:#b4b8c0; --line:#33363d; --bg:#121316; --card:#1c1e22; --over:#f28a4b; --under:#5cb4ec; --ok:#3cc79a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 28px; line-height:1.2; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font-size: 21px; margin: 48px 0 8px; padding-top: 20px; border-top:1px solid var(--line); }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  p, li { max-width: 72ch; }
+  .sub { color: var(--sub); }
+  .lead { font-size: 18px; }
+  .row { display:flex; gap:14px; overflow-x:auto; padding: 6px 0 14px; scroll-snap-type:x proximity; }
+  figure { margin:0; flex: 0 0 260px; scroll-snap-align:start; min-width:0; }
+  figure.wide { flex-basis: 300px; }
+  figure img, figure video { width:100%; display:block; border:1px solid var(--line); border-radius:12px; background:#f3f4f6; }
+  figcaption { font-size: 13px; color: var(--sub); margin-top:6px; }
+  figcaption b { color: var(--ink); }
+  .tabs { display:flex; gap:8px; margin: 10px 0 4px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  .tabs button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); font-weight:600; }
+  .tablewrap { overflow-x:auto; }
+  table { border-collapse: collapse; font-size:14px; margin: 10px 0; min-width: 560px; }
+  th, td { text-align:left; padding:7px 12px 7px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color: var(--sub); font-weight:600; }
+  td.n, th.n { text-align:right; font-variant-numeric: tabular-nums; }
+  .win { font-weight:700; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin: 14px 0; max-width: 78ch; }
+  .box p { margin: 6px 0; }
+  .tag { display:inline-block; font-size:12px; font-weight:600; padding:1px 8px; border-radius:999px; border:1px solid var(--line); color:var(--sub); margin-right:6px; }
+  .q { font-style: normal; color: var(--sub); }
+  ul { padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Insights chart: three designs and a mock A/B test</h1>
+<p class="sub">2026-12-22 · prototypes on branch <code>claude/hopeful-fermat-x4fwpe</code> (commit 8872753), web build at 402 × 874 · nothing here has run on an iPhone</p>
+
+<p class="lead">Nine simulated users saw today's chart and three new designs. Eight of nine ranked <b>B, "said and happened, row by row"</b> first; seven of nine ranked today's chart last.</p>
+
+<div class="box">
+<p><b>About the earlier 1.3.0 captures.</b> The screenshots from the 12-18 layout test (<code>.tooling/ab95/</code>) and the App Review recordings (<code>screenshots/store/preview/</code>) are git-ignored files on your own computer. They are not in the repository, so this cloud session could not open them. The 12-18 test made no screen recordings. Everything on this page was captured fresh today from the 1.3.0 code, and a copy is now committed beside this page so it is not lost again.</p>
+</div>
+
+<h2>1. The chart: today's and three options</h2>
+<p>Each design keeps the title, the counts sentence and the "How to read this chart" fold. Colour comes from the same lean rule in all four. Pick a record:</p>
+<div class="tabs" id="rec">
+  <button data-r="long" aria-pressed="true">One-sided lean (demo record)</button>
+  <button data-r="two" aria-pressed="false">Two-sided lean</button>
+  <button data-r="no" aria-pressed="false">No clear lean</button>
+  <button data-r="long-dark" aria-pressed="false">Dark</button>
+  <button data-r="long-cvd" aria-pressed="false">Red-green colour-blind view</button>
+</div>
+<div class="row" id="charts">
+  <figure><img data-v="ctl" alt="Today's chart"><figcaption><b>Today</b> (control). Scatter with diagonal, tints, joining line, chips under it.</figcaption></figure>
+  <figure><img data-v="a" alt="Design A"><figcaption><b>A, tidy scatter.</b> No joining line, no tints, a word beside each leaning dot.</figcaption></figure>
+  <figure><img data-v="b" alt="Design B"><figcaption><b>B, row by row.</b> One row per range: what you said (ring), what happened (dot), the count. Replaces the chips.</figcaption></figure>
+  <figure><img data-v="c" alt="Design C"><figcaption><b>C, the gap.</b> How many points each range landed above or below what you said. Replaces the chips.</figcaption></figure>
+</div>
+
+<h3>The whole first screen (demo record)</h3>
+<div class="row">
+  <figure><img src="ctl-long-first.png" alt="Today's first screen"><figcaption><b>Today</b></figcaption></figure>
+  <figure><img src="a-long-first.png" alt="A first screen"><figcaption><b>A</b></figcaption></figure>
+  <figure><img src="b-long-first.png" alt="B first screen"><figcaption><b>B</b>: the categories header reaches the first screen</figcaption></figure>
+  <figure><img src="c-long-first.png" alt="C first screen"><figcaption><b>C</b></figcaption></figure>
+</div>
+
+<h3>Result</h3>
+<div class="tablewrap"><table>
+<tr><th></th><th class="n">Today</th><th class="n">A, tidy scatter</th><th class="n">B, row by row</th><th class="n">C, the gap</th></tr>
+<tr><td>Ranked first</td><td class="n">0</td><td class="n">1</td><td class="n win">8</td><td class="n">0</td></tr>
+<tr><td>Ranked last</td><td class="n">7</td><td class="n">0</td><td class="n win">0</td><td class="n">2</td></tr>
+<tr><td>Points (3 / 2 / 1 / 0)</td><td class="n">2</td><td class="n">13</td><td class="n win">26</td><td class="n">13</td></tr>
+<tr><td>Easiest at a glance</td><td class="n">0</td><td class="n">0</td><td class="n win">8</td><td class="n">1</td></tr>
+<tr><td>Most trustworthy</td><td class="n">0</td><td class="n">1</td><td class="n win">8</td><td class="n">0</td></tr>
+<tr><td>Understood, 1 lost to 5 clear (mean)</td><td class="n">2.8</td><td class="n">3.2</td><td class="n win">4.2</td><td class="n">3.1</td></tr>
+<tr><td>Clutter, 1 calm to 5 crowded (mean)</td><td class="n">4.2</td><td class="n">3.0</td><td class="n win">1.9</td><td class="n">3.3</td></tr>
+<tr><td>Seconds to get it, own guess (median)</td><td class="n">30</td><td class="n">20</td><td class="n win">10</td><td class="n">20</td></tr>
+</table></div>
+
+<div class="tablewrap"><table>
+<tr><th>Persona</th><th>Record</th><th>Ranking, best to worst</th></tr>
+<tr><td>Priya, product director</td><td>one-sided</td><td>B, C, A, Today</td></tr>
+<tr><td>Tomás, forecasting hobbyist</td><td>one-sided</td><td>A, B, Today, C</td></tr>
+<tr><td>Sam, red-green colour blind</td><td>one-sided, filtered</td><td>B, C, A, Today</td></tr>
+<tr><td>Ben, dyslexic, skims</td><td>two-sided</td><td>B, C, A, Today</td></tr>
+<tr><td>Ravi, literal reader</td><td>two-sided</td><td>B, A, Today, C</td></tr>
+<tr><td>Rosa, shares everything</td><td>two-sided</td><td>B, C, A, Today</td></tr>
+<tr><td>Noor, anxious perfectionist</td><td>no lean</td><td>B, A, C, Today</td></tr>
+<tr><td>Destiny, uneasy with graphs</td><td>no lean</td><td>B, C, A, Today</td></tr>
+<tr><td>Grace, low tech confidence</td><td>no lean</td><td>B, C, A, Today</td></tr>
+</table></div>
+
+<h3>What they said</h3>
+<ul>
+<li><b>Today:</b> six of nine read the line joining the dots as a trend over time ("looks like a stock crashing", Rosa; "like I stalled or got worse", Noor). On the no-lean record it contradicted its own title for Destiny and Noor.</li>
+<li><b>B:</b> "the verdict comes with its receipt" (Priya); "'12 of 20' is something I can count" (Grace); needs no colour (Sam). Problems to fix before building: the ring disappears under the dot when said and happened match (five of nine); the legend shows a black dot but the dots are coloured (three); nothing says what the grey shape is (all nine guessed, eight roughly right); only 0, 50 and 100% on the scale (Tomás).</li>
+<li><b>C:</b> four of nine read +30 and −30 as marks gained and lost; "As often as you said" was covered by a bar; nothing says 30 of what. Tomás and Ravi put it last.</li>
+<li><b>A:</b> the forecaster's choice (Tomás first: "the plot I already know"). For Destiny and Grace it is still "maths class". The "too sure" label lands on a neighbour's grey bar.</li>
+</ul>
+
+<div class="box">
+<p><span class="tag">Recommendation</span><b>Build B for 1.4.0, with four fixes:</b> a ring that stays visible when the dot sits on it; a legend that matches the coloured dots; tick marks at every 20%; and the key rewritten for rows. Keep A's scatter one tap away, inside "How to read this chart" or How scoring works, for people like Tomás.</p>
+<p>B also removes the range chips and the "Tap a range" line, so the chart block gets about 240 pt shorter and the category badges reach the first screen.</p>
+<p><b>Cheap fix that can go in sooner:</b> drop the joining line from today's chart. It is the most-misread mark and the design system already allows no line.</p>
+</div>
+
+<h2>2. Range chips carrying the dot's colour</h2>
+<div class="row">
+  <figure class="wide"><img src="ctl-long-chart.png" alt="Plain chips"><figcaption><b>Plain</b> (today)</figcaption></figure>
+  <figure class="wide"><img src="chips-long-chart.png" alt="Chips with lean marks"><figcaption><b>Marked.</b> A dot in each chip in its chart dot's colour; grey under 10 answers.</figcaption></figure>
+</div>
+<p><b>5 prefer marked, 4 prefer plain.</b> All nine guessed what the dot means, but the four who preferred plain had real objections: colour alone with no word or shape (Sam, Ravi, Grace) and "it grades each range" (Noor). If B is built the chips go away and each row carries its own colour and word, which answers both objections. If the scatter stays, add the marks together with one key line.</p>
+
+<h2>3. The counts list</h2>
+<div class="row">
+  <figure class="wide"><img src="ctl-long-counts.png" alt="Counts today"><figcaption><b>K, today.</b> Dots wrap to a second row past about 33.</figcaption></figure>
+  <figure class="wide"><img src="cy-long-counts.png" alt="Counts, one row of dots"><figcaption><b>L, one row of dots.</b> Scaled to fit; the gap to what you expected is coloured; "too sure" in words.</figcaption></figure>
+  <figure class="wide"><img src="cz-long-counts.png" alt="Counts, bar past one row"><figcaption><b>M, a bar past one row.</b> Dots while they fit, an exact bar when they don't.</figcaption></figure>
+  <figure class="wide"><img src="cz-two-counts.png" alt="Counts on the two-sided record"><figcaption>The two-sided record: blue for the answers past what you expected.</figcaption></figure>
+</div>
+<div class="tablewrap"><table>
+<tr><th></th><th class="n">K, today</th><th class="n">L, one row of dots</th><th class="n">M, bar past one row</th></tr>
+<tr><td>Ranked first</td><td class="n">1</td><td class="n">4</td><td class="n">4</td></tr>
+<tr><td>Ranked last</td><td class="n">4</td><td class="n">2</td><td class="n">3</td></tr>
+<tr><td>Points (2 / 1 / 0)</td><td class="n">6</td><td class="n win">11</td><td class="n">10</td></tr>
+</table></div>
+<p>Colour coding wins over today's list either way; all nine read the orange stretch correctly as the shortfall. The split between L and M is about one thing each: L's "each dot is 2 predictions" can't show 41 of 53 exactly (Priya, Tomás), and M mixes two drawings in one list (Sam, Ravi, Grace, Noor).</p>
+<div class="box"><p><span class="tag">Recommendation</span>One drawing per list: dots when every range fits one row, bars for every range once any range doesn't. That keeps M's exactness without the mix. It was not shown to the panel, so it needs one more look before building. Noor read the orange rings as "a tally of my mistakes"; the bar is the gentler form.</p></div>
+
+<h2>4. Fold motion</h2>
+<div class="row">
+  <figure class="wide"><video src="fold-instant.mp4" controls muted loop playsinline></video><figcaption><b>Today.</b> The fold opens in place, no motion.</figcaption></figure>
+  <figure class="wide"><video src="fold-anim.mp4" controls muted loop playsinline></video><figcaption><b>Prototype.</b> Chevron turns, height grows over 220 ms, content fades in.</figcaption></figure>
+</div>
+<p class="sub">Recorded from the web build at about 17 frames a second, so the motion looks rougher here than it is. Web cannot show the feel on iOS.</p>
+<div class="box"><p><span class="tag">Recommendation</span>Today's fold is fine for its purpose. If you want polish, add only the chevron turn and a 180 ms fade-in of the opened content, with closing left instant and Reduce Motion unchanged. Skip the height animation: fractional frame heights far down a long page are the condition that dropped a last line of text in 1.3.0, and it re-lays out the whole page every frame.</p></div>
+
+<h2>5. Badges: keep, change or replace</h2>
+<p>Eight formats were compared: medals as they are, medals plus a meaning line, trust words, levels or stars, the score alone, a lean-first label, a "shade your number" correction, letter grades, and progress rings.</p>
+<div class="box"><p><span class="tag">Recommendation</span><b>Keep medals, and add one line saying what each means</b> in How scoring works → Badges: Silver, on average within 30 points of what happens, luck allowed for; Gold within 15; Platinum within 10. This restates the existing bars and adds no new number. The wording has not been through the record audit yet.</p>
+<p>Medals are the only format that carries the identity line, the share card, the badge news and the store screenshots. Trust words and lean labels each claim more than a category average supports. No playtest has seen the medal names yet; every earlier finding is about the old names.</p></div>
+
+<h2>6. Colours for categories</h2>
+<div class="box"><p><span class="tag">Recommendation</span><b>No.</b> Six muted candidate hues, in light and dark, all fall inside the colour-blind safety margin against the orange, blue and green that mean a lean, and against each other. These distances are from an approximate script, not the project's validator. Section 2 and 3 put more lean colour on Insights, which narrows the room further. Added categories are unbounded, so a fixed palette runs out. People who want a category to look like theirs already have the emoji or photo icon.</p></div>
+
+<h2>What this cannot tell you</h2>
+<ul>
+<li>The users are simulated. A model reads every word of a screenshot, so "seconds to get it" is a guess and nine answers are hypotheses.</li>
+<li>Nothing was seen on an iPhone or a simulator, at large text, or with VoiceOver. Only the demo record was captured in dark and through the colour-blind filter.</li>
+<li>The prototypes are development-only and sit behind a switch; with it off, Insights renders as before and the full check passes (299 suites, 7,932 tests).</li>
+</ul>
+</main>
+<script>
+  const imgs = document.querySelectorAll('#charts img');
+  const set = (r) => imgs.forEach((i) => { i.src = i.dataset.v + '-' + r + '-chart.png'; });
+  document.querySelectorAll('#rec button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#rec button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    set(b.dataset.r);
+  }));
+  set('long');
+</script>
+</body>
+</html>
