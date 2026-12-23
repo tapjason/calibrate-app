@@ -17,14 +17,19 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 
+import { FoldBody } from '@/components/ui/FoldBody';
 import { FoldToggle } from '@/components/ui/FoldToggle';
 import { haptics } from '@/components/ui/haptics';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { lastLineSlack } from '@/components/ui/lastLineSlack';
 import { colors, space, svgFontFamily, type } from '@/constants/theme';
-import { MIN_N_BAND, type BucketStat, type Direction } from '@/types';
+import { MIN_N_BAND, type BucketStat } from '@/types';
 
 import { describeCalibrationCurve } from './chartDescription';
+import { ProtoChartGap } from './ProtoChartGap';
+import { ProtoChartRows } from './ProtoChartRows';
+import { protoLeanLabel } from './protoLeanLabel';
+import { rangeMarkColor } from './rangeLean';
 
 interface CalibrationChartProps {
   /** Non-empty buckets. Empty renders the ghost chart: frame, regions, diagonal. */
@@ -48,6 +53,13 @@ interface CalibrationChartProps {
    * (Insights, D94: the tab showed too much text before a tap).
    */
   glanceInKey?: boolean;
+  /**
+   * PROTOTYPE ONLY (`proto.chart`, Insights only): 'a' the scatter with less
+   * on it, 'b' a row a range, 'c' a column a range; anything else, this chart.
+   */
+  variant?: string | null;
+  /** PROTOTYPE ONLY: designs b and c open a range's predictions themselves. */
+  onSelectRange?: (low: number) => void;
 }
 
 const AnimatedPolyline = Animated.createAnimatedComponent(Polyline);
@@ -134,13 +146,6 @@ export function tickLabelled(index: number, tickGap: number, minGap = TICK_LABEL
   return tickGap >= minGap || index % 2 === 0;
 }
 
-/** Dot fill per side of the diagonal (DESIGN_SYSTEM §2.3). */
-const MARK: Record<Direction, string> = {
-  overconfident: colors.overMark,
-  underconfident: colors.underMark,
-  calibrated: colors.calibratedMark,
-};
-
 /**
  * The calibration curve: stated confidence (x) vs. actual hit rate (y).
  *
@@ -177,7 +182,10 @@ export function CalibrationChart({
   animateIn = false,
   zoneWords,
   glanceInKey = false,
+  variant = null,
+  onSelectRange,
 }: CalibrationChartProps) {
+  const tidy = variant === 'a';
   const reduceMotion = useReducedMotion();
   const animate = animateIn && !reduceMotion;
   const [width, setWidth] = useState(0);
@@ -251,6 +259,22 @@ export function CalibrationChart({
 
   return (
     <View style={styles.wrap}>
+    {variant === 'b' || variant === 'c' ? (
+    // Not one image: its ranges are buttons, so the description sits inside.
+    <View onLayout={onLayout} testID="calibration-chart">
+      {width > 0 && variant === 'b' && (
+        <ProtoChartRows buckets={buckets} width={width} onSelectRange={onSelectRange} />
+      )}
+      {width > 0 && variant === 'c' && (
+        <ProtoChartGap
+          buckets={buckets}
+          width={width}
+          namesZones={namesZones}
+          onSelectRange={onSelectRange}
+        />
+      )}
+    </View>
+    ) : (
     <View
       onLayout={onLayout}
       testID="calibration-chart"
@@ -292,18 +316,22 @@ export function CalibrationChart({
 
             {/* Regions: below the diagonal = overconfident (warm), above =
                 underconfident (cool). Faint — they're context, not data. */}
-            <Polygon
-              testID="region-over"
-              points={`${left},${bottom} ${right},${bottom} ${right},${top}`}
-              fill={colors.overMark}
-              fillOpacity={0.07}
-            />
-            <Polygon
-              testID="region-under"
-              points={`${left},${bottom} ${left},${top} ${right},${top}`}
-              fill={colors.underMark}
-              fillOpacity={0.07}
-            />
+            {!tidy && (
+              <>
+                <Polygon
+                  testID="region-over"
+                  points={`${left},${bottom} ${right},${bottom} ${right},${top}`}
+                  fill={colors.overMark}
+                  fillOpacity={0.07}
+                />
+                <Polygon
+                  testID="region-under"
+                  points={`${left},${bottom} ${left},${top} ${right},${top}`}
+                  fill={colors.underMark}
+                  fillOpacity={0.07}
+                />
+              </>
+            )}
 
             {TICKS.map((t, i) => (
               <G key={t}>
@@ -461,7 +489,7 @@ export function CalibrationChart({
 
             {/* Connecting line: neutral and thin — five buckets are not a
                 function, the dots are the data. */}
-            {points.length > 1 ? (
+            {points.length > 1 && !tidy ? (
               animate ? (
                 <DrawnLine points={polyline} length={lineLength} />
               ) : (
@@ -474,6 +502,63 @@ export function CalibrationChart({
                 />
               )
             ) : null}
+
+            {/* PROTOTYPE, design a: a leaning range named beside its dot, on
+                the zone words' halo and under the dots. */}
+            {tidy &&
+              points.map((b) => {
+                const lean = protoLeanLabel(b);
+                if (!lean) return null;
+                const onLeft = b.stated_confidence_mean >= 60;
+                const cx = xOf(b.stated_confidence_mean);
+                const cy = yOf(b.actual_rate);
+                const away = radiusOf(b.total_resolved) + DOT_STROKE / 2 + 5;
+                // Beside its dot, unless another range's dot is there: at 87%
+                // said and 71%, both near 65% happened, the green dot covered
+                // "too sure". Then on the dot's own outer side, under it when
+                // too sure and over it when too cautious, clear of its bar.
+                const wordWidth = lean.word.length * 5.9;
+                const from = onLeft ? cx - away - wordWidth : cx + away;
+                const taken = points.some((other) => {
+                  if (other === b) return false;
+                  const reach = radiusOf(other.total_resolved) + DOT_STROKE;
+                  const ox = xOf(other.stated_confidence_mean);
+                  return (
+                    ox + reach > from &&
+                    ox - reach < from + wordWidth &&
+                    Math.abs(yOf(other.actual_rate) - cy) < reach + TICK_FONT / 2
+                  );
+                });
+                const below = b.direction === 'overconfident';
+                const label = {
+                  x: taken ? cx : cx + (onLeft ? -away : away),
+                  // Its lower-case letters centred on the dot, or its edge
+                  // 5 from it.
+                  y: taken
+                    ? cy + (below ? away + TICK_FONT * 0.75 : -away)
+                    : cy + TICK_FONT * 0.33,
+                  fontSize: TICK_FONT,
+                  fontFamily: svgFontFamily,
+                  fontWeight: '600',
+                  textAnchor: taken ? 'middle' : onLeft ? 'end' : 'start',
+                } as const;
+                return (
+                  <G key={`lean-${b.low}`}>
+                    <SvgText
+                      {...label}
+                      fill={colors.canvas}
+                      stroke={colors.canvas}
+                      strokeWidth={3}
+                      strokeLinejoin="round"
+                    >
+                      {lean.word}
+                    </SvgText>
+                    <SvgText {...label} fill={lean.color} testID={`dot-lean-${b.low}`}>
+                      {lean.word}
+                    </SvgText>
+                  </G>
+                );
+              })}
 
             {points.map((b, i) => {
               const cx = xOf(b.stated_confidence_mean);
@@ -488,7 +573,7 @@ export function CalibrationChart({
                     r={r}
                     // No lean colour under 10 answers (roadmap D58): a range
                     // that thin is grey, whichever side of its bar it fell.
-                    fill={b.total_resolved < MIN_N_BAND ? colors.textSecondary : MARK[b.direction]}
+                    fill={rangeMarkColor(b)}
                     stroke={colors.surface}
                     strokeWidth={DOT_STROKE}
                   />
@@ -499,6 +584,7 @@ export function CalibrationChart({
         </View>
       ) : null}
     </View>
+    )}
 
       {/* What a dot is, in view without opening the key (owner's note #4:
           the dots didn't make sense at a glance), on the Warm-up and trivia.
@@ -517,8 +603,7 @@ export function CalibrationChart({
         style={styles.keyToggle}
         testID="chart-key-toggle"
       />
-      {showKey && (
-      <>
+      <FoldBody expanded={showKey}>
       {/* Insights' glance line opens the key, its first line (D94). */}
       {glanceInKey && glance}
       {/* The key names only what's drawn: the ghost chart has no bars yet
@@ -542,8 +627,7 @@ export function CalibrationChart({
         {buckets.some((b) => b.total_resolved < MIN_N_BAND) &&
           ' A grey dot has fewer than 10 answers, too few to read yet.'}
       </Text>
-      </>
-      )}
+      </FoldBody>
     </View>
   );
 }

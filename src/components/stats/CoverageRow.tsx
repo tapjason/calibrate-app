@@ -2,8 +2,11 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 
 import { localCount } from '@/components/ui/count';
 import { lastLineSlack } from '@/components/ui/lastLineSlack';
+import { protoVariant } from '@/components/ui/protoVariant';
 import { colors, radius, space, type } from '@/constants/theme';
 import type { BucketStat } from '@/types';
+
+import { rangeMarkColor, rangeReadWords } from './rangeLean';
 
 interface CoverageRowProps {
   buckets: readonly BucketStat[];
@@ -15,6 +18,10 @@ interface CoverageRowProps {
 }
 
 const EDGES = [0, 20, 40, 60, 80] as const;
+
+/** PROTOTYPE (`proto.chips`): the mark beside a count, and the room after it. */
+const MARK_SIZE = 8;
+const MARK_GAP = 4;
 
 /**
  * Which confidence ranges the score actually covers (DESIGN_SYSTEM §7.2 item
@@ -33,7 +40,10 @@ export function CoverageRow({ buckets, onSelectRange }: CoverageRowProps) {
   // into the next ("277300" at large text; playtest 2026-11-08b, finding 16).
   const { fontScale } = useWindowDimensions();
   const widest = Math.max(0, ...EDGES.map((low) => localCount(byLow.get(low) ?? 0).length));
-  const cellFloor = coverageCellFloor(widest, fontScale);
+  // PROTOTYPE (`proto.chips`): each count takes its chart dot's colour, as a
+  // mark beside it and a word in the chip's label.
+  const marked = protoVariant('chips') === 'm';
+  const cellFloor = coverageCellFloor(widest, fontScale) + (marked ? MARK_SIZE + MARK_GAP : 0);
 
   return (
     <View style={styles.wrap} testID="coverage-row">
@@ -41,6 +51,14 @@ export function CoverageRow({ buckets, onSelectRange }: CoverageRowProps) {
         {EDGES.map((low) => {
           const n = byLow.get(low) ?? 0;
           const label = `${low}–${low + 20}%`;
+          const range = marked && n > 0 ? buckets.find((b) => b.low === low) : undefined;
+          const read = range ? rangeReadWords(range) : null;
+          const said = read ? `, ${read}` : '';
+          const count = (
+            <Text style={[styles.count, n === 0 && styles.countEmpty]} numberOfLines={1}>
+              {n === 0 ? 'none' : localCount(n)}
+            </Text>
+          );
           const content = (
             <>
               {/* The narrowest range label in the app. One line while it fits;
@@ -60,9 +78,17 @@ export function CoverageRow({ buckets, onSelectRange }: CoverageRowProps) {
               >
                 {label}
               </Text>
-              <Text style={[styles.count, n === 0 && styles.countEmpty]} numberOfLines={1}>
-                {n === 0 ? 'none' : localCount(n)}
-              </Text>
+              {range ? (
+                <View style={styles.markedCount}>
+                  <View
+                    style={[styles.mark, { backgroundColor: rangeMarkColor(range) }]}
+                    testID={`coverage-${low}-mark`}
+                  />
+                  {count}
+                </View>
+              ) : (
+                count
+              )}
             </>
           );
           // An empty range has nothing behind it to open.
@@ -73,7 +99,7 @@ export function CoverageRow({ buckets, onSelectRange }: CoverageRowProps) {
                 testID={`coverage-${low}`}
                 onPress={() => onSelectRange(low)}
                 accessibilityRole="button"
-                accessibilityLabel={`${label}: ${n} scored. Show them.`}
+                accessibilityLabel={`${label}: ${n} scored${said}. Show them.`}
                 style={({ pressed }) => [
                   styles.cell,
                   { flexBasis: cellFloor },
@@ -91,7 +117,7 @@ export function CoverageRow({ buckets, onSelectRange }: CoverageRowProps) {
               testID={`coverage-${low}`}
               style={[styles.cell, { flexBasis: cellFloor }, n === 0 && styles.empty]}
               accessible
-              accessibilityLabel={`${label}: ${n === 0 ? 'none yet' : `${n} scored`}`}
+              accessibilityLabel={`${label}: ${n === 0 ? 'none yet' : `${n} scored${said}`}`}
             >
               {content}
             </View>
@@ -167,5 +193,7 @@ const styles = StyleSheet.create({
   },
   count: { ...type.headline, ...lastLineSlack, color: colors.textPrimary },
   countEmpty: { ...type.footnote, ...lastLineSlack, color: colors.textTertiary },
+  markedCount: { alignItems: 'center', flexDirection: 'row', gap: MARK_GAP },
+  mark: { borderRadius: MARK_SIZE / 2, height: MARK_SIZE, width: MARK_SIZE },
   note: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
 });
