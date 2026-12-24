@@ -19,7 +19,7 @@ import { describeCalibrationCurve } from './chartDescription';
 import { ChartKey } from './ChartKey';
 import { ROWS_GLANCE, rowsCaption } from './chartKeyCopy';
 import { rangeLabel } from './chartTakeaway';
-import { MARK_COLOR, MARK_WORDS, rangeMark, rangeReadWords, type RangeMark } from './rangeLean';
+import { MARK_COLOR, MARK_WORDS, marksDrawn, rangeReadWords } from './rangeLean';
 import { LUCK_PAINT, RangeTrack, TICK_WIDTH, TRACK_HEIGHT, trackHeight, trackX } from './RangeTrack';
 
 interface RangeRowsProps {
@@ -52,8 +52,8 @@ const SCALE_FIGURE = 7.2;
 const SCALE_ROOM = 4;
 /** A row's least height, a full target. */
 const MIN_ROW = 44;
-/** The legend's order for the dots' colours, the text share's (D59). */
-const MARK_ORDER: readonly RangeMark[] = ['calibrated', 'overconfident', 'underconfident', 'few'];
+/** The chart's widest, as the scatter's: for a tablet or a wide web window. */
+const MAX_WIDTH = 480;
 
 /** Where a row's pieces go, by the chart's width and the text's scale. */
 export interface RowLayout {
@@ -73,7 +73,7 @@ export interface RowLayout {
  */
 export function rowLayout(width: number, scale: number, countWidth: number): RowLayout {
   const label = Math.ceil(LABEL_WIDTH * scale);
-  // Not measured yet: the words show where they will be, the track waits.
+  // No width to go by: the words show where they will be, the track waits.
   if (width <= 0) return { stacked: false, lead: label, track: 0, after: GAP + countWidth };
   const beside = width - label - countWidth - 2 * GAP;
   if (beside >= MIN_TRACK) {
@@ -122,8 +122,12 @@ export function scaleLabels(trackWidth: number, scale: number, after: number): S
  * colour: position, the count and a leaning range's words say it as well.
  */
 export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRowsProps) {
-  const [width, setWidth] = useState(0);
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width: windowWidth } = useWindowDimensions();
+  // The window less Insights' 16 either side until the layout reports: from 0,
+  // each mount drew a frame with no tracks, and at large text with a long
+  // count the rows then grew as the count moved under its range.
+  const [laidOut, setLaidOut] = useState<number | null>(null);
+  const width = laidOut ?? Math.min(MAX_WIDTH, windowWidth - 2 * space.lg);
   // The columns are as wide as their text, so it grows as far as the app's
   // other fixed layouts let it (DESIGN_SYSTEM §3); "Show the counts" has the
   // same numbers with no limit.
@@ -140,13 +144,12 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
   const bandTop = Math.max(space.xs, Math.floor((MIN_ROW - band) / 2));
   // The dots' colours in words, only the ones in the rows (D99): green read as
   // "good" with no key, and an entry for a colour not on the chart as noise.
-  const drawn = new Set(leanWords ? buckets.map(rangeMark) : []);
-  const marks = MARK_ORDER.filter((mark) => drawn.has(mark));
+  const marks = leanWords ? marksDrawn(buckets) : [];
 
   return (
     <View
       style={styles.wrap}
-      onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
+      onLayout={(e: LayoutChangeEvent) => setLaidOut(e.nativeEvent.layout.width)}
       testID="range-rows"
     >
       {/* The rows are buttons, so the chart's whole description can't sit on a
@@ -284,7 +287,7 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
         })}
       </View>
 
-      {/* Its height is held before the width is known, so nothing moves. */}
+      {/* Its height is held whatever the width, so nothing moves. */}
       <View
         style={{ height: Math.ceil(type.caption.lineHeight * scale), marginLeft: trackLeft }}
         aria-hidden
@@ -329,9 +332,8 @@ function spokenRow(label: string, b: BucketStat, leanWords: boolean): string {
 }
 
 const styles = StyleSheet.create({
-  // Capped as the scatter is, for a tablet or a wide web window; from the
-  // left, as the title above it.
-  wrap: { maxWidth: 480, width: '100%' },
+  // From the left, as the title above it.
+  wrap: { maxWidth: MAX_WIDTH, width: '100%' },
   legend: { gap: space.xs, marginVertical: space.xs },
   // Wraps between its items: a dot never leaves its words.
   legendLine: { columnGap: space.lg, flexDirection: 'row', flexWrap: 'wrap', rowGap: space.xs },

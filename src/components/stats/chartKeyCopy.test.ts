@@ -9,8 +9,22 @@ const GREY_DOT = 'A grey dot has fewer than 10 answers, too few to read yet.';
 
 // Each key names only what its chart has drawn (DESIGN_SYSTEM §7.2).
 describe('the rows’ key (Insights, D96)', () => {
-  const COLOURS =
-    'Orange, left of your line: too sure. Blue, right of it: too cautious. Green: no clear lean, within luck or no more than 5 points off.';
+  /** A range whose dot is of each kind; the engine leans the grey one too. */
+  const DOT = {
+    green: { total_resolved: 40, direction: 'calibrated' },
+    orange: { total_resolved: MIN_N_BAND, direction: 'overconfident' },
+    blue: { total_resolved: 40, direction: 'underconfident' },
+    grey: { total_resolved: MIN_N_BAND - 1, direction: 'overconfident' },
+  } as const;
+  const CLAUSE = {
+    green: 'Green: no clear lean, within luck or no more than 5 points off.',
+    orange: 'Orange, left of your line: too sure.',
+    blue: 'Blue, right of it: too cautious.',
+    grey: GREY_DOT,
+  };
+  type Dot = keyof typeof DOT;
+  /** The legend's order. */
+  const ORDER: Dot[] = ['green', 'orange', 'blue', 'grey'];
 
   it('opens on what a row, its line and its dot are', () => {
     expect(ROWS_GLANCE).toBe(
@@ -22,30 +36,29 @@ describe('the rows’ key (Insights, D96)', () => {
     expect(rowsCaption([])).toBe('');
   });
 
-  it('names the grey bars and the grey dot, and no colour, while no range has 10', () => {
-    expect(rowsCaption([range(1), range(MIN_N_BAND - 1)])).toBe(`${GREY_BARS} ${GREY_DOT}`);
-  });
-
-  it('names the colours from a range’s 10th answer, and drops the grey dot once none is drawn', () => {
-    expect(rowsCaption([range(MIN_N_BAND)])).toBe(`${GREY_BARS} ${COLOURS}`);
-    expect(rowsCaption([range(MIN_N_BAND), range(40)])).toBe(`${GREY_BARS} ${COLOURS}`);
-  });
-
-  it('names both beside each other when both are drawn', () => {
-    expect(rowsCaption([range(3), range(40)])).toBe(`${GREY_BARS} ${COLOURS} ${GREY_DOT}`);
-  });
+  // The review of 2026-12-24: from one range's 10th answer it named orange,
+  // blue and green, whichever were drawn; the legend names only those (D99).
+  const COMBINATIONS = Array.from({ length: 15 }, (_, i) => ORDER.filter((_dot, bit) => (i + 1) & (1 << bit)));
+  it.each(COMBINATIONS.map((dots) => [dots.join(', '), dots] as const))(
+    'names the dots in the rows and no other, in the legend’s order: %s',
+    (_name, dots) => {
+      // Given in another order, and one of them twice.
+      const buckets = [...dots, dots[0]].reverse().map((dot) => DOT[dot]);
+      expect(rowsCaption(buckets)).toBe([GREY_BARS, ...dots.map((dot) => CLAUSE[dot])].join(' '));
+    },
+  );
 
   // D96: while the rating calibrates nothing on Insights says a lean, and the
   // legend's grey dot is "what happened", not "under 10 answers".
   it('names the grey bars and no dot’s colour while the colours aren’t named, whatever is drawn', () => {
     expect(rowsCaption([], false)).toBe('');
-    for (const buckets of [[range(3)], [range(MIN_N_BAND)], [range(3), range(40)]]) {
-      expect(rowsCaption(buckets, false)).toBe(GREY_BARS);
+    for (const dots of COMBINATIONS) {
+      expect(rowsCaption(dots.map((dot) => DOT[dot]), false)).toBe(GREY_BARS);
     }
   });
 
   it('says nothing of the scatter’s dashed line, or of dots that grow', () => {
-    for (const buckets of [[], [range(3)], [range(3), range(40)]]) {
+    for (const buckets of [[], [DOT.grey], ORDER.map((dot) => DOT[dot])]) {
       expect(`${ROWS_GLANCE} ${rowsCaption(buckets)}`).not.toMatch(
         /[Dd]ashed line|[Bb]igger dots|below the line|above it/,
       );

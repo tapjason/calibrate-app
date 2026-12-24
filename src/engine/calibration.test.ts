@@ -1,3 +1,4 @@
+import { expectedPhrase } from '@/constants/expectedPhrase';
 import { MIN_N_CATEGORY, type Prediction } from '@/types';
 
 import {
@@ -16,6 +17,7 @@ import {
   nextBadge,
   perfectReference,
 } from './calibration';
+import { buildWrapped } from './wrapped';
 
 const p = (overrides: Partial<Prediction> = {}): Prediction => ({
   id: 'p',
@@ -449,6 +451,22 @@ describe('expectedCount', () => {
     const mean = confidences.reduce((s, c) => s + c, 0) / confidences.length;
     expect(expectedCount(answers)).toBe(4.25);
     expect((mean * confidences.length) / 100).not.toBe(4.25);
+  });
+
+  // The review of 2026-12-24: a range's own count was the mean times the
+  // count, 17.499999999999996 here, so Insights said "about 17" where the
+  // yearly recap said "about 18".
+  it('is each range’s expected count too, so Insights and the recap say the same', () => {
+    const answers = [...bucketPreds(65, 26, 15), ...bucketPreds(60, 1, 1)];
+    const [range] = computeCalibration(answers).buckets;
+    expect(range.total_resolved).toBe(27);
+    expect(range.expected_yes).toBe(17.5);
+
+    const recap = buildWrapped(answers, 'year', new Date('2026-12-24T12:00:00.000Z'));
+    expect(recap.resolved).toBe(27);
+    expect(recap.expected).toBe(range.expected_yes);
+    expect(expectedPhrase(range.expected_yes)).toBe('about\u00A018');
+    expect(expectedPhrase(recap.expected)).toBe(expectedPhrase(range.expected_yes));
   });
 });
 

@@ -463,7 +463,8 @@ describe('CalibrationView, the rows’ lean words', () => {
     expect(view.getByTestId('chart-glance')).toBeTruthy();
     const caption = view.getByTestId('chart-caption');
     expect(caption).toHaveTextContent(/^Grey bars: /);
-    if (named) expect(caption).toHaveTextContent(/Orange, left of your line: too sure\. Blue, .* Green: no clear lean/);
+    // The one dot drawn, as the legend (D99).
+    if (named) expect(caption).toHaveTextContent(/perfect calibration\. Orange, left of your line: too sure\.$/);
     else expect(caption).not.toHaveTextContent(/orange|blue|green|too sure|too cautious|lean|grey dot/i);
   });
 
@@ -583,6 +584,79 @@ describe('CalibrationView, the counts list', () => {
     // The header, then the numbers on a line of their own, then the sentence.
     expect(words(view, 'bucket-80')).toBe(
       '80–100%|too sure|n=12|said 90%, happened 33%, chance 75–100%|4 of 12 happened; your numbers expected about 11.',
+    );
+  });
+
+  // DESIGN_SYSTEM §8: a row of facts is one stop. It was three: the range,
+  // the lean's words, "n=61".
+  it('speaks each range’s header as one, with the lean’s words only where they are printed', () => {
+    const headers = (view: ReturnType<typeof render>) =>
+      Object.fromEntries(
+        view.getAllByTestId(/^bucket-\d+-header$/).map((h: Node) => {
+          expect([h.props.accessible, h.props.accessibilityRole]).toEqual([true, 'text']);
+          return [h.props.testID, h.props.accessibilityLabel];
+        }),
+      );
+    const ranges = [[10, 1, 0], ...FOUR] as [number, number, number][];
+    const unlocked = open(ranges);
+    expect(headers(unlocked)).toEqual({
+      'bucket-0-header': '0–20%, 1 answer',
+      'bucket-20-header': '20–40%, 4 answers',
+      'bucket-40-header': '40–60%, too cautious, 12 answers',
+      'bucket-60-header': '60–80%, 10 answers',
+      'bucket-80-header': '80–100%, too sure, 12 answers',
+    });
+    unlocked.unmount();
+    expect(headers(open(ranges, { stat: { total_resolved: 12 } }))).toMatchObject({
+      'bucket-40-header': '40–60%, 12 answers',
+      'bucket-80-header': '80–100%, 12 answers',
+    });
+  });
+
+  // Centred, the count sat between the range and the lean's words once large
+  // text wrapped them.
+  it('sets the header on the range’s baseline, as the rating’s row is', () => {
+    const view = open(FOUR);
+    expect(flat(view, 'bucket-40-header').alignItems).toBe('baseline');
+    let name = view.getByTestId('bucket-40-lean').parent!;
+    while (StyleSheet.flatten(name.props.style)?.flexWrap !== 'wrap') name = name.parent!;
+    expect(StyleSheet.flatten(name.props.style).alignItems).toBe('baseline');
+    // The words' own, not the mark's, which stands first in their box.
+    expect(flat(view, 'bucket-40-label').alignSelf).toBe('baseline');
+  });
+
+  // The rows' own figures, "1,204 of 1,310".
+  it('groups its counts as the rows do', () => {
+    const view = open([[70, 1310, 1204]]);
+    expect(view.getByTestId('range-row-60-count')).toHaveTextContent('1,204 of 1,310');
+    expect(view.getByTestId('bucket-60-n')).toHaveTextContent('n=1,310');
+    expect(view.getByTestId('bucket-60-expected')).toHaveTextContent(/^1,204 of 1,310 happened; /);
+    expect(view.getByTestId('bucket-60-header').props.accessibilityLabel).toBe('60–80%, too cautious, 1,310 answers');
+  });
+
+  // "too sure" stood over "happened 13%, chance 13–23%": 12.5% against 13.3%.
+  it('says a leaning range is just off its chance range where the whole percents hide it', () => {
+    const under = open([[18, 120, 15]]);
+    expect(under.getByTestId('bucket-0-lean')).toHaveTextContent('too sure');
+    expect(under.getByTestId('bucket-0-detail')).toHaveTextContent(
+      holdRanges('said 18%, happened 13%, chance 13–23%. 13% is just below that range.'),
+    );
+    under.unmount();
+    const over = open([[19, 102, 26]]);
+    expect(over.getByTestId('bucket-0-lean')).toHaveTextContent('too cautious');
+    expect(over.getByTestId('bucket-0-detail')).toHaveTextContent(/, chance \d+\S+25%\. 25% is just above that range\.$/);
+    over.unmount();
+    // No lean is said while the rating calibrates, so there is nothing to square.
+    expect(open([[18, 120, 15]], { stat: { total_resolved: 12 } }).getByTestId('bucket-0-detail')).toHaveTextContent(
+      /chance \d+\S+23%$/,
+    );
+  });
+
+  // One sum for every expected count (`expectedCount`): this said "about 17"
+  // and the recap "about 18".
+  it('expects what the yearly recap expects', () => {
+    expect(open([[65, 26, 15], [60, 1, 1]]).getByTestId('bucket-60-expected')).toHaveTextContent(
+      '16 of 27 happened; your numbers expected about 18.',
     );
   });
 

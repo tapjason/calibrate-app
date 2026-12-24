@@ -4,11 +4,12 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { BucketDots, countsForm } from '@/components/stats/BucketDots';
 import { brierLine } from '@/components/stats/brierLine';
 import { badgeRowFolds, CategoryBadge } from '@/components/stats/CategoryBadge';
+import { justOffBar } from '@/components/stats/chartDescription';
 import { chartTakeaway, rangeLabel } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
 import { lowRangeNote, TAP_RANGE_HINT } from '@/components/stats/coverageCopy';
 import { RangeRows } from '@/components/stats/RangeRows';
-import { LEAN_TEXT, LEAN_WORDS, rangeLean, rangeMarkColor } from '@/components/stats/rangeLean';
+import { LEAN_TEXT, LEAN_WORDS, rangeLean, rangeMarkColor, type RangeLean } from '@/components/stats/rangeLean';
 import { furthestOffDetail, furthestOffLine } from '@/components/stats/patternCopy';
 import { firstLookLine } from '@/components/stats/beforeScoreCopy';
 import {
@@ -552,7 +553,14 @@ export function CalibrationView({
                   const lean = calibrating ? null : rangeLean(b);
                   return (
                     <View key={b.low} style={styles.bucket} testID={`bucket-${b.low}`}>
-                      <View style={styles.bucketRow}>
+                      {/* One stop for VoiceOver: its three pieces were three. */}
+                      <View
+                        style={styles.bucketRow}
+                        accessible
+                        accessibilityRole="text"
+                        accessibilityLabel={spokenHeader(b, lean)}
+                        testID={`bucket-${b.low}-header`}
+                      >
                         <View style={styles.bucketName}>
                           <View style={styles.bucketRange}>
                             <View
@@ -560,7 +568,9 @@ export function CalibrationView({
                               style={[styles.bucketMark, { backgroundColor: rangeMarkColor(b) }]}
                               testID={`bucket-${b.low}-mark`}
                             />
-                            <Text style={styles.bucketLabel}>{rangeLabel(b)}</Text>
+                            <Text style={styles.bucketLabel} testID={`bucket-${b.low}-label`}>
+                              {rangeLabel(b)}
+                            </Text>
                           </View>
                           {lean && (
                             <Text
@@ -571,13 +581,15 @@ export function CalibrationView({
                             </Text>
                           )}
                         </View>
-                        <Text style={styles.bucketCount}>n={b.total_resolved}</Text>
+                        <Text style={styles.bucketCount} testID={`bucket-${b.low}-n`}>
+                          n={localCount(b.total_resolved)}
+                        </Text>
                       </View>
                       {/* A line of its own: beside the lean's words it ran to
                           four lines at 320 pt. The grey capsule's range closes
                           it, in numbers (roadmap D4). */}
                       <Text style={styles.bucketDetail} testID={`bucket-${b.low}-detail`}>
-                        {holdRanges(bucketDetail(b))}
+                        {holdRanges(bucketDetail(b, lean))}
                       </Text>
                       <BucketDots
                         total={b.total_resolved}
@@ -590,7 +602,7 @@ export function CalibrationView({
                       />
                       <Text style={styles.bucketExpected} testID={`bucket-${b.low}-expected`}>
                         {/* One phrasing for an expected count, the chart title's (D57). */}
-                        {b.resolved_yes} of {b.total_resolved} happened; your numbers expected{' '}
+                        {localCount(b.resolved_yes)} of {localCount(b.total_resolved)} happened; your numbers expected{' '}
                         {expectedPhrase(b.expected_yes)}.
                       </Text>
                     </View>
@@ -797,11 +809,13 @@ const styles = StyleSheet.create({
     gap: space.xs,
     paddingVertical: space.sm,
   },
-  bucketRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
+  // On one baseline, as `ratingGroup` is: the count stays on the range's line
+  // when large text drops the lean's words under it.
+  bucketRow: { alignItems: 'baseline', flexDirection: 'row', gap: space.sm },
   // Takes the row's free room, so the count sits at its right edge; large text
   // drops the lean's words under the range, whole.
   bucketName: {
-    alignItems: 'center',
+    alignItems: 'baseline',
     columnGap: space.sm,
     flexDirection: 'row',
     flexGrow: 1,
@@ -810,7 +824,14 @@ const styles = StyleSheet.create({
   },
   bucketRange: { alignItems: 'center', flexDirection: 'row', gap: space.xs },
   bucketExpected: { ...type.caption, ...lastLineSlack, fontWeight: '400', color: colors.textSecondary },
-  bucketLabel: { ...type.footnote, ...lastLineSlack, fontWeight: '500', color: colors.textPrimary },
+  bucketLabel: {
+    ...type.footnote,
+    ...lastLineSlack,
+    // The row's baseline is the range's words, not the mark centred on them.
+    alignSelf: 'baseline',
+    color: colors.textPrimary,
+    fontWeight: '500',
+  },
   bucketMark: { borderRadius: 4, height: 8, width: 8 },
   bucketLean: { ...type.caption, ...lastLineSlack, fontWeight: '600' },
   bucketDetail: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
@@ -822,10 +843,23 @@ const styles = StyleSheet.create({
   },
 });
 
-/** "said 87%, happened 66%, chance 82–92%" */
-function bucketDetail(b: BucketStat): string {
+/** "80–100%, too sure, 61 answers": a range's header in the counts list, spoken as one. */
+function spokenHeader(b: BucketStat, lean: RangeLean | null): string {
+  const answers = `${localCount(b.total_resolved)} ${b.total_resolved === 1 ? 'answer' : 'answers'}`;
+  return [rangeLabel(b), lean && LEAN_WORDS[lean], answers].filter(Boolean).join(', ');
+}
+
+/**
+ * "said 87%, happened 66%, chance 82–92%". Where the range leans and its whole
+ * percents tie with the chance range's edge, the chart's spoken sentence
+ * closes it ("13% is just below that range."): "too sure" stood over "happened
+ * 13%, chance 13–23%".
+ */
+function bucketDetail(b: BucketStat, lean: RangeLean | null): string {
   const chance = `${Math.round(b.chance_low * 100)}–${Math.round(b.chance_high * 100)}%`;
-  return `said ${Math.round(b.stated_confidence_mean)}%, happened ${Math.round(b.actual_rate * 100)}%, chance ${chance}`;
+  const figures = `said ${Math.round(b.stated_confidence_mean)}%, happened ${Math.round(b.actual_rate * 100)}%, chance ${chance}`;
+  const tied = lean && justOffBar(b);
+  return tied ? `${figures}. ${tied}` : figures;
 }
 
 /**

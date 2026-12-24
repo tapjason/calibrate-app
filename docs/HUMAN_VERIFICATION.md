@@ -25,6 +25,10 @@ D5–D9 steps) are in git history.
 - [ ] 9. **"Saved, due …":** save a prediction from Log opened off Today (Resolve's "Log it again" from a reminder,
   with You open): the pill fades in, then out.
 - [ ] 10. **Reduce Motion on**, app restarted: folds and the pill change with no turn or fade.
+- [ ] 11. **"See what’s here so far"** (Insights under 20 scored answers): the chart and badges fade in; nothing
+  above them jumps.
+- [ ] 12. **Press and hold a chart row**, then let go: its range (like "80–100%") dims, and nothing else in the row;
+  History opens at that range.
 
 ## Now: 1.3.0 (30)
 

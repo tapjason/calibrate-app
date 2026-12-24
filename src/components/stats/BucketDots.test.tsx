@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { colors } from '@/constants/theme';
 
 import { BucketDots, countsForm, MAX_DOTS, rowCapacity, type CountsForm } from './BucketDots';
+import { expectedPhrase } from './expectedPhrase';
 import type { RangeLean } from './rangeLean';
 
 const hidden = { includeHiddenElements: true } as const;
@@ -66,6 +67,27 @@ describe('BucketDots as dots', () => {
     show({ total: 5, happened: 2, expected: 3.5 });
     // round(3.5) = 4: after the fourth dot.
     expect(pieces().indexOf('d-marker')).toBe(4);
+  });
+
+  // 12 calls at 5% expect 0.6: the marker stood after the first dot, over
+  // "your numbers expected less than 1."
+  it('puts the marker before the first dot exactly where the sentence says "less than 1"', () => {
+    show({ total: 12, happened: 1, expected: 0.6 });
+    expect(pieces().indexOf('d-marker')).toBe(0);
+    screen.unmount();
+    for (let hundredths = 0; hundredths <= 300; hundredths += 5) {
+      const expected = hundredths / 100;
+      const none = ['none', 'less than\u00A01'].includes(expectedPhrase(expected));
+      const view = show({ total: 12, happened: 1, expected });
+      expect([expected, pieces().indexOf('d-marker') === 0]).toEqual([expected, none]);
+      view.unmount();
+    }
+  });
+
+  it('too cautious with less than 1 expected: every one that happened is past the marker', () => {
+    show({ total: 12, happened: 4, expected: 0.6, lean: 'underconfident' });
+    for (const i of [0, 3]) expect(flat(`d-dot-${i}`).backgroundColor).toBe(colors.underMark);
+    expect(flat('d-dot-4').borderColor).toBe(colors.controlBorder);
   });
 
   it('too sure: colours the edge of each one expected that didn’t happen', () => {

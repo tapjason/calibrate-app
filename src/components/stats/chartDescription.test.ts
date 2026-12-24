@@ -1,6 +1,7 @@
+import { computeCalibrationPoints } from '@/engine/calibration';
 import type { BucketStat } from '@/types';
 
-import { describeCalibrationCurve } from './chartDescription';
+import { describeCalibrationCurve, justOffBar } from './chartDescription';
 
 const bucket = (over: Partial<BucketStat>): BucketStat => ({
   low: 80,
@@ -93,5 +94,47 @@ describe('describeCalibrationCurve', () => {
       bucket({ total_resolved: 250, actual_rate: 0.996, chance_low: 1, chance_high: 1 }),
     ]);
     expect(tieOneValue).toMatch(/that would be 100%\. 100% is just below that\.$/);
+  });
+});
+
+// The counts list prints the same whole percents, under the lean's words.
+describe('justOffBar', () => {
+  /** One range from its answers, by the engine. */
+  const range = (confidence: number, n: number, yes: number) =>
+    computeCalibrationPoints(Array.from({ length: n }, (_, i) => ({ confidence, yes: i < yes }))).buckets[0];
+
+  it('says it in the description’s own words, only where the percents hide it', () => {
+    const below = range(18, 120, 15); // 12.5% against 13.3%: both print 13%
+    expect(below.direction).toBe('overconfident');
+    expect(justOffBar(below)).toBe('13% is just below that range.');
+    expect(describeCalibrationCurve([below])).toContain('between 13 and 23%. 13% is just below that range.');
+
+    const above = range(19, 102, 26);
+    expect(above.direction).toBe('underconfident');
+    expect(justOffBar(above)).toBe('25% is just above that range.');
+
+    // The figures already show it, or it is inside.
+    expect(justOffBar(range(90, 12, 4))).toBeNull();
+    expect(justOffBar(range(70, 10, 7))).toBeNull();
+  });
+
+  it('is there for every leaning range whose share prints inside its bar', () => {
+    const percent = (share: number) => Math.round(share * 100);
+    let hidden = 0;
+    for (const n of [101, 120, 160]) {
+      for (let confidence = 0; confidence <= 100; confidence += 1) {
+        for (let yes = 0; yes <= n; yes += 1) {
+          // Only near an edge can the two print the same.
+          if (Math.abs(yes / n - confidence / 100) > 0.12) continue;
+          const b = range(confidence, n, yes);
+          if (b.direction === 'calibrated') continue;
+          const happened = percent(b.actual_rate);
+          const inside = happened >= percent(b.chance_low) && happened <= percent(b.chance_high);
+          expect([n, confidence, yes, justOffBar(b) !== null]).toEqual([n, confidence, yes, inside]);
+          if (inside) hidden += 1;
+        }
+      }
+    }
+    expect(hidden).toBeGreaterThan(0);
   });
 });

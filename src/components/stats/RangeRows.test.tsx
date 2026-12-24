@@ -56,11 +56,13 @@ const keyOf = (color: string) =>
   (Object.keys(colors) as (keyof Palette)[]).find((k) => colors[k] === color) as keyof Palette;
 
 let fontScale = 1;
+let windowWidth = 402;
 beforeEach(() => {
   fontScale = 1;
+  windowWidth = 402;
   jest
     .spyOn(require('react-native/Libraries/Utilities/useWindowDimensions'), 'default')
-    .mockImplementation(() => ({ width: 402, height: 874, scale: 3, fontScale }));
+    .mockImplementation(() => ({ width: windowWidth, height: 874, scale: 3, fontScale }));
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -101,16 +103,60 @@ describe('RangeRows, the five ranges', () => {
     }
   });
 
-  it('shows them before the chart is measured too, at the height they keep', () => {
-    render(<RangeRows buckets={MIXED} onSelectRange={() => {}} />);
-    expect(screen.getAllByTestId(/^range-row-\d+$/)).toHaveLength(5);
-    expect(screen.getByTestId('range-row-80-count')).toHaveTextContent('40 of 61');
-    expect(screen.queryByTestId('range-row-80-happened', opts)).toBeNull();
-    const height = () => StyleSheet.flatten(props('range-rows-scale').style).height;
-    const before = height();
-    fireEvent(screen.getByTestId('range-rows'), 'layout', { nativeEvent: { layout: { width: 370 } } });
-    expect(screen.getByTestId('range-row-80-happened', opts)).toBeTruthy();
-    expect(height()).toBe(before);
+  // The review of 2026-12-24: its width started at 0, so each mount drew a
+  // frame with no tracks, and at large text the rows then grew.
+  describe('before its first layout', () => {
+    const layout = (width: number) =>
+      fireEvent(screen.getByTestId('range-rows'), 'layout', { nativeEvent: { layout: { width } } });
+    /** Where every named piece is, in the order it is painted. */
+    const drawing = () =>
+      paintOrder().map((id) => {
+        const { cx, cy, x, y, width, height, style } = props(id);
+        return { id, cx, cy, x, y, width, height, style: StyleSheet.flatten(style) };
+      });
+    /** The count under its range, in the label's own column, not after the track. */
+    const stacked = (low: number) => {
+      const ids = paintOrder();
+      return ids.indexOf(`range-row-${low}-count`) === ids.indexOf(`range-row-${low}-label`) + 1;
+    };
+    /** A three-figure count, "104 of 131". */
+    const LONG = [bucket({ low: 80, total_resolved: 131, resolved_yes: 104, actual_rate: 104 / 131 })];
+
+    it.each([
+      ['an iPhone 17', 402, 1, MIXED, false],
+      ['a 375 pt phone at 1.6× text with a three-figure count', 375, 1.6, LONG, true],
+      ['a 320 pt phone at the largest text', 320, 3.1, MIXED, true],
+    ] as const)('draws every track in the row layout it keeps on %s', (_name, screenWidth, size, buckets, under) => {
+      windowWidth = screenWidth;
+      fontScale = size;
+      render(<RangeRows buckets={[...buckets]} onSelectRange={() => {}} />);
+      for (const low of RANGES) {
+        const drawn = buckets.some((b) => b.low === low) ? 'happened' : 'empty';
+        expect(screen.getByTestId(`range-row-${low}-${drawn}`, opts)).toBeTruthy();
+      }
+      expect(screen.getByTestId('range-rows-grid', opts)).toBeTruthy();
+      expect(stacked(80)).toBe(under);
+      // The layout then says what it already drew.
+      const before = drawing();
+      layout(screenWidth - 32);
+      expect(drawing()).toEqual(before);
+    });
+
+    it('starts no wider than the chart’s own 480 pt', () => {
+      windowWidth = 1024;
+      render(<RangeRows buckets={MIXED} />);
+      const before = drawing();
+      layout(480);
+      expect(drawing()).toEqual(before);
+    });
+
+    it('takes the width the layout gives over the window’s', () => {
+      render(<RangeRows buckets={MIXED} />);
+      const at = () => Number(props('range-row-80-happened').cx);
+      const before = at();
+      layout(300);
+      expect(at()).toBeLessThan(before);
+    });
   });
 
   it('prints each count, grouped, and "none" for a range with no answers', () => {
@@ -589,6 +635,15 @@ describe('RangeRows, its key', () => {
     );
     expect(screen.getByTestId('chart-caption')).toHaveTextContent(
       /^Grey bars: .* Orange, left of your line: too sure\. .* A grey dot has fewer than 10 answers, too few to read yet\.$/,
+    );
+  });
+
+  it('names in the key the dots its legend names, in the same order', () => {
+    show([MIXED[1], MIXED[3]]); // green and orange
+    expect(screen.getByTestId('range-rows-legend-marks')).toHaveTextContent('What happened:no clear leantoo sure');
+    fireEvent.press(screen.getByTestId('chart-key-toggle'));
+    expect(screen.getByTestId('chart-caption')).toHaveTextContent(
+      /perfect calibration\. Green: no clear lean, within luck or no more than 5 points off\. Orange, left of your line: too sure\.$/,
     );
   });
 

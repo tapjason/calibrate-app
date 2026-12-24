@@ -41,6 +41,15 @@ export function rangeMark(range: RangeRead): RangeMark {
   return range.total_resolved < MIN_N_BAND ? 'few' : range.direction;
 }
 
+/** The legend's order for the dots' colours, the text share's (D59). */
+const MARK_ORDER: readonly RangeMark[] = ['calibrated', 'overconfident', 'underconfident', 'few'];
+
+/** The kinds of dot these ranges draw, each once: what the legend and the key name (D99). */
+export function marksDrawn(ranges: readonly RangeRead[]): RangeMark[] {
+  const drawn = new Set(ranges.map(rangeMark));
+  return MARK_ORDER.filter((mark) => drawn.has(mark));
+}
+
 /** A range's dot on the chart, and its mark anywhere else. */
 export function rangeMarkColor(range: RangeRead): string {
   return MARK_COLOR[rangeMark(range)];

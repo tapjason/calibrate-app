@@ -12,6 +12,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { cardLeanLine } from '@/components/share/cardCopy';
 import { wrappedStory } from '@/components/share/wrappedCopy';
 import { holdRanges } from '@/components/ui/holdRanges';
+import { palettes, type Palette } from '@/constants/theme';
 import { computeCalibrationPoints } from '@/engine/calibration';
 import { coachCategoryLean, furthestOffCategory } from '@/engine/patterns';
 import { buildTrendSummary } from '@/engine/trends';
@@ -185,12 +186,20 @@ function sidesIn(text: string | null): Set<Side> {
   return sides;
 }
 
-/**
- * What Insights' rows say of each answered range, in the words a screen reader
- * hears (the same `rangeLean` the drawn word and the dot's colour come from),
- * by its lower edge; null where a range is under 10 and says nothing.
- */
-function rowReads(resolved: Prediction[]): Record<number, string | null> {
+const HIDDEN = { includeHiddenElements: true } as const;
+
+/** What Insights' rows say of one answered range, three ways. */
+interface RowRead {
+  /** In the words a screen reader hears; null where a range is under 10 and says nothing. */
+  spoken: string | null;
+  /** The word drawn under the track; null where there is none. */
+  drawn: string | null;
+  /** The palette colour its dot is filled with. */
+  dot: keyof Palette | undefined;
+}
+
+/** Each answered range's read in the rows, by its lower edge. */
+function rowReads(resolved: Prediction[]): Record<number, RowRead> {
   const { buckets } = computeCalibrationPoints(
     resolved.map((p) => ({ confidence: p.confidence, yes: p.status === 'resolved_yes' })),
   );
@@ -198,27 +207,52 @@ function rowReads(resolved: Prediction[]): Record<number, string | null> {
   const reads = Object.fromEntries(
     buckets.map((b) => {
       const label: string = view.getByTestId(`range-row-${b.low}`).props.accessibilityLabel;
-      return [b.low, / happened(?:, (.+))?\.$/.exec(label)?.[1] ?? null];
+      // As react-native-svg hands them to the host: a text's words are a
+      // span's `content`, a fill its light and dark numbers.
+      const word = view.queryByTestId(`range-row-${b.low}-lean`, HIDDEN);
+      const [span] = word?.findAll((n: SvgNode) => typeof n.type === 'string' && typeof n.props.content === 'string') ?? [];
+      const { fill } = view.getByTestId(`range-row-${b.low}-happened`, HIDDEN).props;
+      const light = `#${(fill.payload.dynamic.light & 0xffffff).toString(16).padStart(6, '0').toUpperCase()}`;
+      return [
+        b.low,
+        {
+          spoken: / happened(?:, (.+))?\.$/.exec(label)?.[1] ?? null,
+          drawn: span?.props.content ?? null,
+          dot: (Object.keys(palettes.light) as (keyof Palette)[]).find((key) => palettes.light[key] === light),
+        },
+      ];
     }),
   );
   view.unmount();
   return reads;
 }
 
-/** The sides the rows name between them: one surface, as the title is. */
-const rowSides = (reads: Record<number, string | null>) =>
-  new Set(Object.values(reads).flatMap((read) => [...sidesIn(read)]));
+interface SvgNode {
+  type: unknown;
+  props: { content?: unknown };
+}
 
-const ROW_READS: Record<string, Record<number, string | null>> = {
-  F1: { 60: 'too cautious', 80: 'too sure' },
-  F2: { 40: null, 60: 'no clear lean', 80: 'too sure' },
-  F2b: { 60: 'no clear lean', 80: 'too sure' },
-  F3: { 60: 'no clear lean', 80: 'no clear lean' },
-  F4: { 40: null, 60: null, 80: null },
-  F5: { 40: null, 60: null, 80: null },
-  F6: { 20: null, 60: 'no clear lean', 80: 'no clear lean' },
-  F7: { 60: 'no clear lean', 80: 'no clear lean' },
-  F8: { 60: 'no clear lean', 80: 'no clear lean' },
+/** The sides the rows name between them: one surface, as the title is. */
+const rowSides = (reads: Record<number, RowRead>) =>
+  new Set(Object.values(reads).flatMap((read) => [...sidesIn(read.spoken), ...sidesIn(read.drawn)]));
+
+// Spoken, drawn and coloured: a word reversed or a dot in the wrong colour
+// fails here too (the review of 2026-12-24).
+const SURE: RowRead = { spoken: 'too sure', drawn: 'too sure', dot: 'overMark' };
+const CAUTIOUS: RowRead = { spoken: 'too cautious', drawn: 'too cautious', dot: 'underMark' };
+const NO_LEAN: RowRead = { spoken: 'no clear lean', drawn: null, dot: 'calibratedMark' };
+const UNDER_10: RowRead = { spoken: null, drawn: null, dot: 'textSecondary' };
+
+const ROW_READS: Record<string, Record<number, RowRead>> = {
+  F1: { 60: CAUTIOUS, 80: SURE },
+  F2: { 40: UNDER_10, 60: NO_LEAN, 80: SURE },
+  F2b: { 60: NO_LEAN, 80: SURE },
+  F3: { 60: NO_LEAN, 80: NO_LEAN },
+  F4: { 40: UNDER_10, 60: UNDER_10, 80: UNDER_10 },
+  F5: { 40: UNDER_10, 60: UNDER_10, 80: UNDER_10 },
+  F6: { 20: UNDER_10, 60: NO_LEAN, 80: NO_LEAN },
+  F7: { 60: NO_LEAN, 80: NO_LEAN },
+  F8: { 60: NO_LEAN, 80: NO_LEAN },
 };
 
 describe('every surface over the D89 fixtures', () => {

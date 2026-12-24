@@ -22,6 +22,9 @@ android/
 # Claude Code per-developer settings
 .claude/settings.local.json
 
+# Agent worktrees: whole checkouts of this repo (package.json keeps Jest out of them too)
+.claude/worktrees/
+
 # Misc
 *.log
 .DS_Store

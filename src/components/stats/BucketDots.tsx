@@ -93,8 +93,17 @@ export function BucketDots({ form, testID, ...range }: BucketDotsProps) {
 
 type DrawingProps = Omit<BucketDotsProps, 'form'>;
 
+/**
+ * How many dots stand before the expected mark: none while the sentence under
+ * the row says "less than 1" (`expectedPhrase`, which rounds to the half), else
+ * the nearest whole dot.
+ */
+function markerAfter(total: number, expected: number): number {
+  return Math.round(expected * 2) < 2 ? 0 : Math.min(total, Math.round(expected));
+}
+
 function CountDots({ total, happened, expected, lean, testID }: DrawingProps) {
-  const marker = Math.min(total, Math.max(0, Math.round(expected)));
+  const marker = markerAfter(total, expected);
   const items: React.ReactNode[] = [];
   for (let i = 0; i <= total; i++) {
     if (i === marker) {

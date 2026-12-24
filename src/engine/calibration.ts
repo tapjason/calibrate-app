@@ -144,7 +144,7 @@ export function computeCalibrationPoints(
       direction: classifyDirection(statedMean, actualRate, a.total),
       chance_low: chance.low,
       chance_high: chance.high,
-      expected_yes: (a.total * statedMean) / 100,
+      expected_yes: a.confidenceSum / 100,
     });
   }
 
