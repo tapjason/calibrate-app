@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet, type TextStyle } from 'react-native';
+import { getAnimatedStyle } from 'react-native-reanimated';
 
 import {
   CalibrationView,
@@ -9,7 +10,7 @@ import {
   sameDayLine,
   skippedLine,
 } from '@/components/stats/CalibrationView';
-import { FoldBody } from '@/components/ui/FoldBody';
+import { FOLD_FADE_MS, FoldBody } from '@/components/ui/FoldBody';
 import { FoldChevron } from '@/components/ui/FoldChevron';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { LAST_LINE_SLACK } from '@/components/ui/lastLineSlack';
@@ -453,6 +454,19 @@ describe('CalibrationView, the rows’ lean words', () => {
     );
   });
 
+  it.each([
+    ['holds the colours back in the open key too while it calibrates', { total_resolved: 12 }, false],
+    ['names them in the key once the rating unlocks', { total_resolved: 20, rating_is_provisional: false }, true],
+  ])('%s', (_name, stat, named) => {
+    const view = show(userStat(stat));
+    fireEvent.press(view.getByTestId('chart-key-toggle'));
+    expect(view.getByTestId('chart-glance')).toBeTruthy();
+    const caption = view.getByTestId('chart-caption');
+    expect(caption).toHaveTextContent(/^Grey bars: /);
+    if (named) expect(caption).toHaveTextContent(/Orange, left of your line: too sure\. Blue, .* Green: no clear lean/);
+    else expect(caption).not.toHaveTextContent(/orange|blue|green|too sure|too cautious|lean|grey dot/i);
+  });
+
   it('says it once the rating unlocks, with the title', () => {
     const view = show(userStat({ total_resolved: 20, rating_is_provisional: false, calibration_rating: 43 }));
     expect(view.getByTestId('chart-takeaway')).toHaveTextContent(holdRanges('You’re overconfident at 80–100%'));
@@ -510,10 +524,10 @@ describe('CalibrationView, the counts list', () => {
     [90, 12, 4],
   ];
 
-  it.each([
-    [370, 33],
-    [288, 26],
-  ])('at %i pt: dots for every range up to %i in one, bars for every range past it', (width, fits) => {
+  // From the record, not the phone: it was dots at 402 pt and bars at 320.
+  it.each([320, 375, 402, 440])('on a %i pt screen: dots for every range up to 26 in one, bars for every range past it', (screenWidth) => {
+    const width = screenWidth - 2 * space.lg;
+    const fits = 26;
     const dots = open([[70, fits, 20], [90, 4, 3]], { width });
     for (const [low, n] of [[60, fits], [80, 4]]) {
       expect(dots.getByTestId(`bucket-${low}-dots-dot-${n - 1}`, HIDDEN)).toBeTruthy();
@@ -1933,6 +1947,49 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
     expect(view.getAllByText('Show less')).toHaveLength(1);
   });
 
+  // D97: it turned its chevron and its content stood there at once.
+  it('fades what it opens in where it stands, as every fold does, and closes at once', () => {
+    jest.useFakeTimers();
+    try {
+      const view = early(
+        render(
+          <CalibrationView
+            userStat={userStat({ total_resolved: 1 })}
+            calibration={ONE_SCORED}
+            categoryStats={[health]}
+            nextBadges={{}}
+            onExplainBadges={toBadges}
+          />,
+        ),
+      );
+      const over = (node: Node): Node => {
+        let up = node.parent!;
+        while (typeof up.type !== 'string') up = up.parent!;
+        return up;
+      };
+      /** The one view round everything the fold holds. */
+      const body = () => over(view.getByTestId('chart-takeaway'));
+      const opacity = () => getAnimatedStyle(body()).opacity;
+      // All laid out from the first frame, and only then seen.
+      expect(sectionsShown(view)).toEqual(SECTION_IDS);
+      expect(opacity()).toBe(0);
+      act(() => jest.advanceTimersByTime(FOLD_FADE_MS / 2));
+      expect(opacity()).toBeGreaterThan(0);
+      expect(opacity()).toBeLessThan(1);
+      act(() => jest.advanceTimersByTime(FOLD_FADE_MS / 2 + 34));
+      expect(opacity()).toBe(1);
+      // It fades and lays nothing out: straight in the page's column, whose
+      // children it holds, with no gap, height or flex of its own.
+      expect(Object.keys(StyleSheet.flatten(body().props.style))).toEqual(['opacity']);
+      expect(over(body())).toBe(over(view.getByTestId('insights-early-toggle')));
+
+      fireEvent.press(view.getByTestId('insights-early-toggle'));
+      expect(sectionsShown(view)).toEqual([]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('comes after the summary and its fine print', () => {
     render(
       <CalibrationView
@@ -2039,6 +2096,23 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
     expect(view.queryByTestId('insights-early-toggle')).toBeNull();
     expect(view.queryByText(LATER)).toBeNull();
     expect(sectionsShown(view)).toEqual(SECTION_IDS);
+  });
+
+  it('never fades the unlocked record in when the stats are read', () => {
+    const props = { calibration: ONE_SCORED, categoryStats: [health], nextBadges: {}, onExplainBadges: toBadges };
+    const view = render(<CalibrationView {...props} userStat={null} />);
+    expect(sectionsShown(view)).toEqual([]);
+    view.rerender(
+      <CalibrationView
+        {...props}
+        userStat={userStat({ total_resolved: 40, rating_is_provisional: false, calibration_rating: 86 })}
+      />,
+    );
+    expect(sectionsShown(view)).toEqual(SECTION_IDS);
+    // Nothing from the title up to the page carries an opacity.
+    for (let n: Node | null = view.getByTestId('chart-takeaway'); n; n = n.parent) {
+      if (typeof n.type === 'string') expect(StyleSheet.flatten(n.props.style)?.opacity).toBeUndefined();
+    }
   });
 });
 
@@ -2250,6 +2324,29 @@ describe('CalibrationView, the badges’ links (review of D94)', () => {
     expect(s.marginTop).toBe(space.sm);
     expect(s.marginBottom).toBeUndefined();
     expect(s.paddingVertical).toBe(space.xs);
+  });
+
+  // Playtest of D94, at 402 pt: 12 apart, their two slops of 8 met 4 over, and
+  // on iOS the later sibling takes the touch there.
+  it('keeps it and the fold under it apart by both their slops', () => {
+    const view = render(
+      <CalibrationView
+        {...props}
+        userStat={userStat({ total_resolved: 12 })}
+        onExplain={() => {}}
+        answeredCount={12}
+      />,
+    );
+    const link = view.getByTestId('stats-explain');
+    const fold = view.getByTestId('stats-fine-toggle');
+    const below = StyleSheet.flatten(link.props.style).marginBottom as number;
+    const above = StyleSheet.flatten(fold.props.style).marginTop as number;
+    expect(below + above).toBeGreaterThanOrEqual((link.props.hitSlop as number) + (fold.props.hitSlop as number));
+    // Each still a full target with its own.
+    for (const target of [link, fold]) {
+      const { minHeight } = StyleSheet.flatten(target.props.style);
+      expect((minHeight as number) + 2 * (target.props.hitSlop as number)).toBeGreaterThanOrEqual(44);
+    }
   });
 
   // D95: the lead as the link is dressed as "What does this mean?" was, a 44

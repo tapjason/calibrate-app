@@ -207,9 +207,10 @@ export function CalibrationView({
   const headline = ratingHeadline(userStat);
   const [showTable, setShowTable] = useState(false);
   const [showFine, setShowFine] = useState(false);
-  // One drawing for every range in the counts list, from its width (D98).
+  // One drawing for every range in the counts list, the same on every phone
+  // (D98); the list's width only sizes it.
   const [countsWidth, setCountsWidth] = useState(0);
-  const countsDrawing = countsForm(calibration.buckets.map((b) => b.total_resolved), countsWidth);
+  const countsDrawing = countsForm(calibration.buckets.map((b) => b.total_resolved));
   // What would have matched, behind a tap on the furthest-off line (D76).
   const [showFurthest, setShowFurthest] = useState(false);
   // While the rating calibrates, the chart and the badges wait behind one
@@ -232,7 +233,6 @@ export function CalibrationView({
     if (canPeek) setShowEarly(true);
     earlyDone.current?.();
   }, [openEarly, focused, canPeek]);
-  const showSections = !calibrating || (canPeek && showEarly);
   // The lines under the rating that only some people want (D62), in their
   // old order: the Brier line (secondary and quiet, D24; from BRIER_MIN_N,
   // D62), then what the record leaves out or counted.
@@ -319,7 +319,7 @@ export function CalibrationView({
       accessibilityRole="button"
       accessibilityHint="Opens How scoring works"
       hitSlop={LINK_SLOP}
-      style={styles.explain}
+      style={[styles.explain, finePrint.length > 0 && styles.explainOverFold]}
       testID="stats-explain"
     >
       <Text style={styles.linkText}>What does this mean?</Text>
@@ -487,7 +487,9 @@ export function CalibrationView({
         </>
       )}
 
-      {showSections && (
+      {/* A fold's body while the rating calibrates, so it opens as every other
+          fold does (D97); unlocked, the page's own column, as it was. */}
+      <FoldBody folds={calibrating} expanded={canPeek && showEarly}>
         <>
           {/* Title = takeaway, subtitle = natural frequencies (DESIGN_SYSTEM
               §7.2). The chart straight under its title, and the subtitle
@@ -681,7 +683,7 @@ export function CalibrationView({
             ))
           )}
         </>
-      )}
+      </FoldBody>
 
       {/* The count and "More about your record" close the record once the
           rating unlocks (D95, owner's note #76: the chart under the number,
@@ -777,6 +779,10 @@ const styles = StyleSheet.create({
     minHeight: 44 - 2 * LINK_SLOP,
     paddingVertical: space.xs,
   },
+  // "What does this mean?" over "More about your record": with the fold's own
+  // 12, the 16 their two slops need. They overlapped by 4, and on iOS the
+  // later one takes the touch there (playtest of D94).
+  explainOverFold: { marginBottom: space.xs },
   // "How badges work": the slop's own 8 below it, so its 44 pt target ends
   // where the button under it starts instead of reaching into it (above, the
   // header's 8 and its own 8 leave the slop 8 clear of the header).

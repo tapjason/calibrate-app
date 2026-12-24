@@ -35,6 +35,15 @@ describe('the rows’ key (Insights, D96)', () => {
     expect(rowsCaption([range(3), range(40)])).toBe(`${GREY_BARS} ${COLOURS} ${GREY_DOT}`);
   });
 
+  // D96: while the rating calibrates nothing on Insights says a lean, and the
+  // legend's grey dot is "what happened", not "under 10 answers".
+  it('names the grey bars and no dot’s colour while the colours aren’t named, whatever is drawn', () => {
+    expect(rowsCaption([], false)).toBe('');
+    for (const buckets of [[range(3)], [range(MIN_N_BAND)], [range(3), range(40)]]) {
+      expect(rowsCaption(buckets, false)).toBe(GREY_BARS);
+    }
+  });
+
   it('says nothing of the scatter’s dashed line, or of dots that grow', () => {
     for (const buckets of [[], [range(3)], [range(3), range(40)]]) {
       expect(`${ROWS_GLANCE} ${rowsCaption(buckets)}`).not.toMatch(

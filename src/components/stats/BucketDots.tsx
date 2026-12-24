@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors } from '@/constants/theme';
+import { colors, space } from '@/constants/theme';
 
 import type { RangeLean } from './rangeLean';
 
@@ -20,9 +20,9 @@ interface BucketDotsProps {
    * while the rating calibrates.
    */
   lean: RangeLean | null;
-  /** The list's one drawing, or null until the list has been measured. */
-  form: CountsForm | null;
-  /** The list's measured width, which is every range's. */
+  /** The list's one drawing. */
+  form: CountsForm;
+  /** The list's measured width, which is every range's; nothing is drawn before it is known. */
   width: number;
   testID?: string;
 }
@@ -40,15 +40,27 @@ export function rowCapacity(width: number): number {
 }
 
 /**
+ * The counts list on the narrowest phone the app is laid out for: a 320 pt
+ * screen less the page's 16 at either side (`wrap` in CalibrationView).
+ */
+const NARROWEST_LIST = 320 - 2 * space.lg;
+
+/**
+ * The most dots a range is ever drawn with, on any phone: what one row holds
+ * at that width, (288 − 2) / (8 + 3) = 26.
+ */
+export const MAX_DOTS = rowCapacity(NARROWEST_LIST);
+
+/**
  * One drawing for the whole list (roadmap D98, 7 of 9 in the mock test of
  * 2026-12-23, docs/design/research/chart-ab-2026-12.md): dots, one per
  * prediction and never one for several, while every range fits a row; bars
  * for all of them once one doesn't. A list that changed drawing halfway read
- * as an error. Null while the list's width isn't known.
+ * as an error. From the record alone, not the phone's width: the same record
+ * was dots at 402 pt and bars at 320.
  */
-export function countsForm(totals: readonly number[], width: number): CountsForm | null {
-  if (width <= 0) return null;
-  return Math.max(0, ...totals) <= rowCapacity(width) ? 'dots' : 'bar';
+export function countsForm(totals: readonly number[]): CountsForm {
+  return Math.max(0, ...totals) <= MAX_DOTS ? 'dots' : 'bar';
 }
 
 /**
@@ -63,6 +75,7 @@ export function countsForm(totals: readonly number[], width: number): CountsForm
  * Decorative for a screen reader: the sentence under it says the same.
  */
 export function BucketDots({ form, testID, ...range }: BucketDotsProps) {
+  const measured = range.width > 0;
   return (
     <View
       aria-hidden
@@ -72,8 +85,8 @@ export function BucketDots({ form, testID, ...range }: BucketDotsProps) {
       style={styles.slot}
       testID={testID && `${testID}-slot`}
     >
-      {form === 'dots' && <CountDots {...range} testID={testID} />}
-      {form === 'bar' && <CountBar {...range} testID={testID} />}
+      {measured && form === 'dots' && <CountDots {...range} testID={testID} />}
+      {measured && form === 'bar' && <CountBar {...range} testID={testID} />}
     </View>
   );
 }

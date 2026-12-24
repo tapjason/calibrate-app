@@ -28,10 +28,10 @@ interface RangeRowsProps {
   /** Opens the predictions behind a range (roadmap step 51), by its lower edge. */
   onSelectRange?: (low: number) => void;
   /**
-   * Whether a row says its read, under the track and aloud, and the legend
-   * names the dots' colours. False while the rating calibrates, when the title
-   * withholds a lean ("Your chart so far"): the rows and the legend say no
-   * more than it, and the dot keeps its colour (D58).
+   * Whether a row says its read, under the track and aloud, and the legend and
+   * the folded key name the dots' colours. False while the rating calibrates,
+   * when the title withholds a lean ("Your chart so far"): the rows, the legend
+   * and the key say no more than it, and the dot keeps its colour (D58).
    */
   leanWords?: boolean;
 }
@@ -220,12 +220,12 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
               {b ? countText(b) : 'none'}
             </Text>
           );
-          const content = (
+          const content = (pressed: boolean) => (
             <View style={styles.row}>
               <View style={{ width: layout.lead }}>
                 <View style={[styles.onBand, { minHeight: band }]}>
                   <Text
-                    style={styles.label}
+                    style={[styles.label, pressed && styles.labelPressed]}
                     numberOfLines={1}
                     maxFontSizeMultiplier={DISPLAY_MAX_SCALE}
                     testID={`${id}-label`}
@@ -263,9 +263,9 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
                 onPress={() => onSelectRange(low)}
                 accessibilityRole="button"
                 accessibilityLabel={`${spokenRow(label, b, leanWords)} Show them.`}
-                style={({ pressed }) => [styles.target, { paddingTop: bandTop }, pressed && styles.pressed]}
+                style={[styles.target, { paddingTop: bandTop }]}
               >
-                {content}
+                {({ pressed }) => content(pressed)}
               </Pressable>
             );
           }
@@ -278,7 +278,7 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
               accessibilityRole="text"
               accessibilityLabel={b ? spokenRow(label, b, leanWords) : `${label}: none`}
             >
-              {content}
+              {content(false)}
             </View>
           );
         })}
@@ -304,7 +304,7 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
           ))}
       </View>
 
-      <ChartKey glance={ROWS_GLANCE} caption={rowsCaption(buckets)} />
+      <ChartKey glance={ROWS_GLANCE} caption={rowsCaption(buckets, leanWords)} />
     </View>
   );
 }
@@ -345,8 +345,7 @@ const styles = StyleSheet.create({
   grid: { bottom: 0, position: 'absolute', top: 0 },
   gridLine: { backgroundColor: colors.hairline, bottom: 0, position: 'absolute', top: 0, width: 1 },
   // The row's `paddingTop` sets its band; under a word, only this much more.
-  target: { borderRadius: radius.sm, minHeight: MIN_ROW, paddingBottom: space.xs },
-  pressed: { backgroundColor: colors.surfaceSunken },
+  target: { minHeight: MIN_ROW, paddingBottom: space.xs },
   // From the top, where the marks' band is: a word may sit under them.
   row: { alignItems: 'flex-start', flexDirection: 'row', gap: GAP },
   // The range and the count, centred on the band and not on the row.
@@ -360,6 +359,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: TRACK_HEIGHT,
   },
+  // A row held down fades its range by what the app's other rows on the canvas
+  // fade (Today's identity and next-badge lines), and nothing else: a lean
+  // colour never sits on a sunken fill (green 2.86:1, DESIGN_SYSTEM §2.3). The
+  // range keeps 4.55:1; the count would fall to 2.87:1.
+  labelPressed: { opacity: 0.6 },
   count: { ...type.footnote, ...lastLineSlack, ...tabularNums, color: colors.textSecondary },
   countBeside: { lineHeight: TRACK_HEIGHT, textAlign: 'right' },
   countNone: { color: colors.textTertiary },

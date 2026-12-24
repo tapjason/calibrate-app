@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { LAST_LINE_SLACK } from '@/components/ui/lastLineSlack';
 import { holdRanges } from '@/components/ui/holdRanges';
+import { contrastRatio } from '@/constants/contrast';
 import { colors, DISPLAY_MAX_SCALE, palettes, type Palette } from '@/constants/theme';
 import { MIN_N_BAND, type BucketStat } from '@/types';
 
@@ -279,6 +280,54 @@ describe('RangeRows, opening a range (roadmap step 51)', () => {
   });
 });
 
+// The fill it had (`surfaceSunken`) put the marks on a colour a lean never
+// sits on (DESIGN_SYSTEM §2.3).
+describe('RangeRows, a row held down', () => {
+  const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id, opts).props.style);
+  const touch = { persist: () => {}, nativeEvent: { pageX: 0, pageY: 0, touches: [] } };
+  /** Everything a row draws round and over its marks, up to the row itself. */
+  const overMarks = (low: number) => {
+    const styles = [];
+    let node = screen.getByTestId(`range-row-${low}-happened`, opts);
+    while (node.props.testID !== 'range-rows') {
+      if (typeof node.type === 'string') styles.push(StyleSheet.flatten(node.props.style) ?? {});
+      node = node.parent!;
+    }
+    return styles;
+  };
+
+  it('fades its range, and leaves the marks, the count and what is behind them as they were', async () => {
+    show(MIXED, { onSelectRange: () => {} });
+    const [label, count] = [style('range-row-40-label'), style('range-row-40-count')];
+    const marks = overMarks(40);
+    fireEvent(screen.getByTestId('range-row-40'), 'responderGrant', touch);
+
+    expect(style('range-row-40-label')).toEqual({ ...label, opacity: 0.6 });
+    expect(style('range-row-40-count')).toEqual(count);
+    expect(overMarks(40)).toEqual(marks);
+    for (const s of marks) {
+      // "transparent" is react-native-svg's own box.
+      expect(s.backgroundColor ?? 'transparent').toBe('transparent');
+      expect(s.opacity ?? 1).toBe(1);
+    }
+    // The other rows are not pressed.
+    expect(style('range-row-80-label').opacity).toBeUndefined();
+
+    // React Native holds a press for 130 ms at least.
+    fireEvent(screen.getByTestId('range-row-40'), 'responderTerminate', touch);
+    await waitFor(() => expect(style('range-row-40-label')).toEqual(label));
+  });
+
+  it.each(['light', 'dark'] as const)('keeps the faded range at text contrast in %s', (appearance) => {
+    const { textPrimary, canvas } = palettes[appearance];
+    const part = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+    const faded = `#${[1, 3, 5]
+      .map((i) => Math.round(part(textPrimary, i) * 0.6 + part(canvas, i) * 0.4).toString(16).padStart(2, '0'))
+      .join('')}`;
+    expect(contrastRatio(faded, canvas)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 // Inside "See what’s here so far" the title withholds a lean ("Your chart so
 // far"), so the rows say no more than it.
 describe('RangeRows with its lean words held back', () => {
@@ -540,6 +589,15 @@ describe('RangeRows, its key', () => {
     );
     expect(screen.getByTestId('chart-caption')).toHaveTextContent(
       /^Grey bars: .* Orange, left of your line: too sure\. .* A grey dot has fewer than 10 answers, too few to read yet\.$/,
+    );
+  });
+
+  it('names no dot’s colour while the lean words are held back, as the legend', () => {
+    show(MIXED, { leanWords: false });
+    fireEvent.press(screen.getByTestId('chart-key-toggle'));
+    expect(screen.getByTestId('chart-glance')).toBeTruthy();
+    expect(screen.getByTestId('chart-caption')).toHaveTextContent(
+      'Grey bars: where a perfectly calibrated dot lands 8 times in 10 with that many predictions. A dot inside its bar can’t be told apart from perfect calibration.',
     );
   });
 

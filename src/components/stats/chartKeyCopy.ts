@@ -45,13 +45,20 @@ export function scatterCaption(buckets: readonly Answers[]): string {
 export const ROWS_GLANCE =
   'Each row is one range, like 60–80%. The line marks what you said on average; the dot, how often it happened.';
 
-/** The rest of the rows' key, or '' while no range has an answer. */
-export function rowsCaption(buckets: readonly Answers[]): string {
+/**
+ * The rest of the rows' key, or '' while no range has an answer. The dots'
+ * colours, grey included, only once the legend names them (`namesColours`):
+ * while the rating calibrates nothing on Insights says a lean (D96), and the
+ * legend's own grey dot means "what happened", not "under 10 answers" (D99).
+ */
+export function rowsCaption(buckets: readonly Answers[], namesColours = true): string {
   return said(
     buckets.length > 0 && GREY_BARS,
     // Position and the words under a leaning row carry it too.
-    buckets.some(has10) && `Orange, left of your line: too sure. Blue, right of it: too cautious. ${GREEN}`,
-    buckets.some((b) => !has10(b)) && GREY_DOT,
+    namesColours &&
+      buckets.some(has10) &&
+      `Orange, left of your line: too sure. Blue, right of it: too cautious. ${GREEN}`,
+    namesColours && buckets.some((b) => !has10(b)) && GREY_DOT,
   );
 }
 

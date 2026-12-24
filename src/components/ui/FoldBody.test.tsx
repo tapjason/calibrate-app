@@ -88,6 +88,27 @@ describe('FoldBody', () => {
     expect(screen.queryByTestId('held')).toBeNull();
   });
 
+  // Insights' record: a fold while the rating calibrates, the page's own once
+  // it unlocks, with nobody opening it.
+  it('draws what nothing folds as the container’s own: no view, no fade, open or not', () => {
+    const page = (folds: boolean, expanded: boolean) => (
+      <FoldBody folds={folds} expanded={expanded}>
+        <Text testID="held">Held</Text>
+      </FoldBody>
+    );
+    const view = render(page(true, false));
+    expect(screen.toJSON()).toBeNull();
+    for (const expanded of [false, true]) {
+      view.rerender(page(false, expanded));
+      // The outermost thing drawn is the text itself.
+      expect(body().props.testID).toBe('held');
+    }
+    view.rerender(page(true, false));
+    expect(screen.toJSON()).toBeNull();
+    view.rerender(page(true, true));
+    expect(opacity()).toBe(0);
+  });
+
   // `lastLineSlack`: a clipped or measured box could leave a line undrawn.
   it('carries an opacity and the caller’s gap, and nothing that lays out or clips', () => {
     const view = render(fold(false));

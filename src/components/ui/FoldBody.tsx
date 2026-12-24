@@ -14,6 +14,13 @@ export const FOLD_FADE_MS = 180;
 interface FoldBodyProps {
   expanded: boolean;
   /**
+   * False where nothing folds the children: they are drawn as the container's
+   * own, with no view around them and no fade. The record on Insights folds
+   * only while the rating calibrates (D85); unlocked, it would fade in as the
+   * stats are read, though nobody opened it. True when left out.
+   */
+  folds?: boolean;
+  /**
    * The gap its children had from the container around the fold, where that
    * container set one: they sit in a view of their own here.
    */
@@ -31,11 +38,12 @@ interface FoldBodyProps {
  * Its height never moves: a height between two would be a fraction of a point
  * far down a long page, where iOS can leave a line undrawn (`lastLineSlack`).
  */
-export function FoldBody({ expanded, style, children }: FoldBodyProps) {
+export function FoldBody({ expanded, folds = true, style, children }: FoldBodyProps) {
   const seenClosed = useRef(!expanded);
   useEffect(() => {
     if (!expanded) seenClosed.current = true;
   }, [expanded]);
+  if (!folds) return children;
   if (!expanded) return null;
   return (
     <OpenBody fades={seenClosed.current} style={style}>
