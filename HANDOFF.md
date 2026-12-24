@@ -146,6 +146,12 @@ pipe's. Last full run: see the newest line here.
 - Left open in `docs/app-profile.md`: §9's "Suits" lists disagree with `src/dev/playtestProfiles.ts`; §18 and
   `sim-playtester.md` disagree on the simulator's passcode.
 
+- 2026-12-24, `/build production` pre-flight at d8226cb, from a cloud session: tree clean; types and all
+  8,040 tests pass; `expo config` resolves; version 1.3.0; no change to `package.json`, `app.json`, `eas.json`
+  or any migration since build 30 (8c21959). **Not run:** `expo-doctor`'s two online checks, dependency
+  drift, the iOS export, the page checks, `eas whoami`, `eas env:list`: the cloud session cannot reach Expo's
+  servers. No gate has run on this commit. The build itself has to start from his PC.
+
 ## Where to look
 
 - `docs/design/OWNER_NOTES.md`: every owner note, its status, the release plan.
