@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Range palette and counts list decision</title>
+<meta name="claude:search" content="A decision page for a phone app's Insights chart. It compares five ways to colour confidence ranges and three ways to draw a counts list, with screenshots, the rankings of nine simulated users, and what was built from them. Two questions at the end ask for a choice. Screenshots in scrolling rows with tables of results.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Layout: a summary and two decisions first, then each question as evidence: pictures, table, what readers said. */
+  :root { --ink:#15171b; --sub:#4b4f58; --line:#dde0e5; --bg:#f3f4f6; --card:#fff; --over:#b84e00; --under:#006c9e; --ok:#00785a;
+          --body: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink:#f2f3f5; --sub:#b4b8c0; --line:#33363d; --bg:#121316; --card:#1c1e22; --over:#f28a4b; --under:#5cb4ec; --ok:#3cc79a; color-scheme: dark; } }
+  :root[data-theme="dark"] { --ink:#f2f3f5; --sub:#b4b8c0; --line:#33363d; --bg:#121316; --card:#1c1e22; --over:#f28a4b; --under:#5cb4ec; --ok:#3cc79a; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 var(--body); }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 28px; line-height:1.2; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font-size: 21px; margin: 44px 0 8px; padding-top: 20px; border-top:1px solid var(--line); text-wrap: balance; }
+  h3 { font-size: 16px; margin: 22px 0 6px; }
+  p, li { max-width: 70ch; }
+  .sub { color: var(--sub); }
+  .lead { font-size: 18px; }
+  .row { display:flex; gap:14px; overflow-x:auto; padding: 6px 0 14px; scroll-snap-type:x proximity; }
+  figure { margin:0; flex: 0 0 250px; scroll-snap-align:start; min-width:0; }
+  figure.wide { flex-basis: 300px; }
+  figure img { width:100%; display:block; border:1px solid var(--line); border-radius:12px; background:#f3f4f6; }
+  figure.pick img { border:2px solid var(--ok); }
+  figcaption { font-size: 13px; color: var(--sub); margin-top:6px; }
+  figcaption b { color: var(--ink); }
+  .tabs { display:flex; gap:8px; margin: 10px 0 4px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  .tabs button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); font-weight:600; }
+  .tabs button:focus-visible { outline:2px solid var(--under); outline-offset:2px; }
+  .tablewrap { overflow-x:auto; }
+  table { border-collapse: collapse; font-size:14px; margin: 10px 0; min-width: 600px; }
+  th, td { text-align:left; padding:7px 14px 7px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color: var(--sub); font-weight:600; }
+  td.n, th.n { text-align:right; font-variant-numeric: tabular-nums; }
+  .win { font-weight:700; color: var(--ok); }
+  .lose { color: var(--over); font-weight:700; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin: 14px 0; max-width: 78ch; }
+  .box p { margin: 6px 0; }
+  .box h3 { margin-top: 0; }
+  .grid2 { display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:14px; }
+  .tag { display:inline-block; font-size:12px; font-weight:600; padding:1px 8px; border-radius:999px; border:1px solid var(--line); color:var(--sub); margin-right:6px; }
+  ul { padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Range palette and counts list: two decisions</h1>
+<p class="sub">Mock A/B round 2, 2026-12-23 · web build at 402 × 874 · nine simulated users, so hypotheses, not measurements · nothing here has run on an iPhone</p>
+
+<p class="lead">You asked for a common palette that signifies the confidence ranges. All nine readers ranked the spectrum palette last, and seven ranked a plain key for the dot colours first. I built that key with no range palette, and a counts list that uses one drawing throughout. Both are yours to confirm or overturn.</p>
+
+<div class="grid2">
+  <div class="box">
+    <h3>Decision 1: colour for the ranges</h3>
+    <p><b>Built:</b> no range palette. The legend names the dot colours on the chart.</p>
+    <p><b>Alternative:</b> a graphite or plum bar at each row's edge. Readers did not agree on what darker meant.</p>
+  </div>
+  <div class="box">
+    <h3>Decision 2: the counts list</h3>
+    <p><b>Built:</b> one drawing per list. Dots while every range fits a row, bars for every range once one does not.</p>
+    <p><b>Alternative:</b> one row of scaled dots, or dots that switch to a bar range by range.</p>
+  </div>
+</div>
+
+<h2>1. Colour for the ranges: five versions</h2>
+<p>The same chart five ways. Orange, blue and green already mean too sure, too cautious and no clear lean, so a range palette has to sit beside them without being read as one of them. Pick a record:</p>
+<div class="tabs" id="ptabs">
+  <button data-r="long" aria-pressed="true">One-sided record</button>
+  <button data-r="two" aria-pressed="false">Two-sided record</button>
+  <button data-r="no" aria-pressed="false">No clear lean</button>
+  <button data-r="long-cvd" aria-pressed="false">As a colour-blind reader sees it</button>
+  <button data-r="two-dark" aria-pressed="false">Dark</button>
+</div>
+<div class="row">
+  <figure class="pick"><img data-v="k" src="pal-k-long-chart.webp" alt="Dot-colour key"><figcaption><b>Dot-colour key.</b> No range colour; a line naming what each dot colour means. Ranked first by 7.</figcaption></figure>
+  <figure><img data-v="n" src="pal-n-long-chart.webp" alt="No palette"><figcaption><b>No palette.</b> The calmest. Ranked first by 2.</figcaption></figure>
+  <figure><img data-v="p1" src="pal-p1-long-chart.webp" alt="Graphite bar"><figcaption><b>Graphite ramp,</b> a bar at each row's edge, darker for higher ranges.</figcaption></figure>
+  <figure><img data-v="p2" src="pal-p2-long-chart.webp" alt="Plum bar"><figcaption><b>Plum ramp.</b></figcaption></figure>
+  <figure><img data-v="p3" src="pal-p3-long-chart.webp" alt="Viridis bar"><figcaption><b>Spectrum (viridis).</b> Ranked last by all 9.</figcaption></figure>
+</div>
+
+<div class="tablewrap">
+<table>
+<thead><tr><th></th><th class="n">Dot-colour key</th><th class="n">No palette</th><th class="n">Graphite bar</th><th class="n">Plum bar</th><th class="n">Spectrum bar</th></tr></thead>
+<tbody>
+<tr><td>Ranked first (of 9)</td><td class="n win">7</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>Ranked last (of 9)</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n lose">9</td></tr>
+<tr><td>Points (4 for first, 0 for last)</td><td class="n win">34</td><td class="n">29</td><td class="n">16</td><td class="n">11</td><td class="n">0</td></tr>
+<tr><td>Understood, 1 to 5</td><td class="n win">4.2</td><td class="n">3.7</td><td class="n">3.2</td><td class="n">3.0</td><td class="n">2.3</td></tr>
+<tr><td>Clutter, 1 calm to 5 crowded</td><td class="n">3.6</td><td class="n win">1.9</td><td class="n">2.7</td><td class="n">3.1</td><td class="n lose">4.1</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>What readers said</h3>
+<ul>
+  <li><b>Spectrum:</b> all nine read its colours as grades. Yellow on 0–20% looked like a warning, green like "good", blue like "too cautious". A blue bar sat beside a green dot.</li>
+  <li><b>Graphite and plum:</b> darker was read as "more serious", "more answers" or "how sure", and nobody was certain. Three readers took the black bar for the "what you said" mark. Through a colour-blind filter the plum read as blue, "too cautious".</li>
+  <li><b>The key:</b> the only version that says what green and grey mean. Without it, green was read as "good" or "correct", which overstates it.</li>
+  <li><b>The key's faults:</b> two identical grey dots (8 of 9 noticed), entries for colours not on the chart (4), and two lines of key before the chart. It was also rated more crowded than no palette.</li>
+</ul>
+<p class="sub">Separately, a colour-distance check of the three ramps against the lean colours found none of them clear enough: the spectrum shares three of its five steps with the lean hues.</p>
+
+<h3>What is built</h3>
+<p>The winning key with its faults removed: the second legend line lists only the dot colours drawn on this chart, so there is no duplicate grey dot and no unused entry. This trimmed legend was not itself shown to the readers.</p>
+<div class="row">
+  <figure class="pick"><img src="final-long-time-402-light-chart.webp" alt="Built rows, one-sided record"><figcaption><b>Built.</b> One-sided record.</figcaption></figure>
+  <figure><img src="final-two-sided-402-light-chart.webp" alt="Built rows, two-sided record"><figcaption>Two-sided record.</figcaption></figure>
+  <figure><img src="final-no-lean-402-light-chart.webp" alt="Built rows, no clear lean"><figcaption>No clear lean: one colour, one entry.</figcaption></figure>
+  <figure><img src="final-two-sided-402-dark-chart.webp" alt="Built rows, dark"><figcaption>Dark.</figcaption></figure>
+  <figure><img src="final-so-far-402-light-early-chart.webp" alt="Built rows while calibrating"><figcaption>Before the rating unlocks: no lean words.</figcaption></figure>
+</div>
+
+<h2>2. The counts list: three versions</h2>
+<p>"Show the counts" on a record where one range has 61 answers, more than fit in a row of dots.</p>
+<div class="row">
+  <figure class="wide"><img src="ctl-long-counts.webp" alt="Counts before"><figcaption><b>Before.</b> Dots wrap to a second row past about 33.</figcaption></figure>
+  <figure class="wide"><img src="cy-long-counts.webp" alt="One row of scaled dots"><figcaption><b>One row of scaled dots.</b> Each dot stands for several predictions. First for 2 of 9.</figcaption></figure>
+  <figure class="wide"><img src="cz-long-counts.webp" alt="Dots, then a bar past one row"><figcaption><b>Dots, then a bar.</b> A range switches to a bar when it passes a row. First for 0 of 9.</figcaption></figure>
+  <figure class="wide pick"><img src="final-long-time-402-light-counts.webp" alt="Built counts list as bars"><figcaption><b>One drawing per list (built).</b> Bars for every range here. First for 7 of 9.</figcaption></figure>
+</div>
+
+<div class="tablewrap">
+<table>
+<thead><tr><th></th><th class="n">One row of scaled dots</th><th class="n">Dots, then a bar</th><th class="n">One drawing per list</th></tr></thead>
+<tbody>
+<tr><td>Ranked first (of 9)</td><td class="n">2</td><td class="n">0</td><td class="n win">7</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+  <li>"Each dot is 2" cannot show 53 or 61 exactly.</li>
+  <li>A list that changes drawing halfway down read as an error.</li>
+  <li>In the built version the stretch between what happened and what you expected takes the lean's colour, with "too sure" or "too cautious" in words beside the range.</li>
+</ul>
+<div class="row">
+  <figure class="wide"><img src="final-two-sided-402-light-counts.webp" alt="Built counts list as dots"><figcaption><b>Built, as dots.</b> One per prediction when every range fits a row.</figcaption></figure>
+  <figure class="wide"><img src="final-two-sided-402-dark-counts.webp" alt="Built counts list, dark"><figcaption>Dark.</figcaption></figure>
+</div>
+<p class="sub">Known side effect: the same record can show dots on a wide phone and bars on a narrow one.</p>
+
+<h2>What I need from you</h2>
+<div class="box">
+  <p><span class="tag">1</span><b>Ranges:</b> keep no range palette with the dot-colour legend, or add a graphite or plum bar anyway?</p>
+  <p><span class="tag">2</span><b>Counts list:</b> keep one drawing per list, or go back to one of the other two?</p>
+  <p class="sub">Keeping both needs no further work. Either change would get its own capture and a new look before a build.</p>
+</div>
+</main>
+<script>
+  const tabs = document.querySelectorAll('#ptabs button');
+  const imgs = document.querySelectorAll('img[data-v]');
+  tabs.forEach((b) => b.addEventListener('click', () => {
+    tabs.forEach((t) => t.setAttribute('aria-pressed', String(t === b)));
+    imgs.forEach((i) => { i.src = 'pal-' + i.dataset.v + '-' + b.dataset.r + '-chart.webp'; });
+  }));
+</script>
+</body>
+</html>

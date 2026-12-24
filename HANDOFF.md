@@ -137,8 +137,14 @@ pipe's. Last full run: see the newest line here.
   intermittent failure in `src/supabase/auth.localOnly.test.ts` is fixed (its wait polls real time up to 5 s;
   72 of 72 runs under load). Web captures of D96 to D99 were taken at 7bb80c9, before the dead-code removal
   (about 200 lines, no behaviour change); nothing has been re-captured since.
-- Not condensed: `docs/agent-harness.md` and `docs/app-profile.md` (an agent's edit of them was refused by
-  the permission check; his call), `docs/tooling-notes.md`, `docs/personas.md`.
+- 2026-12-24: `docs/app-profile.md` (49 to 41 KB) and `docs/agent-harness.md` (18 to 11 KB) condensed on
+  his word; harness check passed. Not condensed: `docs/tooling-notes.md`, `docs/personas.md`.
+- The full earlier texts (CLAUDE, DESIGN_SYSTEM, UI_ROADMAP, BUILT_LOG, HANDOFF, app-profile,
+  agent-harness) are in `docs/archive/full-2026-12-23/`: read them when a build needs the detail.
+- His decision page for D98 and D99: `docs/design/research/chart-ab-2026-12/decision.html` (the artifact
+  "Range palette and counts list decision").
+- Left open in `docs/app-profile.md`: §9's "Suits" lists disagree with `src/dev/playtestProfiles.ts`; §18 and
+  `sim-playtester.md` disagree on the simulator's passcode.
 
 ## Where to look
 
