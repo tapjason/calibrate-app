@@ -20,8 +20,8 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
     lean's colour.
   - **D99** no palette for the ranges; the legend names the dot colours drawn.
   His words (12-22): "Build B to go into 1.3.0 ... i view poor UI choices as blocking at this point". D96 and
-  D97 are his; D98 and D99 were decided by the main session on the tests he asked for, and **he has not yet
-  answered their result**. Evidence: `docs/design/research/chart-ab-2026-12.md` (two mock A/B rounds) and
+  D97 are his; D98 and D99 he confirmed on 12-24 ("keep the dot-colour legend and one drawing per list").
+  Evidence: `docs/design/research/chart-ab-2026-12.md` (two mock A/B rounds) and
   `chart-ab-2026-12/review.html` (captures and recordings; the artifact "Insights chart: three designs and a
   mock A/B test").
 - **A build 31 is needed** for any of it; it waits on his confirmation of the exact `eas build` command and is
@@ -29,7 +29,7 @@ What a new session needs to pick up the work. Overwritten each PR; the history i
 
 ## The owner's next steps, in order
 
-1. Answer the open calls: the palette result and the final counts list (D98, D99); a line per medal saying
+1. Answer the open calls: a line per medal saying
    what it means (proposed, not built; wording to the record auditor first); category colours (recommended
    no); the later motion cues.
 2. Confirm a build 31 (`/build production` runs the pre-flight), then his `eas submit --id <build id>`.

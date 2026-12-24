@@ -100,7 +100,7 @@ Out: 1.1.1, 1.1.2 (20), 1.1.3 (22), 1.2.0 (24). 1.2.1 (26) was never submitted; 
 ## Change log
 
 - **2026-12-23:** his answers: B into 1.3.0 ("poor UI choices as blocking"), the joining line off, a palette test,
-  the chevron cue liked. Built: D96–D99 after a second mock A/B round. Waiting on him: the palette result, a build 31,
+  the chevron cue liked. Built: D96–D99 after a second mock A/B round. D98 and D99 confirmed by him 12-24. Waiting on him: a build 31,
   the medal meaning line. This file compacted at his request; 1.2.0's notes moved to *Shipped*.
 - **2026-12-22:** he asked for three chart options with A/B tests, colour on the range counts and counts list, badge
   alternatives, category colours, fold motion (`research/chart-ab-2026-12.md`).
