@@ -31,15 +31,6 @@ function position(b: BucketStat): string {
 }
 
 /**
- * "13% is just below that range.", in the words above, where a share outside
- * its grey bar prints as if it were inside it; null anywhere else. For "Show
- * the counts", whose figures are the same whole percents.
- */
-export function justOffBar(b: BucketStat): string | null {
-  return offBar(b)?.tied ? position(b) : null;
-}
-
-/**
  * What the calibration chart says, in words — the chart's accessibility label.
  * An SVG is silent to VoiceOver, and this chart is the app's core insight, so
  * a screen-reader user gets the same numbers the dots show, range by range.
@@ -68,7 +59,7 @@ export function describeCalibrationCurve(buckets: readonly BucketStat[]): string
       const chance =
         lo === hi
           ? `Perfectly calibrated, that would be ${lo}%.`
-          : `Perfectly calibrated, 8 times in 10 that would land between ${lo} and ${hi}%.`;
+          : `Perfectly calibrated, at least 8 times in 10 that would land between ${lo} and ${hi}%.`;
       return (
         `When you said ${b.low} to ${b.high}%, averaging ${said}%, ` +
         `${right}% of them happened, over ${n} ${n === 1 ? 'prediction' : 'predictions'}. ` +

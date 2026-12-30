@@ -10,6 +10,7 @@
 // which read applies does too (`chartRead`, `recordRead`: src/engine/read.ts,
 // D89, reached through src/store/read.ts); this file words it.
 
+import { localCount } from '@/components/ui/count';
 import { chartRead, type ChartRead, type PooledAnswers } from '@/store/read';
 import { MIN_N_BAND, type BucketStat, type Direction } from '@/types';
 
@@ -59,14 +60,14 @@ function counted(b: BucketStat): string {
 /** "You called 12 things 80–100% likely." (D76) */
 function called(b: BucketStat): string {
   const n = b.total_resolved;
-  return `You called ${n} ${n === 1 ? 'thing' : 'things'} ${rangeLabel(b)} likely.`;
+  return `You called ${localCount(n)} ${n === 1 ? 'thing' : 'things'} ${rangeLabel(b)} likely.`;
 }
 
 /** "7 happened", "All 3 happened", and for one, "It happened" or "It didn’t happen". */
 function happenedWords(b: BucketStat): string {
   const n = b.total_resolved;
   if (n === 1) return b.resolved_yes === 1 ? 'It happened' : 'It didn’t happen';
-  return b.resolved_yes === n ? `All ${n} happened` : `${b.resolved_yes} happened`;
+  return b.resolved_yes === n ? `All ${localCount(n)} happened` : `${localCount(b.resolved_yes)} happened`;
 }
 
 /** "You called 12 things 80–100% likely. 7 happened." (D76) */

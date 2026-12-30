@@ -139,9 +139,9 @@ export function tickLabelled(index: number, tickGap: number, minGap = TICK_LABEL
  * x axis, in place of the key's "Across… Up…" sentence (owner's note #3).
  *
  * Behind each dot, a soft grey capsule (roadmap D4): where a perfectly
- * calibrated forecaster's dot lands 8 times in 10 at that confidence and that
- * n (the central 80%, the one lean rule of roadmap D35: a dot is coloured as a
- * lean only outside it). A dot inside it is as close to the diagonal as
+ * calibrated forecaster's dot lands at least 8 times in 10 at that confidence
+ * and that n (the central 80%, the one lean rule of roadmap D35: a dot is
+ * coloured as a lean only outside it). A dot inside it is as close to the diagonal as
  * chance allows; a dot of 5
  * gets a long capsule, which is the point. The engine computes the range
  * (`BucketStat.chance_low/high`); this only draws it.

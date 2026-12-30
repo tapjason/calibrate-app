@@ -827,9 +827,10 @@ export interface BucketStat {
   bucket_error: number;           // | stated_confidence_mean/100 − actual_rate |
   direction: Direction;           // a lean only outside the chance range and by 5+ points (D35)
   /**
-   * Where actual_rate would land 8 times in 10 for a perfectly calibrated
-   * forecaster at this bucket's stated mean and n: the central 80% of the
-   * binomial outcomes, as shares 0–1 (roadmap D4; the central half until D35).
+   * Where actual_rate would land at least 8 times in 10 for a perfectly
+   * calibrated forecaster at this bucket's stated mean and n: the central 80%
+   * of the binomial outcomes, as shares 0–1 (roadmap D4; the central half
+   * until D35).
    * Small buckets get wide ranges.
    */
   chance_low: number;

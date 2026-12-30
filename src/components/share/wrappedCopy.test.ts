@@ -25,6 +25,10 @@ describe('expectedLine', () => {
     expect(expectedLine({ resolved: 146, happened: 93, expected: 96.6 })).toBe(
       '93 happened. You expected about\u00A097.',
     );
+    // A year of them: both counts grouped.
+    expect(expectedLine({ resolved: 1310, happened: 1204, expected: 1179.2 })).toBe(
+      '1,204 happened. You expected about\u00A01,179.',
+    );
   });
 
   it('reads naturally at the edges', () => {

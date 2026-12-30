@@ -1,17 +1,5 @@
-import { countLocale } from '@/constants/locale';
+// The function lives in src/constants/localCount.ts, where the expected count
+// (`expectedPhrase`, read by the digest too) groups with it. This path stays
+// for the components that import it.
 
-/**
- * A whole number grouped the English way on every phone: "1,001-day streak", not
- * "1001-day streak" (playtest 2026-11-08b, finding 11). Below 1,000 it is
- * the plain digits.
- */
-export function localCount(n: number): string {
-  if (Math.abs(n) < 1000) return String(n);
-  try {
-    // English grouping on a phone in another language (D63): "1.234 scored
-    // answers" sat in an English sentence.
-    return new Intl.NumberFormat(countLocale(), { maximumFractionDigits: 0 }).format(n);
-  } catch {
-    return String(n);
-  }
-}
+export { localCount } from '@/constants/localCount';

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors, space } from '@/constants/theme';
+import { colors } from '@/constants/theme';
 
 import type { RangeLean } from './rangeLean';
 
@@ -22,7 +22,7 @@ interface BucketDotsProps {
   lean: RangeLean | null;
   /** The list's one drawing. */
   form: CountsForm;
-  /** The list's measured width, which is every range's; nothing is drawn before it is known. */
+  /** The list's width, which is every range's; nothing is drawn at none. */
   width: number;
   testID?: string;
 }
@@ -40,27 +40,14 @@ export function rowCapacity(width: number): number {
 }
 
 /**
- * The counts list on the narrowest phone the app is laid out for: a 320 pt
- * screen less the page's 16 at either side (`wrap` in CalibrationView).
- */
-const NARROWEST_LIST = 320 - 2 * space.lg;
-
-/**
- * The most dots a range is ever drawn with, on any phone: what one row holds
- * at that width, (288 − 2) / (8 + 3) = 26.
- */
-export const MAX_DOTS = rowCapacity(NARROWEST_LIST);
-
-/**
  * One drawing for the whole list (roadmap D98, 7 of 9 in the mock test of
  * 2026-12-23, docs/design/research/chart-ab-2026-12.md): dots, one per
- * prediction and never one for several, while every range fits a row; bars
- * for all of them once one doesn't. A list that changed drawing halfway read
- * as an error. From the record alone, not the phone's width: the same record
- * was dots at 402 pt and bars at 320.
+ * prediction and never one for several, while every range fits a row of a list
+ * this wide (33 on a 402 pt screen, 26 on a 320 pt one); bars for all of them
+ * once one doesn't. A list that changed drawing halfway read as an error.
  */
-export function countsForm(totals: readonly number[]): CountsForm {
-  return Math.max(0, ...totals) <= MAX_DOTS ? 'dots' : 'bar';
+export function countsForm(totals: readonly number[], width: number): CountsForm {
+  return Math.max(0, ...totals) <= rowCapacity(width) ? 'dots' : 'bar';
 }
 
 /**
@@ -81,7 +68,7 @@ export function BucketDots({ form, testID, ...range }: BucketDotsProps) {
       aria-hidden
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      // Its height is held before the width is known, so nothing under it moves.
+      // Its height is held with no width too, so nothing under it moves.
       style={styles.slot}
       testID={testID && `${testID}-slot`}
     >

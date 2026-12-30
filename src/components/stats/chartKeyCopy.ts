@@ -11,9 +11,12 @@ type Answers = Pick<BucketStat, 'total_resolved'>;
 
 const has10 = (b: Answers) => b.total_resolved >= MIN_N_BAND;
 
-/** What the grey shape is, over both charts (roadmap D4). */
+/**
+ * What the grey shape is, over both charts (roadmap D4). "At least": whole
+ * answers rarely come to 80% exactly, and the bar is never less (`chanceRange`).
+ */
 const GREY_BARS =
-  'Grey bars: where a perfectly calibrated dot lands 8 times in 10 with that many predictions. A dot inside its bar can’t be told apart from perfect calibration.';
+  'Grey bars: where a perfectly calibrated dot lands at least 8 times in 10 with that many predictions. A dot inside its bar can’t be told apart from perfect calibration.';
 /**
  * Only when one is drawn (roadmap D58): nothing else says why a dot is grey.
  * Log's track record and the card's label use the same words.
@@ -47,13 +50,23 @@ export function scatterCaption(buckets: readonly Answers[]): string {
 export const ROWS_GLANCE =
   'Each row is one range, like 60–80%. The line marks what you said on average; the dot, how often it happened.';
 
-/** What each of the rows' dots says. Position and a leaning row's words carry it too. */
-const ROW_DOTS: Record<RangeMark, string> = {
-  calibrated: GREEN,
-  overconfident: 'Orange, left of your line: too sure.',
-  underconfident: 'Blue, right of it: too cautious.',
-  few: GREY_DOT,
-};
+/**
+ * What each of the rows' dots says. Position and a leaning row's words carry
+ * it too. Blue's "it" is the line in orange's clause, which stands just before
+ * it, so with no orange dot drawn blue names the line itself.
+ */
+function rowDot(mark: RangeMark, drawn: readonly RangeMark[]): string {
+  switch (mark) {
+    case 'calibrated':
+      return GREEN;
+    case 'overconfident':
+      return 'Orange, left of your line: too sure.';
+    case 'underconfident':
+      return `Blue, right of ${drawn.includes('overconfident') ? 'it' : 'your line'}: too cautious.`;
+    case 'few':
+      return GREY_DOT;
+  }
+}
 
 /**
  * The rest of the rows' key, or '' while no range has an answer. The dots'
@@ -66,10 +79,8 @@ export function rowsCaption(
   buckets: readonly Pick<BucketStat, 'direction' | 'total_resolved'>[],
   namesColours = true,
 ): string {
-  return said(
-    buckets.length > 0 && GREY_BARS,
-    ...(namesColours ? marksDrawn(buckets).map((mark) => ROW_DOTS[mark]) : []),
-  );
+  const marks = namesColours ? marksDrawn(buckets) : [];
+  return said(buckets.length > 0 && GREY_BARS, ...marks.map((mark) => rowDot(mark, marks)));
 }
 
 function said(...sentences: (string | false)[]): string {

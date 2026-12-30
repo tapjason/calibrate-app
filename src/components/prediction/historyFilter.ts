@@ -67,19 +67,23 @@ export function openForHistory(
  * The counts over History's answered list, for its filter: facts, never a
  * verdict. "Answered" is every row in the list, as the section heading counts
  * them, skips included: "156 answered" over "Answered 157" read as a
- * miscount (blind playtest 2026-11-01). The skips, and answers given the day
- * they were logged (roadmap D41), are then named as not scored.
+ * miscount (blind playtest 2026-11-01). "Happened" is of the scored ones, as
+ * the chart counts it; the skips, and answers given the day they were logged
+ * (roadmap D41), are the ones not scored. So the figures add up, and a range
+ * opened from a chart row reading "40 of 61" has 40 happened, and 61 answered
+ * once the ones not scored are taken away.
  */
 export function historySummary(rows: readonly Prediction[]): string {
-  const yes = rows.filter((p) => p.status === 'resolved_yes').length;
-  const no = rows.filter((p) => p.status === 'resolved_no').length;
-  const skipped = rows.length - yes - no + rows.filter(answeredSameDay).length;
+  const scored = rows.filter((p) => !answeredSameDay(p));
+  const yes = scored.filter((p) => p.status === 'resolved_yes').length;
+  const no = scored.filter((p) => p.status === 'resolved_no').length;
+  const notScored = rows.length - yes - no;
   // Grouped, "1,001 answered", as "1,001 scored" is elsewhere (blind
   // playtest 2026-11-12, finding 17).
   return [
     `${localCount(rows.length)} answered`,
     `${localCount(yes)} happened`,
-    skipped > 0 ? `${localCount(skipped)} not scored` : null,
+    notScored > 0 ? `${localCount(notScored)} not scored` : null,
   ]
     .filter(Boolean)
     .join(', ');

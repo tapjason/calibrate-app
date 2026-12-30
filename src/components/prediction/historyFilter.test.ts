@@ -1,3 +1,6 @@
+import { computeCalibration } from '@/engine/calibration';
+import { scoredOnly } from '@/engine/sameDay';
+import { confidenceRangeLow } from '@/store/statsStore';
 import type { Prediction } from '@/types';
 
 import {
@@ -194,17 +197,49 @@ describe('historySummary', () => {
     expect(historySummary(rows)).toBe('4 answered, 2 happened, 1 not scored');
   });
 
-  // Roadmap D41: an answer the day it was logged isn't scored either.
+  /** Answered the day it was logged. */
+  const sameDay = {
+    created_at: new Date(2026, 8, 8, 9).toISOString(),
+    resolved_at: new Date(2026, 8, 8, 21).toISOString(),
+  };
+  const many = (n: number, over: Partial<Prediction>) => Array.from({ length: n }, () => prediction(over));
+
+  // Roadmap D41: an answer the day it was logged isn't scored either, so it
+  // hasn't "happened" here, as it hasn't anywhere else.
   it('counts same-day answers as not scored', () => {
+    const rows = [prediction({ status: 'resolved_yes' }), prediction({ status: 'resolved_yes', ...sameDay })];
+    expect(historySummary(rows)).toBe('2 answered, 1 happened, 1 not scored');
+    // A No is left out of the scored ones as a Yes is.
+    rows.push(prediction({ status: 'resolved_no', ...sameDay }), prediction({ status: 'resolved_no' }));
+    expect(historySummary(rows)).toBe('4 answered, 1 happened, 2 not scored');
+  });
+
+  // A row reading "40 of 61" opened "64 answered, 42 happened, 3 not scored".
+  it('agrees with the chart row that opens it, same-day and Can’t tell answers included', () => {
     const rows = [
-      prediction({ status: 'resolved_yes' }),
-      prediction({
-        status: 'resolved_yes',
-        created_at: new Date(2026, 8, 8, 9).toISOString(),
-        resolved_at: new Date(2026, 8, 8, 21).toISOString(),
-      }),
+      ...many(40, { confidence: 90, status: 'resolved_yes' }),
+      ...many(21, { confidence: 80, status: 'resolved_no' }),
+      ...many(2, { confidence: 95, status: 'resolved_yes', ...sameDay }),
+      ...many(1, { confidence: 85, status: 'skipped' }),
+      ...many(5, { confidence: 60, status: 'resolved_yes' }),
+      ...many(4, { confidence: 70, status: 'resolved_no' }),
+      ...many(1, { confidence: 65, status: 'resolved_no', ...sameDay }),
+      ...many(3, { confidence: 20, status: 'resolved_no' }),
     ];
-    expect(historySummary(rows)).toBe('2 answered, 2 happened, 1 not scored');
+    // The buckets the rows are drawn from (statsStore: the scored answers).
+    const { buckets } = computeCalibration(scoredOnly(rows));
+    const summaries = buckets.map((b) => {
+      const opened = filterHistory(rows, { category: 'all', range: b.low }, confidenceRangeLow);
+      const summary = historySummary(opened);
+      const [answered, happened, notScored = 0] = summary.match(/\d+/g)!.map(Number);
+      expect([b.low, happened, answered - notScored]).toEqual([b.low, b.resolved_yes, b.total_resolved]);
+      return summary;
+    });
+    expect(summaries).toEqual([
+      '3 answered, 0 happened',
+      '10 answered, 5 happened, 1 not scored',
+      '64 answered, 40 happened, 3 not scored',
+    ]);
   });
 
   it('leaves out "not scored" when nothing was skipped', () => {

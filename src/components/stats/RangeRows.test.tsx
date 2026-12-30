@@ -652,7 +652,7 @@ describe('RangeRows, its key', () => {
     fireEvent.press(screen.getByTestId('chart-key-toggle'));
     expect(screen.getByTestId('chart-glance')).toBeTruthy();
     expect(screen.getByTestId('chart-caption')).toHaveTextContent(
-      'Grey bars: where a perfectly calibrated dot lands 8 times in 10 with that many predictions. A dot inside its bar can’t be told apart from perfect calibration.',
+      'Grey bars: where a perfectly calibrated dot lands at least 8 times in 10 with that many predictions. A dot inside its bar can’t be told apart from perfect calibration.',
     );
   });
 

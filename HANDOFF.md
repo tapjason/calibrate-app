@@ -74,19 +74,17 @@ Most consequential first.
 - Billing: a read under way at sign-out can put the old account's Plus in the guest's mirror until the next
   refresh; Restore doesn't schedule the trial reminder (SHIP_READINESS 25, 30). His: RevenueCat's Restore
   behaviour setting (33); `docs/OWNER_MESSAGES.md` 4 and 5, unsent.
-- Insights (D96 to D99): "See what’s here so far" turns its chevron but its content does not fade; a pressed
-  row is `surfaceSunken` under lean marks for a moment; the folded key explains the colours while calibrating
-  though the legend withholds them; the same record can be dots at 402 pt and bars at 320 pt. From D94: "What
-  does this mean?" and "More about your record" overlap by 4 pt while the rating is locked; Trends' five fold
-  titles are buttons, no longer headings.
+- Insights: Trends' five fold titles are buttons, no longer headings; the Warm-up and trivia scatter's key
+  names all three colours once a range has 10; a true gap of 5.0 to 5.1 points can still print as 5 under a
+  lean word (0.07% of leaning ranges, from 57 answers); the same record can be dots on a wide phone and bars on
+  a narrow one (his choice, 12-30).
 - React Native 0.83 can leave a text's last line undrawn far down a long page; `lastLineSlack` covers the
   long screens, not every one. The cure is React Native 0.88 or a patch (1.4.0).
 - Trends after unlock: the recent-versus-earlier line is removed until it has a give-or-take (D37).
 - Reminders: a failed iOS cancel leaves an orphan reminder until the next launch; the digest's on/off copy
   has a two-call window at setup.
 - Record: a leaning dot's rounded subtitle can show a gap under 5 (D57's rounding); a deleted category's id
-  from another phone shows as "Other"; History's "N happened" counts same-day Yes answers where Today's So far
-  line does not; the give-or-take depends on row order; `demoData.test.ts` doesn't pin low-end badges; a
+  from another phone shows as "Other"; Log's own-record line and the end-of-run line count a same-day Yes as happened (History no longer does); the give-or-take depends on row order; `demoData.test.ts` doesn't pin low-end badges; a
   trivia headline naming one range can sit over a pooled line leaning the other way.
 - No password reset or Create account until a custom mail sender works in Supabase (SHIP_READINESS 6, 12).
 - Text left from D76 (`docs/design/research/voice-and-text-plan-2026-11-23.md`): the Warm-up's answer key,
@@ -151,6 +149,13 @@ pipe's. Last full run: see the newest line here.
   or any migration since build 30 (8c21959). **Not run:** `expo-doctor`'s two online checks, dependency
   drift, the iOS export, the page checks, `eas whoami`, `eas env:list`: the cloud session cannot reach Expo's
   servers. No gate has run on this commit. The build itself has to start from his PC.
+
+- 2026-12-24 to 12-30, an owner-called review (code-reviewer, record-auditor) of everything since build 30:
+  code clean; the record audit's one blocker (a chart row and the History list it opens disagreed on
+  "happened") fixed on his word: History leaves same-day answers out everywhere. Also built: the five Insights
+  leftovers, the review's findings, and his 12-30 calls ("at least 8 times in 10"; one decimal where whole
+  percents hide a lean; dots or bars per phone again). Full suite: 304 suites, 8,093 tests. Round 2 of the
+  review is the next step, then a PR against `builder/1.3.0` if he asks for it.
 
 ## Where to look
 

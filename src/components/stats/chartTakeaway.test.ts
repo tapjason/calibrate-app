@@ -51,6 +51,14 @@ describe('naturalFrequency', () => {
       'You called 1 thing 40–60% likely. It happened.',
     );
   });
+
+  // The same sentence goes on to an expected count, which is grouped.
+  it('groups a count past a thousand', () => {
+    expect(naturalFrequency(bucket(60, 1310, 1204, 'underconfident'))).toBe(
+      'You called 1,310 things 60–80% likely. 1,204 happened.',
+    );
+    expect(naturalFrequency(bucket(80, 1310, 1310, 'underconfident'))).toMatch(/ All 1,310 happened\.$/);
+  });
 });
 
 describe('chartTakeaway', () => {

@@ -4,10 +4,10 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { BucketDots, countsForm } from '@/components/stats/BucketDots';
 import { brierLine } from '@/components/stats/brierLine';
 import { badgeRowFolds, CategoryBadge } from '@/components/stats/CategoryBadge';
-import { justOffBar } from '@/components/stats/chartDescription';
 import { chartTakeaway, rangeLabel } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
 import { lowRangeNote, TAP_RANGE_HINT } from '@/components/stats/coverageCopy';
+import { rangeFigures } from '@/components/stats/rangeFigures';
 import { RangeRows } from '@/components/stats/RangeRows';
 import { LEAN_TEXT, LEAN_WORDS, rangeLean, rangeMarkColor, type RangeLean } from '@/components/stats/rangeLean';
 import { furthestOffDetail, furthestOffLine } from '@/components/stats/patternCopy';
@@ -208,10 +208,13 @@ export function CalibrationView({
   const headline = ratingHeadline(userStat);
   const [showTable, setShowTable] = useState(false);
   const [showFine, setShowFine] = useState(false);
-  // One drawing for every range in the counts list, the same on every phone
-  // (D98); the list's width only sizes it.
-  const [countsWidth, setCountsWidth] = useState(0);
-  const countsDrawing = countsForm(calibration.buckets.map((b) => b.total_resolved));
+  // One drawing for every range in the counts list, by what a row of it holds
+  // on this phone (D98). The window less the page's 16 either side until the
+  // layout reports, as RangeRows does, so the first frame has the right one.
+  const { fontScale, width: windowWidth } = useWindowDimensions();
+  const [laidOutCounts, setLaidOutCounts] = useState(0);
+  const countsWidth = laidOutCounts || windowWidth - 2 * space.lg;
+  const countsDrawing = countsForm(calibration.buckets.map((b) => b.total_resolved), countsWidth);
   // What would have matched, behind a tap on the furthest-off line (D76).
   const [showFurthest, setShowFurthest] = useState(false);
   // While the rating calibrates, the chart and the badges wait behind one
@@ -270,7 +273,6 @@ export function CalibrationView({
   // Learned afresh at each text size: the box reported includes the width
   // already set, so a smaller size would otherwise keep the larger one
   // (review, 2026-11-08).
-  const { fontScale } = useWindowDimensions();
   const [pill, setPill] = useState({ scale: fontScale, width: 0 });
   const pillWidth = pill.scale === fontScale ? pill.width : 0;
   const notePill = useCallback(
@@ -543,7 +545,7 @@ export function CalibrationView({
               {/* The list's width, once for every range, and out here so it is
                   known before the fold is first opened: no height of its own. */}
               <View
-                onLayout={(e) => setCountsWidth(e.nativeEvent.layout.width)}
+                onLayout={(e) => setLaidOutCounts(e.nativeEvent.layout.width)}
                 testID="counts-measure"
               />
               <FoldBody expanded={showTable}>
@@ -589,7 +591,7 @@ export function CalibrationView({
                           four lines at 320 pt. The grey capsule's range closes
                           it, in numbers (roadmap D4). */}
                       <Text style={styles.bucketDetail} testID={`bucket-${b.low}-detail`}>
-                        {holdRanges(bucketDetail(b, lean))}
+                        {holdRanges(rangeFigures(b, lean))}
                       </Text>
                       <BucketDots
                         total={b.total_resolved}
@@ -847,19 +849,6 @@ const styles = StyleSheet.create({
 function spokenHeader(b: BucketStat, lean: RangeLean | null): string {
   const answers = `${localCount(b.total_resolved)} ${b.total_resolved === 1 ? 'answer' : 'answers'}`;
   return [rangeLabel(b), lean && LEAN_WORDS[lean], answers].filter(Boolean).join(', ');
-}
-
-/**
- * "said 87%, happened 66%, chance 82–92%". Where the range leans and its whole
- * percents tie with the chance range's edge, the chart's spoken sentence
- * closes it ("13% is just below that range."): "too sure" stood over "happened
- * 13%, chance 13–23%".
- */
-function bucketDetail(b: BucketStat, lean: RangeLean | null): string {
-  const chance = `${Math.round(b.chance_low * 100)}–${Math.round(b.chance_high * 100)}%`;
-  const figures = `said ${Math.round(b.stated_confidence_mean)}%, happened ${Math.round(b.actual_rate * 100)}%, chance ${chance}`;
-  const tied = lean && justOffBar(b);
-  return tied ? `${figures}. ${tied}` : figures;
 }
 
 /**

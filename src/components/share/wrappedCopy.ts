@@ -332,7 +332,7 @@ export function expectedLine(summary: Pick<WrappedSummary, 'resolved' | 'happene
   // No-break spaces keep the number with its words: on the card, "about"
   // ended one line and "4." stood alone on the next.
   const expected = expectedPhrase(summary.expected);
-  const happened = summary.happened === 0 ? 'None' : String(summary.happened);
+  const happened = summary.happened === 0 ? 'None' : localCount(summary.happened);
   return `${happened} happened. You expected ${expected}.`;
 }
 

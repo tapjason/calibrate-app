@@ -3,15 +3,14 @@ import { StyleSheet } from 'react-native';
 
 import { colors } from '@/constants/theme';
 
-import { BucketDots, countsForm, MAX_DOTS, rowCapacity, type CountsForm } from './BucketDots';
+import { BucketDots, countsForm, rowCapacity, type CountsForm } from './BucketDots';
 import { expectedPhrase } from './expectedPhrase';
 import type { RangeLean } from './rangeLean';
 
 const hidden = { includeHiddenElements: true } as const;
-/** The counts list on an iPhone 17 (402 pt), less the page's 16 either side. */
+/** The counts list on an iPhone 17 (402 pt) and a 320 pt phone, less the page's 16 either side. */
 const WIDTH = 370;
-/** The screens the app is laid out for, narrowest first. */
-const SCREENS = [320, 375, 402, 440];
+const NARROW = 288;
 
 interface Range {
   total: number;
@@ -29,25 +28,20 @@ const pieces = (): string[] =>
   screen.getByTestId('d', hidden).props.children.map((c: { props: { testID?: string } }) => c.props.testID);
 const dotsDrawn = () => pieces().filter((id) => id.startsWith('d-dot-')).length;
 
-// Roadmap D98: the list is drawn one way, chosen by its fullest range, the
-// same on every phone.
+// Roadmap D98: the list is drawn one way, chosen by its fullest range.
 describe('countsForm', () => {
-  /** The row itself: 8 pt dots, a 2 pt marker, 3 pt between each two. */
-  const row = (dots: number) => dots * 8 + 2 + dots * 3;
-
-  it('is dots up to the last count that fits a row on the narrowest phone, and bars from the next', () => {
-    expect(MAX_DOTS).toBe(26);
-    const narrowest = SCREENS[0] - 32;
-    expect(row(MAX_DOTS)).toBeLessThanOrEqual(narrowest);
-    expect(row(MAX_DOTS + 1)).toBeGreaterThan(narrowest);
-    expect(countsForm([3, MAX_DOTS, 1])).toBe('dots');
+  it.each([
+    ['an iPhone 17', WIDTH, 33],
+    ['a 320 pt phone', NARROW, 26],
+  ])('is dots up to the last count that fits a row on %s, and bars from the next', (_phone, width, fits) => {
+    expect(rowCapacity(width)).toBe(fits);
+    // The row itself: 8 pt dots, a 2 pt marker, 3 pt between each two.
+    const row = (dots: number) => dots * 8 + 2 + dots * 3;
+    expect(row(fits)).toBeLessThanOrEqual(width);
+    expect(row(fits + 1)).toBeGreaterThan(width);
+    expect(countsForm([3, fits, 1], width)).toBe('dots');
     // One range past a row turns the whole list to bars.
-    expect(countsForm([3, MAX_DOTS + 1, 1])).toBe('bar');
-  });
-
-  it.each(SCREENS)('never asks for more dots than a row holds at %i pt', (screenWidth) => {
-    expect(rowCapacity(screenWidth - 32)).toBeGreaterThanOrEqual(MAX_DOTS);
-    expect(row(rowCapacity(screenWidth - 32))).toBeLessThanOrEqual(screenWidth - 32);
+    expect(countsForm([3, fits + 1, 1], width)).toBe('bar');
   });
 });
 
@@ -158,7 +152,7 @@ describe('BucketDots as a bar', () => {
 });
 
 describe('BucketDots, either way', () => {
-  it.each(['dots', 'bar'] as const)('draws nothing until the list is measured, at the height it keeps, as %s', (form) => {
+  it.each(['dots', 'bar'] as const)('draws nothing in a list with no width, at the height it keeps, as %s', (form) => {
     const view = show({ total: 6, happened: 2, expected: 5, form, width: 0 });
     expect(screen.queryByTestId('d', hidden)).toBeNull();
     const height = flat('d-slot').minHeight as number;

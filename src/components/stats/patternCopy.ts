@@ -3,6 +3,7 @@
 
 import { bothSidesSubtitle, matchedPercent, rangeLabel } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
+import { localCount } from '@/components/ui/count';
 import type { CategoryMiss, WeekChange } from '@/store/statsStore';
 import { BADGE_META, BADGE_SCORE_BAR } from '@/constants/badges';
 import type { BadgeLevel, BucketStat } from '@/types';
@@ -154,12 +155,13 @@ export function coachSample(buckets: readonly BucketStat[], minN: number): Coach
   const range = `${most.low}–${most.high}%`;
   // Inside luck, the counts against what the numbers expected, not "about as
   // often as you said" (roadmap D57: 12 of 21 at about 66% isn't that).
+  const counts = `${localCount(most.resolved_yes)} of ${localCount(most.total_resolved)}`;
   const how =
     most.direction === 'overconfident'
-      ? `less often than you said: ${most.resolved_yes} of ${most.total_resolved}`
+      ? `less often than you said: ${counts}`
       : most.direction === 'underconfident'
-        ? `more often than you said: ${most.resolved_yes} of ${most.total_resolved}`
-        : `${most.resolved_yes} of ${most.total_resolved}, against ${expectedPhrase(most.expected_yes)} your numbers expected, ${
+        ? `more often than you said: ${counts}`
+        : `${counts}, against ${expectedPhrase(most.expected_yes)} your numbers expected, ${
             insideLuck(most) ? 'within what luck moves' : 'within 5 points of what you said'
           }`;
   // The same either way (record audit of 1.2.0): "holds your rating up" was

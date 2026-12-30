@@ -488,10 +488,18 @@ describe('CalibrationView, the counts list', () => {
       ranges.flatMap(([confidence, n, yes]) => Array.from({ length: n }, (_, i) => ({ confidence, yes: i < yes }))),
     ).buckets;
   const UNLOCKED = { total_resolved: 40, rating_is_provisional: false, calibration_rating: 70 };
-  const open = (
-    ranges: [number, number, number][],
-    { stat = UNLOCKED, width = 370 }: { stat?: Partial<UserStat>; width?: number | null } = {},
-  ) => {
+  let screenWidth = 402;
+  beforeEach(() => {
+    screenWidth = 402;
+    jest
+      .spyOn(require('react-native/Libraries/Utilities/useWindowDimensions'), 'default')
+      .mockImplementation(() => ({ width: screenWidth, height: 874, scale: 3, fontScale: 1 }));
+  });
+  afterEach(() => jest.restoreAllMocks());
+  const layOut = (view: ReturnType<typeof render>, width: number) =>
+    fireEvent(view.getByTestId('counts-measure'), 'layout', { nativeEvent: { layout: { width } } });
+  /** As it is before any layout. */
+  const open = (ranges: [number, number, number][], { stat = UNLOCKED }: { stat?: Partial<UserStat> } = {}) => {
     const view = render(
       <CalibrationView
         userStat={userStat(stat)}
@@ -501,10 +509,6 @@ describe('CalibrationView, the counts list', () => {
       />,
     );
     if (stat.rating_is_provisional !== false) early(view);
-    // Measured before the fold is opened: there is nothing to wait for then.
-    if (width !== null) {
-      fireEvent(view.getByTestId('counts-measure'), 'layout', { nativeEvent: { layout: { width } } });
-    }
     fireEvent.press(view.getByTestId('chart-table-toggle'));
     return view;
   };
@@ -525,21 +529,56 @@ describe('CalibrationView, the counts list', () => {
     [90, 12, 4],
   ];
 
-  // From the record, not the phone: it was dots at 402 pt and bars at 320.
-  it.each([320, 375, 402, 440])('on a %i pt screen: dots for every range up to 26 in one, bars for every range past it', (screenWidth) => {
-    const width = screenWidth - 2 * space.lg;
-    const fits = 26;
-    const dots = open([[70, fits, 20], [90, 4, 3]], { width });
-    for (const [low, n] of [[60, fits], [80, 4]]) {
-      expect(dots.getByTestId(`bucket-${low}-dots-dot-${n - 1}`, HIDDEN)).toBeTruthy();
-      expect(dots.queryByTestId(`bucket-${low}-dots-happened`, HIDDEN)).toBeNull();
-    }
+  /** Which drawing each range has, "dots", "bar" or neither. */
+  const forms = (view: ReturnType<typeof render>, lows: number[]) =>
+    lows.map((low) => {
+      if (view.queryByTestId(`bucket-${low}-dots-dot-0`, HIDDEN)) return 'dots';
+      return view.queryByTestId(`bucket-${low}-dots-happened`, HIDDEN) ? 'bar' : null;
+    });
+
+  // Before any layout, so what is asserted is the first frame.
+  it.each([
+    [402, 33],
+    [375, 31],
+    [320, 26],
+  ])('on a %i pt screen: dots for every range up to %i in one, bars for every range past it', (width, fits) => {
+    screenWidth = width;
+    const dots = open([[70, fits, 20], [90, 4, 3]]);
+    expect(forms(dots, [60, 80])).toEqual(['dots', 'dots']);
+    expect(dots.getByTestId(`bucket-60-dots-dot-${fits - 1}`, HIDDEN)).toBeTruthy();
     dots.unmount();
-    const bars = open([[70, fits + 1, 20], [90, 4, 3]], { width });
-    for (const low of [60, 80]) {
-      expect(bars.getByTestId(`bucket-${low}-dots-happened`, HIDDEN)).toBeTruthy();
-      expect(bars.queryByTestId(`bucket-${low}-dots-dot-0`, HIDDEN)).toBeNull();
-    }
+    const bars = open([[70, fits + 1, 20], [90, 4, 3]]);
+    expect(forms(bars, [60, 80])).toEqual(['bar', 'bar']);
+  });
+
+  /** Every named piece of the drawings, with its style. */
+  const drawn = (view: ReturnType<typeof render>) =>
+    view
+      .getAllByTestId(/^bucket-\d+-dots/, HIDDEN)
+      .map((n: Node) => [n.props.testID, StyleSheet.flatten(n.props.style)]);
+
+  // One frame of the wrong drawing would show as a flicker: the list started
+  // at no width, and took its form from the layout.
+  it.each([
+    ['dots', 30, 402],
+    ['bar', 30, 320],
+  ])('draws its first frame as the layout then has it: %s for %i in a range at %i pt', (form, n, width) => {
+    screenWidth = width;
+    const view = open([[70, n, 20], [90, 12, 4]]);
+    expect(forms(view, [60, 80])).toEqual([form, form]);
+    const before = drawn(view);
+    layOut(view, width - 2 * space.lg);
+    expect(drawn(view)).toEqual(before);
+  });
+
+  it('takes the width the layout gives over the window’s', () => {
+    const view = open([[70, 30, 20]]);
+    expect(forms(view, [60])).toEqual(['dots']);
+    layOut(view, 288);
+    expect(forms(view, [60])).toEqual(['bar']);
+    // A tab laid out at no width while it is hidden says nothing.
+    layOut(view, 0);
+    expect(forms(view, [60])).toEqual(['dots']);
   });
 
   it('never has a dot stand for several', () => {
@@ -548,16 +587,6 @@ describe('CalibrationView, the counts list', () => {
       expect(view.queryByText(/each dot is/i, HIDDEN)).toBeNull();
       view.unmount();
     }
-  });
-
-  it('holds each row’s height until the list is measured', () => {
-    const view = open(FOUR, { width: null });
-    expect(view.queryByTestId('bucket-80-dots', HIDDEN)).toBeNull();
-    const height = flat(view, 'bucket-80-dots-slot').minHeight;
-    expect(height).toBeGreaterThan(0);
-    fireEvent(view.getByTestId('counts-measure'), 'layout', { nativeEvent: { layout: { width: 370 } } });
-    expect(view.getByTestId('bucket-80-dots', HIDDEN)).toBeTruthy();
-    expect(flat(view, 'bucket-80-dots-slot').minHeight).toBe(height);
   });
 
   it('heads each range with its dot’s colour, its lean in words from 10 answers, and its count', () => {
@@ -630,25 +659,22 @@ describe('CalibrationView, the counts list', () => {
     const view = open([[70, 1310, 1204]]);
     expect(view.getByTestId('range-row-60-count')).toHaveTextContent('1,204 of 1,310');
     expect(view.getByTestId('bucket-60-n')).toHaveTextContent('n=1,310');
-    expect(view.getByTestId('bucket-60-expected')).toHaveTextContent(/^1,204 of 1,310 happened; /);
+    expect(view.getByTestId('bucket-60-expected')).toHaveTextContent('1,204 of 1,310 happened; your numbers expected about 917.');
     expect(view.getByTestId('bucket-60-header').props.accessibilityLabel).toBe('60–80%, too cautious, 1,310 answers');
   });
 
   // "too sure" stood over "happened 13%, chance 13–23%": 12.5% against 13.3%.
-  it('says a leaning range is just off its chance range where the whole percents hide it', () => {
-    const under = open([[18, 120, 15]]);
-    expect(under.getByTestId('bucket-0-lean')).toHaveTextContent('too sure');
-    expect(under.getByTestId('bucket-0-detail')).toHaveTextContent(
-      holdRanges('said 18%, happened 13%, chance 13–23%. 13% is just below that range.'),
-    );
-    under.unmount();
-    const over = open([[19, 102, 26]]);
-    expect(over.getByTestId('bucket-0-lean')).toHaveTextContent('too cautious');
-    expect(over.getByTestId('bucket-0-detail')).toHaveTextContent(/, chance \d+\S+25%\. 25% is just above that range\.$/);
-    over.unmount();
+  it('prints a decimal under a lean’s words where whole percents hide it, and no sentence', () => {
+    const detail = (view: ReturnType<typeof render>) => view.getByTestId('bucket-0-detail');
+    const view = open([[18, 120, 15], [90, 12, 4]]);
+    expect(view.getByTestId('bucket-0-lean')).toHaveTextContent('too sure');
+    expect(detail(view)).toHaveTextContent(holdRanges('said 18%, happened 12.5%, chance 13.3–22.5%'));
+    // Only in the range that needs it.
+    expect(view.getByTestId('bucket-80-detail')).toHaveTextContent(holdRanges('said 90%, happened 33%, chance 75–100%'));
+    view.unmount();
     // No lean is said while the rating calibrates, so there is nothing to square.
-    expect(open([[18, 120, 15]], { stat: { total_resolved: 12 } }).getByTestId('bucket-0-detail')).toHaveTextContent(
-      /chance \d+\S+23%$/,
+    expect(detail(open([[18, 120, 15]], { stat: { total_resolved: 12 } }))).toHaveTextContent(
+      holdRanges('said 18%, happened 13%, chance 13–23%'),
     );
   });
 
