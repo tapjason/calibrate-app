@@ -157,6 +157,20 @@ describe('RangeRows, the five ranges', () => {
       layout(300);
       expect(at()).toBeLessThan(before);
     });
+
+    // As the counts list beside it reads one (CalibrationView).
+    it('keeps the window’s width through a layout 0 wide', () => {
+      render(<RangeRows buckets={MIXED} />);
+      const before = drawing();
+      layout(0);
+      expect(drawing()).toEqual(before);
+      expect(screen.getByTestId('range-row-80-happened', opts)).toBeTruthy();
+      // And falls back to it after a real one.
+      layout(300);
+      expect(drawing()).not.toEqual(before);
+      layout(0);
+      expect(drawing()).toEqual(before);
+    });
   });
 
   it('prints each count, grouped, and "none" for a range with no answers', () => {

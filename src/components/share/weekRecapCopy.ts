@@ -4,6 +4,7 @@
 // the same the week card shows while the row is there.
 
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
+import { localCount } from '@/components/ui/count';
 import type { WeekTally } from '@/types';
 
 /** The row's title. */
@@ -12,8 +13,8 @@ export const WEEK_ROW_TITLE = 'Your week';
 /** Where a tap goes, said as a hint. */
 export const WEEK_ROW_HINT = 'Opens this week’s recap';
 
-/** A number held to the word after it, so "5 scored" never splits at 320 pt (DESIGN_SYSTEM §7.9). */
-const held = (n: number, word: string) => `${n} ${word}`;
+/** A number held to the word after it, so "5 scored" never splits at 320 pt (DESIGN_SYSTEM §7.9); grouped, "1,310 scored". */
+const held = (n: number, word: string) => `${localCount(n)} ${word}`;
 
 /**
  * "5 scored, 3 happened. You expected about 3." ("1 prediction scored." for

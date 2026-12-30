@@ -125,9 +125,10 @@ export function RangeRows({ buckets, onSelectRange, leanWords = true }: RangeRow
   const { fontScale, width: windowWidth } = useWindowDimensions();
   // The window less Insights' 16 either side until the layout reports: from 0,
   // each mount drew a frame with no tracks, and at large text with a long
-  // count the rows then grew as the count moved under its range.
-  const [laidOut, setLaidOut] = useState<number | null>(null);
-  const width = laidOut ?? Math.min(MAX_WIDTH, windowWidth - 2 * space.lg);
+  // count the rows then grew as the count moved under its range. A layout 0
+  // wide is not a width either, so it keeps the window's.
+  const [laidOut, setLaidOut] = useState(0);
+  const width = laidOut || Math.min(MAX_WIDTH, windowWidth - 2 * space.lg);
   // The columns are as wide as their text, so it grows as far as the app's
   // other fixed layouts let it (DESIGN_SYSTEM §3); "Show the counts" has the
   // same numbers with no limit.

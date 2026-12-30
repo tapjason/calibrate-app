@@ -3,6 +3,7 @@ import { chanceRange } from '@/engine/chance';
 import { classifyDirection } from '@/engine/direction';
 import type { BucketStat } from '@/types';
 
+import { percentOf, percentOfShare } from './percentOf';
 import { rangeFigures } from './rangeFigures';
 import { rangeLean } from './rangeLean';
 
@@ -10,6 +11,50 @@ import { rangeLean } from './rangeLean';
 const range = (confidence: number, n: number, yes: number) =>
   computeCalibrationPoints(Array.from({ length: n }, (_, i) => ({ confidence, yes: i < yes }))).buckets[0];
 const figures = (b: BucketStat) => rangeFigures(b, rangeLean(b));
+
+/** One range from groups of [confidence, answers], `yes` of them having happened. */
+const mixed = (groups: Array<[number, number]>, yes: number) => {
+  const confidences = groups.flatMap(([confidence, n]) => Array.from({ length: n }, () => confidence));
+  return computeCalibrationPoints(confidences.map((confidence, i) => ({ confidence, yes: i < yes }))).buckets[0];
+};
+
+describe('percentOf', () => {
+  // As shares × 100 these are 28.499999999999996 and 57.49999999999999.
+  it('keeps an exact half a half, at whole percents and at one decimal', () => {
+    expect([percentOf(57, 200), percentOf(23, 40), percentOf(46, 160)]).toEqual([28.5, 57.5, 28.75]);
+    expect([Math.round((57 / 200) * 100), Math.round(percentOf(57, 200))]).toEqual([28, 29]);
+  });
+
+  /** `value` rounded to 1 / `places` of a percent from whole numbers alone, halves up. */
+  const roundedCount = (count: number, n: number, places: number) =>
+    Math.floor((200 * count * places + n) / (2 * n)) / places;
+
+  it('rounds every share of up to 300 answers as whole numbers do, an edge of the chance range too', () => {
+    const wrong: unknown[] = [];
+    for (let n = 1; n <= 300; n += 1) {
+      for (let count = 0; count <= n; count += 1) {
+        for (const percent of [percentOf(count, n), percentOfShare(count / n, n)]) {
+          if (Math.round(percent) !== roundedCount(count, n, 1)) wrong.push(['whole', count, n]);
+          if (Math.round(percent * 10) / 10 !== roundedCount(count, n, 10)) wrong.push(['tenths', count, n]);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  // Why what was said needs no such step. A mean of whole confidences sits on
+  // a half of a tenth only at x.x5, which is a 20th: all 2,001 of them.
+  it('has nothing to fix in a mean of whole confidences', () => {
+    for (let sum = 0; sum <= 2000; sum += 1) {
+      const mean = sum / 20;
+      expect([sum, Math.round(mean), Math.round(mean * 10)]).toEqual([
+        sum,
+        Math.floor((sum + 10) / 20),
+        Math.floor((sum + 1) / 2),
+      ]);
+    }
+  });
+});
 
 describe('rangeFigures', () => {
   it('prints whole percents where they show the lean', () => {
@@ -45,6 +90,18 @@ describe('rangeFigures', () => {
     expect(figures(near)).toBe('said 90%, happened 86%, chance 87–93%');
   });
 
+  // 57 of 200 is 28.5% and printed as 28%: 6 points from "said 34%", beside a
+  // green dot whose gap is exactly 5.
+  it('rounds an exact half up, whole and to one decimal', () => {
+    const five = mixed([[33, 100], [34, 100]], 57);
+    expect([five.stated_confidence_mean, five.direction]).toEqual([33.5, 'calibrated']);
+    expect(figures(five)).toMatch(/^said 34%, happened 29%, /);
+    // 46 of 160 is 28.75%, and printed as 28.7%.
+    const near = range(34, 160, 46);
+    expect(near.direction).toBe('overconfident');
+    expect(figures(near)).toMatch(/^said 34%, happened 28\.8%, /);
+  });
+
   // Every count from 10 to 300, at each step of the slider alone and half and
   // half with the next (so what was said has decimals too): each lean near an
   // edge, where the figures can hide it.
@@ -75,6 +132,7 @@ describe('rangeFigures', () => {
           if (direction === 'calibrated') continue;
           const b = {
             total_resolved: n,
+            resolved_yes: yes,
             stated_confidence_mean: mean,
             actual_rate: rate,
             chance_low: low,

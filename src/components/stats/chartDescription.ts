@@ -1,10 +1,17 @@
 import type { BucketStat } from '@/types';
 
+import { percentOf, percentOfShare } from './percentOf';
+
 // The engine's tolerance at the band's edges (direction.ts), so a dot exactly
 // on an edge reads as inside, as the lean rule treats it.
 const EPSILON = 1e-9;
 
-const percent = (share: number) => Math.round(share * 100);
+/** The whole percents the words say, as "Show the counts" prints them (`rangeFigures`). */
+const percents = (b: BucketStat) => ({
+  happened: Math.round(percentOf(b.resolved_yes, b.total_resolved)),
+  low: Math.round(percentOfShare(b.chance_low, b.total_resolved)),
+  high: Math.round(percentOfShare(b.chance_high, b.total_resolved)),
+});
 
 /**
  * Which side of its grey bar the dot is on, by the same numbers the bar is
@@ -12,9 +19,9 @@ const percent = (share: number) => Math.round(share * 100);
  * share and an edge a fraction of a point apart, past about 100 answers).
  */
 function offBar(b: BucketStat): { side: 'below' | 'above'; tied: boolean } | null {
-  const happened = percent(b.actual_rate);
-  if (b.actual_rate < b.chance_low - EPSILON) return { side: 'below', tied: happened >= percent(b.chance_low) };
-  if (b.actual_rate > b.chance_high + EPSILON) return { side: 'above', tied: happened <= percent(b.chance_high) };
+  const { happened, low, high } = percents(b);
+  if (b.actual_rate < b.chance_low - EPSILON) return { side: 'below', tied: happened >= low };
+  if (b.actual_rate > b.chance_high + EPSILON) return { side: 'above', tied: happened <= high };
   return null;
 }
 
@@ -23,8 +30,9 @@ function offBar(b: BucketStat): { side: 'below' | 'above'; tied: boolean } | nul
  * the words never read "75% … between 75 and 88%. 75% is below that range."
  */
 function position(b: BucketStat): string {
-  const share = `${percent(b.actual_rate)}%`;
-  const oneValue = percent(b.chance_low) === percent(b.chance_high);
+  const { happened, low, high } = percents(b);
+  const share = `${happened}%`;
+  const oneValue = low === high;
   const off = offBar(b);
   if (!off) return oneValue ? `${share} matches it.` : `${share} is inside that range.`;
   return `${share} is ${off.tied ? 'just ' : ''}${off.side} ${oneValue ? 'that' : 'that range'}.`;
@@ -51,11 +59,9 @@ export function describeCalibrationCurve(buckets: readonly BucketStat[]): string
     .sort((a, b) => a.low - b.low)
     .map((b) => {
       const said = Math.round(b.stated_confidence_mean);
-      const right = percent(b.actual_rate);
       const n = b.total_resolved;
       // The grey capsule, in words (roadmap D4).
-      const lo = percent(b.chance_low);
-      const hi = percent(b.chance_high);
+      const { happened: right, low: lo, high: hi } = percents(b);
       const chance =
         lo === hi
           ? `Perfectly calibrated, that would be ${lo}%.`

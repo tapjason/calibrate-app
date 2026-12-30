@@ -263,6 +263,19 @@ describe('TrendsPanel — Plus', () => {
     expect(screen.getByTestId('trend-correction-work-80')).toBeTruthy();
   });
 
+  // 57.5%, as Insights' figures print the same range.
+  it('rounds an exact half up in a row and in the lead', () => {
+    const finance = Array.from({ length: 40 }, (_, i) => p(90, i < 23, '2026-09-20T12:00:00.000Z', 'finance'));
+    seed({ resolved: finance });
+    renderTrends();
+    expect(screen.getByTestId('trend-correction-finance-80')).toHaveTextContent(
+      holdRanges('Finance at 80–100%58%, 23 of 40'),
+    );
+    expect(screen.getByTestId('trends-corrections-lead')).toHaveTextContent(
+      holdRanges('In finance, your 80–100% has come true 58% of the time.'),
+    );
+  });
+
   // Record audit 2026-11-10: the lead took the top row by gap, so a row inside
   // luck there dropped the lead while a row below it leaned.
   it('leads with the largest gap that leans, past a bigger gap inside luck', () => {

@@ -19,9 +19,10 @@ import { chanceRange } from './chance';
  */
 export const LEAN_MASS = 0.8;
 
-// And by at least 5 percentage points: with hundreds of answers the band
-// narrows below a gap anyone would act on. EPSILON guards the boundary
-// against float error (e.g. 0.75 − 0.7 = 0.05000000000000004).
+// And by more than 5 percentage points (exactly 5 is calibrated): with
+// hundreds of answers the band narrows below a gap anyone would act on.
+// EPSILON guards the boundary against float error (e.g. 0.75 − 0.7 =
+// 0.05000000000000004).
 const MIN_GAP = 0.05;
 const EPSILON = 1e-9;
 

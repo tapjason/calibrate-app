@@ -3,6 +3,7 @@
 
 import type { BucketStat } from '@/types';
 
+import { percentOf, percentOfShare } from './percentOf';
 import type { RangeLean } from './rangeLean';
 
 const whole = (percent: number) => Math.round(percent);
@@ -12,11 +13,16 @@ const tenths = (percent: number) => Math.round(percent * 10) / 10;
 type Rounding = (percent: number) => number;
 type Printed = ReturnType<typeof printed>;
 
+/**
+ * What happened and the chance range from whole counts (`percentOf`), so an
+ * exact half rounds up. What was said needs no such step: it is a mean of
+ * whole confidences in percent already, and its halves survive both roundings.
+ */
 const printed = (b: BucketStat, round: Rounding) => ({
   said: round(b.stated_confidence_mean),
-  happened: round(b.actual_rate * 100),
-  low: round(b.chance_low * 100),
-  high: round(b.chance_high * 100),
+  happened: round(percentOf(b.resolved_yes, b.total_resolved)),
+  low: round(percentOfShare(b.chance_low, b.total_resolved)),
+  high: round(percentOfShare(b.chance_high, b.total_resolved)),
 });
 
 /**

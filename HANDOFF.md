@@ -74,9 +74,16 @@ Most consequential first.
 - Billing: a read under way at sign-out can put the old account's Plus in the guest's mirror until the next
   refresh; Restore doesn't schedule the trial reminder (SHIP_READINESS 25, 30). His: RevenueCat's Restore
   behaviour setting (33); `docs/OWNER_MESSAGES.md` 4 and 5, unsent.
+- Rounding (review round 2): printed "happened" figures now round from the counts, halves up; the chart
+  title's "within 5 points" test in `src/engine/read.ts` still uses share × 100, so on ten shares up to 300
+  answers (23/40, 46/80, …) a title can read "well calibrated" over figures printed 5 apart. Aligning them
+  means `read.ts`, trivia's line, the Coach context and the server's `shownRate` together: 1.4.0.
+- Waiting on him (12-30): History's words when nothing in a list is scored ("1 answered, 0 happened, 1 not
+  scored" over a "Happened" row); the end-of-run line counting a same-day Yes (R5/R11, needs a time-zone
+  change to reach). The digest's "1310 scored" is ungrouped where Today's row groups it (`services`).
 - Insights: Trends' five fold titles are buttons, no longer headings; the Warm-up and trivia scatter's key
   names all three colours once a range has 10; a true gap of 5.0 to 5.1 points can still print as 5 under a
-  lean word (0.07% of leaning ranges, from 57 answers); the same record can be dots on a wide phone and bars on
+  lean word (under 0.1% of leaning ranges, from 57 answers); the same record can be dots on a wide phone and bars on
   a narrow one (his choice, 12-30).
 - React Native 0.83 can leave a text's last line undrawn far down a long page; `lastLineSlack` covers the
   long screens, not every one. The cure is React Native 0.88 or a patch (1.4.0).

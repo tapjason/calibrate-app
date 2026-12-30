@@ -54,6 +54,15 @@ describe('trackRecordLine (roadmap step 19)', () => {
     expect(trackRecordLine('finance', null, null)).toBeNull();
   });
 
+  it('groups counts past a thousand', () => {
+    expect(trackRecordLine('finance', bucket(60, 1310, 1204), null)?.text).toBe(
+      '1,310 scored finance calls at 60–80% so far. 1,204 happened.',
+    );
+    expect(trackRecordLine(null, null, bucket(80, 1310, 1310))?.text).toBe(
+      '1,310 scored calls at 80–100% so far. All 1,310 happened.',
+    );
+  });
+
   it('reads naturally at the edges', () => {
     expect(trackRecordLine('health', bucket(80, 12, 12), null)?.text).toBe(
       '12 scored health calls at 80–100% so far. All 12 happened.',

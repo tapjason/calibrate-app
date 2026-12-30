@@ -3,6 +3,7 @@
 
 import { bothSidesSubtitle, matchedPercent, rangeLabel } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
+import { percentOf } from '@/components/stats/percentOf';
 import { localCount } from '@/components/ui/count';
 import type { CategoryMiss, WeekChange } from '@/store/statsStore';
 import { BADGE_META, BADGE_SCORE_BAR } from '@/constants/badges';
@@ -37,13 +38,13 @@ export function furthestOffLine(
       const { range } = miss;
       const n = range.total_resolved;
       // "all 12", as the chart's both-sides subtitle counts it.
-      const happened = range.resolved_yes === n && n > 1 ? `all ${n}` : `${range.resolved_yes}`;
-      return `${lead} Of ${n} ${word} ${n === 1 ? 'call' : 'calls'} at ${rangeLabel(range)}, ${happened} happened.`;
+      const happened = range.resolved_yes === n && n > 1 ? `all ${localCount(n)}` : localCount(range.resolved_yes);
+      return `${lead} Of ${localCount(n)} ${word} ${n === 1 ? 'call' : 'calls'} at ${rangeLabel(range)}, ${happened} happened.`;
     }
     case 'both':
       return `${lead} There, too sure at ${rangeLabel(miss.sure)} and too cautious at ${rangeLabel(miss.cautious)}.`;
     case 'pooled':
-      return `${lead} On average you said about ${Math.round(miss.mean_stated)}%, and ${miss.happened} of ${miss.resolved} happened.`;
+      return `${lead} On average you said about ${Math.round(miss.mean_stated)}%, and ${localCount(miss.happened)} of ${localCount(miss.resolved)} happened.`;
   }
 }
 
@@ -59,7 +60,11 @@ export function furthestOffDetail(miss: CategoryMiss, badge?: FurthestOffBadge |
   const line =
     miss.kind === 'both'
       ? bothSidesSubtitle(miss.sure, miss.cautious)
-      : `About ${matchedPercent(miss.kind === 'range' ? miss.range.actual_rate : miss.actual_rate)}% would have matched.`;
+      : `About ${
+          miss.kind === 'range'
+            ? matchedPercent(miss.range.resolved_yes, miss.range.total_resolved)
+            : matchedPercent(miss.happened, miss.resolved)
+        }% would have matched.`;
   return badge ? `${line} ${badgeClause(badge, miss.kind === 'both')}` : line;
 }
 
@@ -169,7 +174,7 @@ export function coachSample(buckets: readonly BucketStat[], minN: number): Coach
   // The most-used range weighs most in a count-weighted rating, whatever it reads.
   const so = 'It’s the range you use most, so it weighs most in your rating.';
   return {
-    figure: `${Math.round(most.actual_rate * 100)}%`,
+    figure: `${Math.round(percentOf(most.resolved_yes, most.total_resolved))}%`,
     label: `came true at ${range}`,
     message: `Your ${range} calls came true ${how}. ${so}`,
   };

@@ -111,6 +111,28 @@ describe('furthestOffLine and its detail, by read (D89)', () => {
     expect(furthestOffLine(miss)).toBe('Furthest off: Health. Of 30 health calls at 60–80%, all 30 happened.');
   });
 
+  it('groups counts past a thousand', () => {
+    const miss = missOf('finance', [90, 16, 9], [70, 10, 7]);
+    if (miss.kind !== 'range') throw new Error('expected a range');
+    const of = (total_resolved: number, resolved_yes: number): CategoryMiss => ({
+      ...miss,
+      range: { ...miss.range, total_resolved, resolved_yes },
+    });
+    expect(furthestOffLine(of(1310, 1004))).toBe(
+      'Furthest off: Finance. Of 1,310 finance calls at 80–100%, 1,004 happened.',
+    );
+    expect(furthestOffLine(of(1310, 1310))).toMatch(/, all 1,310 happened\.$/);
+    const pooled = { ...missOf('finance', [90, 9, 5], [70, 9, 4], [50, 4, 2]), resolved: 2200, happened: 1100 };
+    expect(furthestOffLine(pooled as CategoryMiss)).toMatch(/, and 1,100 of 2,200 happened\.$/);
+  });
+
+  // 57.5% is halfway between 55 and 60; as a share × 100 it is a hair under.
+  it('rounds what would have matched up from an exact half, as the figures do', () => {
+    const miss = missOf('finance', [80, 40, 23]);
+    expect(miss.kind).toBe('range');
+    expect(furthestOffDetail(miss)).toBe('About 60% would have matched.');
+  });
+
   it('says one call in the singular', () => {
     // The engine never names a range under 10; the words still count right.
     const one = missOf('finance', [90, 16, 9], [70, 10, 7]);
@@ -186,6 +208,10 @@ describe('coachSample (roadmap D37)', () => {
       message:
         "Your 60–80% calls came true more often than you said: 42 of 55. It’s the range you use most, so it weighs most in your rating.",
     });
+  });
+
+  it('prints an exact half as "Show the counts" does', () => {
+    expect(coachSample([bucket(20, 200, 57, 'calibrated')], 10)?.figure).toBe('29%');
   });
 
   it('has nothing to say without a range that has enough answers', () => {

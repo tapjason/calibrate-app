@@ -835,7 +835,7 @@ export interface BucketStat {
    */
   chance_low: number;
   chance_high: number;
-  /** How many the stated confidences expected to happen: n × stated mean / 100. */
+  /** How many the stated confidences expected to happen: the sum of the confidences / 100. */
   expected_yes: number;
 }
 
