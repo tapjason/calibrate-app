@@ -214,6 +214,45 @@ describe('one expected count everywhere', () => {
     }
   });
 
+  // Owner, 2026-12-30: a run's end counted same-day answers where the row,
+  // the digest and the card leave them out, so one record could end a run on
+  // "2 happened. You expected about 2." and read 1 of 2 on the week card.
+  it('leaves same-day answers out of a run’s end as the row, the digest and the card do', () => {
+    const rand = seeded(20261230);
+    const startMs = Date.parse(WEEK_DEC_6.weekStart);
+    const span = Date.parse(WEEK_DEC_6.weekEnd) - startMs;
+    let setsWithSameDay = 0;
+    for (let set = 0; set < 300; set += 1) {
+      const n = 1 + Math.floor(rand() * 12);
+      const answers = Array.from({ length: n }, () => {
+        const at = startMs + Math.floor(rand() * span);
+        // A minute before the answer, in a zone or none: the same day, but
+        // for the odd one over a midnight.
+        const sameDay = rand() < 0.4 ? { created_at: new Date(at - 60_000).toISOString() } : {};
+        return answer({
+          confidence: Math.round(rand() * 100),
+          status: rand() < 0.5 ? 'resolved_yes' : 'resolved_no',
+          resolved_at: new Date(at).toISOString(),
+          created_utc_offset_min: rand() < 0.5 ? -300 : null,
+          ...sameDay,
+        });
+      });
+      const run = tallyAnswers(answers);
+      const week = weekTally(answers, WEEK_DEC_6);
+      const card = wrappedSummary(answers, 'week', MONDAY, WEEK_DEC_6);
+      const counts = { scored: run.resolved, happened: run.happened, expected: run.expected };
+      expect(counts).toEqual(week);
+      expect(counts).toEqual({
+        scored: card.resolved,
+        happened: card.happened,
+        expected: card.expected,
+      });
+      expect(run.resolved + (run.notScored ?? 0)).toBe(n);
+      if (run.notScored) setsWithSameDay += 1;
+    }
+    expect(setsWithSameDay).toBeGreaterThan(200);
+  });
+
   it('words a set the old per-answer addition got wrong the way the card does', () => {
     // 0.7 + 0.35 + 0.7 one by one was 1.7499999999999998: "1 or 2" at a
     // run's end, "about 2" on the card.

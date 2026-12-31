@@ -22,7 +22,7 @@ import {
 import { computeCalibrationPoints, expectedCount } from './calibration';
 import { localMidnight, localParts } from './localTime';
 import { classifyDirection } from './patterns';
-import { scoredOnly } from './sameDay';
+import { sameDayCount, scoredOnly } from './sameDay';
 
 export type WrappedSpan = 'week' | 'year';
 
@@ -286,18 +286,24 @@ const emptyBody = () => ({
  * what happened against what the stated numbers expected (`expectedCount`,
  * the recap's own arithmetic since 1.3.0, so a run's end and the week card
  * word the same answers alike). Pending ones are ignored; skips are counted
- * apart and add nothing else (roadmap step 65).
+ * apart and add nothing else (roadmap step 65). So are same-day answers
+ * (D41, `isSameDayAnswer`): left out here, by the recap's own rule
+ * (`scoredOnly`), so any answered list can be passed. A run of a scored Yes,
+ * a scored No and a same-day Yes at 70% said "2 happened. You expected about
+ * 2." where Insights and the week card count 1 of 2 (owner, 2026-12-30).
  */
 export function tallyAnswers(predictions: readonly Prediction[]): AnswerTally {
   const tally: AnswerTally = { resolved: 0, happened: 0, expected: 0, skipped: 0 };
-  for (const p of predictions) {
+  const scored = scoredOnly(predictions);
+  for (const p of scored) {
     if (p.status === 'skipped') tally.skipped += 1;
     if (p.status !== 'resolved_yes' && p.status !== 'resolved_no') continue;
     tally.resolved += 1;
     if (p.status === 'resolved_yes') tally.happened += 1;
   }
-  tally.expected = expectedCount(predictions);
-  return tally;
+  tally.expected = expectedCount(scored);
+  const notScored = sameDayCount(predictions);
+  return notScored > 0 ? { ...tally, notScored } : tally;
 }
 
 /**

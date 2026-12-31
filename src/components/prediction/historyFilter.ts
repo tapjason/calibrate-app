@@ -71,7 +71,10 @@ export function openForHistory(
  * the chart counts it; the skips, and answers given the day they were logged
  * (roadmap D41), are the ones not scored. So the figures add up, and a range
  * opened from a chart row reading "40 of 61" has 40 happened, and 61 answered
- * once the ones not scored are taken away.
+ * once the ones not scored are taken away. With none scored there is nothing
+ * for "happened" to be of, so it goes: one same-day Yes read "1 answered, 0
+ * happened, 1 not scored" over a row marked "Happened, not scored" (owner,
+ * 2026-12-30). Three scored misses still say "0 happened".
  */
 export function historySummary(rows: readonly Prediction[]): string {
   const scored = rows.filter((p) => !answeredSameDay(p));
@@ -82,7 +85,7 @@ export function historySummary(rows: readonly Prediction[]): string {
   // playtest 2026-11-12, finding 17).
   return [
     `${localCount(rows.length)} answered`,
-    `${localCount(yes)} happened`,
+    yes + no > 0 ? `${localCount(yes)} happened` : null,
     notScored > 0 ? `${localCount(notScored)} not scored` : null,
   ]
     .filter(Boolean)

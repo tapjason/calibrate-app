@@ -1,17 +1,19 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { isReadyToResolve } from '@/components/prediction/dueGroups';
 import { setDbForTests } from '@/db/client';
 import { getPrediction, insertPrediction } from '@/db/predictions';
 import { createTestDb } from '@/db/testing';
+import { __setTimeZoneForTests } from '@/engine/localTime';
 import { useAuthStore } from '@/store/authStore';
-import { usePredictionStore } from '@/store/predictionStore';
+import { answerNowIsSameDay, usePredictionStore } from '@/store/predictionStore';
 import { useRatingStore } from '@/store/ratingStore';
 import {
   __setResolveRunPersistenceForTests,
   type KeptRun,
   useResolveRunStore,
 } from '@/store/resolveRunStore';
-import { useStatsStore } from '@/store/statsStore';
+import { answeredSameDay, useStatsStore } from '@/store/statsStore';
 import type { Prediction } from '@/types';
 
 import { RATING_WHY } from './ResolvePrompt';
@@ -246,9 +248,150 @@ describe('runSummary (roadmap step 65)', () => {
     expect(runSummary(tally(0, 0, 0, 3))).toBe("3 marked can’t tell.");
   });
 
+  // Owner, 2026-12-30: a same-day answer is in neither side of the line.
+  it('names same-day answers as not scored, before the can’t-tells', () => {
+    expect(runSummary({ ...tally(2, 1, 1.4), notScored: 1 })).toBe(
+      '3 answered, 1 not scored. 1 happened. You expected 1\u00A0or\u00A02.',
+    );
+    expect(runSummary({ ...tally(2, 0, 1.4, 1), notScored: 1 })).toBe(
+      '3 answered, 1 not scored, 1 can’t tell. None happened. You expected 1\u00A0or\u00A02.',
+    );
+  });
+
+  it('gives only the counts when nothing was scored, or one was', () => {
+    expect(runSummary({ ...tally(0, 0, 0), notScored: 3 })).toBe('3 answered, 3 not scored.');
+    expect(runSummary({ ...tally(0, 0, 0, 1), notScored: 2 })).toBe(
+      '2 answered, 2 not scored, 1 can’t tell.',
+    );
+    // One scored: its own card said how it went, as with a run of one.
+    expect(runSummary({ ...tally(1, 1, 0.7), notScored: 2 })).toBe('3 answered, 2 not scored.');
+  });
+
   it('leaves one answer to the line its card already showed, and nothing to nothing', () => {
     expect(runSummary(tally(1, 1, 0.7))).toBe('1 answered.');
     expect(runSummary(tally(0, 0, 0))).toBeNull();
+  });
+});
+
+/** Only the clock is faked: the database and waitFor keep real timers. */
+function clockAt(iso: string): void {
+  jest.useFakeTimers({
+    now: new Date(iso),
+    doNotFake: [
+      'hrtime',
+      'nextTick',
+      'performance',
+      'queueMicrotask',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'requestIdleCallback',
+      'cancelIdleCallback',
+      'setImmediate',
+      'clearImmediate',
+      'setInterval',
+      'clearInterval',
+      'setTimeout',
+      'clearTimeout',
+    ],
+  });
+}
+
+// Owner, 2026-12-30 (R5, R11): a run of a scored Yes, a scored No and a
+// same-day Yes at 70% ended "3 answered. 2 happened. You expected about 2.",
+// where Insights counts 1 of 2. Due the next day at the earliest, a
+// prediction is ready on the day it was logged only when the phone has moved
+// east: logged Wed Nov 18 at 20:00 in New York, due Thursday, answered Thu
+// before 05:00 in London, still Wednesday in New York. Jest's clock is UTC,
+// which is London's in November.
+describe('a run with same-day answers in it (D41, D69 (f))', () => {
+  const NEW_YORK_8PM = '2026-11-19T01:00:00.000Z';
+  /** 23:00 Wednesday in London: the day before, had the phone's zone been read. */
+  const NEW_YORK_6PM = '2026-11-18T23:00:00.000Z';
+  const LONDON_4_30AM = '2026-11-19T04:30:00.000Z';
+  /** Noon Thursday in New York. */
+  const DUE_THURSDAY = '2026-11-19T17:00:00.000Z';
+
+  const log = (title: string) =>
+    usePredictionStore.getState().create({
+      title,
+      category: 'work',
+      confidence: 70,
+      due_date: DUE_THURSDAY,
+    });
+  /** Logged Sunday, due Monday: scored whenever it's answered now. */
+  const old = (id: string, title: string) =>
+    insertPrediction(
+      pending({
+        id,
+        title,
+        confidence: 70,
+        created_at: '2026-11-15T14:00:00.000Z',
+        created_utc_offset_min: -300,
+        due_date: '2026-11-16T17:00:00.000Z',
+      }),
+    );
+
+  /** Answer the cards in order, and finish. */
+  async function run(answers: ('resolve-yes' | 'resolve-no')[]): Promise<void> {
+    render(<ResolveRun onClose={jest.fn()} />);
+    for (const [i, one] of answers.entries()) {
+      await waitFor(() => expect(screen.getByText(`${i + 1} of ${answers.length}`)).toBeTruthy());
+      await waitFor(() => expect(screen.getByTestId(one)).toBeEnabled());
+      await answer(one);
+      fireEvent.press(screen.getByText(i === answers.length - 1 ? 'Finish' : 'Next'));
+    }
+    await waitFor(() => expect(screen.getByTestId('resolve-run-done')).toBeTruthy());
+  }
+
+  afterEach(() => {
+    jest.useRealTimers();
+    __setTimeZoneForTests(null);
+  });
+
+  it('leaves the same-day Yes out of both, logged in New York and answered before 05:00 in London', async () => {
+    __setTimeZoneForTests('America/New_York');
+    clockAt(NEW_YORK_8PM);
+    await old('yes', 'Scored yes');
+    await old('no', 'Scored no');
+    const travelled = await log('Lands on time');
+    // Tomorrow's, as Log saves it, with New York's offset.
+    expect(travelled).toMatchObject({ due_date: DUE_THURSDAY, created_utc_offset_min: -300 });
+
+    __setTimeZoneForTests('Europe/London');
+    clockAt(LONDON_4_30AM);
+    // Ready on the phone's Thursday, and still the day it was logged.
+    expect(isReadyToResolve(travelled, new Date())).toBe(true);
+    expect(answerNowIsSameDay(travelled)).toBe(true);
+    // Half an hour on, midnight has passed in New York: scored.
+    expect(answerNowIsSameDay(travelled, new Date('2026-11-19T05:00:00.000Z'))).toBe(false);
+
+    await usePredictionStore.getState().loadPending();
+    await run(['resolve-yes', 'resolve-no', 'resolve-yes']);
+
+    const summary = screen.getByTestId('resolve-run-summary');
+    expect(summary).toHaveTextContent(
+      '3 answered, 1 not scored. 1 happened. You expected 1\u00A0or\u00A02.',
+    );
+    // Read out as it is written.
+    expect(summary.props.accessibilityLabel).toBeUndefined();
+    const saved = await getPrediction(travelled.id);
+    expect(saved).toMatchObject({ status: 'resolved_yes', resolved_at: LONDON_4_30AM });
+    expect(answeredSameDay(saved!)).toBe(true);
+    // The rating's own count of the same run.
+    expect(useStatsStore.getState().userStat?.total_resolved).toBe(2);
+  });
+
+  it('gives only the counts when every answer in the run is same-day, Yes and No alike', async () => {
+    __setTimeZoneForTests('America/New_York');
+    clockAt(NEW_YORK_6PM);
+    for (const title of ['One', 'Two', 'Three']) await log(title);
+    __setTimeZoneForTests('Europe/London');
+    clockAt(LONDON_4_30AM);
+    await run(['resolve-yes', 'resolve-no', 'resolve-yes']);
+    expect(screen.getByTestId('resolve-run-summary')).toHaveTextContent(
+      '3 answered, 3 not scored.',
+    );
+    expect(useStatsStore.getState().userStat?.total_resolved).toBe(0);
   });
 });
 

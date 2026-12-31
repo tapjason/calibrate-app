@@ -78,9 +78,7 @@ Most consequential first.
   title's "within 5 points" test in `src/engine/read.ts` still uses share × 100, so on ten shares up to 300
   answers (23/40, 46/80, …) a title can read "well calibrated" over figures printed 5 apart. Aligning them
   means `read.ts`, trivia's line, the Coach context and the server's `shownRate` together: 1.4.0.
-- Waiting on him (12-30): History's words when nothing in a list is scored ("1 answered, 0 happened, 1 not
-  scored" over a "Happened" row); the end-of-run line counting a same-day Yes (R5/R11, needs a time-zone
-  change to reach). The digest's "1310 scored" is ungrouped where Today's row groups it (`services`).
+- The digest's "1310 scored" is ungrouped where Today's row groups it (`services`).
 - Insights: Trends' five fold titles are buttons, no longer headings; the Warm-up and trivia scatter's key
   names all three colours once a range has 10; a true gap of 5.0 to 5.1 points can still print as 5 under a
   lean word (under 0.1% of leaning ranges, from 57 answers); the same record can be dots on a wide phone and bars on
@@ -91,7 +89,7 @@ Most consequential first.
 - Reminders: a failed iOS cancel leaves an orphan reminder until the next launch; the digest's on/off copy
   has a two-call window at setup.
 - Record: a leaning dot's rounded subtitle can show a gap under 5 (D57's rounding); a deleted category's id
-  from another phone shows as "Other"; Log's own-record line and the end-of-run line count a same-day Yes as happened (History no longer does); the give-or-take depends on row order; `demoData.test.ts` doesn't pin low-end badges; a
+  from another phone shows as "Other"; Log's own-record line counts a same-day Yes as happened (allowed by D32; History and the end-of-run line no longer do); the give-or-take depends on row order; `demoData.test.ts` doesn't pin low-end badges; a
   trivia headline naming one range can sit over a pooled line leaning the other way.
 - No password reset or Create account until a custom mail sender works in Supabase (SHIP_READINESS 6, 12).
 - Text left from D76 (`docs/design/research/voice-and-text-plan-2026-11-23.md`): the Warm-up's answer key,
@@ -163,6 +161,11 @@ pipe's. Last full run: see the newest line here.
   leftovers, the review's findings, and his 12-30 calls ("at least 8 times in 10"; one decimal where whole
   percents hide a lean; dots or bars per phone again). Full suite: 304 suites, 8,093 tests. Round 2 of the
   review is the next step, then a PR against `builder/1.3.0` if he asks for it.
+
+- 2026-12-30, review round 2 (no blocker) and its fixes, then his two calls: History drops "N happened"
+  when nothing in the list is scored; the end-of-run line leaves same-day answers out of happened and
+  expected and says how many weren't scored. `CHECK PASSED` on the PR's head: see the PR. No reviewer has
+  read the last two commits (round 2's fixes and these two calls).
 
 ## Where to look
 

@@ -242,6 +242,35 @@ describe('historySummary', () => {
     ]);
   });
 
+  // Owner, 2026-12-30: "1 answered, 0 happened, 1 not scored" sat over a row
+  // marked "Happened, not scored".
+  it('leaves out "happened" when nothing in the list is scored', () => {
+    const yes = prediction({ status: 'resolved_yes', ...sameDay });
+    const no = prediction({ status: 'resolved_no', ...sameDay });
+    const skip = prediction({ status: 'skipped' });
+    // All same-day, Yes and No alike.
+    expect(historySummary([yes])).toBe('1 answered, 1 not scored');
+    expect(historySummary([no])).toBe('1 answered, 1 not scored');
+    expect(historySummary([yes, yes, no])).toBe('3 answered, 3 not scored');
+    // All "Can't tell".
+    expect(historySummary([skip])).toBe('1 answered, 1 not scored');
+    expect(historySummary([skip, skip])).toBe('2 answered, 2 not scored');
+    // Both kinds, and still nothing scored.
+    expect(historySummary([yes, no, skip])).toBe('3 answered, 3 not scored');
+  });
+
+  it('keeps "happened" at 0 once anything is scored', () => {
+    const miss = prediction({ status: 'resolved_no' });
+    const yesSameDay = prediction({ status: 'resolved_yes', ...sameDay });
+    const skip = prediction({ status: 'skipped' });
+    expect(historySummary([miss, miss, miss])).toBe('3 answered, 0 happened');
+    expect(historySummary([miss, yesSameDay])).toBe('2 answered, 0 happened, 1 not scored');
+    expect(historySummary([miss, yesSameDay, skip])).toBe('3 answered, 0 happened, 2 not scored');
+    expect(historySummary([prediction({ status: 'resolved_yes' }), miss, yesSameDay, skip])).toBe(
+      '4 answered, 1 happened, 2 not scored',
+    );
+  });
+
   it('leaves out "not scored" when nothing was skipped', () => {
     expect(historySummary([prediction({ status: 'resolved_no' })])).toBe('1 answered, 0 happened');
   });

@@ -1377,6 +1377,63 @@ describe('same-day answers', () => {
   });
 });
 
+// Owner, 2026-12-30 (R5, R11): the end of a run sets what happened against
+// what the numbers expected, so both are over the scored answers.
+describe('predictionStore.tallyFor', () => {
+  const log = (title: string) =>
+    usePredictionStore.getState().create({
+      title,
+      category: 'work',
+      confidence: 70,
+      due_date: '2026-06-01T12:00:00.000Z',
+    });
+  const resolve = (id: string, outcome: 'resolved_yes' | 'resolved_no' | 'skipped') =>
+    usePredictionStore.getState().resolve(id, outcome);
+
+  it('counts a same-day answer apart from a scored Yes and a scored No', async () => {
+    const yes = await loggedEarlier(() => log('Ship it'));
+    const no = await loggedEarlier(() => log('Get the reply'));
+    const today = await log('Done by tonight');
+    await resolve(yes.id, 'resolved_yes');
+    await resolve(no.id, 'resolved_no');
+    await resolve(today.id, 'resolved_yes');
+
+    const { tallyFor } = usePredictionStore.getState();
+    expect(tallyFor([yes.id, no.id, today.id])).toEqual({
+      resolved: 2,
+      happened: 1,
+      expected: 1.4,
+      skipped: 0,
+      notScored: 1,
+    });
+    // The same scored count as the rating's.
+    expect(useStatsStore.getState().userStat?.total_resolved).toBe(2);
+    // Only the ids asked for; without the same-day one, as it always was.
+    expect(tallyFor([yes.id, no.id])).toEqual({
+      resolved: 2,
+      happened: 1,
+      expected: 1.4,
+      skipped: 0,
+    });
+  });
+
+  it('has nothing scored in a run of same-day answers, and keeps a Can’t tell a skip', async () => {
+    const a = await log('One');
+    const b = await log('Two');
+    const c = await log('Three');
+    await resolve(a.id, 'resolved_yes');
+    await resolve(b.id, 'resolved_no');
+    await resolve(c.id, 'skipped');
+    expect(usePredictionStore.getState().tallyFor([a.id, b.id, c.id])).toEqual({
+      resolved: 0,
+      happened: 0,
+      expected: 0,
+      skipped: 1,
+      notScored: 2,
+    });
+  });
+});
+
 describe('predictionStore with an added category', () => {
   it('logs, answers and scores a prediction filed under it', async () => {
     const p = await loggedEarlier(() => usePredictionStore.getState().create({

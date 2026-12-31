@@ -354,6 +354,36 @@ describe('tallyAnswers', () => {
     expect(tally.skipped).toBe(1);
   });
 
+  // Owner, 2026-12-30 (R5, R11): "happened" and "expected" are over the
+  // scored answers; a same-day one is counted apart, Yes and No alike.
+  it('counts same-day answers apart, in neither happened nor expected', () => {
+    const sameDay = (status: Prediction['status'], confidence: number): Prediction => ({
+      ...at(status, confidence),
+      created_at: '2026-05-02T09:00:00.000Z',
+      resolved_at: '2026-05-02T21:00:00.000Z',
+    });
+    expect(
+      tallyAnswers([at('resolved_yes', 70), at('resolved_no', 70), sameDay('resolved_yes', 70)]),
+    ).toEqual({ resolved: 2, happened: 1, expected: 1.4, skipped: 0, notScored: 1 });
+    expect(
+      tallyAnswers([at('resolved_yes', 70), sameDay('resolved_no', 90), at('skipped', 50)]),
+    ).toEqual({ resolved: 1, happened: 1, expected: 0.7, skipped: 1, notScored: 1 });
+    expect(tallyAnswers([sameDay('resolved_yes', 95), sameDay('resolved_no', 20)])).toEqual({
+      resolved: 0,
+      happened: 0,
+      expected: 0,
+      skipped: 0,
+      notScored: 2,
+    });
+    // A Can't tell given the same day stays a Can't tell.
+    expect(tallyAnswers([sameDay('skipped', 60)])).toEqual({
+      resolved: 0,
+      happened: 0,
+      expected: 0,
+      skipped: 1,
+    });
+  });
+
   it('is all zeros for nothing', () => {
     expect(tallyAnswers([])).toEqual({ resolved: 0, happened: 0, expected: 0, skipped: 0 });
   });
