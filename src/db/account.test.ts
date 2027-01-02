@@ -22,8 +22,6 @@ import {
   insertPrediction,
   listCategoryOrigins,
   listDeletions,
-  listPendingDeletions,
-  listPendingDeletionsSettled,
   listPendingPredictions,
   markDeletionPushed,
   OFFSET_BACKFILL_MARKER,
@@ -33,7 +31,7 @@ import {
   setRefileCounted,
 } from './predictions';
 import { getUserStat, listCategoryStats, upsertCategoryStat, upsertUserStat } from './stats';
-import { createTestDb } from './testing';
+import { createTestDb, listPendingDeletions } from './testing';
 import { getWarmupProgress, getWarmupRecord, saveWarmupProgress, saveWarmupRecord } from './warmup';
 
 const p = (id: string, user_id: string): Prediction => ({
@@ -458,7 +456,6 @@ describe('wipeLocalUserData with keepIntegrityCounts (sign-out)', () => {
     await wipeLocalUserData('me', { deviceData: false, keepIntegrityCounts: true });
     await seedUser('next');
     expect(await listPendingDeletions('next')).toEqual([]);
-    expect(await listPendingDeletionsSettled('next')).toEqual([]);
     expect(await countUnsynced('next')).toBe(1); // its own seeded prediction only
     expect(await listDeletions('next')).toEqual([]);
     expect(await countRefiles('next')).toBe(0);

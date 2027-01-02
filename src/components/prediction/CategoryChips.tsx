@@ -269,7 +269,6 @@ export const chipStyles = StyleSheet.create({
   // decisive, like a switch that's on, and never colour alone.
   chipActive: { backgroundColor: colors.action, borderColor: colors.action },
   chipText: { ...type.subhead, color: colors.textPrimary },
-  capitalize: { textTransform: 'capitalize' },
   // A long name stays inside the row with an ellipsis instead of running off
   // it (playtest 2026-11-08, finding 1): the chip is never wider than the
   // row, and its label is what gives way.

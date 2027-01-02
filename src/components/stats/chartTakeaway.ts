@@ -10,15 +10,17 @@
 // which read applies does too (`chartRead`, `recordRead`: src/engine/read.ts,
 // D89, reached through src/store/read.ts); this file words it.
 
+import { localCount } from '@/components/ui/count';
 import { chartRead, type ChartRead, type PooledAnswers } from '@/store/read';
 import { MIN_N_BAND, type BucketStat, type Direction } from '@/types';
 
 import { expectedPhrase } from './expectedPhrase';
+import { percentOf } from './percentOf';
 
 // Moved to the engine in 1.3.0 (design §3.1) so Furthest off and the Coach's
 // context read a lean the same way; re-exported so no caller changes.
-export { bothSides, chartRead, closeToSaid, headlineRange, pooledAnswers, recordRead } from '@/store/read';
-export type { ChartRead, PooledAnswers, RecordRead } from '@/store/read';
+export { chartRead, closeToSaid, headlineRange, pooledAnswers, recordRead } from '@/store/read';
+export type { RecordRead } from '@/store/read';
 
 /**
  * Resolutions a single bucket needs before its direction is named. The
@@ -52,21 +54,21 @@ export function rangeLabel(b: Pick<BucketStat, 'low' | 'high'>): string {
 function counted(b: BucketStat): string {
   const n = b.total_resolved;
   const things = n === 1 ? 'thing' : 'things';
-  const happened = b.resolved_yes === n && n > 1 ? `all ${n}` : `${b.resolved_yes}`;
-  return `Of ${n} ${things} you called ${rangeLabel(b)} likely, ${happened} happened`;
+  const happened = b.resolved_yes === n && n > 1 ? `all ${localCount(n)}` : localCount(b.resolved_yes);
+  return `Of ${localCount(n)} ${things} you called ${rangeLabel(b)} likely, ${happened} happened`;
 }
 
 /** "You called 12 things 80–100% likely." (D76) */
 function called(b: BucketStat): string {
   const n = b.total_resolved;
-  return `You called ${n} ${n === 1 ? 'thing' : 'things'} ${rangeLabel(b)} likely.`;
+  return `You called ${localCount(n)} ${n === 1 ? 'thing' : 'things'} ${rangeLabel(b)} likely.`;
 }
 
 /** "7 happened", "All 3 happened", and for one, "It happened" or "It didn’t happen". */
 function happenedWords(b: BucketStat): string {
   const n = b.total_resolved;
   if (n === 1) return b.resolved_yes === 1 ? 'It happened' : 'It didn’t happen';
-  return b.resolved_yes === n ? `All ${n} happened` : `${b.resolved_yes} happened`;
+  return b.resolved_yes === n ? `All ${localCount(n)} happened` : `${localCount(b.resolved_yes)} happened`;
 }
 
 /** "You called 12 things 80–100% likely. 7 happened." (D76) */
@@ -76,14 +78,15 @@ export function naturalFrequency(b: BucketStat): string {
 
 /**
  * The number that would have matched: what happened, to the nearest 5, as the
- * category line says it (roadmap D37, `furthestOffLine`).
+ * category line says it (roadmap D37, `furthestOffLine`). From the counts, so
+ * 23 of 40, halfway between 55 and 60, reads as 60 (`percentOf`).
  */
-export function matchedPercent(actualRate: number): number {
-  return Math.round((actualRate * 100) / 5) * 5;
+export function matchedPercent(happened: number, answers: number): number {
+  return Math.round(percentOf(happened, answers) / 5) * 5;
 }
 
 // No-break spaces hold "about" to its number, as expectedPhrase does.
-const matched = (b: BucketStat) => `about\u00A0${matchedPercent(b.actual_rate)}% would have matched`;
+const matched = (b: BucketStat) => `about\u00A0${matchedPercent(b.resolved_yes, b.total_resolved)}% would have matched`;
 
 /**
  * "Of 15 things you called 80\u2013100% likely, 7 happened; about 45% would have
@@ -95,7 +98,7 @@ const matched = (b: BucketStat) => `about\u00A0${matchedPercent(b.actual_rate)}%
 export function bothSidesSubtitle(sure: BucketStat, cautious: BucketStat): string {
   return (
     `${counted(sure)}; ${matched(sure)}. ` +
-    `Of ${cautious.total_resolved} at ${rangeLabel(cautious)}, ${cautious.resolved_yes} happened; ${matched(cautious)}.`
+    `Of ${localCount(cautious.total_resolved)} at ${rangeLabel(cautious)}, ${localCount(cautious.resolved_yes)} happened; ${matched(cautious)}.`
   );
 }
 

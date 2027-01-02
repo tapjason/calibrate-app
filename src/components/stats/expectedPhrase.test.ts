@@ -22,4 +22,11 @@ describe('expectedPhrase', () => {
     expect(expectedPhrase(13.86)).toBe('about\u00A014');
     expect(expectedPhrase(10.5)).toBe('about\u00A011');
   });
+
+  // "1,204 of 1,310 happened; your numbers expected about 1179."
+  it('groups a thousand and more, as the counts beside it', () => {
+    expect(expectedPhrase(999.4)).toBe('about\u00A0999');
+    expect(expectedPhrase(999.5)).toBe('about\u00A01,000');
+    expect(expectedPhrase(1179)).toBe('about\u00A01,179');
+  });
 });

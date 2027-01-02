@@ -75,6 +75,15 @@ describe('scoringCopy (roadmap step 29)', () => {
   // Audit ruling S-5 (1.3.0): a pooled lean exists where no range has 10
   // (D89), said with the paragraph on when a range leans, not with the
   // chart's dots.
+  // The bar is never less than 80% of the outcomes (`chanceRange`); the
+  // give-or-take is the middle 80% itself.
+  it('says "at least" of the grey bar and not of the give-or-take', () => {
+    const waits = scoringSections().find((s) => s.title.startsWith('Why it waits for'));
+    const paragraph = waits?.paragraphs.find((p) => p.includes('grey bar'));
+    expect(paragraph).toContain('dot lands at least 8 times in 10 with that many predictions');
+    expect(paragraph).toContain('on the same habits with different luck, 8 times in 10. ');
+  });
+
   it('says a lean with no range at 10 is read from all the answers, "on average"', () => {
     const clause = `With fewer than ${MIN_N_BAND} answers in every range, a lean is read from all of them together and says "on average".`;
     const section = scoringSections().find((s) => s.title === `Why it waits for ${MIN_N_OVERALL}`)!;

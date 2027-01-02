@@ -9,6 +9,7 @@ import { daysUntilDue } from '@/components/prediction/dueGroups';
 import { loggedAgainLine, logAgainWords } from '@/components/prediction/dueWords';
 import { MIN_BUCKET_N_FOR_VERDICT } from '@/components/stats/chartTakeaway';
 import { claimStreakMoment } from '@/components/stats/checkpointMoment';
+import { percentOf } from '@/components/stats/percentOf';
 import { BADGE_LADDER } from '@/components/stats/scoringCopy';
 import { BADGE_META, BADGE_SCORE_BAR } from '@/constants/badges';
 import { Button } from '@/components/ui/Button';
@@ -117,7 +118,7 @@ export function bucketLine(bucket: BucketStat): string {
   if (n === 1) return `That’s your first call at ${range}.`;
   const counts = `At ${range}, ${bucket.resolved_yes} of your ${n} calls happened.`;
   if (n < MIN_BUCKET_N_FOR_VERDICT) return counts;
-  const happened = Math.round(bucket.actual_rate * 100);
+  const happened = Math.round(percentOf(bucket.resolved_yes, n));
   const said = Math.round(bucket.stated_confidence_mean);
   // "about": the said figure is the range's mean, and a blind tester who'd
   // said 40% read "the 47% you said" as a misquote (2026-10-09).

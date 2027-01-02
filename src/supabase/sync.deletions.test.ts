@@ -11,9 +11,8 @@ import {
   insertPrediction,
   isDeletedHere,
   listDeletions,
-  listPendingDeletions,
 } from '@/db/predictions';
-import { createTestDb } from '@/db/testing';
+import { createTestDb, listPendingDeletions } from '@/db/testing';
 import type { Prediction, PredictionWireRow } from '@/types';
 
 import { __resetSyncStateForTests, pullRemote, pushDeletions, syncNow, type CursorStore } from './sync';

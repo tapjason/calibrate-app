@@ -1,5 +1,7 @@
 # 1.3.0 designs: the audits' findings and what was ruled (2026-12-10)
 
+Compacted 2026-12-23; the full text is in git at 7bb80c9.
+
 The owner called the record auditor and the policy auditor on the two 1.3.0 designs
 (`design-1.3.0-leans-coach-2026-12.md`, `design-1.3.0-first-weeks-2026-12.md`) before anything was built.
 This file is the revision: where it and a design disagree, this file wins. Round 1: record audit BROKEN at
@@ -91,11 +93,6 @@ each area once a range has 10; and how you do by how far ahead you call it."
   source. Never: "anonymous", "nothing leaves your phone" for a guest, "no location", "we can't see your
   predictions", "end to end", any age, the AI provider's name, "health data".
 
-## Review notes for 1.3.0
-
-The policy audit drafted the paragraph (about 880 characters); the block is at 3,876 of 4,000, so about 330
-characters come out of the usage-count, lock or age-range paragraphs. Written when the strings are final.
-
 ## The owner's answers (2026-12-10, after round 1)
 
 - **The paywall's Trends wording (A3): approved** ("The wording changes for the paywall are fine"): the three
@@ -113,24 +110,6 @@ characters come out of the usage-count, lock or age-range paragraphs. Written wh
   new from 1 to 4 scored; "So far: 6 scored, 4 happened. You expected about 5. Early days." from 5 to 9; the
   digest's "This week: 5 scored, 3 happened. You expected about 3."; the row's "5 scored, 3 happened. You
   expected about 3." The "Latest: …" line for 1 to 4 stays an option only if round 2 clears it and he asks.
-
-## What is still the owner's
-
-1. The "So far" words (S-1) and the digest and row words (S-2).
-2. The Trends wording on the paywall, the teaser and the store description (A3).
-3. Furthest off's two edited lines (S-3) and How scoring works' clause (S-5).
-4. Whether the digest change "matters" under policy §11 (recommended yes: A4 ships in 1.3.0).
-5. N-4: the server withholding close and no-lean wording for older builds (recommended yes).
-6. In App Store Connect: Coarse Location is Linked, Analytics only.
-7. One `coach` deploy after A1 and A2 merge; the policy page with or after the build.
-
-## Not verified by either audit
-
-Hermes against Deno arithmetic (reasoned); what the model writes with `read` or under the gate (no live
-call); rendering at 320 wide and the largest text, VoiceOver, notification delivery, the lock screen, dated
-triggers across time zones, two phones; the FTC reading (law-firm summaries only); every dashboard.
-
----
 
 # Round 2 (record audit, 2026-12-10): still BROKEN at design level; rulings
 
@@ -220,13 +199,6 @@ the repo's lockstep fixtures.
   boundary test at each end.
 - Accepted and listed for HANDOFF: an answer given on another phone before the moment and pulled after it is
   on the card but not in the delivered text.
-
-## Still the owner's after round 2
-
-N-4 (answered yes, to be confirmed before the deploy). The edited Furthest off lines (S-3) and the How
-scoring works clause (S-5) are small edits to approved copy and are shown to him with the build.
-
----
 
 # Round 3 (record audit, 2026-12-10, the last round): wording gaps; final rulings
 

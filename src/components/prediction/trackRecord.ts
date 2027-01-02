@@ -12,21 +12,20 @@
 // paywall never touches (CLAUDE.md).
 
 import { MIN_BUCKET_N_FOR_VERDICT, rangeLabel } from '@/components/stats/chartTakeaway';
+import { localCount } from '@/components/ui/count';
 import { TRACK_RECORD_MIN_N } from '@/constants/app';
 import type { BucketStat, Category } from '@/types';
 import { categoryLabel } from '@/store/categoryStore';
 
 export interface TrackRecord {
   text: string;
-  /** Which history it reads: this category's, or everything when that's thin. */
-  scope: 'category' | 'overall';
 }
 
 function happened(b: BucketStat): string {
   const n = b.total_resolved;
-  if (b.resolved_yes === n) return `All ${n} happened.`;
+  if (b.resolved_yes === n) return `All ${localCount(n)} happened.`;
   if (b.resolved_yes === 0) return 'None happened.';
-  return `${b.resolved_yes} happened.`;
+  return `${localCount(b.resolved_yes)} happened.`;
 }
 
 /**
@@ -36,7 +35,7 @@ function happened(b: BucketStat): string {
  */
 function line(b: BucketStat, category: Category | null): string {
   const calls = category === null ? 'calls' : `${categoryLabel(category)} calls`;
-  return `${b.total_resolved} scored ${calls} at ${rangeLabel(b)} so far. ${happened(b)}`;
+  return `${localCount(b.total_resolved)} scored ${calls} at ${rangeLabel(b)} so far. ${happened(b)}`;
 }
 
 /**
@@ -56,14 +55,14 @@ export function trackRecordLine(
     categoryBucket &&
     categoryBucket.total_resolved >= MIN_BUCKET_N_FOR_VERDICT
   ) {
-    return { scope: 'category', text: line(categoryBucket, category) };
+    return { text: line(categoryBucket, category) };
   }
   if (overallBucket && overallBucket.total_resolved >= MIN_BUCKET_N_FOR_VERDICT) {
-    return { scope: 'overall', text: line(overallBucket, null) };
+    return { text: line(overallBucket, null) };
   }
   if (overallBucket && overallBucket.total_resolved >= TRACK_RECORD_MIN_N) {
     // "Early days." (D76): it was "Too few to read yet."
-    return { scope: 'overall', text: `${line(overallBucket, null)} Early days.` };
+    return { text: `${line(overallBucket, null)} Early days.` };
   }
   return null;
 }

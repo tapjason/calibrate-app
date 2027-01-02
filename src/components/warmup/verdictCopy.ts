@@ -19,7 +19,7 @@ export interface WarmupVerdict {
 
 // Says "these ten", not "you run": ten random questions describe those ten,
 // not a person (roadmap D18 (2)). The engine names a lean only outside what
-// luck commonly does on ten (WARMUP_LEAN_MASS), so `calibrated` here means
+// luck commonly does on ten (LEAN_MASS), so `calibrated` here means
 // no clear lean, not proof of calibration.
 const READS = {
   overconfident: 'you were overconfident',

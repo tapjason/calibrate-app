@@ -23,14 +23,26 @@ export { RUN_THRESHOLD };
  * it, so it compares confidence with reality without a verdict at n = 3; a
  * hit rate alone would reward safe calls. Null when nothing was answered
  * here (everything was resolved elsewhere meanwhile).
+ *
+ * An answer given the day it was logged isn't scored (D41), so it's in
+ * neither "happened" nor "expected": it's an answer, named as not scored in
+ * History's words and order. "3 answered, 1 not scored. 1 happened. You
+ * expected 1 or 2." With none scored, the counts are all there is to say.
  */
 export function runSummary(tally: AnswerTally): string | null {
-  const { resolved, skipped } = tally;
-  if (resolved === 0 && skipped === 0) return null;
-  if (resolved === 0) return `${skipped} marked can’t tell.`;
-  const answered = skipped > 0 ? `${resolved} answered, ${skipped} can’t tell.` : `${resolved} answered.`;
+  const { resolved, skipped, notScored = 0 } = tally;
+  const yesNo = resolved + notScored;
+  if (yesNo === 0 && skipped === 0) return null;
+  if (yesNo === 0) return `${skipped} marked can’t tell.`;
+  const counts = [
+    `${yesNo} answered`,
+    notScored > 0 ? `${notScored} not scored` : null,
+    skipped > 0 ? `${skipped} can’t tell` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
   const expected = expectedLine(tally);
-  return expected ? `${answered} ${expected}` : answered;
+  return expected ? `${counts}. ${expected}` : `${counts}.`;
 }
 
 interface ResolveRunProps {

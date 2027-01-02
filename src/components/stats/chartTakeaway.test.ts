@@ -51,6 +51,14 @@ describe('naturalFrequency', () => {
       'You called 1 thing 40–60% likely. It happened.',
     );
   });
+
+  // The same sentence goes on to an expected count, which is grouped.
+  it('groups a count past a thousand', () => {
+    expect(naturalFrequency(bucket(60, 1310, 1204, 'underconfident'))).toBe(
+      'You called 1,310 things 60–80% likely. 1,204 happened.',
+    );
+    expect(naturalFrequency(bucket(80, 1310, 1310, 'underconfident'))).toMatch(/ All 1,310 happened\.$/);
+  });
 });
 
 describe('chartTakeaway', () => {
@@ -120,6 +128,22 @@ describe('chartTakeaway, both sides', () => {
         'Of 55 at 60–80%, 42 happened; about\u00A075% would have matched.',
       lean: 'both',
     });
+  });
+
+  it('groups counts past a thousand', () => {
+    const { subtitle } = chartTakeaway(
+      [bucket(60, 1420, 1207, 'underconfident', 0.15), bucket(80, 1310, 1048, 'overconfident', 0.1)],
+      false,
+    );
+    expect(subtitle).toBe(
+      'Of 1,310 things you called 80–100% likely, 1,048 happened; about\u00A080% would have matched. ' +
+        'Of 1,420 at 60–80%, 1,207 happened; about\u00A085% would have matched.',
+    );
+    const all = chartTakeaway(
+      [bucket(60, 1420, 1207, 'underconfident', 0.15), bucket(80, 1310, 1310, 'overconfident', 0.1)],
+      false,
+    );
+    expect(all.subtitle).toMatch(/^Of 1,310 things you called 80–100% likely, all 1,310 happened;/);
   });
 });
 

@@ -6,9 +6,6 @@ import type { DigestSchedule, DigestWeek, DigestWeeks, Prediction } from '@/type
 
 import {
   announcedWeekRecap,
-  digestMomentAfter,
-  digestMomentAtOrBefore,
-  digestWeekEndingAt,
   digestWeeksAfter,
   latestDigestWeek,
   nextDigestWeek,
@@ -61,33 +58,33 @@ function answer(resolvedAt: string, over: Partial<Prediction> = {}): Prediction 
 describe('the digest moment', () => {
   it('is the latest at or before now, and the first strictly after it', () => {
     // Sunday 6 Dec 2026, a minute before, at, and a minute after 6 PM.
-    expect(digestMomentAtOrBefore(SUNDAY_6PM, at('2026-12-06T17:59:00Z')).toISOString()).toBe(
+    expect(latestDigestWeek(SUNDAY_6PM, at('2026-12-06T17:59:00Z')).weekEnd).toBe(
       '2026-11-29T18:00:00.000Z',
     );
-    expect(digestMomentAtOrBefore(SUNDAY_6PM, at('2026-12-06T18:00:00Z')).toISOString()).toBe(
+    expect(latestDigestWeek(SUNDAY_6PM, at('2026-12-06T18:00:00Z')).weekEnd).toBe(
       '2026-12-06T18:00:00.000Z',
     );
-    expect(digestMomentAfter(SUNDAY_6PM, at('2026-12-06T17:59:00Z')).toISOString()).toBe(
+    expect(nextDigestWeek(SUNDAY_6PM, at('2026-12-06T17:59:00Z')).weekEnd).toBe(
       '2026-12-06T18:00:00.000Z',
     );
-    expect(digestMomentAfter(SUNDAY_6PM, at('2026-12-06T18:00:00Z')).toISOString()).toBe(
+    expect(nextDigestWeek(SUNDAY_6PM, at('2026-12-06T18:00:00Z')).weekEnd).toBe(
       '2026-12-13T18:00:00.000Z',
     );
     // Midweek: back to Sunday, on to Sunday.
-    expect(digestMomentAtOrBefore(SUNDAY_6PM, at('2026-12-09T12:00:00Z')).toISOString()).toBe(
+    expect(latestDigestWeek(SUNDAY_6PM, at('2026-12-09T12:00:00Z')).weekEnd).toBe(
       '2026-12-06T18:00:00.000Z',
     );
-    expect(digestMomentAfter(SUNDAY_6PM, at('2026-12-09T12:00:00Z')).toISOString()).toBe(
+    expect(nextDigestWeek(SUNDAY_6PM, at('2026-12-09T12:00:00Z')).weekEnd).toBe(
       '2026-12-13T18:00:00.000Z',
     );
   });
 
   it('follows the chosen day and time', () => {
     const fridayMorning: DigestSchedule = { weekday: 5, hour: 7, minute: 45 };
-    expect(digestMomentAtOrBefore(fridayMorning, at('2026-12-09T12:00:00Z')).toISOString()).toBe(
+    expect(latestDigestWeek(fridayMorning, at('2026-12-09T12:00:00Z')).weekEnd).toBe(
       '2026-12-04T07:45:00.000Z',
     );
-    expect(digestMomentAfter(fridayMorning, at('2026-12-09T12:00:00Z')).toISOString()).toBe(
+    expect(nextDigestWeek(fridayMorning, at('2026-12-09T12:00:00Z')).weekEnd).toBe(
       '2026-12-11T07:45:00.000Z',
     );
   });
@@ -95,7 +92,7 @@ describe('the digest moment', () => {
   it('is read on the phone’s calendar: Sunday 6 PM in New York is 23:00 UTC in winter', () => {
     __setTimeZoneForTests('America/New_York');
     // 22:00 UTC Sunday is 5 PM there: the moment is still to come.
-    expect(digestMomentAfter(SUNDAY_6PM, at('2026-12-06T22:00:00Z')).toISOString()).toBe(
+    expect(nextDigestWeek(SUNDAY_6PM, at('2026-12-06T22:00:00Z')).weekEnd).toBe(
       '2026-12-06T23:00:00.000Z',
     );
   });
@@ -103,7 +100,6 @@ describe('the digest moment', () => {
 
 describe('the digest week', () => {
   it('ends at the moment and starts seven calendar days before it', () => {
-    expect(digestWeekEndingAt(at('2026-12-06T18:00:00Z'), SUNDAY_6PM)).toEqual(WEEK_DEC_6);
     expect(latestDigestWeek(SUNDAY_6PM, at('2026-12-07T10:00:00Z'))).toEqual(WEEK_DEC_6);
     expect(nextDigestWeek(SUNDAY_6PM, at('2026-12-07T10:00:00Z'))).toEqual(WEEK_DEC_13);
   });
@@ -126,7 +122,6 @@ describe('the digest week', () => {
     expect(weeks.map(hours).filter((h) => h !== 168).sort()).toEqual([167, 169]);
     // And each week is the one its moment's own reading gives.
     for (const w of weeks) {
-      expect(digestWeekEndingAt(new Date(w.weekEnd), SUNDAY_6PM)).toEqual(w);
       expect(latestDigestWeek(SUNDAY_6PM, new Date(w.weekEnd))).toEqual(w);
       expect(nextDigestWeek(SUNDAY_6PM, new Date(Date.parse(w.weekEnd) - 1))).toEqual(w);
     }

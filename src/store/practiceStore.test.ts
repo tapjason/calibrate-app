@@ -29,7 +29,7 @@ const FACTS: PracticeFacts = {
 const DAY = 20_733;
 
 function reset(): void {
-  usePracticeStore.setState({ facts: FACTS, answers: [], hydrated: false });
+  usePracticeStore.setState({ facts: FACTS, answers: [] });
 }
 
 beforeEach(async () => {
@@ -118,7 +118,6 @@ describe('practiceStore', () => {
     await usePracticeStore.getState().answer(DAY, 0, 0, 70);
     reset();
     await usePracticeStore.getState().hydrate();
-    expect(usePracticeStore.getState()).toMatchObject({ hydrated: true });
     expect(usePracticeStore.getState().answersFor(DAY)).toHaveLength(1);
   });
 

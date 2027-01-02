@@ -15,7 +15,6 @@ import type { Prediction } from '@/types';
 
 import {
   agreedCovers,
-  anythingAtStake,
   NOTHING_AT_STAKE,
   readAtStake,
   type AtStake,
@@ -55,12 +54,6 @@ describe('agreedCovers', () => {
   it('not a higher count of either kind', () => {
     expect(agreedCovers(stake(1, 1), stake(2, 1))).toBe(false);
     expect(agreedCovers(stake(1, 1), stake(1, 2))).toBe(false);
-  });
-
-  it('anythingAtStake says whether there is anything to ask about', () => {
-    expect(anythingAtStake(NOTHING_AT_STAKE)).toBe(false);
-    expect(anythingAtStake(stake(1, 0))).toBe(true);
-    expect(anythingAtStake(stake(0, 1))).toBe(true);
   });
 });
 

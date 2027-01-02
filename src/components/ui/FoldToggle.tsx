@@ -30,10 +30,12 @@ interface FoldToggleProps {
 /**
  * The app's one fold (DESIGN_SYSTEM §7.1): "More about your record", "See
  * what’s here so far" on Insights, and Trends' sections (D94). Ink words in
- * `subhead` semibold, the fold chevron after them; it opens in place, with no
- * motion of its own, so Reduce Motion changes nothing. The row is 28 pt tall
- * (a 20 pt line and 4 above and below), and never less at a smaller text
- * size; `FOLD_HIT_SLOP` (8) above and below makes the target 44.
+ * `subhead` semibold, the fold chevron after them. It opens in place (D97): the
+ * chevron turns half way round (`FoldChevron`) and what it held fades in where
+ * it stands (`FoldBody`), closing at once; under Reduce Motion, neither moves.
+ * The row is 28 pt tall (a 20 pt line and 4 above and below), and never less
+ * at a smaller text size; `FOLD_HIT_SLOP` (8) above and below makes the
+ * target 44.
  *
  * Sized by its content (`alignSelf: 'flex-start'`, no flex basis): the words
  * shrink and wrap before the chevron is pushed off the row at large text.

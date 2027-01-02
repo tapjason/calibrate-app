@@ -46,8 +46,6 @@ interface PracticeState {
   facts: PracticeFacts;
   /** Every answer on this device, oldest day first. */
   answers: PracticeAnswer[];
-  /** True once hydrate() has run (whether or not anything was stored). */
-  hydrated: boolean;
 
   /** The local day number for `now`, the key every other call takes. */
   today: (now?: Date) => number;
@@ -81,7 +79,6 @@ const byDayAndSlot = (a: PracticeAnswer, b: PracticeAnswer) => a.day - b.day || 
 export const usePracticeStore = create<PracticeState>((set, get) => ({
   facts: PRACTICE_FACTS,
   answers: [],
-  hydrated: false,
 
   today: (now = new Date()) => localDayNumber(now),
   questionsFor: (day) => practiceQuestions(get().facts, day, PRACTICE_PER_DAY),
@@ -103,8 +100,6 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
       // reads as nothing practised yet.
       // eslint-disable-next-line no-console
       console.warn('[practice] hydrate failed; starting empty:', e);
-    } finally {
-      set({ hydrated: true });
     }
   },
 

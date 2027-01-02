@@ -83,6 +83,13 @@
     "setupFilesAfterEnv": [
       "<rootDir>/jest/setupReanimated.js",
       "<rootDir>/jest/setupWaits.js"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/.claude/worktrees/"
+    ],
+    "modulePathIgnorePatterns": [
+      "<rootDir>/.claude/worktrees/"
     ]
   }
 }

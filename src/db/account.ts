@@ -84,7 +84,7 @@ export interface WipeOptions {
    * them with everything else.
    *
    * A kept tombstone still waiting to be pushed stays waiting under its own
-   * account: sync reads and deletes per `user_id` (`listPendingDeletions`,
+   * account: sync reads and deletes per `user_id` (`listPendingTombstonesSettled`,
    * and the server delete filters on it too), so another account signed in
    * here never pushes it, and this account pushes it when it next syncs. The
    * pull goes on skipping a tombstoned id, unless the server's copy is an

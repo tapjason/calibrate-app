@@ -22,8 +22,6 @@ import {
   listDirtyPredictions,
   listDirtyPredictionsSettled,
   listOffsetBackfill,
-  listPendingDeletions,
-  listPendingDeletionsSettled,
   listPendingTombstonesSettled,
   markDeletionPushed,
   markPredictionSynced,
@@ -35,7 +33,7 @@ import {
   updatePrediction,
   upsertPredictionFromRemote,
 } from './predictions';
-import { createTestDb } from './testing';
+import { createTestDb, listPendingDeletions } from './testing';
 
 const samplePrediction = (overrides: Partial<Prediction> = {}): Prediction => ({
   id: 'p1',
@@ -559,7 +557,7 @@ describe('the settled reads for the push', () => {
     const rolled = heldTransaction(() => deletePrediction('a'), true);
     await tick();
     expect(await listPendingDeletions('u1')).toEqual(['a']);
-    const duringRollback = listPendingDeletionsSettled('u1');
+    const duringRollback = listPendingTombstonesSettled('u1');
     rolled.release();
     await expect(rolled.tx).rejects.toThrow('rolled back');
     expect(await duringRollback).toEqual([]);
@@ -567,8 +565,8 @@ describe('the settled reads for the push', () => {
     const committed = heldTransaction(() => deletePrediction('b'));
     await tick();
     let ids: string[] | null = null;
-    const read = listPendingDeletionsSettled('u1').then((r) => {
-      ids = r;
+    const read = listPendingTombstonesSettled('u1').then((r) => {
+      ids = r.map((t) => t.id);
     });
     await tick();
     expect(ids).toBeNull();
@@ -586,8 +584,7 @@ describe('the settled reads for the push', () => {
     try {
       await expect(listDirtyPredictions('u1')).rejects.toThrow('disk I/O error');
       await expect(listDirtyPredictionsSettled('u1')).rejects.toThrow('disk I/O error');
-      await expect(listPendingDeletions('u1')).rejects.toThrow('disk I/O error');
-      await expect(listPendingDeletionsSettled('u1')).rejects.toThrow('disk I/O error');
+      await expect(listPendingTombstonesSettled('u1')).rejects.toThrow('disk I/O error');
     } finally {
       db.all = realAll;
     }
@@ -597,7 +594,7 @@ describe('the settled reads for the push', () => {
     setDbForTests(null);
     await expect(listDirtyPredictions('u1')).rejects.toThrow('Database not initialized');
     await expect(listDirtyPredictionsSettled('u1')).rejects.toThrow('Database not initialized');
-    await expect(listPendingDeletionsSettled('u1')).rejects.toThrow('Database not initialized');
+    await expect(listPendingTombstonesSettled('u1')).rejects.toThrow('Database not initialized');
   });
 });
 

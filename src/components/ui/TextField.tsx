@@ -28,7 +28,6 @@ interface TextFieldProps {
   grows?: boolean;
   maxLength?: number;
   testID?: string;
-  accessibilityLabel?: string;
   /** Credential fields: passwords, and email keyboards without autocorrect. */
   secureTextEntry?: boolean;
   keyboardType?: TextInputProps['keyboardType'];
@@ -57,7 +56,6 @@ export function TextField({
   grows,
   maxLength,
   testID,
-  accessibilityLabel,
   secureTextEntry,
   keyboardType,
   autoCapitalize,
@@ -98,7 +96,7 @@ export function TextField({
       <TextInput
         ref={input}
         testID={testID}
-        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityLabel={label}
         value={value}
         onChangeText={change}
         placeholder={placeholder}

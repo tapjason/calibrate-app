@@ -46,8 +46,8 @@ export default function HistoryScreen() {
     'all',
     ...categoryOptions({ includeHidden: true }).filter((c) => used.has(c) || c === filter),
   ];
-  // A confidence range arrives from a tap on Stats' coverage row (roadmap
-  // step 51): the predictions behind one dot on the chart.
+  // A confidence range arrives from a tap on a row of Insights' chart (roadmap
+  // step 51): the predictions behind it.
   const range = parseRangeParam(useLocalSearchParams<{ range?: string }>().range);
 
   const clearRange = useCallback(() => {

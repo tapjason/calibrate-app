@@ -287,6 +287,9 @@ store order; most people see only the first three.
 | `06-year.png` | Your year in predictions |
 | `07-you.png` (optional, his call) | Your record in one place |
 
+**To retake for 1.3.0:** `02-curve.png` shows the old scatter; Insights' chart now sits under the rating (D95) as rows
+(D96).
+
 **For the owner:** upload them on the 1.2.0 version page before Add for Review.
 
 **Method:** web captures of the demo data (`/dev/seed`) at 440 × 860 CSS, 3×, light, framed by

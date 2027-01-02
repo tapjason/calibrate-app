@@ -79,7 +79,7 @@ describe('dayOfWeekAccuracy', () => {
     expect(stats).toEqual([]);
   });
 
-  it('groups by weekday with hit rate and calibration score', () => {
+  it('groups by weekday with its calibration score', () => {
     const stats = dayOfWeekAccuracy([
       p({ id: 'm1', resolved_at: MON, confidence: 90, status: 'resolved_yes' }),
       p({ id: 'm2', resolved_at: MON, confidence: 90, status: 'resolved_no' }),
@@ -88,11 +88,9 @@ describe('dayOfWeekAccuracy', () => {
 
     const mon = stats.find((s) => s.day === 1)!;
     expect(mon.resolved).toBe(2);
-    expect(mon.hit_rate).toBe(0.5);
     expect(mon.score).toBeCloseTo(60, 4); // |0.9 − 0.5| = 0.40 → 60
 
     const tue = stats.find((s) => s.day === 2)!;
-    expect(tue.hit_rate).toBe(1);
     expect(tue.score).toBeCloseTo(90, 4); // stated 0.9 vs actual 1.0 → |0.1| → 90
   });
 

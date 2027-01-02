@@ -1,168 +1,24 @@
 # Blind playtest, 2026-11-09 (b): a wider cast
 
-Raw findings, 2026-11-09. Seven blind runs on the web build, all by personas
-never cast before, after the cast was widened (commit e8de19d). Nothing in
-the app changed since `playtest-2026-11-09.md` (step 161 is the build). These
-are what the testers saw, checked against the code; they are not decisions.
-Where they differ, `CLAUDE.md`, `DESIGN_SYSTEM.md` and `UI_ROADMAP.md` win.
+Compacted 2026-12-23; the full text is in git at 7bb80c9. Findings below are verbatim and keep their numbers.
 
-## Method
+Raw findings, not decisions. Seven blind runs on the web build (step 161), all by personas never cast before, after the cast was widened (`e8de19d`). Median 7.
 
-Each blind run was a fresh agent with only the Playwright browser tools, no
-repo and no docs, given a persona, goals (never button or screen names), an
-interruption, three end-of-run questions and the fixed report format
-(thinking aloud with "expected / got", ease 1–7 per task, severity 0–4 per
-issue), one after another in one browser. Before them, `web-playtester`
-checked titles in Japanese, Ge'ez (Tigrinya) and Spanish at 320 and 440, the
-Warm-up under Reduce Motion, answer / change / Can't tell / answer later, and
-Insights, the card and both recaps on demo data: all six checks passed, with
-no console errors. Screenshots are in `.playwright-mcp/playtest-2026-11-09b/`
-(gitignored).
+| Run | Persona | Start | Screen | Verdict |
+|---|---|---|---|---|
+| 1 | Lucía, 13–17, school student, Mexico City | fresh | 390 × 844 light | keep for now, 7: "20 answers before it tells me anything real is sooo far" |
+| 2 | Hiroshi, 61+, retired engineer, Osaka, sceptical expert | day 3 | 320 × 568 light, Reduce Motion | keep, 7: "like a proper technical report", but it threw away his typed text and won't say when a score comes |
+| 3 | Destiny, 18–25, retail worker, plain-language, "7 in 10" | fresh | 375 × 812 dark | unsure, 5: nothing about her money for 11 days; "no clear lean" told her nothing |
+| 4 | Marcus, 26–40, HVAC technician, eight months sober | three weeks | 402 × 874 light | keep, 7: "didn't kick me when I was down", couldn't say whether he's off in recovery |
+| 5 | Ravi, 26–40, software tester, autistic, literal | five months | 440 × 956 dark | keep, 7: numbers agree everywhere; "resolved" means two things |
+| 6 | Rahel, 26–40, Eritrean in Frankfurt, shared phone | day 4 | 375 × 812 light | unsure, 5: anyone who opens the phone sees "Mum's things" |
+| 7 | Conceição, 61+, retired biostatistician, dyslexic, ADHD (wildcard) | back after two months | 402 × 874 dark | keep, 7: honest about luck; doesn't say what happened while she was away |
 
-**The cast.** Chosen by §10's rule as widened in e8de19d: nobody from the last
-two rounds (Dana, Walt, Rosa, Ines, Kofi, Priya; Grace, Mateus, Leah, Sam,
-Jun, Ingrid), only personas never cast before; one under 18 and two more
-under 26 or over 60; a fresh install, a first week, a daily habit, a
-long-time and a returning user; three non-native readers and one dyslexic
-reader; one who thinks in "7 in 10"; seven different parts of life; one whose
-misses hurt; one old small phone at 320; one edge of the audience (a
-teenager); no two runs on the same screen and appearance.
+**Ease under 5:** interruptions in Log and the Warm-up (3.5; four runs lost what they typed), the Warm-up (4), when a score comes (4), whether you're off in one category (2, gave up), the streak (3), what 70 / 85 / 90 are (2), answered against resolved against scored (3), the change-answer rule (3), privacy on a shared phone (2), what an answered miss means (3).
 
-| # | Persona | Age | Language | Locale | Numeracy | Access need | Tech | Mindset | Stage | Predicts | Stakes | Device | Screen |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Lucía, school student, Mexico City | 13–17 | fluent second (Spanish first) | 24-hour, D/M | percentages | none | everyday | curious, impatient | first five minutes | exams | self-improvement | brother's old phone | 390 × 844 light |
-| 2 | Hiroshi, retired engineer, Osaka | 61+ | careful second (Japanese titles) | other script | expert | Reduce Motion | everyday | sceptical, exact | first week (day 3) | health | self-improvement | old small phone | 320 × 568 light |
-| 3 | Destiny, retail worker, Columbus | 18–25 | plain-language reader | US | "7 in 10" | none | everyday (phone only) | blunt | first five minutes | money | self-improvement | prepaid data | 375 × 812 dark |
-| 4 | Marcus, HVAC technician, eight months sober | 26–40 | native | US | percentages | none | everyday | wary of judgement | daily habit (three weeks) | recovery and habits | a miss that hurts | new phone | 402 × 874 light |
-| 5 | Ravi, software tester, autistic | 26–40 | native (UK) | UK | at ease | literal reading | expert | precise | long-time (five months) | work | curiosity | new phone | 440 × 956 dark |
-| 6 | Rahel, Eritrean in Frankfurt | 26–40 | careful third (Tigrinya, German) | 24-hour, D/M | percentages | none | everyday | privacy-minded, careful | first week (day 4) | family | a miss that hurts | shared phone | 375 × 812 light |
-| 7 | Conceição, retired biostatistician, Porto (wildcard) | 61+ | dyslexic reader (Portuguese first) | 24-hour, D/M | statistics expert | attention (ADHD) | expert | anxious | back after two months | sport | self-improvement | capped data | 402 × 874 dark |
+**Comprehension:** 20 of 21 right; the partial one was how long a Can't tell stays answerable (finding 7).
 
-**The wildcard's draw:** 61+, dyslexic reader, Spanish or Portuguese first,
-statistics expert, Reduce Motion, expert, anxious, back after a gap,
-interrupted mid-task, health, self-improvement, slow or capped data,
-402 × 874, dark. Reduce Motion and health duplicated Hiroshi, so the access
-need was drawn again (attention, ADHD) and the part of life set to the one no
-other run had (sport). Capped data can't be set on a build that keeps
-everything on the phone; it stayed as the persona's context. She is a new
-persona, added to §10 with this round.
-
-**Start states**, prepared by the main session between runs, each from a
-cleared install: runs 1 and 3 fresh; run 2 the Warm-up (through its store),
-then three predictions over days −3 to −1, two titled in Japanese
-(`.playwright-mcp/seed-hiroshi.js`); run 4 the Warm-up, then 28 predictions
-over 21 days with a 21-day streak and Personal renamed "Recovery"
-(`seed-recovery.js`); run 5 the Warm-up, then `/dev/seed` demo data; run 6
-the Warm-up, then four vague predictions, one in German (`seed-shared.js`);
-run 7 the Warm-up, then 78 predictions over days −130 to −58 with ten left
-open and Personal renamed "Futebol" (`seed-sport-gap.js`).
-`.playwright-mcp/warmup-done.js` finishes the Warm-up for a seeded state.
-
-**Stand-ins.** Reduce Motion and dark mode through `emulateMedia`; "the app
-was closed" as a page reload (runs 1, 3, 4, 7); "the back swipe" as browser
-back (runs 2, 5); "close it, your sister wants the phone" as Log's × (run 6).
-
-**Web-only, so not ranked below:** Log's × and the back swipe dropping a
-typed title without asking (runs 2 and 6; iOS asks first,
-`useLogDraftGuard`: whether to keep a draft is finding 1); the date as a typed
-ISO box; "Share my card" unavailable; the slider not taking arrow keys; the
-+5 "jump" at 320 in run 2, which is Playwright scrolling the button into view
-before its click (a DOM click moves nothing; checked by the main session);
-"Privacy policy" opening GitHub Pages in a new tab (it 404s because Pages is
-off, an owner step in the plan, not app code).
-
-| # | Persona | Verdict | Score |
-|---|---|---|---|
-| 1 | Lucía | Keep, for now: "La quiz estuvo padre and it didn't make me pay for anything, but 20 answers before it tells me anything real is sooo far, I'll see what it says on Friday." | 7/10 |
-| 2 | Hiroshi | Keep: "It shows its method like a proper technical report, so I trust it, but it threw away my Japanese text without asking, and it will not tell me on what date I will have a score." | 7/10 |
-| 3 | Destiny | Unsure: "The quiz was kinda fun and I set up the money thing quick, but nothing tells me anything about my money for 11 days, and 'no clear lean' told me nothing at all." | 5/10 |
-| 4 | Marcus | Keep: "It didn't kick me when I was down, but it couldn't answer the one thing I asked about my recovery, and it wanted to put 'Recovery' on a card for the internet." | 7/10 |
-| 5 | Ravi | Keep: "The numbers agree with each other everywhere I checked, which is rare, but the app uses 'resolved' for two different things and only tells me the change-answer rule once it's too late to use it." | 7/10 |
-| 6 | Rahel | Unsure: "It helps me see if my hope is too big, but anyone who opens my phone sees Mum's things on the first page, and I can't stop that." | 5/10 |
-| 7 | Conceição | Keep: "It is the first app I've met that tells me my Brier score barely beats my own base rate and then says that gap could be luck. That is honest, so I trust it, even when it doesn't tell me what happened while I was away." | 7/10 |
-
-Median 7. The two unsure are the plain-language reader who came for one
-thing (money) and the reader on a shared phone. The experts (2, 5, 7) keep it
-for the method page.
-
-## Usability
-
-Ease is the Single Ease Question (1 very hard, 7 very easy). "Wrong turn"
-means done after a detour or a loss.
-
-| Goal | Runs | Outcome | Ease (median) |
-|---|---|---|---|
-| Do the Warm-up | 1, 3 | done; **run 3's reload at question 5 lost every answer** | 4 |
-| Log a prediction | 1, 2, 3, 4, 6, 7 | all done; 1 and 6 typed it twice | 5 |
-| Pick up after an interruption | 1, 2, 3, 4, 6, 7 | Resolve kept everything (4, 7); **Log and the Warm-up kept nothing (1, 2, 3, 6)**; 7's place wasn't named | 3.5 |
-| Answer what's due, or a pile | 2, 4, 5, 7 | done | 6 |
-| Fix a wrong answer | 2, 4, 7 | done (3 taps) | 6 |
-| Fix a prediction's date, category or words | 1, 5, 6 | done | 6 |
-| Set the reminder time | 1, 3, 6 | done; 3 looked on the prediction first | 6 |
-| Find how the score is computed | 2, 7 | done | 6 |
-| Find when you'll have a score | 2 | half done: a count, no date | **4** |
-| Find whether you're off in one category | 4 | **gave up** (9 answered, no read) | **2** |
-| Find whether time away changed anything | 7 | done after a wrong turn | **4** |
-| Find out what happens to the streak | 4, 7 | done after a wrong turn (4); **gave up** (7) | **3** |
-| Find what 70 / 85 / 90 are | 5 | done after a wrong turn, never confirmed | **2** |
-| Check that answered / resolved / scored agree | 5 | done after wrong turns | **3** |
-| Find the rule for changing an answer | 5 | found only on a locked answer | **3** |
-| Keep predictions private on a shared phone | 6 | not possible | **2** |
-| A due prediction whose outcome isn't known yet | 6 | done after a wrong turn (left open) | **3** |
-| Find what an answered miss means | 6 | done after a wrong turn | **3** |
-| Say what the Warm-up result means | 3 | only from the share card | **4** |
-| Delete a duplicate; hide a category; what's free | 3; 5; 1 | done | 6 |
-
-**Expectation mismatches seen by two runs or more:** a typed title or
-Warm-up gone after the app closed (1, 2, 3, 6); the first ±5 landing at 80 or
-55, so a coin flip costs five taps and a sure answer one (1, 2, 3); the score
-on Today moving after a miss with no word (4, 7); the streak row and "rest
-days saved" doing nothing on a tap (4, 7); 70 / 85 / 90 unlabelled (4, 5, 7);
-"20" meaning four different thresholds (2, 3, 7); not being told at the
-moment of Can't tell that it can be answered later (5, 6, 7).
-
-## Comprehension (answered from memory)
-
-20 of 21 answers matched what the app means (`CLAUDE.md`).
-
-- **Right:** what 70% means (1, 3: both said "about 7 times in 10", which they
-  credited to the line under the number); a miss at 70% isn't a mistake (1);
-  what Plus adds and what stays free (1); the streak and rest days (2, 4);
-  when a score comes and how it's computed (2); same-day answers (2); the
-  first quiz's result (1, 3); when the reminder comes (3); what the big number
-  is (4, though not 70 / 85 / 90); resolved versus answered versus scored (5,
-  who also found the word used both ways); what hiding a category does (5);
-  what the sister would see (6); what changing words does (6); time away
-  doesn't move the score (7); "give or take" as an 80% range (7).
-- **Partly right (finding 7):** how long a Can't tell can still be answered
-  (7: the skip screen said "end of Tue, Nov 10", How scoring works "a week
-  after its due day"; both are true, D45's floor, and only one is said).
-- **Right, and a finding anyway:** Destiny on the Warm-up: "I did good, but it
-  doesn't count" (finding 2); Ravi on the change window: "a day", which he took
-  to mean 24 hours, read only on a locked answer (finding 7).
-
-## What held up
-
-- **The method page earns trust from experts.** Hiroshi, Ravi and Conceição
-  each named How scoring works as the reason they'd keep the app: band edges
-  stated, worked examples, the give-or-take defined, the Brier line against
-  the person's own base rate ("the most honest sentence I've seen in a
-  consumer app", 7).
-- **Every count reconciles.** Ravi checked 147 resolved across Insights, the
-  chart, the card and History, the categories' sum, a move between
-  categories, and Resolve's "41 of 52"; Conceição checked "You expected
-  about 3" by hand.
-- **The tone after a miss is right where it's said.** "Recorded: it didn't
-  happen", no cheer and no lecture, and a miss still keeps the streak (4).
-- **Answering and correcting** stay fast (3 taps) and the 24-hour window is
-  said as a clock time where the change is made (2, 4, 5, 7).
-- **"About 7 times in 10" under every percentage** carried the plain-language
-  and "7 in 10" readers (1, 3, 4, 6).
-- **Other scripts work:** Japanese, Ge'ez and Spanish titles saved, wrapped
-  and showed on every screen at 320 (web check, 2, 6).
-- **Plus never pushed the teenager:** it never popped up and says what stays
-  free (1). Titles are off by default on recaps (4, 6, 7).
-- **Reduce Motion is respected:** no slide or bounce (2).
+**Held up:** How scoring works is why the three experts keep it; every count reconciles; the tone after a miss; answering and correcting; "About 7 times in 10" under every percentage; Japanese, Ge'ez and Spanish at 320; Plus never pushed.
 
 ## Ranked findings
 

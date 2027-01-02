@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { CategoryBadge, spokenHint } from '@/components/stats/CategoryBadge';
+import { FoldChevron } from '@/components/ui/FoldChevron';
 import { LensEmblem } from '@/components/ui/LensEmblem';
 import { palettes } from '@/constants/theme';
 import type { CategoryStat, NextBadgeTarget } from '@/types';
@@ -306,7 +307,8 @@ describe('CategoryBadge — the next-badge line folds (D94)', () => {
     fireEvent.press(view.getByTestId('category-health'));
     expect(view.getByTestId('category-health-hint')).toHaveTextContent(HINT);
     expect(view.getByTestId('category-health').props.accessibilityState).toEqual({ expanded: true });
-    expect(chevrons(view, 'chevron.up')).toBeGreaterThan(0);
+    // The one down chevron, turned (D97; the turn is FoldChevron's test).
+    expect(view.getByTestId('category-health').findByType(FoldChevron).props.expanded).toBe(true);
     // Under the first line, inside the row.
     expect(
       view

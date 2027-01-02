@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { useCsvExport } from '@/components/settings/useCsvExport';
+import { percentOf } from '@/components/stats/percentOf';
 import { trendRowRead } from '@/components/stats/trendsCopy';
 import { monthsOnFileWords } from '@/components/stats/wholeMonthsSince';
 import { Button } from '@/components/ui/Button';
+import { FoldBody } from '@/components/ui/FoldBody';
 import { FOLD_HIT_SLOP, FoldToggle } from '@/components/ui/FoldToggle';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { lastLineSlack } from '@/components/ui/lastLineSlack';
@@ -308,7 +310,8 @@ function HorizonRow({ stat, unlocked }: { stat: HorizonStat; unlocked: boolean }
   );
 }
 
-const percent = (rate: number) => `${Math.round(rate * 100)}%`;
+/** A row's share that happened, as "Show the counts" prints a range's (`percentOf`). */
+const happenedPercent = (row: CorrectionRow) => `${Math.round(percentOf(row.happened, row.resolved))}%`;
 
 /**
  * The personal correction table (roadmap step 20): what each confidence band
@@ -349,7 +352,7 @@ function Corrections({
           {worst && (
             <Text style={styles.delta} testID="trends-corrections-lead">
               In {categoryLabel(worst.category)}, your {band(worst.low, worst.high)} has come true{' '}
-              {percent(worst.actual_rate)} of the time.
+              {happenedPercent(worst)} of the time.
             </Text>
           )}
           <Text style={styles.muted}>
@@ -379,7 +382,7 @@ function CorrectionLine({ row }: { row: CorrectionRow }) {
         {categoryTitle(row.category)} at {band(row.low, row.high)}
       </Text>
       <Text style={[styles.rowValue, styles.rowFigure]}>
-        {percent(row.actual_rate)}, {row.happened} of {row.resolved}
+        {happenedPercent(row)}, {row.happened} of {row.resolved}
       </Text>
     </View>
   );
@@ -433,7 +436,9 @@ function Section({
   return (
     <View style={styles.section}>
       <FoldToggle label={title} expanded={open} onPress={() => setOpen((v) => !v)} testID={testID} />
-      {open && children}
+      <FoldBody expanded={open} style={styles.sectionBody}>
+        {children}
+      </FoldBody>
     </View>
   );
 }
@@ -466,6 +471,8 @@ const styles = StyleSheet.create({
   // the export button, which has no slop).
   folds: { rowGap: 2 * FOLD_HIT_SLOP },
   section: { gap: 4 },
+  // The section's own gap, kept between the rows inside the fold's body.
+  sectionBody: { gap: 4 },
   row: {
     flexDirection: 'row',
     gap: space.md,

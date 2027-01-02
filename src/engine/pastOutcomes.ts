@@ -45,10 +45,11 @@ export function titleKey(title: string): string {
 }
 
 /**
- * How the scored answers titled like `title` came out, or null until
- * one has been answered yes or no. From the first one on: it's the person's
- * own record, not a score, so no minimum applies. A repeated prediction
- * ("Log it again") always matches the one it repeats.
+ * How the predictions titled like `title` that were answered yes or no came
+ * out, or null until one has been. Every Yes and No, same-day answers that
+ * aren't scored (D41) included, which D32 allows. From the first one on: it's
+ * the person's own record, not a score, so no minimum applies. A repeated
+ * prediction ("Log it again") always matches the one it repeats.
  */
 export function pastOutcomes(
   resolved: readonly Prediction[],

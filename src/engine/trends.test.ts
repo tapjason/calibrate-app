@@ -172,7 +172,6 @@ describe('confidenceCoverage', () => {
     const rows = month('2026-01', 5, 5, 90); // only the [80,100] bucket
     const coverage = confidenceCoverage(rows);
     expect(coverage.buckets_used).toBe(1);
-    expect(coverage.coverage).toBeCloseTo(0.2, 5);
     expect(coverage.empty_buckets).toEqual([0, 20, 40, 60]);
   });
 
@@ -205,7 +204,6 @@ describe('confidenceCoverage', () => {
   it('reports zeroes for no data instead of dividing by zero', () => {
     expect(confidenceCoverage([])).toEqual({
       buckets_used: 0,
-      coverage: 0,
       empty_buckets: [0, 20, 40, 60, 80],
       middle_share: 0,
     });
@@ -279,7 +277,6 @@ describe('buildTrendSummary', () => {
       categories: [],
       coverage: {
         buckets_used: 0,
-        coverage: 0,
         empty_buckets: [0, 20, 40, 60, 80],
         middle_share: 0,
       },
@@ -370,7 +367,6 @@ describe('correctionTable (roadmap step 20)', () => {
     ]);
     expect(rows[0]).toMatchObject({
       high: 100,
-      stated_mean: 90,
       resolved: 17,
       happened: 8,
       direction: 'overconfident',

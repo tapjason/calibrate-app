@@ -60,7 +60,7 @@ export function __setLogDraftPersistenceForTests(next: LogDraftPersistence | nul
     throw new Error('__setLogDraftPersistenceForTests is only allowed when NODE_ENV=test');
   }
   persistence = next ?? defaultPersistence();
-  useLogDraftStore.setState({ draft: null, hydrated: false });
+  useLogDraftStore.setState({ draft: null });
 }
 
 /**
@@ -93,7 +93,6 @@ export function freshDraft(raw: unknown, now: Date): LogDraft | null {
 
 interface LogDraftState {
   draft: LogDraft | null;
-  hydrated: boolean;
   /** Load the stored draft, dropping one past its day. */
   hydrate: (now?: Date) => Promise<void>;
   /** Keep this draft (a blank title clears it). */
@@ -147,7 +146,6 @@ async function readStored(): Promise<Partial<LogDraft> | null> {
 
 export const useLogDraftStore = create<LogDraftState>((set, get) => ({
   draft: null,
-  hydrated: false,
 
   hydrate: async (now = new Date()) => {
     try {
@@ -158,8 +156,6 @@ export const useLogDraftStore = create<LogDraftState>((set, get) => ({
     } catch (e) {
       // eslint-disable-next-line no-console
       console.warn('[log-draft] load failed:', e);
-    } finally {
-      set({ hydrated: true });
     }
   },
 

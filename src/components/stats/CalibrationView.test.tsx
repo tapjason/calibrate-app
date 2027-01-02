@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet, type TextStyle } from 'react-native';
+import { getAnimatedStyle } from 'react-native-reanimated';
 
 import {
   CalibrationView,
@@ -9,6 +10,8 @@ import {
   sameDayLine,
   skippedLine,
 } from '@/components/stats/CalibrationView';
+import { FOLD_FADE_MS, FoldBody } from '@/components/ui/FoldBody';
+import { FoldChevron } from '@/components/ui/FoldChevron';
 import { holdRanges } from '@/components/ui/holdRanges';
 import { LAST_LINE_SLACK } from '@/components/ui/lastLineSlack';
 import { colors, space, type } from '@/constants/theme';
@@ -75,6 +78,14 @@ function fine<T extends ReturnType<typeof render>>(view: T): T {
 function early<T extends ReturnType<typeof render>>(view: T): T {
   fireEvent.press(view.getByTestId('insights-early-toggle'));
   return view;
+}
+
+type Node = ReturnType<typeof screen.getByTestId>;
+/** The fold body around an element, or null outside one. */
+function foldBodyOver(element: Node): Node | null {
+  let node: Node | null = element;
+  while (node && node.type !== FoldBody) node = node.parent;
+  return node;
 }
 
 /** One scored answer, enough for the calibrating fold to offer itself. */
@@ -284,6 +295,25 @@ describe('CalibrationView chart section', () => {
     ).toBeTruthy();
   });
 
+  // Roadmap D96: Insights' chart is a row a range; the scatter stays on the
+  // Warm-up and trivia, and the range chips are gone, their two lines kept.
+  it('draws a row for every range, in place of the scatter and the range chips', () => {
+    const view = render(
+      <CalibrationView
+        userStat={userStat({ total_resolved: 25, rating_is_provisional: false })}
+        calibration={{ rating: 70, buckets: [bucket] }}
+        categoryStats={[]}
+        nextBadges={{}}
+      />,
+    );
+    for (const low of [0, 20, 40, 60, 80]) expect(view.getByTestId(`range-row-${low}`)).toBeTruthy();
+    expect(view.getByTestId('range-row-80-count')).toHaveTextContent('7 of 12');
+    const hidden = { includeHiddenElements: true };
+    for (const gone of ['calibration-chart', 'coverage-row', 'coverage-80']) {
+      expect(view.queryByTestId(gone, hidden)).toBeNull();
+    }
+  });
+
   it('shows coverage, and flags an unused low range', () => {
     const { getByTestId } = early(render(
       <CalibrationView
@@ -293,15 +323,36 @@ describe('CalibrationView chart section', () => {
         nextBadges={{}}
       />,
     ));
-    expect(getByTestId('coverage-0')).toBeTruthy();
+    for (const low of [0, 20, 40, 60]) {
+      expect(getByTestId(`range-row-${low}-count`)).toHaveTextContent('none');
+    }
     // D76's words.
     expect(getByTestId('coverage-note')).toHaveTextContent(
       'No scored answers under 40% yet, so your rating doesn’t cover things you thought were unlikely.',
     );
   });
 
+  it('says nothing about the low range once it has an answer, nor on an empty record', () => {
+    const low = { ...bucket, low: 20, high: 40, total_resolved: 1, resolved_yes: 0, actual_rate: 0 };
+    for (const buckets of [[low, bucket], []]) {
+      const view = render(
+        <CalibrationView
+          userStat={userStat({ total_resolved: 25, rating_is_provisional: false })}
+          calibration={{ rating: 70, buckets }}
+          categoryStats={[]}
+          nextBadges={{}}
+          onSelectRange={() => {}}
+        />,
+      );
+      expect(view.queryByTestId('coverage-note')).toBeNull();
+      // Nothing to tap on an empty record.
+      expect(view.queryByTestId('coverage-tap-hint') !== null).toBe(buckets.length > 0);
+      view.unmount();
+    }
+  });
+
   // Roadmap step 51: a range with predictions in it opens them in History.
-  it('opens a filled range, and leaves empty ones and the Warmup inert', () => {
+  it('opens a filled range, and leaves empty ones inert', () => {
     const onSelectRange = jest.fn();
     const { getByTestId } = early(render(
       <CalibrationView
@@ -312,24 +363,25 @@ describe('CalibrationView chart section', () => {
         onSelectRange={onSelectRange}
       />,
     ));
-    const filled = getByTestId('coverage-80');
+    const filled = getByTestId('range-row-80');
     expect(filled.props.accessibilityRole).toBe('button');
-    expect(filled.props.accessibilityLabel).toBe('80–100%: 12 scored. Show them.');
-    // The drawn label may break after its dash, and once more if a cell is too
-    // narrow even for "100%", rather than be cut short at large text sizes
-    // (blind playtests 2026-11-01 and 2026-11-08).
-    const label = getByTestId('coverage-80-label');
-    expect(label).toHaveTextContent('80–100%');
-    expect(label.props.numberOfLines).toBe(3);
+    // Its numbers; the lean waits for the unlock ("the rows’ lean words").
+    expect(filled.props.accessibilityLabel).toBe(
+      '80–100%: you said about 88%, 7 of 12 happened. Show them.',
+    );
+    expect(getByTestId('range-row-80-label')).toHaveTextContent('80–100%');
     fireEvent.press(filled);
     expect(onSelectRange).toHaveBeenCalledWith(80);
 
-    fireEvent.press(getByTestId('coverage-0'));
+    expect(getByTestId('range-row-0').props.accessibilityRole).not.toBe('button');
+    fireEvent.press(getByTestId('range-row-0'));
     expect(onSelectRange).toHaveBeenCalledTimes(1);
-    expect(getByTestId('coverage-tap-hint')).toBeTruthy();
+    expect(getByTestId('coverage-tap-hint')).toHaveTextContent(
+      'Tap a range to see the predictions behind it.',
+    );
   });
 
-  it('keeps the cells as plain counts without a handler', () => {
+  it('keeps the rows as plain counts without a handler', () => {
     const { getByTestId, queryByTestId } = early(render(
       <CalibrationView
         userStat={userStat({ total_resolved: 12 })}
@@ -338,7 +390,8 @@ describe('CalibrationView chart section', () => {
         nextBadges={{}}
       />,
     ));
-    expect(getByTestId('coverage-80').props.accessibilityRole).toBeUndefined();
+    expect(getByTestId('range-row-80').props.accessibilityRole).toBe('text');
+    expect(getByTestId('range-row-80').props.accessibilityLabel).not.toMatch(/Show them/);
     expect(queryByTestId('coverage-tap-hint')).toBeNull();
   });
 
@@ -363,7 +416,325 @@ describe('CalibrationView chart section', () => {
     expect(getByTestId('bucket-80')).toBeTruthy();
     expect(getByTestId('chart-table-toggle')).toHaveTextContent('Hide the counts');
     expect(getByTestId('chart-table-toggle').props.accessibilityState).toEqual({ expanded: true });
-    expect(chev()).toContain('chevron.up');
+    // The one down chevron, turned (D97; the turn is FoldChevron's test).
+    expect(getByTestId('chart-table-toggle').findByType(FoldChevron).props.expanded).toBe(true);
+  });
+});
+
+// D96: before the unlock the title withholds a lean, and so do the rows under
+// it; the dot keeps its colour (D58).
+describe('CalibrationView, the rows’ lean words', () => {
+  const HIDDEN = { includeHiddenElements: true } as const;
+  // 12 calls at 90%, 4 happened: a lean from 10 answers.
+  const { buckets } = computeCalibrationPoints(
+    Array.from({ length: 12 }, (_, i) => ({ confidence: 90, yes: i < 4 })),
+  );
+  const show = (stat: UserStat) => {
+    const view = render(
+      <CalibrationView
+        userStat={stat}
+        calibration={{ rating: 43, buckets }}
+        categoryStats={[]}
+        nextBadges={{}}
+        onSelectRange={() => {}}
+      />,
+    );
+    if (stat.rating_is_provisional) early(view);
+    fireEvent(view.getByTestId('range-rows'), 'layout', { nativeEvent: { layout: { width: 370 } } });
+    return view;
+  };
+
+  it('says none in "See what’s here so far", on the row or aloud', () => {
+    const view = show(userStat({ total_resolved: 12 }));
+    expect(view.getByTestId('chart-takeaway')).toHaveTextContent('Your chart so far');
+    expect(view.getByTestId('range-row-80-happened', HIDDEN)).toBeTruthy();
+    expect(view.queryByTestId('range-row-80-lean', HIDDEN)).toBeNull();
+    expect(view.getByTestId('range-row-80').props.accessibilityLabel).toBe(
+      '80–100%: you said about 90%, 4 of 12 happened. Show them.',
+    );
+  });
+
+  it.each([
+    ['holds the colours back in the open key too while it calibrates', { total_resolved: 12 }, false],
+    ['names them in the key once the rating unlocks', { total_resolved: 20, rating_is_provisional: false }, true],
+  ])('%s', (_name, stat, named) => {
+    const view = show(userStat(stat));
+    fireEvent.press(view.getByTestId('chart-key-toggle'));
+    expect(view.getByTestId('chart-glance')).toBeTruthy();
+    const caption = view.getByTestId('chart-caption');
+    expect(caption).toHaveTextContent(/^Grey bars: /);
+    // The one dot drawn, as the legend (D99).
+    if (named) expect(caption).toHaveTextContent(/perfect calibration\. Orange, left of your line: too sure\.$/);
+    else expect(caption).not.toHaveTextContent(/orange|blue|green|too sure|too cautious|lean|grey dot/i);
+  });
+
+  it('says it once the rating unlocks, with the title', () => {
+    const view = show(userStat({ total_resolved: 20, rating_is_provisional: false, calibration_rating: 43 }));
+    expect(view.getByTestId('chart-takeaway')).toHaveTextContent(holdRanges('You’re overconfident at 80–100%'));
+    expect(view.getByTestId('range-row-80-lean', HIDDEN)).toBeTruthy();
+    expect(view.getByTestId('range-row-80').props.accessibilityLabel).toBe(
+      '80–100%: you said about 90%, 4 of 12 happened, too sure. Show them.',
+    );
+  });
+});
+
+// D98: the counts list, drawn one way for every range, the gap between what
+// happened and what was expected in the lean's colour.
+describe('CalibrationView, the counts list', () => {
+  const HIDDEN = { includeHiddenElements: true } as const;
+  /** Buckets from [confidence, answers, of those that happened]. */
+  const from = (ranges: [number, number, number][]) =>
+    computeCalibrationPoints(
+      ranges.flatMap(([confidence, n, yes]) => Array.from({ length: n }, (_, i) => ({ confidence, yes: i < yes }))),
+    ).buckets;
+  const UNLOCKED = { total_resolved: 40, rating_is_provisional: false, calibration_rating: 70 };
+  let screenWidth = 402;
+  beforeEach(() => {
+    screenWidth = 402;
+    jest
+      .spyOn(require('react-native/Libraries/Utilities/useWindowDimensions'), 'default')
+      .mockImplementation(() => ({ width: screenWidth, height: 874, scale: 3, fontScale: 1 }));
+  });
+  afterEach(() => jest.restoreAllMocks());
+  const layOut = (view: ReturnType<typeof render>, width: number) =>
+    fireEvent(view.getByTestId('counts-measure'), 'layout', { nativeEvent: { layout: { width } } });
+  /** As it is before any layout. */
+  const open = (ranges: [number, number, number][], { stat = UNLOCKED }: { stat?: Partial<UserStat> } = {}) => {
+    const view = render(
+      <CalibrationView
+        userStat={userStat(stat)}
+        calibration={{ rating: 70, buckets: from(ranges) }}
+        categoryStats={[]}
+        nextBadges={{}}
+      />,
+    );
+    if (stat.rating_is_provisional !== false) early(view);
+    fireEvent.press(view.getByTestId('chart-table-toggle'));
+    return view;
+  };
+  const flat = (view: ReturnType<typeof render>, id: string) =>
+    StyleSheet.flatten(view.getByTestId(id, HIDDEN).props.style);
+  /** Every text of a range in order, its held dashes and spaces plain. */
+  const words = (view: ReturnType<typeof render>, id: string) =>
+    view
+      .getByTestId(id)
+      .findAll((n: Node) => n.type === 'Text')
+      .map((n: Node) => [n.props.children].flat(9).join('').replace(/\u2060/g, '').replace(/\u00a0/g, ' '))
+      .join('|');
+  /** Too sure at 80–100%, too cautious at 40–60%, no lean at 60–80%, and 4 answers at 20–40%. */
+  const FOUR: [number, number, number][] = [
+    [30, 4, 0],
+    [50, 12, 11],
+    [70, 10, 7],
+    [90, 12, 4],
+  ];
+
+  /** Which drawing each range has, "dots", "bar" or neither. */
+  const forms = (view: ReturnType<typeof render>, lows: number[]) =>
+    lows.map((low) => {
+      if (view.queryByTestId(`bucket-${low}-dots-dot-0`, HIDDEN)) return 'dots';
+      return view.queryByTestId(`bucket-${low}-dots-happened`, HIDDEN) ? 'bar' : null;
+    });
+
+  // Before any layout, so what is asserted is the first frame.
+  it.each([
+    [402, 33],
+    [375, 31],
+    [320, 26],
+  ])('on a %i pt screen: dots for every range up to %i in one, bars for every range past it', (width, fits) => {
+    screenWidth = width;
+    const dots = open([[70, fits, 20], [90, 4, 3]]);
+    expect(forms(dots, [60, 80])).toEqual(['dots', 'dots']);
+    expect(dots.getByTestId(`bucket-60-dots-dot-${fits - 1}`, HIDDEN)).toBeTruthy();
+    dots.unmount();
+    const bars = open([[70, fits + 1, 20], [90, 4, 3]]);
+    expect(forms(bars, [60, 80])).toEqual(['bar', 'bar']);
+  });
+
+  /** Every named piece of the drawings, with its style. */
+  const drawn = (view: ReturnType<typeof render>) =>
+    view
+      .getAllByTestId(/^bucket-\d+-dots/, HIDDEN)
+      .map((n: Node) => [n.props.testID, StyleSheet.flatten(n.props.style)]);
+
+  // One frame of the wrong drawing would show as a flicker: the list started
+  // at no width, and took its form from the layout.
+  it.each([
+    ['dots', 30, 402],
+    ['bar', 30, 320],
+  ])('draws its first frame as the layout then has it: %s for %i in a range at %i pt', (form, n, width) => {
+    screenWidth = width;
+    const view = open([[70, n, 20], [90, 12, 4]]);
+    expect(forms(view, [60, 80])).toEqual([form, form]);
+    const before = drawn(view);
+    layOut(view, width - 2 * space.lg);
+    expect(drawn(view)).toEqual(before);
+  });
+
+  it('takes the width the layout gives over the window’s', () => {
+    const view = open([[70, 30, 20]]);
+    expect(forms(view, [60])).toEqual(['dots']);
+    layOut(view, 288);
+    expect(forms(view, [60])).toEqual(['bar']);
+    // A tab laid out at no width while it is hidden says nothing.
+    layOut(view, 0);
+    expect(forms(view, [60])).toEqual(['dots']);
+  });
+
+  it('never has a dot stand for several', () => {
+    for (const n of [20, 40, 153]) {
+      const view = open([[70, n, Math.floor(n / 2)]]);
+      expect(view.queryByText(/each dot is/i, HIDDEN)).toBeNull();
+      view.unmount();
+    }
+  });
+
+  it('heads each range with its dot’s colour, its lean in words from 10 answers, and its count', () => {
+    const view = open(FOUR);
+    const mark = (low: number) => flat(view, `bucket-${low}-mark`);
+    expect(mark(80)).toMatchObject({ backgroundColor: colors.overMark, height: 8, width: 8, borderRadius: 4 });
+    expect(mark(40).backgroundColor).toBe(colors.underMark);
+    expect(mark(60).backgroundColor).toBe(colors.calibratedMark);
+    expect(mark(20).backgroundColor).toBe(colors.textSecondary);
+
+    const over = view.getByTestId('bucket-80-lean');
+    expect(over).toHaveTextContent('too sure');
+    expect(StyleSheet.flatten(over.props.style)).toMatchObject({
+      color: colors.overText,
+      fontSize: type.caption.fontSize,
+      fontWeight: '600',
+    });
+    const under = view.getByTestId('bucket-40-lean');
+    expect(under).toHaveTextContent('too cautious');
+    expect(StyleSheet.flatten(under.props.style).color).toBe(colors.underText);
+    // Inside luck, and under 10: no words.
+    for (const low of [20, 60]) expect(view.queryByTestId(`bucket-${low}-lean`)).toBeNull();
+
+    // The header, then the numbers on a line of their own, then the sentence.
+    expect(words(view, 'bucket-80')).toBe(
+      '80–100%|too sure|n=12|said 90%, happened 33%, chance 75–100%|4 of 12 happened; your numbers expected about 11.',
+    );
+  });
+
+  // DESIGN_SYSTEM §8: a row of facts is one stop. It was three: the range,
+  // the lean's words, "n=61".
+  it('speaks each range’s header as one, with the lean’s words only where they are printed', () => {
+    const headers = (view: ReturnType<typeof render>) =>
+      Object.fromEntries(
+        view.getAllByTestId(/^bucket-\d+-header$/).map((h: Node) => {
+          expect([h.props.accessible, h.props.accessibilityRole]).toEqual([true, 'text']);
+          return [h.props.testID, h.props.accessibilityLabel];
+        }),
+      );
+    const ranges = [[10, 1, 0], ...FOUR] as [number, number, number][];
+    const unlocked = open(ranges);
+    expect(headers(unlocked)).toEqual({
+      'bucket-0-header': '0–20%, 1 answer',
+      'bucket-20-header': '20–40%, 4 answers',
+      'bucket-40-header': '40–60%, too cautious, 12 answers',
+      'bucket-60-header': '60–80%, 10 answers',
+      'bucket-80-header': '80–100%, too sure, 12 answers',
+    });
+    unlocked.unmount();
+    expect(headers(open(ranges, { stat: { total_resolved: 12 } }))).toMatchObject({
+      'bucket-40-header': '40–60%, 12 answers',
+      'bucket-80-header': '80–100%, 12 answers',
+    });
+  });
+
+  // Centred, the count sat between the range and the lean's words once large
+  // text wrapped them.
+  it('sets the header on the range’s baseline, as the rating’s row is', () => {
+    const view = open(FOUR);
+    expect(flat(view, 'bucket-40-header').alignItems).toBe('baseline');
+    let name = view.getByTestId('bucket-40-lean').parent!;
+    while (StyleSheet.flatten(name.props.style)?.flexWrap !== 'wrap') name = name.parent!;
+    expect(StyleSheet.flatten(name.props.style).alignItems).toBe('baseline');
+    // The words' own, not the mark's, which stands first in their box.
+    expect(flat(view, 'bucket-40-label').alignSelf).toBe('baseline');
+  });
+
+  // The rows' own figures, "1,204 of 1,310".
+  it('groups its counts as the rows do', () => {
+    const view = open([[70, 1310, 1204]]);
+    expect(view.getByTestId('range-row-60-count')).toHaveTextContent('1,204 of 1,310');
+    expect(view.getByTestId('bucket-60-n')).toHaveTextContent('n=1,310');
+    expect(view.getByTestId('bucket-60-expected')).toHaveTextContent('1,204 of 1,310 happened; your numbers expected about 917.');
+    expect(view.getByTestId('bucket-60-header').props.accessibilityLabel).toBe('60–80%, too cautious, 1,310 answers');
+  });
+
+  // "too sure" stood over "happened 13%, chance 13–23%": 12.5% against 13.3%.
+  it('prints a decimal under a lean’s words where whole percents hide it, and no sentence', () => {
+    const detail = (view: ReturnType<typeof render>) => view.getByTestId('bucket-0-detail');
+    const view = open([[18, 120, 15], [90, 12, 4]]);
+    expect(view.getByTestId('bucket-0-lean')).toHaveTextContent('too sure');
+    expect(detail(view)).toHaveTextContent(holdRanges('said 18%, happened 12.5%, chance 13.3–22.5%'));
+    // Only in the range that needs it.
+    expect(view.getByTestId('bucket-80-detail')).toHaveTextContent(holdRanges('said 90%, happened 33%, chance 75–100%'));
+    view.unmount();
+    // No lean is said while the rating calibrates, so there is nothing to square.
+    expect(detail(open([[18, 120, 15]], { stat: { total_resolved: 12 } }))).toHaveTextContent(
+      holdRanges('said 18%, happened 13%, chance 13–23%'),
+    );
+  });
+
+  // One sum for every expected count (`expectedCount`): this said "about 17"
+  // and the recap "about 18".
+  it('expects what the yearly recap expects', () => {
+    expect(open([[65, 26, 15], [60, 1, 1]]).getByTestId('bucket-60-expected')).toHaveTextContent(
+      '16 of 27 happened; your numbers expected about 18.',
+    );
+  });
+
+  it.each([
+    ['dots', FOUR],
+    ['bars', [...FOUR.slice(0, 2), [70, 40, 28], FOUR[3]] as [number, number, number][]],
+  ])('colours the gap of a leaning range only, in %s', (drawing, ranges) => {
+    const view = open(ranges);
+    /** Every lean colour a range's drawing uses. */
+    const hues = (low: number) => [
+      ...new Set(
+        view
+          .getByTestId(`bucket-${low}-dots`, HIDDEN)
+          .findAll((n: Node) => typeof n.type === 'string')
+          .flatMap((n: Node) => {
+            const s = StyleSheet.flatten(n.props.style) ?? {};
+            return [s.backgroundColor, s.borderColor];
+          })
+          .filter((c: unknown) => c === colors.overMark || c === colors.underMark || c === colors.calibratedMark),
+      ),
+    ];
+    expect(view.queryByTestId('bucket-80-dots-dot-0', HIDDEN) !== null).toBe(drawing === 'dots');
+    expect(hues(80)).toEqual([colors.overMark]);
+    expect(hues(40)).toEqual([colors.underMark]);
+    expect(hues(60)).toEqual([]);
+    expect(hues(20)).toEqual([]);
+  });
+
+  // The rows' gate: the title withholds a lean until the rating unlocks.
+  it.each([
+    ['dots', FOUR],
+    ['bars', [...FOUR.slice(0, 2), [70, 40, 28], FOUR[3]] as [number, number, number][]],
+  ])('while the rating calibrates, keeps the mark’s colour and says and colours no lean, in %s', (drawing, ranges) => {
+    const view = open(ranges, { stat: { total_resolved: 12 } });
+    expect(flat(view, 'bucket-80-mark').backgroundColor).toBe(colors.overMark);
+    expect(flat(view, 'bucket-40-mark').backgroundColor).toBe(colors.underMark);
+    for (const low of [20, 40, 60, 80]) {
+      expect(view.queryByTestId(`bucket-${low}-lean`)).toBeNull();
+      const list = view.getByTestId(`bucket-${low}-dots`, HIDDEN);
+      expect(view.queryByTestId(`bucket-${low}-dots-dot-0`, HIDDEN) !== null).toBe(drawing === 'dots');
+      for (const n of list.findAll((c: Node) => typeof c.type === 'string')) {
+        const s = StyleSheet.flatten(n.props.style) ?? {};
+        for (const hue of [colors.overMark, colors.underMark]) {
+          expect(s.backgroundColor).not.toBe(hue);
+          expect(s.borderColor).not.toBe(hue);
+        }
+      }
+    }
+    // The numbers are all still there.
+    expect(words(view, 'bucket-80')).toBe(
+      '80–100%|n=12|said 90%, happened 33%, chance 75–100%|4 of 12 happened; your numbers expected about 11.',
+    );
   });
 });
 
@@ -741,6 +1112,7 @@ describe('CalibrationView counts', () => {
     expect(getByTestId('bucket-60-expected')).toHaveTextContent(
       '10 of 12 happened; your numbers expected 8 or 9.',
     );
+    fireEvent(getByTestId('counts-measure'), 'layout', { nativeEvent: { layout: { width: 370 } } });
     expect(getByTestId('bucket-60-dots', { includeHiddenElements: true })).toBeTruthy();
   });
 });
@@ -811,6 +1183,8 @@ describe('CalibrationView pattern lines', () => {
       'Furthest off: Finance. On average you said about 85%, and 9 of 21 happened.',
     );
     expect(getByTestId('stats-furthest-off-detail')).toHaveTextContent('About 45% would have matched.');
+    // In the app's fold body, which fades it in (D97; the fade is its test).
+    expect(foldBodyOver(getByTestId('stats-furthest-off-detail'))?.props.expanded).toBe(true);
     // Not inside the button, and not hidden: a screen reader reaches it.
     expect(getByTestId('stats-furthest-off-detail').props.accessibilityElementsHidden).toBeUndefined();
     expect(
@@ -1526,7 +1900,7 @@ describe('CalibrationView — the rating block', () => {
     const fold = getByTestId('stats-fine-toggle');
     expect(fold.findAll((n: { props: { name?: { ios?: string } } }) => n.props.name?.ios === 'chevron.down').length).toBeGreaterThan(0);
     fireEvent.press(fold);
-    expect(getByTestId('stats-fine-toggle').findAll((n: { props: { name?: { ios?: string } } }) => n.props.name?.ios === 'chevron.up').length).toBeGreaterThan(0);
+    expect(getByTestId('stats-fine-toggle').findByType(FoldChevron).props.expanded).toBe(true);
   });
 });
 
@@ -1550,8 +1924,8 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
    */
   const SECTION_IDS = [
     'chart-takeaway',
-    'calibration-chart',
-    'coverage-row',
+    'range-rows',
+    'coverage-note',
     'chart-table-toggle',
     'badges-explain',
     'category-health',
@@ -1622,7 +1996,7 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
     expect(open).toHaveTextContent('Hide what’s here so far');
     expect(open.props.accessibilityRole).toBe('button');
     expect(open.props.accessibilityState).toEqual({ expanded: true });
-    expect(chevron(open, 'chevron.up')).toBe(true);
+    expect(open.findByType(FoldChevron).props.expanded).toBe(true);
     expect(sectionsShown(view)).toEqual(SECTION_IDS);
     expect(view.getByText('Category badges')).toBeTruthy();
     // The line stays, over the fold.
@@ -1671,6 +2045,49 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
     expect(view.getByTestId('stats-fine-toggle')).toHaveTextContent('Show less');
     expect(view.getByTestId('insights-early-toggle')).toHaveTextContent('Hide what’s here so far');
     expect(view.getAllByText('Show less')).toHaveLength(1);
+  });
+
+  // D97: it turned its chevron and its content stood there at once.
+  it('fades what it opens in where it stands, as every fold does, and closes at once', () => {
+    jest.useFakeTimers();
+    try {
+      const view = early(
+        render(
+          <CalibrationView
+            userStat={userStat({ total_resolved: 1 })}
+            calibration={ONE_SCORED}
+            categoryStats={[health]}
+            nextBadges={{}}
+            onExplainBadges={toBadges}
+          />,
+        ),
+      );
+      const over = (node: Node): Node => {
+        let up = node.parent!;
+        while (typeof up.type !== 'string') up = up.parent!;
+        return up;
+      };
+      /** The one view round everything the fold holds. */
+      const body = () => over(view.getByTestId('chart-takeaway'));
+      const opacity = () => getAnimatedStyle(body()).opacity;
+      // All laid out from the first frame, and only then seen.
+      expect(sectionsShown(view)).toEqual(SECTION_IDS);
+      expect(opacity()).toBe(0);
+      act(() => jest.advanceTimersByTime(FOLD_FADE_MS / 2));
+      expect(opacity()).toBeGreaterThan(0);
+      expect(opacity()).toBeLessThan(1);
+      act(() => jest.advanceTimersByTime(FOLD_FADE_MS / 2 + 34));
+      expect(opacity()).toBe(1);
+      // It fades and lays nothing out: straight in the page's column, whose
+      // children it holds, with no gap, height or flex of its own.
+      expect(Object.keys(StyleSheet.flatten(body().props.style))).toEqual(['opacity']);
+      expect(over(body())).toBe(over(view.getByTestId('insights-early-toggle')));
+
+      fireEvent.press(view.getByTestId('insights-early-toggle'));
+      expect(sectionsShown(view)).toEqual([]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('comes after the summary and its fine print', () => {
@@ -1780,14 +2197,31 @@ describe('CalibrationView while the rating calibrates (owner’s note #2)', () =
     expect(view.queryByText(LATER)).toBeNull();
     expect(sectionsShown(view)).toEqual(SECTION_IDS);
   });
+
+  it('never fades the unlocked record in when the stats are read', () => {
+    const props = { calibration: ONE_SCORED, categoryStats: [health], nextBadges: {}, onExplainBadges: toBadges };
+    const view = render(<CalibrationView {...props} userStat={null} />);
+    expect(sectionsShown(view)).toEqual([]);
+    view.rerender(
+      <CalibrationView
+        {...props}
+        userStat={userStat({ total_resolved: 40, rating_is_provisional: false, calibration_rating: 86 })}
+      />,
+    );
+    expect(sectionsShown(view)).toEqual(SECTION_IDS);
+    // Nothing from the title up to the page carries an opacity.
+    for (let n: Node | null = view.getByTestId('chart-takeaway'); n; n = n.parent) {
+      if (typeof n.type === 'string') expect(StyleSheet.flatten(n.props.style)?.opacity).toBeUndefined();
+    }
+  });
 });
 
 // D94 (the owner, 2026-12-13: "the Insights tab has WAY too much text"): the
-// chart's "Each dot is one range…" line opens its key, and each badge row's
+// chart's "Each row is one range…" line opens its key, and each badge row's
 // next-badge line is folded. Nothing else in the chart block moves.
 describe('CalibrationView, folded text (D94)', () => {
   const GLANCE = holdRanges(
-    'Each dot is one range, like 60–80%. On the dashed line, things happened as often as you said.',
+    'Each row is one range, like 60–80%. The line marks what you said on average; the dot, how often it happened.',
   );
   const health: CategoryStat = {
     user_id: 'u1',
@@ -1824,7 +2258,7 @@ describe('CalibrationView, folded text (D94)', () => {
     expect(view.queryByTestId('chart-glance')).toBeNull();
     expect(view.queryByText(GLANCE)).toBeNull();
     // The rest of the chart block is where it was.
-    for (const id of ['chart-takeaway', 'calibration-chart', 'chart-key-toggle', 'coverage-row', 'chart-table-toggle']) {
+    for (const id of ['chart-takeaway', 'range-rows', 'chart-key-toggle', 'coverage-note', 'chart-table-toggle']) {
       expect(view.getByTestId(id, { includeHiddenElements: true })).toBeTruthy();
     }
 
@@ -1992,6 +2426,29 @@ describe('CalibrationView, the badges’ links (review of D94)', () => {
     expect(s.paddingVertical).toBe(space.xs);
   });
 
+  // Playtest of D94, at 402 pt: 12 apart, their two slops of 8 met 4 over, and
+  // on iOS the later sibling takes the touch there.
+  it('keeps it and the fold under it apart by both their slops', () => {
+    const view = render(
+      <CalibrationView
+        {...props}
+        userStat={userStat({ total_resolved: 12 })}
+        onExplain={() => {}}
+        answeredCount={12}
+      />,
+    );
+    const link = view.getByTestId('stats-explain');
+    const fold = view.getByTestId('stats-fine-toggle');
+    const below = StyleSheet.flatten(link.props.style).marginBottom as number;
+    const above = StyleSheet.flatten(fold.props.style).marginTop as number;
+    expect(below + above).toBeGreaterThanOrEqual((link.props.hitSlop as number) + (fold.props.hitSlop as number));
+    // Each still a full target with its own.
+    for (const target of [link, fold]) {
+      const { minHeight } = StyleSheet.flatten(target.props.style);
+      expect((minHeight as number) + 2 * (target.props.hitSlop as number)).toBeGreaterThanOrEqual(44);
+    }
+  });
+
   // D95: the lead as the link is dressed as "What does this mean?" was, a 44
   // pt target with its slop, at the lead's own 12 below the bar. Its slop
   // reaches only the bar's gap above and quiet lines below: no button.
@@ -2039,7 +2496,9 @@ describe('CalibrationView, the badges’ links (review of D94)', () => {
     expect(chevron.props.size).toBe(fineChevron.props.size);
     expect(chevron.props.tintColor).toEqual(fineChevron.props.tintColor);
     fireEvent.press(screen.getByTestId('stats-furthest-off-toggle'));
-    expect(chevronIn('stats-furthest-off-toggle').props.name.ios).toBe('chevron.up');
+    // The one down chevron, turned (D97; the turn is FoldChevron's test).
+    expect(chevronIn('stats-furthest-off-toggle').props.name.ios).toBe('chevron.down');
+    expect(screen.getByTestId('stats-furthest-off-toggle').findByType(FoldChevron).props.expanded).toBe(true);
   });
 });
 
@@ -2199,20 +2658,31 @@ describe('CalibrationView, the chart under the rating (D95)', () => {
       />,
     );
 
-  it('sets the chart straight under its title, and the subtitle under the chart, before the coverage row', () => {
-    const view = unlockedView();
+  it('sets the chart straight under its title, and the subtitle under the chart, before the lines about its ranges', () => {
+    const view = unlockedView({ onSelectRange: () => {} });
     expect(view.getByTestId('chart-subtitle')).toHaveTextContent(SUBTITLE);
     const ids = order(view);
     const at = (id: string) => ids.indexOf(id);
     expect(at('chart-takeaway')).toBeGreaterThan(at('stats-week-change'));
-    expect(at('calibration-chart')).toBeGreaterThan(at('chart-takeaway'));
-    expect(at('chart-subtitle')).toBeGreaterThan(at('calibration-chart'));
+    expect(at('range-rows')).toBeGreaterThan(at('chart-takeaway'));
+    expect(at('chart-subtitle')).toBeGreaterThan(at('range-row-80'));
     // After the chart's own key toggle too: it is the chart's.
     expect(at('chart-subtitle')).toBeGreaterThan(at('chart-key-toggle'));
-    expect(at('coverage-row')).toBeGreaterThan(at('chart-subtitle'));
+    // Then what a tap does, what isn't covered, and the counts (D96).
+    expect(ids.slice(at('chart-subtitle') + 1, at('chart-table-toggle') + 1)).toEqual([
+      'coverage-tap-hint',
+      'coverage-note',
+      'chart-table-toggle',
+    ]);
+    for (const id of ['coverage-tap-hint', 'coverage-note']) {
+      const line = StyleSheet.flatten(view.getByTestId(id).props.style);
+      expect(line.fontSize).toBe(type.footnote.fontSize);
+      expect(line.color).toEqual(colors.textSecondary);
+      expect(line.marginTop).toBe(space.sm);
+    }
     // Nothing of the page's own between the title and the chart.
-    expect(ids.slice(at('chart-takeaway') + 1, at('calibration-chart'))).toEqual([]);
-    // Spaced as `empty` is: 12 below the chart, the coverage row's 12 below it.
+    expect(ids.slice(at('chart-takeaway') + 1, at('range-rows'))).toEqual([]);
+    // Spaced as `empty` is: 12 below the chart.
     const sub = StyleSheet.flatten(view.getByTestId('chart-subtitle').props.style);
     expect(sub.marginTop).toBe(space.md);
     expect(sub.marginBottom).toBeUndefined();
@@ -2236,14 +2706,22 @@ describe('CalibrationView, the chart under the rating (D95)', () => {
     );
     const ids = order(view);
     const at = (id: string) => ids.indexOf(id);
-    expect(at('calibration-chart')).toBeGreaterThan(at('chart-takeaway'));
-    expect(at('chart-subtitle')).toBeGreaterThan(at('calibration-chart'));
-    expect(at('coverage-row')).toBeGreaterThan(at('chart-subtitle'));
+    expect(at('range-rows')).toBeGreaterThan(at('chart-takeaway'));
+    expect(at('chart-subtitle')).toBeGreaterThan(at('chart-key-toggle'));
+    expect(at('coverage-note')).toBeGreaterThan(at('chart-subtitle'));
+    expect(at('chart-table-toggle')).toBeGreaterThan(at('coverage-note'));
   });
 
   it('keeps the empty chart’s line under the chart, with no subtitle', () => {
     const view = unlockedView({ calibration: EMPTY_CAL });
     expect(view.queryByTestId('chart-subtitle')).toBeNull();
+    // Five dashed rows, and nothing to open or to note yet (D96).
+    for (const low of [0, 20, 40, 60, 80]) {
+      expect(view.getByTestId(`range-row-${low}-count`)).toHaveTextContent('none');
+    }
+    expect(view.queryByTestId('coverage-tap-hint')).toBeNull();
+    expect(view.queryByTestId('coverage-note')).toBeNull();
+    expect(view.queryByTestId('chart-table-toggle')).toBeNull();
     expect(view.getByText('Answer a prediction and your first dot lands here.')).toBeTruthy();
   });
 

@@ -9,7 +9,7 @@
 
 import type { Database, SqlJsStatic } from 'sql.js';
 
-import type { DbAdapter } from './client';
+import { getDb, type DbAdapter } from './client';
 import { runMigrations } from './migrations';
 
 let SQL: SqlJsStatic | null = null;
@@ -93,4 +93,15 @@ export async function createTestDb(): Promise<DbAdapter> {
   const adapter = await createRawTestDb();
   await runMigrations(adapter);
   return adapter;
+}
+
+/** The ids of `userId`'s deletions not yet pushed, oldest first, read unqueued: an open transaction's show. */
+export async function listPendingDeletions(userId: string): Promise<string[]> {
+  const rows = await getDb().all<{ id: string }>(
+    `SELECT id FROM prediction_deletions
+       WHERE user_id = ? AND pushed_at IS NULL
+       ORDER BY deleted_at ASC`,
+    [userId],
+  );
+  return rows.map((r) => r.id);
 }

@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { BucketDots } from '@/components/stats/BucketDots';
+import { BucketDots, countsForm } from '@/components/stats/BucketDots';
 import { brierLine } from '@/components/stats/brierLine';
-import { CalibrationChart } from '@/components/stats/CalibrationChart';
 import { badgeRowFolds, CategoryBadge } from '@/components/stats/CategoryBadge';
 import { chartTakeaway, rangeLabel } from '@/components/stats/chartTakeaway';
 import { expectedPhrase } from '@/components/stats/expectedPhrase';
-import { CoverageRow } from '@/components/stats/CoverageRow';
+import { lowRangeNote, TAP_RANGE_HINT } from '@/components/stats/coverageCopy';
+import { rangeFigures } from '@/components/stats/rangeFigures';
+import { RangeRows } from '@/components/stats/RangeRows';
+import { LEAN_TEXT, LEAN_WORDS, rangeLean, rangeMarkColor, type RangeLean } from '@/components/stats/rangeLean';
 import { furthestOffDetail, furthestOffLine } from '@/components/stats/patternCopy';
 import { firstLookLine } from '@/components/stats/beforeScoreCopy';
 import {
@@ -23,6 +25,7 @@ import { UnlockProgress } from '@/components/stats/UnlockProgress';
 import { useStreakNow } from '@/components/stats/useStreakNow';
 import { CountUp } from '@/components/ui/CountUp';
 import { localCount } from '@/components/ui/count';
+import { FoldBody } from '@/components/ui/FoldBody';
 import { FoldChevron } from '@/components/ui/FoldChevron';
 import { FoldToggle } from '@/components/ui/FoldToggle';
 import { Icon } from '@/components/ui/Icon';
@@ -36,6 +39,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import {
   BRIER_MIN_N,
   MIN_N_OVERALL,
+  type BucketStat,
   type CalibrationResult,
   type Category,
   type CategoryCounts,
@@ -150,10 +154,9 @@ interface CalibrationViewProps {
 }
 
 /**
- * Calibration visualization. The hero is the calibration curve (stated vs.
- * actual, with a dashed perfect-calibration diagonal); below it each
- * non-empty bucket gets a row with the exact stated/actual numbers and the
- * sample size that point is built from.
+ * Calibration visualization. The hero is the chart, a row a range (what was
+ * said against what happened, D96); below it each non-empty bucket gets a row
+ * with the exact stated/actual numbers and the sample size it is built from.
  *
  * While the rating calibrates, only the summary shows; the chart and the
  * badges wait behind one line, and from the first scored answer behind a
@@ -205,6 +208,13 @@ export function CalibrationView({
   const headline = ratingHeadline(userStat);
   const [showTable, setShowTable] = useState(false);
   const [showFine, setShowFine] = useState(false);
+  // One drawing for every range in the counts list, by what a row of it holds
+  // on this phone (D98). The window less the page's 16 either side until the
+  // layout reports, as RangeRows does, so the first frame has the right one.
+  const { fontScale, width: windowWidth } = useWindowDimensions();
+  const [laidOutCounts, setLaidOutCounts] = useState(0);
+  const countsWidth = laidOutCounts || windowWidth - 2 * space.lg;
+  const countsDrawing = countsForm(calibration.buckets.map((b) => b.total_resolved), countsWidth);
   // What would have matched, behind a tap on the furthest-off line (D76).
   const [showFurthest, setShowFurthest] = useState(false);
   // While the rating calibrates, the chart and the badges wait behind one
@@ -227,7 +237,6 @@ export function CalibrationView({
     if (canPeek) setShowEarly(true);
     earlyDone.current?.();
   }, [openEarly, focused, canPeek]);
-  const showSections = !calibrating || (canPeek && showEarly);
   // The lines under the rating that only some people want (D62), in their
   // old order: the Brier line (secondary and quiet, D24; from BRIER_MIN_N,
   // D62), then what the record leaves out or counted.
@@ -264,7 +273,6 @@ export function CalibrationView({
   // Learned afresh at each text size: the box reported includes the width
   // already set, so a smaller size would otherwise keep the larger one
   // (review, 2026-11-08).
-  const { fontScale } = useWindowDimensions();
   const [pill, setPill] = useState({ scale: fontScale, width: 0 });
   const pillWidth = pill.scale === fontScale ? pill.width : 0;
   const notePill = useCallback(
@@ -279,6 +287,7 @@ export function CalibrationView({
     [fontScale],
   );
   const takeaway = chartTakeaway(calibration.buckets, headline?.provisional ?? true);
+  const uncovered = lowRangeNote(calibration.buckets);
   // The furthest-off category's badge and score, as its row prints them.
   const furthestStat = furthestOff
     ? categoryStats.find((c) => c.category === furthestOff.category)
@@ -313,7 +322,7 @@ export function CalibrationView({
       accessibilityRole="button"
       accessibilityHint="Opens How scoring works"
       hitSlop={LINK_SLOP}
-      style={styles.explain}
+      style={[styles.explain, finePrint.length > 0 && styles.explainOverFold]}
       testID="stats-explain"
     >
       <Text style={styles.linkText}>What does this mean?</Text>
@@ -339,12 +348,13 @@ export function CalibrationView({
           style={styles.foldGap}
           testID="stats-fine-toggle"
         />
-        {showFine &&
-          finePrint.map((line) => (
+        <FoldBody expanded={showFine}>
+          {finePrint.map((line) => (
             <Text key={line.id} style={styles.subtle} testID={line.id}>
               {line.text}
             </Text>
           ))}
+        </FoldBody>
       </>
     ) : null;
   // A row past its score's gate folds its next-badge line; one that doesn't
@@ -480,7 +490,9 @@ export function CalibrationView({
         </>
       )}
 
-      {showSections && (
+      {/* A fold's body while the rating calibrates, so it opens as every other
+          fold does (D97); unlocked, the page's own column, as it was. */}
+      <FoldBody folds={calibrating} expanded={canPeek && showEarly}>
         <>
           {/* Title = takeaway, subtitle = natural frequencies (DESIGN_SYSTEM
               §7.2). The chart straight under its title, and the subtitle
@@ -489,9 +501,14 @@ export function CalibrationView({
             {holdRanges(takeaway.title)}
           </Text>
 
-          {/* Drawn even when empty: a ghost frame shows what's coming. Its
-              "Each dot is one range…" line opens the key here (D94). */}
-          <CalibrationChart buckets={calibration.buckets} glanceInKey />
+          {/* A row a range (D96), drawn even when empty: five dashed rows
+              show what's coming. Its key folds under it (D94). No row says a
+              lean while the title holds it back. */}
+          <RangeRows
+            buckets={calibration.buckets}
+            onSelectRange={onSelectRange}
+            leanWords={!calibrating}
+          />
           {/* Never both: an empty chart has no subtitle. */}
           {calibration.buckets.length === 0 && (
             <Text style={styles.empty}>Answer a prediction and your first dot lands here.</Text>
@@ -502,7 +519,18 @@ export function CalibrationView({
             </Text>
           )}
 
-          <CoverageRow buckets={calibration.buckets} onSelectRange={onSelectRange} />
+          {/* The range chips' two lines, now the rows show each range and
+              its count (D96). */}
+          {onSelectRange && calibration.buckets.length > 0 && (
+            <Text style={styles.chartNote} testID="coverage-tap-hint">
+              {TAP_RANGE_HINT}
+            </Text>
+          )}
+          {uncovered && (
+            <Text style={styles.chartNote} testID="coverage-note">
+              {uncovered}
+            </Text>
+          )}
 
           {calibration.buckets.length > 0 && (
             <>
@@ -514,34 +542,75 @@ export function CalibrationView({
                 style={styles.foldGap}
                 testID="chart-table-toggle"
               />
-              {showTable &&
-                calibration.buckets.map((b) => (
-                  <View key={b.low} style={styles.bucket} testID={`bucket-${b.low}`}>
-                    <View style={styles.bucketRow}>
-                      <Text style={styles.bucketLabel}>{rangeLabel(b)}</Text>
-                      <Text style={styles.bucketDetail}>
-                        said {Math.round(b.stated_confidence_mean)}%, happened{' '}
-                        {Math.round(b.actual_rate * 100)}%
-                        {/* The grey capsule's range, in numbers (roadmap D4). */}
-                        {holdRanges(`, chance ${Math.round(b.chance_low * 100)}–${Math.round(b.chance_high * 100)}%`)}
+              {/* The list's width, once for every range, and out here so it is
+                  known before the fold is first opened: no height of its own. */}
+              <View
+                onLayout={(e) => setLaidOutCounts(e.nativeEvent.layout.width)}
+                testID="counts-measure"
+              />
+              <FoldBody expanded={showTable}>
+                {calibration.buckets.map((b) => {
+                  // The title's rule, as the rows': before the unlock the mark
+                  // keeps its colour and nothing names or colours a lean.
+                  const lean = calibrating ? null : rangeLean(b);
+                  return (
+                    <View key={b.low} style={styles.bucket} testID={`bucket-${b.low}`}>
+                      {/* One stop for VoiceOver: its three pieces were three. */}
+                      <View
+                        style={styles.bucketRow}
+                        accessible
+                        accessibilityRole="text"
+                        accessibilityLabel={spokenHeader(b, lean)}
+                        testID={`bucket-${b.low}-header`}
+                      >
+                        <View style={styles.bucketName}>
+                          <View style={styles.bucketRange}>
+                            <View
+                              aria-hidden
+                              style={[styles.bucketMark, { backgroundColor: rangeMarkColor(b) }]}
+                              testID={`bucket-${b.low}-mark`}
+                            />
+                            <Text style={styles.bucketLabel} testID={`bucket-${b.low}-label`}>
+                              {rangeLabel(b)}
+                            </Text>
+                          </View>
+                          {lean && (
+                            <Text
+                              style={[styles.bucketLean, { color: LEAN_TEXT[lean] }]}
+                              testID={`bucket-${b.low}-lean`}
+                            >
+                              {LEAN_WORDS[lean]}
+                            </Text>
+                          )}
+                        </View>
+                        <Text style={styles.bucketCount} testID={`bucket-${b.low}-n`}>
+                          n={localCount(b.total_resolved)}
+                        </Text>
+                      </View>
+                      {/* A line of its own: beside the lean's words it ran to
+                          four lines at 320 pt. The grey capsule's range closes
+                          it, in numbers (roadmap D4). */}
+                      <Text style={styles.bucketDetail} testID={`bucket-${b.low}-detail`}>
+                        {holdRanges(rangeFigures(b, lean))}
                       </Text>
-                      <Text style={styles.bucketCount}>n={b.total_resolved}</Text>
+                      <BucketDots
+                        total={b.total_resolved}
+                        happened={b.resolved_yes}
+                        expected={b.expected_yes}
+                        lean={lean}
+                        form={countsDrawing}
+                        width={countsWidth}
+                        testID={`bucket-${b.low}-dots`}
+                      />
+                      <Text style={styles.bucketExpected} testID={`bucket-${b.low}-expected`}>
+                        {/* One phrasing for an expected count, the chart title's (D57). */}
+                        {localCount(b.resolved_yes)} of {localCount(b.total_resolved)} happened; your numbers expected{' '}
+                        {expectedPhrase(b.expected_yes)}.
+                      </Text>
                     </View>
-                    {/* The same range as dots (roadmap D4): filled happened,
-                        the bar is where your numbers said they'd stop. */}
-                    <BucketDots
-                      total={b.total_resolved}
-                      happened={b.resolved_yes}
-                      expected={b.expected_yes}
-                      testID={`bucket-${b.low}-dots`}
-                    />
-                    <Text style={styles.bucketExpected} testID={`bucket-${b.low}-expected`}>
-                      {/* One phrasing for an expected count, the chart title's (D57). */}
-                      {b.resolved_yes} of {b.total_resolved} happened; your numbers expected{' '}
-                      {expectedPhrase(b.expected_yes)}.
-                    </Text>
-                  </View>
-                ))}
+                  );
+                })}
+              </FoldBody>
             </>
           )}
 
@@ -595,11 +664,11 @@ export function CalibrationView({
                 {/* The app's fold chevron, as on every other fold. */}
                 <FoldChevron expanded={showFurthest} testID="stats-furthest-off-chevron" />
               </Pressable>
-              {showFurthest && (
+              <FoldBody expanded={showFurthest}>
                 <Text style={styles.patternDetail} testID="stats-furthest-off-detail">
                   {holdRanges(furthestOffDetail(furthestOff, furthestBadge))}
                 </Text>
-              )}
+              </FoldBody>
             </>
           )}
           {/* When a first badge can come (roadmap D36) is the intro's second
@@ -628,7 +697,7 @@ export function CalibrationView({
             ))
           )}
         </>
-      )}
+      </FoldBody>
 
       {/* The count and "More about your record" close the record once the
           rating unlocks (D95, owner's note #76: the chart under the number,
@@ -707,8 +776,11 @@ const styles = StyleSheet.create({
   earlyOpen: { marginBottom: space.xxxl },
   chartTitle: { ...type.title3, ...lastLineSlack, color: colors.textPrimary, marginBottom: space.xs },
   // Under the chart since D95, spaced as `empty` is: 12 below the chart's
-  // key toggle, and the coverage row's own 12 below it.
+  // key toggle.
   chartSubtitle: { ...type.subhead, ...lastLineSlack, color: colors.textSecondary, marginTop: space.md },
+  // The lines under the subtitle, quieter than it: 8 apart, and 12 before the
+  // counts' fold (`foldGap`).
+  chartNote: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary, marginTop: space.sm },
   // 28 pt at the default text size (a 20 pt line and 4 above and below), and
   // never less below it: 44 with the slop. Sized by its words and chevron
   // (`alignSelf: 'flex-start'`, no flex basis).
@@ -721,6 +793,10 @@ const styles = StyleSheet.create({
     minHeight: 44 - 2 * LINK_SLOP,
     paddingVertical: space.xs,
   },
+  // "What does this mean?" over "More about your record": with the fold's own
+  // 12, the 16 their two slops need. They overlapped by 4, and on iOS the
+  // later one takes the touch there (playtest of D94).
+  explainOverFold: { marginBottom: space.xs },
   // "How badges work": the slop's own 8 below it, so its 44 pt target ends
   // where the button under it starts instead of reaching into it (above, the
   // header's 8 and its own 8 leave the slop 8 clear of the header).
@@ -735,23 +811,45 @@ const styles = StyleSheet.create({
     gap: space.xs,
     paddingVertical: space.sm,
   },
-  bucketRow: {
+  // On one baseline, as `ratingGroup` is: the count stays on the range's line
+  // when large text drops the lean's words under it.
+  bucketRow: { alignItems: 'baseline', flexDirection: 'row', gap: space.sm },
+  // Takes the row's free room, so the count sits at its right edge; large text
+  // drops the lean's words under the range, whole.
+  bucketName: {
+    alignItems: 'baseline',
+    columnGap: space.sm,
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexGrow: 1,
+    flexShrink: 1,
+    flexWrap: 'wrap',
   },
+  bucketRange: { alignItems: 'center', flexDirection: 'row', gap: space.xs },
   bucketExpected: { ...type.caption, ...lastLineSlack, fontWeight: '400', color: colors.textSecondary },
-  bucketLabel: { ...type.footnote, ...lastLineSlack, fontWeight: '500', color: colors.textPrimary, width: 64 },
-  bucketDetail: { ...type.footnote, ...lastLineSlack, flex: 1, color: colors.textSecondary },
+  bucketLabel: {
+    ...type.footnote,
+    ...lastLineSlack,
+    // The row's baseline is the range's words, not the mark centred on them.
+    alignSelf: 'baseline',
+    color: colors.textPrimary,
+    fontWeight: '500',
+  },
+  bucketMark: { borderRadius: 4, height: 8, width: 8 },
+  bucketLean: { ...type.caption, ...lastLineSlack, fontWeight: '600' },
+  bucketDetail: { ...type.footnote, ...lastLineSlack, color: colors.textSecondary },
   bucketCount: {
     ...type.caption,
     ...tabularNums,
     ...lastLineSlack,
     color: colors.textTertiary,
-    width: 40,
-    textAlign: 'right',
   },
 });
+
+/** "80–100%, too sure, 61 answers": a range's header in the counts list, spoken as one. */
+function spokenHeader(b: BucketStat, lean: RangeLean | null): string {
+  const answers = `${localCount(b.total_resolved)} ${b.total_resolved === 1 ? 'answer' : 'answers'}`;
+  return [rangeLabel(b), lean && LEAN_WORDS[lean], answers].filter(Boolean).join(', ');
+}
 
 /**
  * "2 answers were Can't tell, so they aren't scored." (roadmap D34), and
@@ -759,7 +857,7 @@ const styles = StyleSheet.create({
  * The rating counts Yes and No only, so a habit of parking misses as skips
  * would flatter it unseen; said beside it, it can't.
  */
-export function skippedLine(skipped: number, _scored?: number): string {
+export function skippedLine(skipped: number): string {
   // No "of N": skips plus scored answers left out same-day ones, a total
   // that matched no screen (record audit, 2026-11-09).
   // Present tense: a Can't tell can still be answered for a week

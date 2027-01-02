@@ -149,8 +149,7 @@ describe('buildWrapped', () => {
     // 10 at 80% confidence, 5 right → confident and half wrong.
     const w = buildWrapped(run(10, 5), 'week', NOW);
     expect(w.resolved).toBe(10);
-    expect(w.mean_confidence).toBe(80);
-    expect(w.hit_rate).toBe(0.5);
+    expect(w.happened).toBe(5);
     expect(w.direction).toBe('overconfident');
   });
 
@@ -217,12 +216,6 @@ describe('buildWrapped', () => {
     });
   });
 
-  it('still computes the score while provisional, for trend use', () => {
-    const w = buildWrapped(run(4, 2), 'week', NOW);
-    expect(w.score_is_provisional).toBe(true);
-    expect(w.score).toBeGreaterThan(0);
-  });
-
   it('ranks categories by calibration, best first', () => {
     const w = buildWrapped(
       [
@@ -235,7 +228,6 @@ describe('buildWrapped', () => {
       NOW,
     );
     expect(w.categories.map((c) => c.category)).toEqual(['health', 'finance']);
-    expect(w.categories[1].direction).toBe('overconfident');
   });
 
   it('picks the boldest call that landed and the one that did not', () => {
@@ -360,6 +352,36 @@ describe('tallyAnswers', () => {
     expect(tally.happened).toBe(2);
     expect(tally.expected).toBeCloseTo(2.1);
     expect(tally.skipped).toBe(1);
+  });
+
+  // Owner, 2026-12-30 (R5, R11): "happened" and "expected" are over the
+  // scored answers; a same-day one is counted apart, Yes and No alike.
+  it('counts same-day answers apart, in neither happened nor expected', () => {
+    const sameDay = (status: Prediction['status'], confidence: number): Prediction => ({
+      ...at(status, confidence),
+      created_at: '2026-05-02T09:00:00.000Z',
+      resolved_at: '2026-05-02T21:00:00.000Z',
+    });
+    expect(
+      tallyAnswers([at('resolved_yes', 70), at('resolved_no', 70), sameDay('resolved_yes', 70)]),
+    ).toEqual({ resolved: 2, happened: 1, expected: 1.4, skipped: 0, notScored: 1 });
+    expect(
+      tallyAnswers([at('resolved_yes', 70), sameDay('resolved_no', 90), at('skipped', 50)]),
+    ).toEqual({ resolved: 1, happened: 1, expected: 0.7, skipped: 1, notScored: 1 });
+    expect(tallyAnswers([sameDay('resolved_yes', 95), sameDay('resolved_no', 20)])).toEqual({
+      resolved: 0,
+      happened: 0,
+      expected: 0,
+      skipped: 0,
+      notScored: 2,
+    });
+    // A Can't tell given the same day stays a Can't tell.
+    expect(tallyAnswers([sameDay('skipped', 60)])).toEqual({
+      resolved: 0,
+      happened: 0,
+      expected: 0,
+      skipped: 1,
+    });
   });
 
   it('is all zeros for nothing', () => {

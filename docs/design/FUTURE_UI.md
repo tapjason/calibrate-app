@@ -1,9 +1,7 @@
 # Fairly Sure — Future UI Features
 
-**As of:** 2026-11-16. A parking lot, not a plan. A1, A2, A3, A5, A6 and A4's one-tap half
-("Log it again") are built (the build-log steps below); [`UI_ROADMAP.md`](UI_ROADMAP.md) §1
-lists what each remaining item waits on, and [`BUILT_LOG.md`](BUILT_LOG.md) holds what has
-been built. Nothing here is scheduled, and anything that changes product
+A parking lot, not a plan: nothing here is scheduled. [`UI_ROADMAP.md`](UI_ROADMAP.md) §1 lists what
+each item waits on; built items are one line, their rules in `CLAUDE.md` and `DESIGN_SYSTEM.md`. Anything that changes product
 behaviour needs the owner's call first. `CLAUDE.md` still governs every item:
 shareable artifacts are never paywalled, no number built on noise (min-N), AI stays
 out of the critical path, and the UI never does calibration math (that lives in
@@ -29,12 +27,6 @@ a native build.
 | A9 | Predict the same event with a friend, and friend streaks (cooperative only, D44) | L | Backend, invites, guideline 1.2 |
 | A10 | Widgets and a Siri Shortcut | L (the Shortcut drops to M on SDK 58) | The SDK 58 upgrade (D5): `expo-app-intents` for the Shortcut |
 | A11 | Today's three as a share card | S–M | A scope call, like D6 |
-
-### A2. Daily drill
-Built as daily practice (steps 88–89; `CLAUDE.md`, Daily practice): three questions a day
-from reference tables (`src/constants/practiceFacts.ts`), the same for everyone on the same
-day, stored apart from the real record and never counted toward the streak. The Warmup draws
-its ten from the same tables (D14 (c), steps 97 and 106).
 
 ### A4. Repeating predictions
 "Gym 3× this week", weekly. Each instance is its own prediction with its own
@@ -112,42 +104,10 @@ hasn't played yet.
 | **Streak checkpoint celebration** (B1 below) | Owner, 2026-10-06, with step 64 | **Built as step 194 (2026-11-18, D67).** It was kept out of scope on purpose: the checkpoints ship with a static acknowledgement first. |
 
 ### B1. Streak checkpoint celebration (built as step 194, 2026-11-18)
-Built as proposed below, with these calls: Rigid at 7 and 30 and Success from 100; one
-full moment per answer; once per local day (the day is kept, not the checkpoint, so a new
-streak can reach 7 again); the log path plays on Today's streak row. The rules now live in
-`DESIGN_SYSTEM.md` §6.1–6.2. Still open: the share cards at 100 and 365 (D6), and a look
-on the iPhone. The proposal, for the record:
-Checkpoints are 7, 30, 100 and 365 days, then each further year (`STREAK_CHECKPOINTS`
-in `src/types`). Step 64 marks them without motion: the tinted streak row on Today and
-the still `StreakCheckpointCard` on the answer that earned it. The celebration that
-goes on top, as proposed:
-- **Motion:** the card or row scales in on the milestone spring (MilestoneCard's
-  damping 14 / stiffness 180), the day count counts up from yesterday's (6 → 7,
-  `CountUp`), and the flame bounces once (`flame.fill` with the SF Symbols bounce
-  effect on iOS; a 1.0 → 1.15 → 1.0 scale elsewhere). Reduce Motion: a 200 ms
-  cross-fade, no count-up, haptic still fires (§6.1 `reduced`).
-- **Escalation:** confetti from the emblem only at 100 and 365 and the yearly ones; 7
-  and 30 stay without it, so the burst keeps meaning something.
-- **Haptic, needs a call:** DESIGN_SYSTEM §6.2 keeps `notificationAsync(Success)` for
-  unlocks and tier-ups. Either checkpoints join them as a fourth full moment, or they
-  take `impactAsync(Rigid)`, the `reveal` haptic. Recommendation: Rigid for 7 and 30,
-  Success from 100.
-- **Both paths:** a log can reach a checkpoint as well as an answer, and the Log
-  sheet goes straight back to Today. So the trigger is `predictionStore
-  .streakCheckpoint`, which `resolve` sets today; `create` has to set it too, and Today
-  plays it once when it arrives from Log.
-- **Once each:** a relaunch the same day must not replay it. Keep the last celebrated
-  checkpoint in the settings table and compare.
-- **Never:** nothing animates when a streak ends, and notifications still never
-  mention the streak (§7.15).
-- **Share:** 100 and 365 are candidates for D6's milestone share cards.
-- **Evidence (2026-10-06):** fun, satisfying, delight and haptics are the most
-  lopsided praise in 8,057 reviews of 4.7+ apps (5.9% of five-star reviews, 0.9% of
-  one- and two-star), and two thirds of it goes to apps with a character or a
-  completion that feels physical (`research/elements-2026-10.md` §1.2). A reason to
-  build this with the iPhone in hand, not a reason to build it blind.
-- Size S–M. Needs the haptic call and a check on the iPhone (60 fps, haptic timing),
-  like step 17's tier-up flip.
+The rules are in `DESIGN_SYSTEM.md` §6.1–6.2 (D67). Rigid at 7 and 30, Success from 100, confetti only at 100, 365 and the yearly
+ones; one full moment per answer, once per local day; a checkpoint reached by a log plays on Today's streak row. Nothing animates
+when a streak ends, and notifications never mention the streak. Still open: share cards at 100 and 365 (D6), and a look on the
+iPhone.
 
 ---
 

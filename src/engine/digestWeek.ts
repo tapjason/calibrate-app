@@ -51,33 +51,6 @@ function daysBack(weekday: number, schedule: DigestSchedule): number {
   return (((weekday - schedule.weekday) % 7) + 7) % 7;
 }
 
-/**
- * The latest digest moment at or before `now`: the schedule's weekday and
- * time, read on the phone's calendar. At the moment itself, that moment.
- */
-export function digestMomentAtOrBefore(schedule: DigestSchedule, now: Date): Date {
-  return new Date(latestDigestWeek(schedule, now).weekEnd);
-}
-
-/** The first digest moment strictly after `now`. */
-export function digestMomentAfter(schedule: DigestSchedule, now: Date): Date {
-  return new Date(nextDigestWeek(schedule, now).weekEnd);
-}
-
-/**
- * The week ending at a digest moment: `[weekStart, weekEnd)`, `weekEnd` the
- * moment, `weekStart` the schedule's time seven calendar days before the
- * moment's local date. For a moment of this schedule that is the moment
- * before it, so weeks tile across a clock change (167 or 169 hours).
- */
-export function digestWeekEndingAt(moment: Date, schedule: DigestSchedule): DigestWeek {
-  const { year, month, day } = localParts(moment);
-  return {
-    weekStart: momentOn(schedule, year, month, day - 7).toISOString(),
-    weekEnd: moment.toISOString(),
-  };
-}
-
 /** The week of the latest digest moment at or before `now`. */
 export function latestDigestWeek(schedule: DigestSchedule, now: Date): DigestWeek {
   const { year, month, day, weekday } = localParts(now);

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CategoryIcon } from '@/components/ui/Icon';
 import { localCount } from '@/components/ui/count';
+import { FoldBody } from '@/components/ui/FoldBody';
 import { FOLD_CHEVRON_SIZE, FoldChevron } from '@/components/ui/FoldChevron';
 import { holdTarget } from '@/components/ui/holdRanges';
 import { lastLineSlack } from '@/components/ui/lastLineSlack';
@@ -118,11 +119,11 @@ export function CategoryBadge({
             {plain}
           </Text>
         )}
-        {hintShown && (
+        <FoldBody expanded={hintShown}>
           <Text style={styles.hint} testID={`category-${stat.category}-hint`}>
             {holdTarget(hint)}
           </Text>
-        )}
+        </FoldBody>
       </View>
       {/* The chip and the chevron as one piece: they wrap under the words
           together, and the chevron never sits apart from its chip. */}

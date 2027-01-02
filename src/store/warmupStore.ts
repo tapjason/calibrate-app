@@ -68,8 +68,6 @@ interface WarmupState {
   answer: (optionIndex: number, confidence: number) => Promise<void>;
   /** Keep the current question's option and number as they're chosen. */
   setPick: (option: 0 | 1 | null, confidence: number | null) => Promise<void>;
-  /** Discard progress and start the quiz over (keeps any persisted record). */
-  restart: () => void;
   /** Wipe the stored Warmup entirely and reset — "retake" in Settings. */
   retake: () => Promise<void>;
 }
@@ -231,11 +229,6 @@ export const useWarmupStore = create<WarmupState>((set, get) => ({
       // eslint-disable-next-line no-console
       console.warn('[warmup] pick save failed:', e);
     }
-  },
-
-  restart: () => {
-    set({ ...initialProgress, result: null });
-    void saveWarmupProgress({ question_ids: [], answers: [] }).catch(() => undefined);
   },
 
   retake: async () => {

@@ -218,7 +218,8 @@ interface PredictionState {
   clearStreakCheckpoint: () => void;
   /**
    * What these predictions' answers came to (the end of a run, roadmap step
-   * 65): the engine's counts over the resolved list held here.
+   * 65): the engine's counts over the resolved list held here, same-day
+   * answers counted apart as not scored (D41).
    */
   tallyFor: (ids: readonly string[]) => AnswerTally;
 }

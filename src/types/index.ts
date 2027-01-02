@@ -82,16 +82,24 @@ export const REST_DAYS_MAX = 2;
 /**
  * What a set of answers came to, in counts (roadmap step 65): the end of a
  * run says it. `expected` is the sum of stated confidences as a count, like
- * Wrapped's: three answers at 70% expect 2.1.
+ * Wrapped's: three answers at 70% expect 2.1. `resolved`, `happened` and
+ * `expected` are over the same scored answers, since the line sets one
+ * against the other (R11).
  */
 export interface AnswerTally {
-  /** Answered yes or no. */
+  /** Answered yes or no, and scored: same-day answers are in `notScored`. */
   resolved: number;
   /** Of those, how many happened. */
   happened: number;
+  /** How many the stated numbers of those expected to happen. */
   expected: number;
   /** Marked "can't tell", which count for nothing. */
   skipped: number;
+  /**
+   * Answered yes or no on the day they were logged, so kept and not scored
+   * (D41): in none of the counts above. Left out when there are none.
+   */
+  notScored?: number;
 }
 
 /**
@@ -825,16 +833,17 @@ export interface BucketStat {
   stated_confidence_mean: number; // mean user-stated confidence in this bucket
   actual_rate: number;            // resolved_yes / total_resolved
   bucket_error: number;           // | stated_confidence_mean/100 − actual_rate |
-  direction: Direction;           // a lean only outside the chance range and by 5+ points (D35)
+  direction: Direction;           // a lean only outside the chance range and by more than 5 points (D35)
   /**
-   * Where actual_rate would land 8 times in 10 for a perfectly calibrated
-   * forecaster at this bucket's stated mean and n: the central 80% of the
-   * binomial outcomes, as shares 0–1 (roadmap D4; the central half until D35).
+   * Where actual_rate would land at least 8 times in 10 for a perfectly
+   * calibrated forecaster at this bucket's stated mean and n: the central 80%
+   * of the binomial outcomes, as shares 0–1 (roadmap D4; the central half
+   * until D35).
    * Small buckets get wide ranges.
    */
   chance_low: number;
   chance_high: number;
-  /** How many the stated confidences expected to happen: n × stated mean / 100. */
+  /** How many the stated confidences expected to happen: the sum of the confidences / 100. */
   expected_yes: number;
 }
 

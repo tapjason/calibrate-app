@@ -88,11 +88,6 @@ export function passwordRules(password: string): PasswordRules {
   };
 }
 
-export function passwordMeetsRules(password: string): boolean {
-  const met = passwordRules(password);
-  return met.length && met.upper && met.lower && met.digit;
-}
-
 /** Each rule as the refusal names it, in the checklist's order. */
 const RULE_WORDS: ReadonlyArray<{ key: keyof PasswordRules; words: string }> = [
   { key: 'length', words: `${MIN_PASSWORD_LENGTH} or more characters` },

@@ -799,6 +799,25 @@ describe('bucketLine', () => {
       "At 40–60%, 13 of your 25 calls happened. You said about 48% and got 52%.",
     );
   });
+
+  // 28.5%, as "Show the counts" on Insights prints the same range.
+  it('rounds an exact half up', () => {
+    expect(
+      bucketLine({
+        low: 20,
+        high: 40,
+        total_resolved: 200,
+        resolved_yes: 57,
+        stated_confidence_mean: 33.5,
+        actual_rate: 57 / 200,
+        bucket_error: 0.05,
+        direction: 'calibrated',
+        chance_low: 0,
+        chance_high: 1,
+        expected_yes: 67,
+      }),
+    ).toBe('At 20–40%, 57 of your 200 calls happened. You said about 34% and got 29%.');
+  });
 });
 
 describe('ResolvePrompt milestones', () => {
